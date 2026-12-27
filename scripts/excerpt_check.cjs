@@ -78,7 +78,7 @@ app.whenReady().then(async () => {
   await nf.executeJavaScript("document.querySelector('#noteEd a.doclink').click(); 1");
   await sleep(1300);
   const back = await reader.executeJavaScript("({ page: PR.pdfPage(), hash: location.hash, find: (document.querySelector('#findbar input') || {}).value || '', hits: document.querySelectorAll('.pv-hit').length })");
-  const tabs = await wc.executeJavaScript("({ on: (document.querySelector('#tabs .tab.on') || {}).title || '', n: document.querySelectorAll('#tabs .tab:not(.out)').length })");
+  const tabs = await wc.executeJavaScript("({ on: (document.querySelector('#tabs .tab.on') || {}).ariaLabel || '', n: document.querySelectorAll('#tabs .tab:not(.out)').length })");
   check("點筆記裡的出處：閱讀頁回到那一頁（不多開分頁），PDF 上選的那句開頭被找出來標著", at7 === 7 && back.page === 2 && back.hash === "" && tabs.n === 3 && (back.hits > 0 || back.find === ""), { at7, back, tabs });
 
   step = "drop onto a block";
@@ -93,7 +93,7 @@ app.whenReady().then(async () => {
   step = "append through the server when the note is closed";
   await nf.executeJavaScript("PR.note.flush(); 1");
   await sleep(700);
-  await wc.executeJavaScript("(() => { const t = Array.from(document.querySelectorAll('#tabs .tab')).find((x) => x.querySelector('.x') && x.title === " + JSON.stringify(note.title) + "); if (t) t.querySelector('.x').click(); })()");
+  await wc.executeJavaScript("(() => { const t = Array.from(document.querySelectorAll('#tabs .tab')).find((x) => x.querySelector('.x') && x.ariaLabel === " + JSON.stringify(note.title) + "); if (t) t.querySelector('.x').click(); })()");
   await sleep(500);
   const sel3 = await reader.executeJavaScript(pick(4, 0));
   const m3 = await reader.executeJavaScript(choose(note.title.slice(0, 6)));

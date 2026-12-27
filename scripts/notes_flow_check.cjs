@@ -119,7 +119,7 @@ app.whenReady().then(async () => {
   created.splice(created.indexOf(copy.id), 1);
 
   // ---------- 刪掉的文件，分頁要跟著關（2.1.0-tw.7 沒做：分頁列上留著打不開的分頁，那一格還每四秒重試存檔） ----------
-  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab')).map((t) => t.title), urls: (s.tabs || []).map((t) => t.url), frames: Array.from(document.querySelectorAll('#frames iframe')).map((f) => f.getAttribute('src')), shown: Array.from(document.querySelectorAll('#frames iframe:not(.hidden)')).length, toast: (document.querySelector('#toast.open') || {}).textContent || '' }; })()");
+  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab')).map((t) => t.ariaLabel), urls: (s.tabs || []).map((t) => t.url), frames: Array.from(document.querySelectorAll('#frames iframe')).map((f) => f.getAttribute('src')), shown: Array.from(document.querySelectorAll('#frames iframe:not(.hidden)')).length, toast: (document.querySelector('#toast.open') || {}).textContent || '' }; })()");
   const has = (list, x) => list.some((u) => String(u).includes(x));
   step = "delete an open note from the library";
   await lib.executeJavaScript('PR.navigate("/note/' + id + '"); 1');

@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
   const type = async (text) => { for (const ch of text) { wc.sendInputEvent({ type: "char", keyCode: ch }); await sleep(25); } await sleep(120); };
   const frames = () => wc.mainFrame.framesInSubtree.filter((f) => f !== wc.mainFrame);
   const waitFrame = async (re, cond, what) => { for (let i = 0; i < 100; i++) { const f = frames().find((x) => re.test(x.url)); if (f && (await f.executeJavaScript("!!(" + cond + ")").catch(() => false))) return f; await sleep(100); } throw new Error("waited too long for " + what); };
-  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); const p = document.querySelector('#palette'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab:not(.out)')).map((t) => t.title), on: (document.querySelector('#tabs .tab.on') || {}).title || '', urls: (s.tabs || []).map((t) => t.url), panes: document.querySelectorAll('#panes .pane').length, frames: document.querySelectorAll('#frames iframe').length, palette: !!p, inputFocused: !!p && document.activeElement === p.querySelector('input'), rows: p ? Array.from(p.querySelectorAll('.pal-row')).map((r) => r.querySelector('.pal-t').textContent) : [], secs: p ? Array.from(p.querySelectorAll('.pal-sec')).map((r) => r.textContent) : [], sel: p ? (p.querySelector('.pal-row.on .pal-t') || {}).textContent || '' : '', leaving: document.querySelectorAll('#tabs .tab.out').length, focusIn: document.activeElement && document.activeElement.tagName }; })()");
+  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); const p = document.querySelector('#palette'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab:not(.out)')).map((t) => t.ariaLabel), on: (document.querySelector('#tabs .tab.on') || {}).ariaLabel || '', urls: (s.tabs || []).map((t) => t.url), panes: document.querySelectorAll('#panes .pane').length, frames: document.querySelectorAll('#frames iframe').length, palette: !!p, inputFocused: !!p && document.activeElement === p.querySelector('input'), rows: p ? Array.from(p.querySelectorAll('.pal-row')).map((r) => r.querySelector('.pal-t').textContent) : [], secs: p ? Array.from(p.querySelectorAll('.pal-sec')).map((r) => r.textContent) : [], sel: p ? (p.querySelector('.pal-row.on .pal-t') || {}).textContent || '' : '', leaving: document.querySelectorAll('#tabs .tab.out').length, focusIn: document.activeElement && document.activeElement.tagName }; })()");
   let bad = 0;
   const check = (name, ok, detail) => { if (!ok) bad++; console.log((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  → " + JSON.stringify(detail).slice(0, 700))); };
 
@@ -58,7 +58,8 @@ app.whenReady().then(async () => {
   for (const id of ids) readers.push(await waitFrame(new RegExp("/read/" + id), "window.PR && PR.state && PR.state.paper && PR.token && PR.pageNodes && PR.pageNodes().length", "reader " + id));
   await sleep(900);
   wc.focus();
-  const titles = await wc.executeJavaScript("Array.from(document.querySelectorAll('#tabs .tab')).map((t) => t.title)");
+  const titles = await wc.executeJavaScript("Array.from(document.querySelectorAll('#tabs .tab')).map((t) => t.ariaLabel)");
+  const isOf = (row, full) => !!row && String(full).startsWith(row);  // 面板裡開著的分頁用短的名字（和分頁上一樣），aria-label 是完整的
   const s0 = await shell();
   check("開場：文獻庫＋兩份文件三個分頁，目前在最後開的那一份", s0.tabs.length === 3 && s0.on === titles[2] && s0.focusIn === "IFRAME", s0);
 
@@ -66,13 +67,13 @@ app.whenReady().then(async () => {
   await key("K", [mod]);
   await sleep(250);
   const s1 = await shell();
-  check("焦點在文件那一格裡按 ⌘K：面板開在外殼、輸入框拿到焦點；先列別的分頁、最近看的、可以做的事", s1.palette && s1.inputFocused && s1.rows.includes(titles[1]) && s1.secs.length >= 2, s1);
+  check("焦點在文件那一格裡按 ⌘K：面板開在外殼、輸入框拿到焦點；先列別的分頁、最近看的、可以做的事", s1.palette && s1.inputFocused && s1.rows.some((r) => isOf(r, titles[1])) && s1.secs.length >= 2, s1);
 
   step = "type a title";
   const word = (titles[1].match(/[A-Za-z]{4,}/) || [titles[1].slice(0, 2)])[0];
   await type(word.toLowerCase());
   const s2 = await shell();
-  check("打標題裡的幾個字（" + word + "）：對得上的那一份排最前面、已經選著", s2.rows[0] === titles[1] && s2.sel === titles[1], s2);
+  check("打標題裡的幾個字（" + word + "）：對得上的那一份排最前面、已經選著", isOf(s2.rows[0], titles[1]) && isOf(s2.sel, titles[1]), s2);
   await key("Return");
   await sleep(350);
   const s3 = await shell();
@@ -94,7 +95,7 @@ app.whenReady().then(async () => {
     const page = +(hit.where.match(/\d+/) || [0])[0];
     const f = frames().find((x) => /\/read\//.test(x.url) && x.url.includes(ids.find((id) => x.url.includes(id))) && true && x);
     const where = [];
-    for (const r of readers) where.push(await r.executeJavaScript("({ page: PR.pdfPage(), find: (document.querySelector('#findbar input') || {}).value || '', hits: document.querySelectorAll('.pv-hit').length, hash: location.hash, title: document.title })").catch(() => null));
+    for (const r of frames().filter((x) => /\/read\//.test(x.url))) where.push(await r.executeJavaScript("({ page: PR.pdfPage(), find: (document.querySelector('#findbar input') || {}).value || '', hits: document.querySelectorAll('.pv-hit').length, hash: location.hash, title: document.title })").catch(() => null));
     const got = where.find((w) => w && w.find === term);
     const s5 = await shell();
     check("Enter：開到那一頁、把那個詞找出來標著；「這次跳到哪」不記在分頁上（下次開 App 還是接著上次讀的地方）", !!got && got.page === page && got.hits > 0 && got.hash === "" && !s5.urls.some((u) => /page=|find=/.test(u)), { page, where, urls: s5.urls });
@@ -133,7 +134,7 @@ app.whenReady().then(async () => {
   await sleep(250);
 
   step = "context menu";
-  const menu = await wc.executeJavaScript("(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const tabs = Array.from(document.querySelectorAll('#tabs .tab:not(.lib)')); const r = tabs[0].getBoundingClientRect(); tabs[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 10 })); await w(200); const items = Array.from(document.querySelectorAll('#ctxmenu.open button.mi')); const labels = items.map((b) => b.textContent.trim()); const others = items.find((b) => /其他|other/i.test(b.textContent)); if (others) others.click(); await w(400); return { labels, kept: tabs[0].title }; })()");
+  const menu = await wc.executeJavaScript("(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const tabs = Array.from(document.querySelectorAll('#tabs .tab:not(.lib)')); const r = tabs[0].getBoundingClientRect(); tabs[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 10 })); await w(200); const items = Array.from(document.querySelectorAll('#ctxmenu.open button.mi')); const labels = items.map((b) => b.textContent.trim()); const others = items.find((b) => /其他|other/i.test(b.textContent)); if (others) others.click(); await w(400); return { labels, kept: tabs[0].ariaLabel }; })()");
   const afterMenu = await shell();
   check("分頁按右鍵：關閉、關閉其他、關閉右邊的、並排、重新開啟；選「關閉其他」只留那一個和文獻庫", menu.labels.length >= 4 && afterMenu.tabs.length === 2 && afterMenu.tabs.includes(menu.kept), { menu, afterMenu });
 

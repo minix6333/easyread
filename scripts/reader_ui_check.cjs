@@ -56,9 +56,11 @@ app.whenReady().then(async () => {
   const n = await js('PR.$$ ? 0 : 0; (function () { document.querySelector("[data-c=list]").click(); return document.querySelectorAll("#chatpanel .ch-thread[data-t]").length; })()');
   await sleep(300);
   const hasFind = await js('!!document.querySelector("#chatpanel .ch-find input") && document.activeElement === document.querySelector("#chatpanel .ch-find input")');
-  await js('(function () { var i = document.querySelector("#chatpanel .ch-find input"); i.value = "導讀"; i.dispatchEvent(new Event("input", { bubbles: true })); })(); 1'); await sleep(200);
+  // 拿清單裡第二串的標題當要找的字（不寫死：換一份文獻庫就沒有那個標題了）
+  const want = await js('document.querySelectorAll("#chatpanel .ch-thread[data-t] .tt")[1].textContent.trim().slice(0, 6)');
+  await js('(function () { var i = document.querySelector("#chatpanel .ch-find input"); i.value = ' + JSON.stringify(want) + '; i.dispatchEvent(new Event("input", { bubbles: true })); })(); 1'); await sleep(200);
   const shown = await js('Array.from(document.querySelectorAll("#chatpanel .ch-thread[data-t]")).filter(function (r) { return !r.hidden; }).map(function (r) { return r.querySelector(".tt").textContent; })');
-  check("問 AI 的對話清單：超過六串有「找對話」（打開就能打字），打字只留標題對得上的", n > 6 && hasFind && shown.length >= 1 && shown.length < n && shown.every((t) => t.includes("導讀")), { n, hasFind, shown });
+  check("問 AI 的對話清單：超過六串有「找對話」（打開就能打字），打字只留標題對得上的", n > 6 && hasFind && shown.length >= 1 && shown.length < n && shown.every((t) => t.includes(want)), { n, hasFind, want, shown });
   // 選一串很長的對話，捲到最上面：出現「回到最新」，點了回到底
   // 一串串點，找一串長到要捲的（開發用的文獻庫裡有）
   let longest = null;

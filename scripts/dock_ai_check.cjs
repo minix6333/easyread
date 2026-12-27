@@ -147,7 +147,7 @@ contextBridge.exposeInMainWorld("easyreadDesktop", { isElectron: true, platform:
   const at = await g.executeJavaScript("(() => { const n = [...document.querySelectorAll('.answer strong')][0].firstChild; const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, n.nodeValue.length); const b = r.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; })()");
   g.sendInputEvent({ type: "mouseMove", x: at.x, y: at.y });
   await sleep(120);
-  const hand = await g.executeJavaScript("document.documentElement.classList.contains('foli-hand')");
+  const hand = await g.executeJavaScript("(document.getElementById('foli-hand') || { style: {} }).style.display === 'block'");
   g.sendInputEvent({ type: "mouseDown", x: at.x, y: at.y, button: "left", clickCount: 1 });
   g.sendInputEvent({ type: "mouseUp", x: at.x, y: at.y, button: "left", clickCount: 1 });
   await sleep(1500);
@@ -393,9 +393,10 @@ contextBridge.exposeInMainWorld("easyreadDesktop", { isElectron: true, platform:
   g.sendInputEvent({ type: "mouseMove", x: ans2.x, y: ans2.y });
   await sleep(250);
   gClick(g, await centerOf(g, "#foli-tools [data-act=note]"));
+  const NOTED = /### [^\n]+\n\n- /;  // 筆記的樣子：主題當小標題、下面條列（標題寫什麼看假的 AI 怎麼回，不寫死）
   let pnAfter = "";
-  for (let i = 0; i < 100; i++) { await sleep(200); pnAfter = await js("(" + R + ".PR.state.reader.page_notes[" + pn + "] || {}).body || ''"); if (/取樣怎麼幫上微調/.test(pnAfter)) break; }
-  check("按「存成筆記」：改寫成筆記的樣子，存進正在讀的那一頁的筆記", /### 取樣怎麼幫上微調/.test(pnAfter) && pnAfter.startsWith(pnBefore.trim() ? pnBefore.trim() : "###"), pnAfter.slice(-240));
+  for (let i = 0; i < 100; i++) { await sleep(200); pnAfter = await js("(" + R + ".PR.state.reader.page_notes[" + pn + "] || {}).body || ''"); if (NOTED.test(pnAfter)) break; }
+  check("按「存成筆記」：改寫成筆記的樣子，存進正在讀的那一頁的筆記", NOTED.test(pnAfter) && !/好問題|希望這樣有幫助/.test(pnAfter) && pnAfter.startsWith(pnBefore.trim() ? pnBefore.trim() : "###"), pnAfter.slice(-240));
   await js(R + ".PR.commit({ op: 'page_note', page: " + pn + ", body: " + JSON.stringify(pnBefore) + " }); 1");
 
   step = "float";
