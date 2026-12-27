@@ -486,7 +486,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     setupEmbedSession();
-    deepLink.register(app, process);
+    if (!process.env.EASYREAD_USER_DATA) deepLink.register(app, process);  // 測試時另外開的那一份不登記，不然系統的 easyread:// 連結會被它搶走
     registerUpdates({
       app, ipcMain, updater: require("electron-updater").autoUpdater, trustedWindow,
       getWindow: () => mainWindow,
