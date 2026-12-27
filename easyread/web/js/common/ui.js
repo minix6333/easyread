@@ -125,9 +125,19 @@
   };
   still.addEventListener && still.addEventListener("change", () => { springV = ""; durV = 0; });
 
+  /* 長文章裡還沒捲到附近的段落，瀏覽器先不排它的內容（reader.css 的 content-visibility: auto）。去量裡面的東西等於逼它現在就排：
+     一篇兩百條公式的論文，開關一次側欄就多花五六十毫秒。要量之前先問這一句，是的話就用段落自己的位置，等捲近了再對準 */
+  PR.unseen = function (blk) {
+    let k = blk && blk.firstElementChild;
+    if (!k || !k.checkVisibility) return false;
+    for (; k; k = k.nextElementSibling) if (k.checkVisibility({ contentVisibilityAuto: true })) return false;
+    return true;
+  };
+
   /* 絕對定位的東西換位置（邊註的卡片被擠下去、往上補）：top 直接到位，畫面上用 translate 從舊位置滑過去——
      以前是 transition: top，每一格都要重新排版；連續換位置時從畫面上現在的位置接著滑 */
-  PR.moveTop = function (el, top) {
+  /* shift：這次移動裡只有這麼多是「被別張擠開」的，要用滑的；其餘是它對著的文字自己移動了（上面的段落排版出來、面板開關），卡片要跟文字同時到，不能慢半拍 */
+  PR.moveTop = function (el, top, shift) {
     const v = Math.round(top) + "px";
     if (el.style.top === v) return;
     const was = el.style.top && el.style.top !== "auto" ? parseFloat(el.style.top) : NaN;
@@ -135,7 +145,7 @@
     if (!isNaN(was) && !still.matches && el.isConnected && el.animate) {
       const cur = el.getAnimations().find((a) => a.id === "slide");
       if (cur) { from = parseFloat(String(getComputedStyle(el).translate || "").split(" ")[1]) || 0; cur.cancel(); }
-      from += was - Math.round(top);
+      from += shift == null ? was - Math.round(top) : shift;
     }
     el.style.top = v;
     if (Math.abs(from) > 1) {

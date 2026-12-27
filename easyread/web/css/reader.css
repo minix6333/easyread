@@ -161,8 +161,8 @@ table.tbl td .sub { color: var(--ink-3); }
 .refs li.flash { animation: flash 1.6s ease; }
 
 /* 未译的页 */
-.pending { margin: 3em 0 1.5em; padding: 1em 1.2em; border: 1px dashed var(--rule-2); border-radius: 10px; font: 14px/1.7 var(--ui); color: var(--ink-2); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pending.bad { border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+.pending:not(.card) { margin: 3em 0 1.5em; padding: 1em 1.2em; border: 1px dashed var(--rule-2); border-radius: 10px; font: 14px/1.7 var(--ui); color: var(--ink-2); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pending.bad:not(.card) { border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
 .pending .hint { flex-basis: 100%; }
 .pending-pages.gap .pending { margin-top: 1.5em; }
 .orig-page { margin: 0 0 2em; }

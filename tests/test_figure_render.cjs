@@ -13,7 +13,7 @@ function reader(block, edits = {}) {
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../easyread/web/js/reader/render.js'), 'utf8'), {
     window: { PR }, document: {
-      getElementById: () => node,
+      addEventListener() {}, getElementById: () => node,
       createElement: () => ({ set innerHTML(value) { html = value; }, firstChild: {} }),
     },
   });

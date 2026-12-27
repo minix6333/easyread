@@ -46,7 +46,7 @@ function render(blocks) {
     document: {
       documentElement: { dataset: {} },
       body: { classList: { toggle() {} } },
-      getElementById: () => null,
+      addEventListener() {}, getElementById: () => null,
       createElement: () => ({ innerHTML: "", firstChild: null, classList: { contains: () => false, add() {} }, querySelector: () => null }),
     },
     console,

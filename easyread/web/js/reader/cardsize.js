@@ -49,7 +49,7 @@
   /* 照記著的樣子擺：收起、寬、高。拉過高度的卡片內容在裡面捲，不再另外「展開全文」 */
   PR.applyCardUi = function (card) {
     const ui = uiOf(card);
-    card.classList.toggle("fold", !!ui.fold);
+    if (!card.classList.contains("check")) card.classList.toggle("fold", !!ui.fold);  // AI 的核對提示預設就收成一行，由 margin.js 管（以前在這裡被攤開，一長串把讀者自己的筆記往下擠掉幾百像素）
     const hd = card.querySelector(":scope > .hd");
     if (hd && !hd.title) hd.title = card.closest(".pv-margin") ? PR.t("拖動移動；雙擊收起或展開") : PR.t("雙擊收起或展開");
     card.classList.toggle("sized", !!(ui.mw || ui.mh));
@@ -143,6 +143,7 @@
       return rerender(card);
     }
     if (e.target.closest("button, a, textarea, input, .qchips, .links")) return;
+    if (card.classList.contains("check")) return;  // 核對提示點一下就開、按箭頭收（margin.js）
     if (!edge && !card.classList.contains("fold") && e.target.closest(".body, .quote, .clip, .reply, .ttl, .q")) return;  // 內容上雙擊是選字
     e.preventDefault();
     if (window.getSelection) getSelection().removeAllRanges();
@@ -150,7 +151,7 @@
   });
   document.addEventListener("click", (e) => {
     const card = e.target.closest && e.target.closest(".card.fold");
-    if (!card || !card.closest(HOSTS) || e.target.closest("button, a") || document.body.classList.contains("dragging-card")) return;
+    if (!card || card.classList.contains("check") || !card.closest(HOSTS) || e.target.closest("button, a") || document.body.classList.contains("dragging-card")) return;
     setFold(card, false);
   });
 })(window.PR);

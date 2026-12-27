@@ -257,18 +257,52 @@
      （复原再量要整页重排，长论文一两百毫秒，点“原页”“笔记”会明显顿一下）。 */
   // 记的是 { w, over }：over 为真时 w 是放不下时量到的真实宽度；为假时只知道“宽 w 的版心放得下”，版心变窄得重量
   const natural = new WeakMap();
-  let typeface = "";
+  let typeface = "", queue = [], idle = 0;
+  const whenIdle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 40);
   PR.fitWide = function (scope, remeasure) {  // remeasure：字体刚加载完这类，量过的也不作数
     PR.fitMargin && PR.fitMargin();  // 右邊那一欄卡片擺不擺得下會改正文寬度：先定好再量公式
     const paper = PR.$("#paper");
     const cs = getComputedStyle(paper);
     const tf = cs.fontSize + "|" + cs.fontFamily;
-    const fresh = remeasure || tf !== typeface;
+    const fresh = remeasure || tf !== typeface, part = scope && !fresh;
     typeface = tf;
-    const boxes = PR.$$(".math-body, .tbl-wrap", fresh ? paper : scope || paper).filter((box) => box.firstElementChild);
+    const boxes = PR.$$(".math-body, .tbl-wrap", part ? scope : paper).filter((box) => box.firstElementChild);
+    if (fresh) boxes.forEach((box) => natural.set(box.firstElementChild, null));
+    if (part) return fit(boxes);
+    // 看得到的（和快捲到的）馬上做；其他的等瀏覽器有空再一段一段做，捲過去之前就做好了。以前一次量完兩百條，開關側欄會頓一下
+    const seen = new Map(), now = [], later = [];
+    for (const box of boxes) {
+      const blk = box.closest(".blk");
+      if (blk && !seen.has(blk)) seen.set(blk, PR.unseen ? PR.unseen(blk) : false);
+      (blk && seen.get(blk) ? later : now).push(box);
+    }
+    queue = later;
+    fit(now);
+    if (queue.length && !idle) idle = whenIdle(step);
+  };
+  function step() {
+    idle = 0;
+    const t = performance.now();
+    let i = 0;
+    while (i < queue.length && performance.now() - t < 6) {
+      const blk = queue[i].closest(".blk"), from = i;
+      for (i++; i < queue.length && blk && blk.contains(queue[i]);) i++;
+      fit(queue.slice(from, i).filter((box) => box.isConnected));
+    }
+    queue = queue.slice(i);
+    if (queue.length) idle = whenIdle(step);
+  }
+  /* 直接跳到很後面、還沒輪到的那一段：一露出來就先做它 */
+  document.addEventListener("contentvisibilityautostatechange", (e) => {
+    if (e.skipped || !queue.length || !e.target.matches || !e.target.matches(".blk")) return;
+    const mine = queue.filter((box) => e.target.contains(box));
+    if (mine.length) { queue = queue.filter((box) => !e.target.contains(box)); fit(mine); }
+  }, true);
+  function fit(boxes) {
+    if (!boxes.length) return;
     const avail = boxes.map((box) => box.clientWidth);
     const todo = boxes.filter((box, i) => {
-      const n = !fresh && natural.get(box.firstElementChild);
+      const n = natural.get(box.firstElementChild);
       return !n || !n.w || (!n.over && avail[i] < n.w - 1);  // w 为 0：上次量时藏着（比如对照模式的英文）
     });
     // 要重量的：先全部复原、再一起量、最后一起改，边改边量会让浏览器每个公式都重排一次整页
@@ -287,7 +321,7 @@
       }
       if (box.firstElementChild.style.fontSize !== size) box.firstElementChild.style.fontSize = size;
     });
-  };
+  }
   PR.on("rendered", () => PR.fitWide());
   PR.on("block-rendered", (id) => PR.fitWide(document.getElementById("b-" + id)));
 

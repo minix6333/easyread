@@ -61,7 +61,8 @@
     let x, y;
     if (ui.pin && ui.x != null) { x = ui.x * W; y = ui.y * H; }
     else {
-      x = left ? Math.max(view.left - br.left + 8, -w - 8) : Math.min(W + 8, view.right - br.left - w - 8);
+      const rail = PR.$("#noterail"), edge = rail && !rail.hidden && rail.offsetWidth ? 24 : 8;  // 最右邊那條總覽尺留著看得到
+      x = left ? Math.max(view.left - br.left + 8, -w - 8) : Math.min(W + 8, view.right - br.left - w - edge);
       y = cur.y != null ? cur.y : anchorY(n, base) - 6;
       // 整張要看得到：第一次擺、或寫著寫著長到畫面外才往上讓；讀者自己捲走了就不追
       if (cur.y == null) y = Math.max(Math.min(y, bot - bh), Math.min(top0, Math.max(0, y)));
@@ -71,7 +72,16 @@
     box.style.bottom = "auto";
     box.style.left = Math.round(ox + x) + "px";
     box.style.top = Math.round(oy + Math.max(cur.art ? -40 : 0, y)) + "px";
+    clearFab();
   }
+  /* 右下角「問 AI」那顆球：卡片長到它底下時先讓開，卡片最下面那排按鈕才按得到 */
+  function clearFab() {
+    const fab = PR.$(".pv-ai");
+    if (!fab) return;
+    const b = fab.offsetWidth && box && box.isConnected ? box.getBoundingClientRect() : null, f = b && fab.getBoundingClientRect();
+    fab.classList.toggle("away", !!b && b.right > f.left - 8 && b.left < f.right + 8 && b.bottom > f.top - 8 && b.top < f.bottom + 8);
+  }
+  document.addEventListener("scroll", PR.throttle(() => { if (cur || PR.$(".pv-ai.away")) clearFab(); }, 90), { passive: true, capture: true });
 
   /* ---------- 畫 ---------- */
   function render() {
@@ -248,6 +258,7 @@
     cur = null;
     if (PR.editingNote === c.id) PR.editingNote = null;
     if (box) { box.remove(); box = null; }
+    clearFab();
     if (PR.flagOpen) PR.flagOpen(null);
     paintMarks(c);
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel();

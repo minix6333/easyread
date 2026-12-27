@@ -189,6 +189,9 @@ html[data-flux][data-theme="light"] .tab-knob { background: rgba(255, 255, 255, 
 .cm.ai .who .orb { width: 18px; height: 18px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35); }
 .thinking { align-items: center; }
 .cm.ai .who .spin, .cm.ai .thinking > .orb { display: none; }  /* 對話裡：名字旁邊那顆就在轉，不用再多一個轉圈和一顆球 */
+.reply.live:has(.orb) .spin, .card.tr:has(.orb) .spin { display: none; }  /* 卡片裡也是：小球在轉就不用再一個轉圈 */
+.pv-ai { transition: opacity .16s; }
+.pv-ai.away { opacity: 0; pointer-events: none; }
 .cm.ai .thinking { padding: 2px 0 6px 26px; }
 .cm.ai .thinking .wait-hint, .cm.ai .thinking .wait-status { margin-left: 0; }
 .thinking i.orb { width: 22px; height: 22px; background: radial-gradient(circle at 33% 25%, rgba(255, 255, 255, .92) 0, rgba(255, 255, 255, .30) 9%, transparent 25%), radial-gradient(circle at 50% 46%, transparent 46%, rgba(5, 5, 12, .62) 98%), conic-gradient(from var(--oa) at 54% 44%, var(--o1), var(--o2) 18%, var(--o3) 27%, var(--o4) 40%, var(--o1) 58%, var(--o2) 74%, var(--o4) 86%, var(--o1)); animation: orb 2.4s linear infinite; }

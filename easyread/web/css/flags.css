@@ -34,8 +34,9 @@ body.nv-flags .pv-badge { display: none; }
 .fl-s svg.i { width: 13px; height: 13px; }
 .fl-s.wait::after { content: ""; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--nc); }
 .fl-s.busy::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--nc); border-right-color: transparent; animation: spin .7s linear infinite; }
-.fl-x { position: absolute; right: 4px; top: 4px; display: flex; gap: 1px; padding: 1px; border-radius: 8px; background: var(--note-bg); box-shadow: -10px 0 10px var(--note-bg); opacity: 0; pointer-events: none; transition: opacity .12s; }
-.l > .fl .fl-x { right: 8px; }
+/* 滑過才出現的兩顆：浮在標籤外面的右上角，不蓋住字（字也不會因此重新折行） */
+.fl-x { position: absolute; right: 6px; bottom: calc(100% - 4px); display: flex; gap: 1px; padding: 2px; border-radius: 9px; background: var(--pop-bg, var(--note-bg)); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 8px 20px -8px rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.l > .fl .fl-x { right: auto; left: 6px; }
 .fl-x button, .pc-x button { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-2); }
 .fl-x button:hover, .pc-x button:hover { background: var(--row-on); color: var(--ink); }
 .fl-x svg.i, .pc-x svg.i { width: 13px; height: 13px; }
@@ -139,7 +140,8 @@ body.text-mode .pv-page, body.text-mode .pv-page * { cursor: text !important; }
 .card .kseg { flex: none; padding: 2px; border-radius: 9px; background: var(--seg-track); box-shadow: inset 0 0 0 .5px var(--rule); }
 .card .kseg button { border-radius: 7px; color: var(--ink-2); background: transparent; }
 .card .kseg button.on, :root[data-theme="dark"] .card .kseg button.on { color: var(--ink); background: var(--seg-knob); box-shadow: var(--seg-knob-shadow); }
-.pv-sticky .card .kinds .dots { flex: 1; min-width: 0; justify-content: space-between; gap: 2px; padding: 0 2px; }
+.pv-sticky .card .kinds .dots { flex: 1; min-width: 0; justify-content: space-between; gap: 2px; padding: 0 4px 0 6px; }
+.pv-sticky .card .kinds .dots + .grow { display: none; }  /* 八個顏色用掉整排，不跟空白對分 */
 
 /* ---------------- 總覽尺 ---------------- */
 #noterail { position: fixed; z-index: 30; top: calc(var(--bar-h) + 6px); bottom: 14px; width: 16px; opacity: .62; transition: opacity .2s; }

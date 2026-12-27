@@ -105,7 +105,7 @@
     // 寬公式重量、邊注重排（開著譯文時要一兩百毫秒）等面板滑完再做，滑動的那 0.2 秒才不會掉幀
     PR.afterSlide(() => {
       const top = node ? node.getBoundingClientRect().top : 0;
-      PR.fitWide(); PR.renderMargin();
+      PR.fitWide(); PR.refitMargin();
       if (node) window.scrollBy(0, node.getBoundingClientRect().top - top);
     });
   }

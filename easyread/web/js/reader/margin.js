@@ -189,6 +189,21 @@
     return !!fit;
   };
 
+  /* 只是寬度變了（開關側欄、改視窗大小），筆記的內容沒變：旁邊本來就沒有卡片欄、現在也擺不下，就不用整份重畫 */
+  let lastWide = null;
+  PR.refitMargin = function () {
+    const b = document.body.classList;
+    PR.fitMargin();
+    if (lastWide !== false || PR.marginWide() || (b.contains("pdf-main") && !b.contains("art-open"))) return PR.renderMargin();
+    PR.renderPvMargin && PR.renderPvMargin();
+    PR.emit("margin-rendered");
+  };
+  /* 段尾的小數字點開：那一段的卡片這時候才看得到，量高度、收長文等打開才做 */
+  PR.openInline = function (host, on) {
+    if (!host) return;
+    host.classList.toggle("notes-open", on);
+    if (host.classList.contains("notes-open")) prepCards(host.querySelectorAll(":scope > .inline-notes .card"));
+  };
   PR.renderMargin = function () {
     const groups = collect();
     PR.noteGroups = groups;
@@ -200,7 +215,7 @@
     }
     PR.$$(".note-pin, .inline-notes").forEach((n) => n.remove());
     PR.fitMargin();
-    const wide = PR.marginWide();
+    const wide = lastWide = PR.marginWide();
     margin.innerHTML = wide ? '<div class="margin-grip" title="' + PR.t("拖動調整筆記欄寬度（雙擊回預設）") + '"></div>' : "";
     const flagged = PR.noteView && PR.noteView() === "flags";  // 自己的筆記在頁邊的標籤上（flags.js）：段尾只放 AI 自己寫的
     for (const [anchor, all] of Object.entries(groups)) {
@@ -214,7 +229,7 @@
         host.appendChild(PR.el("div", { class: "inline-notes" }, html));
       }
     }
-    prepCards(PR.$$("#margin .card, .inline-notes .card"));
+    prepCards(PR.$$("#margin .card, .blk.notes-open > .inline-notes .card"));
     if (wide && PR.applyCardUi) PR.$$("#margin .card").forEach((c) => PR.applyCardUi(c));  // 收起、拉過的大小（cardsize.js）
     if (wide) PR.layoutMargin();
     PR.renderPvMargin && PR.renderPvMargin();  // PDF 頁旁邊的邊註欄（pvmargin.js）跟著重畫
@@ -267,19 +282,25 @@
       let y = host ? host.getBoundingClientRect().top - mTop : 0;
       // 划线所在的那边可能藏着（原文模式藏译文）：取看得见的划线，没有就取另一边的同步标记
       const sel = c.dataset.note ? 'mark[data-note="' + c.dataset.note + '"], [data-mirror="' + c.dataset.note + '"]' : 'mark[data-card="' + c.dataset.card + '"]';
-      const mark = PR.$$(sel).find((m) => m.getClientRects().length);
+      const mark = host && !PR.unseen(host) && PR.$$(sel, host).find((m) => m.getClientRects().length);  // 還沒捲到的段落先對齊段落，捲近了再對準畫線
       if (mark) y = Math.max(y, mark.getBoundingClientRect().top - mTop - 4);
       return { c, y };
     });
     cards.sort((a, b) => a.y - b.y);
     let bottom = -Infinity;
     for (const { c, y } of cards) {
-      const top = Math.max(y, bottom + 16);
-      if (PR.moveTop) PR.moveTop(c, top); else c.style.top = Math.round(top) + "px";
+      const top = Math.max(y, bottom + 16), off = top - y;  // off：被上面的卡片擠下來多少
+      if (PR.moveTop) PR.moveTop(c, top, c._off == null ? 0 : c._off - off); else c.style.top = Math.round(top) + "px";
+      c._off = off;
       bottom = top + c.offsetHeight;
     }
     margin.style.minHeight = Math.max(0, bottom) + "px";
   };
+  let nearT = 0;
+  document.addEventListener("contentvisibilityautostatechange", (e) => {  // 捲近了、內容排出來了：有卡片的段落重新對準
+    const id = !e.skipped && e.target.id;
+    if (id && !nearT && PR.marginWide() && PR.noteGroups && PR.noteGroups[id.slice(2)]) nearT = requestAnimationFrame(() => { nearT = 0; PR.layoutMargin(); });
+  }, true);
 
   /* ---------- 拖筆記欄的寬度（文章優先）：抓正文和卡片之間那一道；卡片裡的字跟著重排。版心是置中的，欄寬每變 2px 握把才移 1px ---------- */
   document.addEventListener("mousedown", (e) => {
@@ -330,7 +351,7 @@
     PR.editingNote = id;
     PR.renderMargin();
     PR.applyMarks && PR.applyMarks();
-    if (!PR.marginWide() && n) { const host = document.getElementById("b-" + anchorOf(n.anchor)); host && host.classList.add("notes-open"); }
+    if (!PR.marginWide() && n) PR.openInline(document.getElementById("b-" + anchorOf(n.anchor)), true);
     const ta = PR.$('#margin .card[data-note="' + id + '"] textarea, .inline-notes .card[data-note="' + id + '"] textarea');
     if (ta) {
       ta.focus();
@@ -599,7 +620,7 @@
   PR.flashCard = function (id) {
     const card = PR.$('.card[data-card="' + id + '"], .card[data-note="' + id + '"]');
     if (!card) return;
-    if (!PR.marginWide()) { const host = card.closest(".blk"); host && host.classList.add("notes-open"); }
+    if (!PR.marginWide()) PR.openInline(card.closest(".blk"), true);
     card.classList.remove("new"); void card.offsetWidth; card.classList.add("new");
   };
 })(window.PR);

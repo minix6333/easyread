@@ -119,6 +119,7 @@
       const sheet = side === "r" ? extra : "";
       if (!mine.length && !sheet) { if (old) old.remove(); continue; }
       const col = colOf(host, side), sig = mine.map(sigOf).join("|") + "#" + sheet;
+      if (col._fw !== fit.w) { col._fw = fit.w; col.style.setProperty("--fw", fit.w + "px"); }  // 寫在這一欄上：寫在 html 上，整份文件的樣式都要重算一次
       if (col.dataset.sig !== sig) {
         col.dataset.sig = sig;
         col.innerHTML = sheet + mine.map(flagHtml).join("");
@@ -144,7 +145,6 @@
     if (!on || pdf) PR.$$("#stage > .art-flags").forEach((c) => c.remove());
     if (!on) { pins(); return; }
     fit = PR.flagFit(measure());
-    document.documentElement.style.setProperty("--fw", fit.w + "px");
     if (pdf) {
       const by = {};
       for (const n of PR.myNotes()) if (n.side === "pdf" && n.page && (n.rects || n.region || n.at) && has(n) && !isText(n) && !isPin(n)) (by[n.page] = by[n.page] || []).push(n);
@@ -155,6 +155,7 @@
     } else article();
     settle();
     pins();
+    if (hot && !PR.$(".fl.hot")) light(null);  // 標籤換了位置、換了邊：舊的連線不能留在原地
     PR.emit("flags");
   }
   /* 文章優先：貼在紙的右緣，對著標記（或那一段）的高度 */
@@ -164,15 +165,17 @@
     const pr = paper.getBoundingClientRect(), sr = stage.getBoundingClientRect();
     Object.assign(col.style, { left: Math.round(pr.right - sr.left) + "px", top: Math.round(pr.top - sr.top) + "px", height: Math.round(pr.height) + "px" });
     const list = PR.myNotes().filter((n) => has(n) && !isText(n) && (n.side !== "pdf" || PR.blockById[n.anchor]) && document.getElementById("b-" + n.anchor));
+    anchors = new Set(list.map((n) => "b-" + n.anchor));
     const at = new Map(list.map((n) => [n.id, artY(n, pr)]));
     draw(col, list.map((n) => (n.ui && n.ui.side ? Object.assign({}, n, { ui: {} }) : n)), "", pr.height, (n) => at.get(n.id) || 0);
   }
   function artY(n, pr) {
-    const m = PR.$$('#paper mark[data-note="' + n.id + '"], #paper [data-mirror="' + n.id + '"]').find((x) => x.getClientRects().length), el = m || document.getElementById("b-" + n.anchor);
-    return el ? el.getBoundingClientRect().top - pr.top - 3 : 0;
+    const blk = document.getElementById("b-" + n.anchor), m = blk && !PR.unseen(blk) && PR.$$('mark[data-note="' + n.id + '"], [data-mirror="' + n.id + '"]', blk).find((x) => x.getClientRects().length);
+    return blk ? (m || blk).getBoundingClientRect().top - pr.top - 3 : 0;
   }
-  let raf = 0;
+  let raf = 0, anchors = new Set();
   const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+  document.addEventListener("contentvisibilityautostatechange", (e) => { if (!e.skipped && anchors.has(e.target.id) && !inPdf()) soon(); }, true);  // 捲近了、內容排出來了：標籤重新對準畫線
   PR.renderFlags = render;
   PR.flagsSoon = soon;
   /* 便利貼打開著的那一則（或那一頁的本頁筆記）：標籤先收起來，不要同一則出現兩次 */
@@ -203,7 +206,8 @@
   let hot = null, wire = null, peekT = 0;
   const flagEl = (id) => PR.$('.fl[data-note="' + id + '"]');
   function light(id, peek) {
-    if (hot === id) { if (peek && id) grow(flagEl(id)); return; }
+    const now = id && flagEl(id);
+    if (hot === id && (!now || now.classList.contains("hot"))) { if (peek && now) grow(now); return; }  // 標籤重畫過（換了位置）就重新亮一次
     if (hot) {
       PR.$$('.pv-mark[data-note="' + hot + '"], .pv-area[data-note="' + hot + '"], #paper mark[data-note="' + hot + '"]').forEach((m) => m.classList.remove("active"));
       PR.$$(".fl.hot, .fl.peek").forEach(shrink);
@@ -225,7 +229,9 @@
       const n = live(el.dataset.note);
       if (n && (n.body || "").length > 260) { el._short = el.querySelector(".fl-b").innerHTML; el.querySelector(".fl-b").innerHTML = PR.mdBlocks(n.body); el._full = true; }
     }
-    const room = fit.mode === "mini" ? 0 : fit.w, w = Math.max(room, PEEK_W), edge = fit.mode === "mini" ? measure() : Math.max(room, measure() - 22);
+    // 多寬：整則本來就看得到的，一點都不動；空白放得下就待在空白裡（字往下長），不蓋到頁面
+    const mini = fit.mode === "mini", room = mini ? 0 : fit.w, edge = mini ? measure() : Math.max(room, measure() - 22), b = el.querySelector(".fl-b");
+    const whole = !mini && !el._full && b.scrollHeight <= b.clientHeight + 2, w = whole ? room : Math.max(room, edge >= 180 ? Math.min(edge, PEEK_W) : PEEK_W);
     el.style.width = w + "px";
     if (w > edge) el.style[left ? "right" : "left"] = Math.round(edge - w) + "px";  // 放不下的往頁面那邊長（貼齊那一格的邊）
     el.classList.add("peek");
@@ -255,7 +261,7 @@
     if (drag || !e.target.closest) return;
     const f = e.target.closest(".fl[data-note]");
     clearTimeout(peekT);
-    if (f) { const id = f.dataset.note; peekT = setTimeout(() => light(id, true), hot === id ? 0 : f.closest(".mini") ? 60 : 90); return; }
+    if (f) { const id = f.dataset.note; peekT = setTimeout(() => { if (!drag) light(id, true); }, hot === id ? 0 : f.closest(".mini") ? 60 : 90); return; }
     if (hot && !e.target.closest(".fl, #ctxmenu")) peekT = setTimeout(() => light(null), 120);
   });
   // 滑過頁上的標記：它的標籤亮起來（不展開，展開會蓋住正在讀的）
@@ -356,7 +362,7 @@
     let ghost = null, spot = null;
     const start = () => {
       drag = { id };
-      light(null); hideAdd();
+      clearTimeout(peekT); light(null); hideAdd();
       document.body.classList.add("dragging-note");
       if (size) return;
       ghost = el.cloneNode(true);

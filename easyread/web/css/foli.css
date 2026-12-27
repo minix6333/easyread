@@ -242,7 +242,7 @@ label.check input { width: 17px; height: 17px; }
 .linkish, .hint .linkish, .sync-pop .linkish { color: var(--ink-2); font-weight: 500; text-decoration: none; transition: color var(--t1); }
 .linkish:hover, .hint .linkish:hover, .sync-pop .linkish:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* 放檔案的地方、還沒譯的頁：髮線框 */
-.dropzone, .fig-missing, .pending { border: 0; background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2); }
+.dropzone, .fig-missing, .pending:not(.card) { border: 0; background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2); }
 .dropzone { border-radius: 14px; }
 .dropzone:hover, .dropzone.over { background: var(--row-on); }
 .drop-overlay { border: 0; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent); }

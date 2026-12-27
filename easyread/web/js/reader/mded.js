@@ -50,6 +50,7 @@
     const ed = PR.blockEditor(host, { value: ta.value, compact: true, placeholder: ta.getAttribute("placeholder") || "", upload: PR.store && PR.store.mode === "server" ? uploadClip : null,
       noAi: true, immediate: true, strip: "always", autoDestroy: true, onChange: (md) => sync(md) });  // autoDestroy：卡片重畫後舊的編輯器自己收掉掛在 document 上的監聽
     ta._ed = ed;
+    ta.focus = () => { if (ta.isConnected) ed.focus("end"); };  // 程式要「開始寫」都是叫這個看不見的輸入框聚焦：直接轉給編輯器（焦點在外部 AI 那邊時不會有 focusin，不能只靠下面那個監聽）
     ed.on("blur", () => { sync(); ta.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });  // 卡片那邊靠 focusout 判斷「寫完了」
     ed.on("render", () => PR.emit("md-preview", ta));  // 高度變了：便利貼、頁邊卡重新排位置
     // Esc、⌘↩：交給卡片原本的處理（存好、收起）；選單、公式小框開著時 Esc 先收它們
