@@ -95,7 +95,7 @@
     return ok(COL_MIN) ? COL_MIN : 0;
   };
   function colWidth() {
-    if ((PR.prefs || {}).margin === false || !(PR.pdfMain && PR.pdfMain())) return 0;
+    if (!(PR.noteView && PR.noteView() === "cards") || !(PR.pdfMain && PR.pdfMain())) return 0;
     const sc = scroller();
     if (!sc) return 0;
     return PR.pvMarginFit(sizing || Number((PR.prefs || {}).marginW) || COL, sc.clientWidth - 48, Number((PR.prefs || {}).pdfZoom) || 1);

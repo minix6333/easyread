@@ -238,7 +238,7 @@
     const nodes = PR.pageNodes ? PR.pageNodes() : [];
     const notes = PR.myNotes().filter((x) => x.side === "pdf" && (Array.isArray(x.rects) || Array.isArray(x.region)));
     const draft = PR.stickyDraft && PR.stickyDraft();
-    if (draft && !notes.some((x) => x.id === draft.id)) notes.push(draft);  // 正在寫的草稿、正在翻譯的那一段
+    if (draft && (draft.rects || draft.region) && !notes.some((x) => x.id === draft.id)) notes.push(draft);  // 正在寫的草稿、正在翻譯的那一段
     const openId = PR.stickyNote && PR.stickyNote();
     // 只重畫一頁時，那一頁上跨頁的框連帶畫到它跨過去的頁
     const also = new Set();

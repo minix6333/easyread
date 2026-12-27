@@ -1,0 +1,160 @@
+/* FOLI · 頁面筆記（js/reader/flags.js 標籤、pagetext.js 頁面上的字、noterail.js 總覽尺、sticky.js 打開來寫的那一張）
+   顏色只有一種來源：c-<名字>（craft.css）定的 --uc。標籤在頁面外面，跟介面的深淺；釘在頁面上的便利貼和字在「紙」上，跟頁面的深淺
+   （深色主題也常常看白的頁面）。每一頁上的東西都不用混色、不用 backdrop-filter、不用 will-change（見 pdfview.css 的合成層規則）。 */
+.pv-page { --pg-ink: #1b1e25; --pg-paper: #ffffff; --pg-k: 24%; }
+:root[data-theme="dark"] body:not(.night-none):not(.night-dim) .pv-page { --pg-ink: #eceef3; --pg-paper: #202227; --pg-k: 20%; }
+.pv-page.flag-top { z-index: 6; }
+body.nv-flags .pv-badge { display: none; }
+
+/* ---------------- 標籤：從頁緣伸出來的一片 ---------------- */
+.pv-flags { position: absolute; z-index: 5; left: 100%; top: 0; width: var(--fw, 200px); height: 0; }
+.pv-flags.l { left: auto; right: 100%; }
+.fl { --nc: var(--uc, var(--ul-yellow)); position: absolute; left: 0; top: 0; width: 100%; min-height: 26px; box-sizing: border-box; padding: 5px 10px 6px 13px; border-radius: 0 10px 10px 0; cursor: default; user-select: none; outline: 0;
+  color: var(--ink); background: linear-gradient(90deg, color-mix(in srgb, var(--nc) 15%, transparent), transparent 62%), var(--note-bg); box-shadow: inset 3px 0 0 var(--nc), var(--hi), 0 0 0 .5px var(--rule-2), 0 4px 14px -9px rgba(0, 0, 0, .5);
+  font: 400 12.5px/1.5 var(--ui); transition: box-shadow .14s, background .14s, transform .2s var(--out); }
+.l > .fl { left: auto; right: 0; padding: 5px 13px 6px 10px; border-radius: 10px 0 0 10px; background: linear-gradient(270deg, color-mix(in srgb, var(--nc) 15%, transparent), transparent 62%), var(--note-bg); box-shadow: inset -3px 0 0 var(--nc), var(--hi), 0 0 0 .5px var(--rule-2), 0 4px 14px -9px rgba(0, 0, 0, .5); }
+.fl.q { --nc: var(--accent); }
+.fl.pn { --nc: var(--ink-3); }
+.fl-b { max-height: 4.5em; overflow: hidden; overflow-wrap: anywhere; }
+.fl:not(.q) .fl-b :is(p, li, div), .pc-b :is(p, li) { font-weight: 400; }
+.fl-b > :first-child, .pc-b > :first-child { margin-top: 0; }
+.fl-b > :last-child, .pc-b > :last-child { margin-bottom: 0; }
+.fl-b p, .fl-b ul, .fl-b ol, .pc-b p, .pc-b ul, .pc-b ol { margin: 0 0 .3em; }
+.fl-b ul, .fl-b ol, .pc-b ul, .pc-b ol { padding-left: 1.25em; }
+.fl-b :is(h1, h2, h3, h4, h5), .pc-b :is(h1, h2, h3, h4, h5) { margin: 0 0 .15em; font: 600 1em/1.5 var(--ui); }
+.fl-b img { display: block; max-width: 100%; max-height: 4.2em; border-radius: 5px; object-fit: cover; }
+.fl-b .katex-display { margin: .15em 0; text-align: left; }
+.fl-b .q0 { color: var(--ink-3); font-style: italic; }
+.fl.q .fl-b { font-weight: 550; }
+.fl.pn { padding-right: 28px; }
+.fl.pn b { font-weight: 600; }
+.fl.pn p + p { color: var(--ink-2); font-size: 11.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.fl-s { position: absolute; right: 7px; bottom: 6px; width: 15px; height: 15px; display: grid; place-items: center; color: var(--nc); background: var(--note-bg); border-radius: 5px; }
+.fl.pn .fl-s { top: 6px; bottom: auto; background: none; color: var(--ink-3); }
+.fl-s svg.i { width: 13px; height: 13px; }
+.fl-s.wait::after { content: ""; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--nc); }
+.fl-s.busy::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--nc); border-right-color: transparent; animation: spin .7s linear infinite; }
+.fl-x { position: absolute; right: 4px; top: 4px; display: flex; gap: 1px; padding: 1px; border-radius: 8px; background: var(--note-bg); box-shadow: -10px 0 10px var(--note-bg); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.l > .fl .fl-x { right: 8px; }
+.fl-x button, .pc-x button { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-2); }
+.fl-x button:hover, .pc-x button:hover { background: var(--row-on); color: var(--ink); }
+.fl-x svg.i, .pc-x svg.i { width: 13px; height: 13px; }
+.fl.hot { box-shadow: inset 3px 0 0 var(--nc), var(--hi), 0 0 0 1px color-mix(in srgb, var(--nc) 55%, transparent), 0 8px 22px -10px rgba(0, 0, 0, .6); }
+.l > .fl.hot { box-shadow: inset -3px 0 0 var(--nc), var(--hi), 0 0 0 1px color-mix(in srgb, var(--nc) 55%, transparent), 0 8px 22px -10px rgba(0, 0, 0, .6); }
+.fl.peek { z-index: 4; }
+.fl.peek .fl-b { max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+.fl.peek .fl-b img { max-height: 240px; }
+.fl.peek .fl-x { opacity: 1; pointer-events: auto; }
+.fl:active { transform: scale(.985); }
+/* 旁邊沒有空位：縮成夾在頁緣上的一小片色籤（像便條紙的索引），滑過去才長出來 */
+.pv-flags.mini { left: calc(100% - 9px); width: 20px; }
+.pv-flags.mini.l { left: auto; right: calc(100% - 9px); }
+.mini > .fl:not(.peek) { height: 22px; min-height: 22px; padding: 0; border-radius: 3px 7px 7px 3px; background: var(--nc); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), 0 2px 6px -2px rgba(0, 0, 0, .45); overflow: hidden; }
+.mini.l > .fl:not(.peek) { border-radius: 7px 3px 3px 7px; }
+.mini > .fl:not(.peek) > * { display: none; }
+.mini > .fl:not(.peek)::after { content: ""; position: absolute; left: 6px; right: 5px; top: 7px; height: 1.5px; border-radius: 1px; background: rgba(255, 255, 255, .92); box-shadow: 0 3.5px 0 rgba(255, 255, 255, .92), 0 7px 0 -.1px rgba(255, 255, 255, .6); }
+.mini > .fl.pn:not(.peek) { background: var(--ink-3); }
+.mini > .fl.peek { border-radius: 10px; }
+/* 連到原文的那條線：滑過標籤才有 */
+.fl-wire { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; overflow: visible; pointer-events: none; }
+.fl-wire path { fill: none; stroke: var(--uc, var(--accent)); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 700; animation: fl-wire .3s var(--out); }
+.fl-wire.q path { stroke: var(--accent); }
+@keyframes fl-wire { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
+.pv-mark.active { outline: 1.5px solid color-mix(in srgb, var(--uc, var(--accent)) 70%, transparent); outline-offset: 1.5px; border-radius: 3px; }
+/* 從總覽尺、面板跳過來：亮一下 */
+.ping { animation: fl-ping 1.4s ease-out; }
+@keyframes fl-ping { 0%, 55% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc, var(--uc, var(--accent))) 65%, transparent); } }
+/* 頁緣外面的空白：滑過去冒出「＋」 */
+.fl-add { position: absolute; z-index: 4; left: calc(100% + 5px); width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi); opacity: 0; pointer-events: none; transform: scale(.8); transition: opacity .12s, transform .16s var(--out), background .12s, color .12s; }
+.fl-add.l { left: auto; right: calc(100% + 5px); }
+.fl-add.on { opacity: .85; pointer-events: auto; transform: none; }
+.fl-add:hover { opacity: 1; background: var(--ctl-hover); color: var(--ink); }
+.fl-add:active { transform: scale(.92); }
+
+/* 文章優先：貼在那張紙的右緣 */
+#stage { position: relative; }
+.art-flags { position: absolute; width: 0; pointer-events: none; }
+.art-flags > .pv-flags { left: 0; pointer-events: auto; }
+.art-flags > .pv-flags.mini { left: -9px; }
+
+/* ---------------- 釘在頁面上的便利貼：真的像一張便條紙，紙色是螢光筆的淡色 ---------------- */
+.pv-pins, .pv-texts { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pc { --nc: var(--uc, var(--ul-yellow)); position: absolute; box-sizing: border-box; min-width: 130px; min-height: 40px; padding: 9px 12px 10px; border-radius: 4px 12px 12px 12px; pointer-events: auto; cursor: grab; color: var(--pg-ink);
+  background: color-mix(in srgb, var(--nc) var(--pg-k), var(--pg-paper)); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--nc) 72%, transparent), 0 0 0 .5px rgba(0, 0, 0, .13), 0 1px 2px rgba(0, 0, 0, .1), 0 12px 26px -14px rgba(0, 0, 0, .42); font: 400 13px/1.55 var(--ui); }
+.pc.q { --nc: var(--accent); }
+.pc-b { max-height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.pc-b img { max-width: 100%; border-radius: 6px; }
+.pc-a { margin-top: 7px; padding-top: 7px; border-top: .5px solid color-mix(in srgb, var(--pg-ink) 16%, transparent); opacity: .86; }
+.pc-x { position: absolute; right: 5px; top: 5px; z-index: 1; display: flex; gap: 1px; padding: 1px; border-radius: 8px; background: color-mix(in srgb, var(--nc) var(--pg-k), var(--pg-paper)); opacity: 0; transition: opacity .12s; }
+.pc:hover .pc-x { opacity: 1; }
+.pc-x button { color: color-mix(in srgb, var(--pg-ink) 68%, transparent); }
+.pc-x button:hover { background: color-mix(in srgb, var(--pg-ink) 11%, transparent); color: var(--pg-ink); }
+.pc-r { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.pc-r::after { content: ""; position: absolute; right: 4.5px; bottom: 4.5px; width: 7px; height: 7px; border: solid color-mix(in srgb, var(--pg-ink) 34%, transparent); border-width: 0 1.5px 1.5px 0; border-radius: 0 0 4px 0; opacity: 0; transition: opacity .12s; }
+.pc:hover .pc-r::after { opacity: 1; }
+/* 拖著的那一片 */
+.fl-ghost { z-index: 200; pointer-events: none; cursor: grabbing; box-shadow: inset 3px 0 0 var(--nc), var(--hi), 0 0 0 .5px var(--rule-2), 0 22px 44px -16px rgba(0, 0, 0, .7); transition: border-radius .16s, rotate .2s var(--out); }
+.fl-ghost.over { border-radius: 4px 12px 12px 12px; rotate: -.8deg; }
+body.dragging-note, body.dragging-note * { cursor: grabbing !important; user-select: none !important; }
+
+/* ---------------- 直接寫在頁面上的字 ---------------- */
+.pt { --k: 1; position: absolute; box-sizing: border-box; width: max-content; min-width: 14px; padding: 1px 4px; border-radius: 5px; pointer-events: auto; cursor: default; overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--uc, var(--ul-blue)) 80%, var(--pg-ink)); font: 500 calc(var(--pw, 920px) * .0165 * var(--k))/1.42 var(--read-zh); }
+.pt.c-gray { color: var(--pg-ink); }
+.pt p, .pt ul, .pt ol, .pt :is(h1, h2, h3, h4) { margin: 0; font-size: 1em; line-height: inherit; }
+.pt ul, .pt ol { padding-left: 1.2em; }
+.pt .katex { font-size: 1.05em; }
+.pt > i { position: absolute; right: -4px; top: 0; bottom: 0; width: 9px; cursor: ew-resize; }
+.pt:not(.editing):hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--uc, var(--ul-blue)) 42%, transparent); background: color-mix(in srgb, var(--pg-paper) 60%, transparent); }
+.pt:not(.editing):hover > i::after { content: ""; position: absolute; left: 3px; top: calc(50% - 7px); width: 3px; height: 14px; border-radius: 2px; background: var(--uc, var(--ul-blue)); }
+.pt.moving, .pt.sizing { box-shadow: 0 0 0 1px var(--uc, var(--ul-blue)); }
+.pt.editing { z-index: 4; min-width: calc(var(--pw, 920px) * .12); background: color-mix(in srgb, var(--pg-paper) 88%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--uc, var(--ul-blue)) 68%, transparent), 0 10px 30px -14px rgba(0, 0, 0, .4); cursor: text; }
+.pt-in { outline: 0; min-width: 1em; min-height: 1.42em; white-space: pre-wrap; }
+.pt-in:empty::before { content: attr(data-ph); color: color-mix(in srgb, var(--pg-ink) 34%, transparent); font-weight: 400; pointer-events: none; }
+.pt-bar { position: absolute; left: -2px; bottom: calc(100% + 7px); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 11px; white-space: nowrap; font: 500 13px var(--ui); color: var(--ink); background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); user-select: none; animation: pt-bar .16s var(--out); }
+.pt.low .pt-bar { bottom: auto; top: calc(100% + 7px); }
+@keyframes pt-bar { from { opacity: 0; transform: translateY(3px); } }
+.pt-bar button { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-2); transition: background .12s, transform .14s var(--out); }
+.pt-bar button:hover { background: var(--row-on); color: var(--ink); }
+.pt-bar button:active { transform: scale(.92); }
+.pt-bar [data-pt="less"] { font-size: 12px; }
+.pt-bar .big { font-size: 16.5px; }
+.pt-bar .pt-c { width: 22px; }
+.pt-bar .pt-c::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--uc); transition: box-shadow .12s; }
+.pt-bar .pt-c.c-gray::after { background: var(--ink); }
+.pt-bar .pt-c.on::after { box-shadow: 0 0 0 2px var(--note-bg), 0 0 0 3.5px var(--uc); }
+.pt-bar s { width: .5px; height: 16px; margin: 0 4px; background: var(--rule-2); }
+body.text-mode .pv-page, body.text-mode .pv-page * { cursor: text !important; }
+
+/* ---------------- 打開來寫的那一張 ---------------- */
+.pv-sticky { z-index: 12; animation: st-open .22s var(--out); transform-origin: 0 24px; }
+@keyframes st-open { from { opacity: 0; transform: scale(.96) translateX(-6px); } }
+#stage > .pv-sticky { z-index: 20; }
+.pv-sticky .card, .pv-sticky .card.editing, .pv-sticky .card.editing:hover { background: var(--note-bg); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 2px 6px rgba(0, 0, 0, .1), 0 30px 64px -24px rgba(0, 0, 0, .62); }
+.pv-sticky .card.psheet { --nc: var(--ink-3); }
+.pv-sticky .card.psheet > .md-ed { max-height: min(58vh, 560px); overflow-y: auto; }
+
+/* 最下面那一排：筆記／提問、八個顏色放在同一行 */
+.pv-sticky .card .kinds { flex-wrap: nowrap; gap: 8px; }
+.card .kseg { flex: none; padding: 2px; border-radius: 9px; background: var(--seg-track); box-shadow: inset 0 0 0 .5px var(--rule); }
+.card .kseg button { border-radius: 7px; color: var(--ink-2); background: transparent; }
+.card .kseg button.on, :root[data-theme="dark"] .card .kseg button.on { color: var(--ink); background: var(--seg-knob); box-shadow: var(--seg-knob-shadow); }
+.pv-sticky .card .kinds .dots { flex: 1; min-width: 0; justify-content: space-between; gap: 2px; padding: 0 2px; }
+
+/* ---------------- 總覽尺 ---------------- */
+#noterail { position: fixed; z-index: 30; top: calc(var(--bar-h) + 6px); bottom: 14px; width: 16px; opacity: .62; transition: opacity .2s; }
+#noterail:hover { opacity: 1; }
+#noterail[hidden] { display: none; }
+.nr-in { position: absolute; inset: 0; }
+.nr-view { position: absolute; left: 3px; right: 3px; top: 0; border-radius: 5px; background: color-mix(in srgb, var(--ink) 9%, transparent); pointer-events: none; }
+.nr-t { position: absolute; left: 0; width: 16px; height: 11px; margin-top: -4px; padding: 0; }
+.nr-t::after { content: ""; position: absolute; left: 3.5px; right: 3.5px; top: 4px; height: 3px; border-radius: 2px; background: var(--uc, var(--accent)); transition: left .12s, right .12s, height .12s, top .12s; }
+.nr-t.q::after { background: var(--accent); }
+.nr-t.pn::after { background: var(--ink-2); }
+.nr-t.many::after { height: 5px; top: 3px; }
+.nr-t.weak::after { left: 6px; right: 3.5px; opacity: .55; }
+.nr-t:hover::after { left: 0; right: 0; height: 5px; top: 3px; opacity: 1; }
+body.region-mode #noterail, body.nav-anim #noterail { pointer-events: none; }
+@media (max-width: 700px) { #noterail { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fl-wire path, .pv-sticky, .pt-bar, .ping { animation: none; } }
+@media print { .pv-flags, .fl-add, #noterail { display: none; } }

@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/web/css/apple.css">
 <link rel="stylesheet" href="/web/css/craft.css">
 <link rel="stylesheet" href="/web/css/foli.css">
+<link rel="stylesheet" href="/web/css/flags.css">
 <link rel="stylesheet" href="/web/css/themes.css">
 <script>try{var p=JSON.parse((localStorage.getItem("easyread-prefs")||localStorage.getItem("coread-prefs"))||"{}");var d=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";if(p.accent&&p.accent!=="violet")document.documentElement.dataset.accent=p.accent;if(p.clear!=null)document.documentElement.style.setProperty("--clear",p.clear);if(p.paper&&p.paper!=="white")document.documentElement.dataset.paper=p.paper;if(p.tint)document.documentElement.style.setProperty("--tint",p.tint);if(p.hl)document.documentElement.style.setProperty("--hl-k",p.hl/100);if(p.skin){document.documentElement.dataset.skin=p.skin;if(p.skin==="custom"&&p.skinVars)document.documentElement.style.cssText+=";"+p.skinVars}var b=p.backdrop||"auto";if(b==="image"&&location.protocol==="file:")b="auto";if(b!=="none"){document.documentElement.dataset.backdrop=b;if(b==="image"){var u="?v="+(p.backdropV||0);document.documentElement.style.setProperty("--bd",'url("/backdrop.jpg'+u+'") center / cover no-repeat');document.documentElement.style.setProperty("--bd-s",'url("/backdrop-s.jpg'+u+'") center / cover no-repeat')}}}catch(e){}if(/Electron/i.test(navigator.userAgent)&&/Mac/i.test(navigator.userAgent))document.documentElement.classList.add("desktop");try{if(window.parent!==window)document.documentElement.classList.add("framed")}catch(e){};if(/[?&]chat=1(&|$)/.test(location.search))document.documentElement.classList.add("chat-only");if(/[?&]notes=1(&|$)/.test(location.search))document.documentElement.classList.add("notes-only")</script>
 </head>
@@ -87,7 +88,9 @@
       <button class="btn icon" data-pv="zoom-in" title="放大（=）"></button>
     </div>
     <div class="pv-r">
+      <button class="btn icon" data-fab="text" title="在頁面上寫字（W）"></button>
       <button class="btn icon" data-fab="region" title="框選：問 AI、寫筆記（S）"></button>
+      <button class="btn icon" data-fab="noteview" title="筆記的顯示方式"></button>
       <a class="btn icon" data-pv="pdf" target="_blank" rel="noopener" title="打开原 PDF"></a>
       <button class="btn icon" data-pv="close" title="关闭（O）"></button>
     </div>
@@ -157,6 +160,9 @@
 <script src="/web/js/reader/sticky.js"></script>
 <script src="/web/js/reader/pvmargin.js"></script>
 <script src="/web/js/reader/cardsize.js"></script>
+<script src="/web/js/reader/flags.js"></script>
+<script src="/web/js/reader/pagetext.js"></script>
+<script src="/web/js/reader/noterail.js"></script>
 <script src="/web/js/reader/region.js"></script>
 <script src="/web/js/reader/pins.js"></script>
 <script src="/web/js/reader/peek.js"></script>

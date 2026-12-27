@@ -202,9 +202,10 @@
     PR.fitMargin();
     const wide = PR.marginWide();
     margin.innerHTML = wide ? '<div class="margin-grip" title="' + PR.t("拖動調整筆記欄寬度（雙擊回預設）") + '"></div>' : "";
-    for (const [anchor, items] of Object.entries(groups)) {
-      const host = document.getElementById("b-" + anchor);
-      if (!host) continue;
+    const flagged = PR.noteView && PR.noteView() === "flags";  // 自己的筆記在頁邊的標籤上（flags.js）：段尾只放 AI 自己寫的
+    for (const [anchor, all] of Object.entries(groups)) {
+      const host = document.getElementById("b-" + anchor), items = flagged ? all.filter((i) => i.src === "agent") : all;
+      if (!host || !items.length) continue;
       const html = items.map((it) => cardHtml(it)).join("");
       if (wide) margin.insertAdjacentHTML("beforeend", html);
       else {
@@ -310,7 +311,7 @@
   PR.saveNote = function (note, opts) { note.updated = PR.nowIso(); PR.commit(Object.assign({ op: "note", note }, opts && opts.ui ? { ui: true } : {})); };
 
   /* 畫在 PDF 上的筆記（PDF 優先版面）：在標記旁邊的便利貼裡寫（sticky.js），不佔版面 */
-  const onPdf = (n) => !!(n && n.side === "pdf" && PR.openSticky && PR.pdfMain && PR.pdfMain());
+  const onPdf = (n) => !!(n && PR.openSticky && (PR.pdfMain && PR.pdfMain() ? n.side === "pdf" : PR.noteView && PR.noteView() === "flags" && !(PR.notesPanelOpen && PR.notesPanelOpen())));
   PR.freshNotes = new Set();  // 這次新開、還沒寫過字的筆記：空著收起就直接刪掉
   PR.startNote = function (opts) {
     const note = Object.assign({ id: PR.uid("n"), kind: "note", body: "", created: PR.nowIso() }, opts);
@@ -516,13 +517,15 @@
     if (!n) return;
     const inSticky = !!card.closest(".pv-sticky"), inMargin = !!card.closest(".pv-margin");
     const repaint = () => { PR.applyMarks && PR.applyMarks(); inSticky ? PR.renderSticky() : PR.renderMargin(); if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(); };
-    const edit = () => (inSticky ? PR.openSticky(nid, { edit: true }) : inMargin ? PR.editInMargin(nid) : inPanel ? PR.renderNotesPanel(nid) : PR.openNoteEditor(nid));
+    const free = !card.isConnected, pin = free && n.side === "pdf" && PR.pinNote;
+    const edit = () => (inSticky || free ? PR.openSticky(nid, { edit: true }) : inMargin ? PR.editInMargin(nid) : inPanel ? PR.renderNotesPanel(nid) : PR.openNoteEditor(nid));
     const isQ = n.kind === "question", answered = PR.repliesTo(nid).length > 0;
     const canAsk = PR.canChat && PR.canChat() && PR.feature("chat") && n.kind !== "highlight" && n.body && !PR.asking.has(nid);
     const text = [n.quote ? PR.t("「{q}」", { q: n.quote }) : "", n.body || ""].filter(Boolean).join("\n");
     PR.menu(at, [
       isQ && answered && PR.openQa ? { label: PR.t("打開閱讀"), icon: "l-book-open", fn: () => PR.openQa(nid) } : null,
       { label: PR.t("编辑"), icon: "edit", fn: edit },
+      pin ? (n.ui && n.ui.pin ? { label: PR.t("收成標籤（回到頁邊）"), icon: "tag", fn: () => PR.unpinNote(nid) } : { label: PR.t("釘在頁面上"), icon: "pin", fn: () => PR.pinNote(nid) }) : null,
       canAsk ? { label: isQ ? (answered ? PR.t("追问 AI") : PR.t("让 AI 回答")) : PR.t("让 AI 点评"), icon: "sparkle", fn: () => (isQ && answered ? PR.followUp(nid) : PR.askModel(nid)) } : null,
       (n.quote || n.region) && !isQ ? { dots: PR.HL_COLORS.map(([c, name]) => ({ color: "var(--ul-" + c + ")", title: name, on: (n.color || "yellow") === c, fn: () => { PR.saveNote(Object.assign({}, n, { color: c })); repaint(); } })) } : null,
       "-",
@@ -536,6 +539,13 @@
       { label: PR.t("删除"), icon: "trash", danger: true, fn: () => deleteNote(n, inSticky) },
     ]);
   }
+  /* 標籤、釘著的便利貼的選單（flags.js）：和卡片上那個同一份 */
+  PR.noteMenu = function (id, at) {
+    const fake = document.createElement("div");
+    fake.className = "card";
+    fake.dataset.note = id;
+    cardMenu(fake, at, false);
+  };
   document.addEventListener("contextmenu", (e) => {
     const card = e.target.closest && e.target.closest(".card.mine[data-note]");
     if (!card || card.classList.contains("editing") || e.target.closest("a, textarea, input") || String(getSelection())) return;  // 選著字按右鍵：留給系統（複製）

@@ -23,7 +23,7 @@
     ["notes", PR.t("笔记面板"), "m", PR.t("面板")], ["chat", PR.t("问 AI（带当前段）"), "a", PR.t("面板"), "chat"],
     ["pages", PR.t("原页面板"), "o", PR.t("面板"), "pages"], ["pagePrev", PR.t("原页上一页"), "[", PR.t("面板"), "pages"], ["pageNext", PR.t("原页下一页"), "]", PR.t("面板"), "pages"],
     ["layout", PR.t("PDF 優先／文章優先"), "l", PR.t("面板"), "pages"],
-    ["region", PR.t("框選（問 AI、寫筆記）"), "s", PR.t("面板"), "pages"],
+    ["region", PR.t("框選（問 AI、寫筆記）"), "s", PR.t("面板"), "pages"], ["write", PR.t("在頁面上寫字"), "w", PR.t("面板"), "pages"],
     ["note", PR.t("给当前段写笔记"), "n", PR.t("当前段")], ["question", PR.t("给当前段提问"), "q", PR.t("当前段")],
     ["en", PR.t("展开这段英文"), "y", PR.t("当前段"), "en"], ["edit", PR.t("改译文"), "e", PR.t("当前段"), "edit"],
     ["redo", PR.t("让模型重译这段"), "", PR.t("当前段"), "retranslate"],

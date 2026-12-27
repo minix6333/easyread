@@ -31,7 +31,8 @@
   function place(el) {
     const r = el.getBoundingClientRect(), t = box(), w = t.offsetWidth, h = t.offsetHeight, side = el.dataset.tipSide;
     let x = r.left + r.width / 2 - w / 2, y = r.bottom + 7;
-    if (side === "right" && r.right + 8 + w < innerWidth) { x = r.right + 8; y = r.top + r.height / 2 - h / 2; }
+    if (side === "left" && r.left - 8 - w > 0) { x = r.left - 8 - w; y = Math.min(innerHeight - h - 6, r.top + r.height / 2 - h / 2); }
+    else if (side === "right" && r.right + 8 + w < innerWidth) { x = r.right + 8; y = r.top + r.height / 2 - h / 2; }
     else if (y + h > innerHeight - 6 || side === "top") y = r.top - h - 7;
     t.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, x))) + "px";
     t.style.top = Math.round(Math.max(6, y)) + "px";

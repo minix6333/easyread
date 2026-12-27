@@ -164,6 +164,9 @@ html:not(.desktop) ::-webkit-scrollbar-thumb:hover, html:not(.desktop)::-webkit-
 @media (prefers-reduced-motion: reduce) { #tip, .menu, .popover, .dialog, #toast { transition: none; transform: none; } #toast, #toast.open { transform: translate(-50%, 0); } }
 @media (prefers-reduced-transparency: reduce) { :root { --pop-bg: #fcfcfd; } :root[data-theme="dark"] { --pop-bg: #26282d; } }
 
+/* 在外殼裡（有分頁列）：左上角那顆「回文獻庫」就在分頁列最左邊那顆的正下方，做同一件事，拿掉；內容少一顆擋著的鈕 */
+html.framed #backBtn, html.framed .note-page .topbar > .brand-back { display: none; }
+
 /* ============ 閱讀頁：頂上那段淡出 ============
    內容從工具鈕底下捲過去時，字和按鈕疊在一起很亂：上緣一段往畫布的顏色淡掉（只是一層漸層，不用模糊） */
 #bar::before, .note-page .topbar::before { --edge: rgba(236, 238, 242, .94); display: block; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% + 14px); pointer-events: none; border-radius: var(--r-canvas) var(--r-canvas) 0 0;

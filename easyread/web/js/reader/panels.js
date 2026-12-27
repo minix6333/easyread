@@ -36,7 +36,7 @@
     body.classList.toggle("font-serif", p.font === "serif");
     body.classList.toggle("font-round", p.font === "round");
     body.classList.toggle("mode-bi", p.mode === "bi");
-    body.classList.toggle("no-margin", !p.margin);
+    body.classList.toggle("no-margin", !(PR.noteView && PR.noteView() === "cards"));  // 筆記排成一欄卡片時才讓出那一欄（flags.js）
     // 夜間的原頁圖：反相（預設）/ 調暗 / 原色（base.css 的 --night-filter）
     body.classList.toggle("night-dim", p.night === "dim");
     body.classList.toggle("night-none", p.night === "none");
@@ -68,7 +68,7 @@
   PR.bumpFont = (d) => { PR.setPref("fs", Math.min(28, Math.max(13, PR.prefs.fs + d)), true); PR.toast(PR.t("字号 {n} px", { n: PR.prefs.fs }), null, 900); };
 
   function segHtml(key, opts) {
-    return '<div class="seg">' + opts.map(([v, label]) => '<button data-p="' + key + '" data-v="' + v + '" class="' + (String(PR.prefs[key]) === String(v) ? "on" : "") + '">' + label + "</button>").join("") + "</div>";
+    return '<div class="seg">' + opts.map(([v, label]) => '<button data-p="' + key + '" data-v="' + v + '" class="' + (String(key === "noteView" && PR.noteView ? PR.noteView() : PR.prefs[key]) === String(v) ? "on" : "") + '">' + label + "</button>").join("") + "</div>";
   }
   const pct = (v, min, max) => Math.round(((Number(v) - min) / (max - min)) * 100);
   function slider(key, label, min, max, step, unit) {
@@ -81,7 +81,7 @@
       '<div class="row"><span>' + PR.t("版面") + "</span>" + segHtml("layout", [["pdf", PR.t("PDF 優先")], ["article", PR.t("文章優先")]]) + "</div>" +
       slider("fs", PR.t("字号"), 13, 28, 1, " px") + slider("measure", PR.t("版心"), 26, 50, 1, PR.t(" 字")) + slider("lh", PR.t("行距"), 1.5, 2.4, 0.05, "") +
       '<div class="row"><span>' + PR.t("字体") + "</span>" + segHtml("font", [["sans", PR.t("黑体")], ["round", PR.t("圓體")], ["serif", PR.t("宋体")]]) + "</div>" +
-      '<div class="row"><span>' + PR.t("边注") + "</span>" + segHtml("margin", [[true, PR.t("显示")], [false, PR.t("收起")]]) + "</div>" +
+      '<div class="row"><span>' + PR.t("頁面筆記") + "</span>" + segHtml("noteView", [["flags", PR.t("標籤")], ["cards", PR.t("卡片")], ["dots", PR.t("圓點")]]) + "</div>" +
       '<div class="row"><span>' + PR.t("外觀") + "</span>" + segHtml("theme", [["light", PR.t("浅色")], ["dark", PR.t("深色")], ["auto", PR.t("跟随系统")]]) + "</div>" +
       '<div class="row"><span>' + PR.t("夜間頁面") + "</span>" + segHtml("night", [["invert", PR.t("反相")], ["dim", PR.t("調暗")], ["none", PR.t("原色")]]) + "</div>" +
       '<div class="row hintrow"><button class="linkish" data-reset-type>' + PR.t("恢复默认") + '</button><span class="grow"></span>' +
@@ -106,7 +106,7 @@
     const b = e.target.closest("[data-p]");
     if (!b) return;
     let v = b.dataset.v;
-    if (b.dataset.p === "margin") v = v === "true";
+    if (b.dataset.p === "noteView" && PR.setNoteView) { PR.setNoteView(v); return PR.renderSettings(); }
     if (b.dataset.p === "layout" && PR.setLayout) return PR.setLayout(v);
     PR.setPref(b.dataset.p, v);
   });

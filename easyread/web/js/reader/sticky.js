@@ -1,16 +1,31 @@
-/* PDF 上的便利貼：筆記和提問在標記旁邊的一張小卡片裡寫、看（卡片本身是 margin.js 的 cardHtml）。
-   - 打開：選字按「筆記／問 AI」、框選一塊（region.js）、點標記末端的小圓點、點筆記的標記。
-   - 收起：Esc、點別的地方（自動存）。原文上只留標記和一顆小圓點，不佔版面。
+/* 筆記打開來寫、看的那一張（卡片本身是 margin.js 的 cardHtml）：PDF 和文章優先共用。
+   - 打開：點頁邊的標籤（flags.js）、選字按「筆記／問 AI」、框選一塊（region.js）、點頁上的標記、頁緣的「＋」。
+   - 開在頁面外面的空白處、對著它說的那一段，不蓋住正在讀的內容；空白不夠寬才往頁面上靠。整張都看得到。
+   - 收起：Esc、⌘↩、點別的地方（自動存），變回頁邊的標籤。
+   - 抓標題列拖：拖到頁面上＝釘在那裡（之後一直攤開著），拖回空白處＝只是換高度。
    - 新開的先是草稿：寫了字才存，空著收起就什麼都不留。
    - 提問：Enter 送出，回答直接流進這張卡片（ask.js）。
    - 選字翻譯：譯文出現在同一種小框裡，可以複製、存成筆記。
-   小框放在那一頁裡面（跟著頁面捲動、縮放），一次只開一張。 */
+   - 本頁筆記（PR.openPageSheet）：點頁角那一片就在旁邊打開來寫，和右側面板「本頁」是同一份。
+   一次只開一張。 */
 (function (PR) {
   "use strict";
   const S = PR.state;
   let cur = null;  // { id, page, draft, edit, tr }；tr：選字翻譯 { sel, text, model, error, streaming, ctrl }
   let box = null;
 
+  const flags = () => !!(PR.noteView && PR.noteView() === "flags");
+  /* 畫在哪：PDF 的那一頁，或文章那張紙。host 是放它的元素、base 是量位置的那張紙、view 是看得到的範圍 */
+  function hostOf() {
+    if (!cur) return null;
+    if (cur.art) {
+      const side = document.body.classList.contains("side-open") ? (PR.$("#notespanel").offsetWidth || 0) : 0;
+      return { host: PR.$("#stage"), base: PR.$("#paper"), view: { left: 0, right: innerWidth - side, top: 0, bottom: innerHeight } };
+    }
+    const e = entryOf(cur.page);
+    return e ? { host: e.node, base: e.node, view: PR.$(".pv-scroll").getBoundingClientRect() } : null;
+  }
+  const paintMarks = (c) => { if (c.art) { if (PR.applyMarks) PR.applyMarks(); if (PR.renderMargin) PR.renderMargin(); } else PR.renderPdfMarks(c.page); };
   const saved = (id) => { const n = (S.reader.notes || {})[id]; return n && !n.deleted ? n : null; };
   const noteOf = () => (cur ? saved(cur.id) || cur.draft : null);
   PR.stickyNote = () => (cur ? cur.id : null);
@@ -18,49 +33,54 @@
   const entryOf = (page) => (PR.pageNodes ? PR.pageNodes() : [])[page - 1];
   const act = (a, icon, title) => '<button data-a="' + a + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
 
-  /* ---------- 位置：貼著標記，下面放不下就放上面 ---------- */
-  function anchorBox(n) {
-    if (n.region) return n.region;
-    const rs = n.rects || [];
-    if (!rs.length) return [0.1, 0.08, 0.5, 0.1];
-    return [Math.min(...rs.map((r) => r[0])), rs[0][1], Math.max(...rs.map((r) => r[2])), rs[rs.length - 1][3]];
-  }
-  const TR_SIZE = "easyread-tr-size";  // 選字翻譯小框上次拉成多大
-  function place() {
-    const n = noteOf(), entry = cur && entryOf(cur.page);
-    if (!n || !entry || !box) return;
-    const node = entry.node, W = node.clientWidth, H = node.clientHeight;
-    const [x0, y0, , y1] = anchorBox(n);
-    const sc = PR.$(".pv-scroll").getBoundingClientRect(), pr = node.getBoundingClientRect();
-    const ui = cur.tr ? (PR.ls.get(TR_SIZE, null) || {}) : (n.ui || {});
-    const card = box.firstElementChild;
-    if (card && ui.h) card.style.height = ui.h + "px";
-    const w = ui.w ? Math.max(220, Math.min(ui.w, Math.min(W, sc.width) - 16)) : Math.min(n.kind === "question" || cur.tr ? 380 : 340, Math.max(220, Math.min(W, sc.width) - 16));
-    box.style.width = w + "px";
-    if (card) card.style.width = w + "px";
-    if (!cur.tr && ui.x != null && ui.y != null) {  // 拖過：放回上次的位置
-      box.style.bottom = "auto";
-      box.style.left = Math.round(Math.max(-w + 60, Math.min(W + 280 - 60, ui.x * W))) + "px";
-      box.style.top = Math.round(Math.max(0, ui.y * H)) + "px";
-      return;
+  /* ---------- 位置：頁面外面的空白處，頂端對著它說的那一段 ---------- */
+  function anchorY(n, base) {  // 在那張紙上的高度（px）
+    if (cur.sheet) return 0;
+    if (cur.art) {
+      const m = PR.$$('#paper mark[data-note="' + n.id + '"], #paper [data-mirror="' + n.id + '"]').find((x) => x.getClientRects().length), el = m || document.getElementById("b-" + n.anchor);
+      return el ? el.getBoundingClientRect().top - base.getBoundingClientRect().top : 0;
     }
-    // 橫向：對齊標記左緣，但整張要落在看得到的範圍裡
-    const left = Math.max(sc.left - pr.left + 8, Math.min(sc.right - pr.left - w - 8, Math.max(8, x0 * W)));
-    box.style.left = Math.round(left) + "px";
-    const below = y1 * H + 8, room = sc.bottom - pr.top - below, h = box.offsetHeight;
-    const above = y0 * H - 8 - (sc.top - pr.top);
-    if (room < Math.min(h, 220) + 12 && above > room) { box.style.top = "auto"; box.style.bottom = Math.round(H - y0 * H + 8) + "px"; }  // 放上面：往上長
-    else { box.style.bottom = "auto"; box.style.top = Math.round(below) + "px"; }
+    const y = n.ui && n.ui.my != null && flags() ? n.ui.my : n.region ? n.region[1] : n.rects && n.rects.length ? n.rects[0][1] : n.at ? n.at[1] : 0.08;
+    return y * base.offsetHeight;
+  }
+  const TR_SIZE = "easyread-tr-size", SHEET_SIZE = "easyread-sheet-size";  // 選字翻譯、本頁筆記上次拉成多大
+  const localSize = () => (cur.tr ? TR_SIZE : cur.sheet ? SHEET_SIZE : null);
+  function place() {
+    const n = cur && (cur.sheet ? {} : noteOf()), h = n && hostOf();
+    if (!n || !h || !box) return;
+    const { host, base, view } = h, br = base.getBoundingClientRect(), hr = host.getBoundingClientRect(), W = br.width, H = br.height;
+    const ox = br.left - hr.left, oy = br.top - hr.top;
+    const ui = localSize() ? PR.ls.get(localSize(), null) || {} : n.ui || {}, card = box.firstElementChild;
+    const left = !localSize() && ui.side === "l", room = (left ? br.left - view.left : view.right - br.right) - 16;
+    const want = cur.sheet ? 440 : n.kind === "question" || cur.tr ? 380 : 320;
+    const w = Math.round(Math.max(220, Math.min(view.right - view.left - 16, ui.w || Math.min(want, Math.max(cur.sheet ? 360 : 280, room)))));
+    box.style.width = w + "px";
+    if (card) { card.style.width = w + "px"; if (ui.h) card.style.height = ui.h + "px"; }
+    if (box.classList.contains("dragging")) return;
+    const bh = box.offsetHeight, top0 = view.top - br.top + (cur.art ? 66 : 62), bot = view.bottom - br.top - 14;
+    let x, y;
+    if (ui.pin && ui.x != null) { x = ui.x * W; y = ui.y * H; }
+    else {
+      x = left ? Math.max(view.left - br.left + 8, -w - 8) : Math.min(W + 8, view.right - br.left - w - 8);
+      y = cur.y != null ? cur.y : anchorY(n, base) - 6;
+      // 整張要看得到：第一次擺、或寫著寫著長到畫面外才往上讓；讀者自己捲走了就不追
+      if (cur.y == null) y = Math.max(Math.min(y, bot - bh), Math.min(top0, Math.max(0, y)));
+      else if (y + bh > bot && y < bot && y > top0) y = Math.max(top0, bot - bh);
+      cur.y = y;
+    }
+    box.style.bottom = "auto";
+    box.style.left = Math.round(ox + x) + "px";
+    box.style.top = Math.round(oy + Math.max(cur.art ? -40 : 0, y)) + "px";
   }
 
   /* ---------- 畫 ---------- */
   function render() {
     if (!cur) return;
     if (cur.tr) return renderTr();
-    const n = noteOf(), entry = entryOf(cur.page);
-    if (!n || !entry) { PR.closeSticky({ discard: true }); return; }
-    if (!box) { box = document.createElement("div"); box.className = "pv-sticky"; }
-    if (box.parentNode !== entry.node) entry.node.append(box);
+    if (cur.sheet) return renderSheet();
+    const n = noteOf(), h = hostOf();
+    if (!n || !h) { PR.closeSticky({ discard: true }); return; }
+    mountBox(h.host);
     box.innerHTML = PR.cardHtml({ src: "mine", data: n, anchor: PR.blockById[n.anchor] ? n.anchor : "page:" + n.page }, cur.edit ? n.id : null);
     PR.prepCard(box.firstChild);
     // 剛框好的一塊（還沒寫字的草稿）：除了問 AI、寫筆記，還可以把它釘在旁邊對照著讀，或設成這份文件的封面（pins.js）
@@ -68,6 +88,35 @@
       '<button data-rx="pin" title="' + PR.esc(PR.t("釘在旁邊：往下讀的時候它一直在")) + '">' + PR.icon("pin", "sm") + "</button>" +
       (PR.store.mode === "server" ? '<button data-rx="cover" title="' + PR.esc(PR.t("設為這份文件的封面")) + '">' + PR.icon("image", "sm") + "</button>" : "") + "</div>");
     place();
+  }
+  /* 從哪一片標籤長出來的：第一次放上去時從那裡展開（縮放的原點在標籤那一側） */
+  function mountBox(host) {
+    if (!box) { box = document.createElement("div"); box.className = "pv-sticky"; }
+    if (box.parentNode !== host) host.append(box);
+  }
+  /* 本頁筆記：和右側面板「本頁」同一份，在頁面旁邊就地寫 */
+  function renderSheet() {
+    const h = hostOf();
+    if (!h) return;
+    mountBox(h.host);
+    const body = (((S.reader || {}).page_notes || {})[cur.page] || {}).body || "";
+    box.innerHTML = '<div class="card mine psheet editing"><div class="hd"><span class="ic">' + PR.icon("notebook", "sm") + '</span><span class="lbl">' + PR.t("本頁筆記") + '</span><span class="where on">p.' + cur.page + '</span><span class="grow"></span><span class="acts on">' +
+      act("sheetpanel", "panelright", PR.t("在右側面板打開")) + act("sheetclose", "x", PR.t("收起（Esc）")) + "</span></div>" + PR.mdEd('<textarea rows="1" placeholder="' + PR.esc(PR.t("這一頁的重點、想法…")) + '">' + PR.esc(body) + "</textarea>") + "</div>";
+    PR.prepCard(box.firstChild);
+    place();
+  }
+  PR.openPageSheet = function (page) {
+    if (cur && cur.sheet && cur.page === page) return PR.closeSticky();
+    PR.closeSticky();
+    if (!entryOf(page) || !(PR.pdfMain && PR.pdfMain())) return PR.toggleNotesPanel && PR.toggleNotesPanel(true, "page");
+    cur = { id: "page:" + page, page, sheet: true, edit: true };
+    if (PR.flagOpen) PR.flagOpen(cur.id);
+    render();
+    focus();
+  };
+  function saveSheet(value) {
+    const was = ((S.reader || {}).page_notes || {})[cur.page] || {}, body = value == null ? "" : value;
+    if (body !== (was.body || "")) PR.commit(Object.assign({ op: "page_note", page: cur.page, body }, was.star ? { star: true } : {}));
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest(".st-extras [data-rx]");
@@ -81,8 +130,8 @@
   /* 整張要看得到：超出去就把頁面捲一點 */
   function reveal() {
     if (!box) return;
-    const r = box.getBoundingClientRect(), sc = PR.$(".pv-scroll").getBoundingClientRect();
-    if (r.bottom > sc.bottom - 8 || r.top < sc.top + 4) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const h = hostOf(), r = box.getBoundingClientRect();
+    if (h && (r.bottom > h.view.bottom + 4 || r.top < h.view.top) && r.height < h.view.bottom - h.view.top - 70) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   function focus() {
     const ta = box && box.querySelector("textarea");
@@ -98,7 +147,7 @@
   /* ---------- 拖位置、拉大小：抓標題列拖；右下角拉大小（CSS resize）。放開時記在筆記裡（ui），下次打開還在那裡 ---------- */
   function rememberUi(patch) {
     if (!cur) return;
-    if (cur.tr) { const old = PR.ls.get(TR_SIZE, null) || {}; if (patch.w || patch.h) PR.ls.set(TR_SIZE, { w: patch.w || old.w, h: patch.h || old.h }); return; }
+    if (localSize()) { const old = PR.ls.get(localSize(), null) || {}; if (patch.w || patch.h) PR.ls.set(localSize(), { w: patch.w || old.w, h: patch.h || old.h }); return; }
     const n = saved(cur.id);
     if (n) PR.saveNote(Object.assign({}, n, { ui: Object.assign({}, n.ui, patch) }), { ui: true });
     else if (cur.draft) cur.draft.ui = Object.assign({}, cur.draft.ui, patch);
@@ -107,25 +156,30 @@
     const hd = box && e.target.closest && e.target.closest(".pv-sticky .card > .hd");
     if (!hd || e.button !== 0 || e.target.closest("button, input, textarea, a")) return;
     e.preventDefault();
-    const entry = entryOf(cur.page), node = entry && entry.node;
-    if (!node) return;
+    const h = hostOf();
+    if (!h) return;
     const x0 = e.clientX, y0 = e.clientY, left0 = box.offsetLeft, top0 = box.offsetTop;
     let moved = false;
-    box.classList.add("dragging");
     const move = (ev) => {
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      const W = node.clientWidth || 1, H = node.clientHeight || 1, w = box.offsetWidth || 300;
-      box.style.bottom = "auto";
-      box.style.left = Math.round(Math.max(-w + 60, Math.min(W + 280 - 60, left0 + dx))) + "px";  // 可以拖到頁邊的邊註欄上，但不能整張拖出去
-      box.style.top = Math.round(Math.max(0, Math.min(H - 40, top0 + dy))) + "px";
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved = true;
+      box.classList.add("dragging");
+      box.style.left = Math.round(left0 + dx) + "px";
+      box.style.top = Math.round(top0 + dy) + "px";
     };
     const up = () => {
       document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
       box.classList.remove("dragging");
-      if (!moved) return;
-      const W = node.clientWidth || 1, H = node.clientHeight || 1;
-      rememberUi({ x: Math.round((box.offsetLeft / W) * 10000) / 10000, y: Math.round((box.offsetTop / H) * 10000) / 10000 });
+      if (!moved || !cur) return;
+      const b = box.getBoundingClientRect(), p = h.base.getBoundingClientRect(), f = (v) => +v.toFixed(4), mid = b.left + Math.min(b.width / 2, 90);
+      cur.y = b.top - p.top;
+      if (cur.tr || cur.sheet || cur.art) return;
+      const n = saved(cur.id) || cur.draft, ui = Object.assign({}, n.ui);
+      // 拖到頁面上：釘在那裡；拖到頁面外的空白：還是一片標籤，只是換了高度、換了邊
+      if (mid > p.left && mid < p.right - 10) Object.assign(ui, { pin: true, x: f((b.left - p.left) / p.width), y: f((b.top - p.top) / p.height), w: ui.w || Math.round(b.width) });
+      else { delete ui.pin; ui.my = f(Math.max(0, (b.top - p.top) / p.height)); if (mid <= p.left) ui.side = "l"; else delete ui.side; }
+      if (saved(cur.id)) PR.saveNote(Object.assign({}, n, { ui }), { ui: true }); else cur.draft.ui = ui;
     };
     document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
   });
@@ -134,7 +188,8 @@
     const card = box && box.firstElementChild;
     if (!card || !card.style.width && !card.style.height) return;
     const w = Math.round(parseFloat(card.style.width) || 0), h = Math.round(parseFloat(card.style.height) || 0);
-    const old = cur && (cur.tr ? (PR.ls.get(TR_SIZE, null) || {}) : ((saved(cur.id) || cur.draft || {}).ui || {}));
+    if (!cur) return;
+    const old = localSize() ? PR.ls.get(localSize(), null) || {} : (saved(cur.id) || cur.draft || {}).ui || {};
     if ((w && w !== (old.w || 0) && w !== Math.round(parseFloat(box.style.width) || 0)) || (h && h !== (old.h || 0))) {
       box.style.width = w + "px";
       rememberUi({ w: w || old.w, h: h || old.h });
@@ -149,13 +204,17 @@
     }
     PR.closeSticky();
     const n = opts.draft || saved(id);
-    if (!n || !n.page || !entryOf(n.page)) return;
-    if (PR.pdfPage && PR.pdfPage() !== n.page && !opts.draft) PR.openPage(n.page);  // 從筆記面板點過來：先翻到那一頁
+    if (!n) return;
+    const art = !(PR.pdfMain && PR.pdfMain());
+    if (!art && (!n.page || !entryOf(n.page))) return;
+    // 從筆記面板、總覽尺點過來：那一頁不在畫面上才翻過去（就在眼前的話，頁面一動都不要動）
+    if (!art && !opts.draft) { const r = entryOf(n.page).node.getBoundingClientRect(), v = PR.$(".pv-scroll").getBoundingClientRect(); if (r.bottom < v.top + 80 || r.top > v.bottom - 80) PR.openPage(n.page, null, { instant: true }); }
     const empty = !(n.body || "").trim();
-    cur = { id, page: n.page, draft: opts.draft || null, edit: !!(opts.edit || opts.draft || empty) };
+    cur = { id, page: n.page || 0, art, draft: opts.draft || null, edit: !!(opts.edit || opts.draft || empty) };
     if (cur.edit) PR.editingNote = id;
+    if (PR.flagOpen) PR.flagOpen(id);
     render();
-    PR.renderPdfMarks(n.page);
+    paintMarks(cur);
     if (cur.edit) { focus(); if (PR.chatModel) PR.chatModel.load().then(() => PR.emit("chat-model")); }
     else setTimeout(reveal, 60);
   };
@@ -163,6 +222,7 @@
   /* 存：草稿寫了字才存成筆記；finishing 是收起時（空的問題／框選／新開的會刪掉，見 PR.finishNote） */
   function save(value, finishing) {
     if (!cur || cur.tr) return;
+    if (cur.sheet) return saveSheet(value);
     const body = (value || "").trim();
     const n = saved(cur.id);
     if (!n) {
@@ -188,7 +248,8 @@
     cur = null;
     if (PR.editingNote === c.id) PR.editingNote = null;
     if (box) { box.remove(); box = null; }
-    PR.renderPdfMarks(c.page);
+    if (PR.flagOpen) PR.flagOpen(null);
+    paintMarks(c);
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel();
   };
 
@@ -201,8 +262,9 @@
     if (n) PR.saveNote(Object.assign({}, n, body != null ? { body } : {}, patch));
     else if (cur.draft) Object.assign(cur.draft, body != null ? { body } : {}, patch);
     if (patch.kind && noteOf() && noteOf().region) PR.ls.set("easyread-region-kind", patch.kind);  // 框選後預設開哪一種：記上次用的
+    if (patch.color) PR.ls.set("easyread-note-color", patch.color);  // 下一則新的用同一個顏色
     render(); focus();
-    PR.renderPdfMarks(cur.page);
+    paintMarks(cur);
   };
 
   /* 送出問題：存成提問、收起編輯，回答流進這張卡片 */
@@ -217,16 +279,15 @@
     cur.draft = null; cur.edit = false;
     if (PR.editingNote === cur.id) PR.editingNote = null;
     render();
-    PR.renderPdfMarks(cur.page);
+    paintMarks(cur);
     PR.askInline(cur.id);
   };
 
   /* ---------- 選字翻譯 ---------- */
   function renderTr() {
-    const t = cur.tr, entry = entryOf(cur.page);
-    if (!entry) return;
-    if (!box) { box = document.createElement("div"); box.className = "pv-sticky"; }
-    if (box.parentNode !== entry.node) entry.node.append(box);
+    const t = cur.tr, h = hostOf();
+    if (!h) return;
+    mountBox(h.host);
     const q = t.sel.quote || "";
     box.innerHTML = '<div class="card tr"><div class="hd"><span class="ic">' + PR.icon("en", "sm") + '</span><span class="lbl">' + PR.t("翻譯") + '</span><span class="meta on">' + PR.esc(t.model || "") + "</span>" +
       (t.streaming ? '<span class="spin"></span>' : "") + '<span class="grow"></span><span class="acts on">' +
@@ -332,7 +393,7 @@
   /* 點別的地方：收起（小圓點、選字工具列、選單不算） */
   document.addEventListener("mousedown", (e) => {
     if (!cur || !e.target.closest) return;
-    if (e.target.closest(".pv-sticky, .pv-badge, #ctxmenu, #selbar, #popover, .confirm, #toast, .dialog-backdrop")) return;
+    if (e.target.closest(".pv-sticky, .pv-badge, .fl, .pc, .fl-add, #noterail, #ctxmenu, #selbar, #popover, .confirm, #toast, .dialog-backdrop, #tip")) return;
     PR.closeSticky();
   }, true);
   document.addEventListener("click", (e) => {
@@ -340,6 +401,14 @@
     if (b) {
       e.stopPropagation(); e.preventDefault();
       if (cur && cur.id === b.dataset.note) PR.closeSticky(); else PR.openSticky(b.dataset.note);
+      return;
+    }
+    const sh = cur && cur.sheet && box && box.contains(e.target) && e.target.closest('[data-a^="sheet"]');
+    if (sh) {
+      e.stopPropagation();
+      const page = cur.page;
+      PR.closeSticky();
+      if (sh.dataset.a === "sheetpanel" && PR.toggleNotesPanel) { PR.openPage(page, null, { instant: true }); PR.toggleNotesPanel(true, "page"); }
       return;
     }
     const a = cur && cur.tr && box && box.contains(e.target) && e.target.closest("[data-a]");
@@ -353,7 +422,7 @@
     if (card.closest(".pv-sticky")) PR.stickySend(q.dataset.q, q.dataset.mode);
     else PR.sendQuestion(card.dataset.note, q.dataset.q, !!card.closest("#notespanel"), q.dataset.mode);
   });
-  PR.on("remote", () => { if (cur && !cur.tr) { if (!noteOf()) PR.closeSticky({ discard: true }); else if (!cur.edit) render(); } });
+  PR.on("remote", () => { if (cur && !cur.tr && !cur.sheet) { if (!noteOf()) PR.closeSticky({ discard: true }); else if (!cur.edit) render(); } });
   PR.on("md-preview", (ta) => { if (cur && box && box.contains(ta)) place(); });
   window.addEventListener("resize", PR.debounce(() => { if (cur) place(); }, 120));
 })(window.PR);
