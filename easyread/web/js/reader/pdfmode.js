@@ -114,6 +114,12 @@
     const have = PR.pageNodes ? PR.pageNodes() : [];
     if (have[0]) ro.observe(have[0].node);
   })();
+  /* 縮放是「整個視窗放得下的大小」時：那一格變窄就縮到剛好放得下（.pv-scroll.fit）。以前開右側面板，頁面右邊直接被切掉，要左右捲才看得到。
+     自己在窄的那一格裡按了放大：照要的大小（可以超出去），直到下一次版面改變 */
+  let refit = true;
+  const fitting = () => refit && 920 * ((PR.prefs || {}).pdfZoom || 1) <= innerWidth - 60;
+  PR.refitPdf = () => { refit = true; };
+  PR.pdfFitting = fitting;
   PR.applyLayout = function () { keepPlace(applyLayoutNow); };
   function applyLayoutNow() {
     const pdf = PR.pdfMain();
@@ -121,7 +127,7 @@
     body.classList.toggle("pdf-main", pdf);
     body.classList.toggle("art-open", pdf && artOpen && fits && hasArticle());
     const zsc = PR.$(".pv-scroll");  // 縮放的變數掛在捲動區上，不掛 <html>：改它的時候只有 PDF 那幾頁重算
-    if (zsc) zsc.style.setProperty("--pv-zoom", String((PR.prefs || {}).pdfZoom || 1));
+    if (zsc) { zsc.style.setProperty("--pv-zoom", String((PR.prefs || {}).pdfZoom || 1)); zsc.classList.toggle("fit", fitting()); }
     // 頁碼和縮放：一直留在 PDF 這一格裡，是底部正中的一顆膠囊（頂欄只放少數幾顆鈕，像 Craft 那樣空）
     const head = PR.$(".pv-head"), pv = PR.$("#pageview");
     if (head && pv && head.parentNode !== pv) pv.prepend(head);
@@ -294,6 +300,9 @@
     const fx = (sc.scrollLeft + cx - x0) / Math.max(1, w0);
     const s = capture(cy);  // 游標下的那一點：第幾頁的幾分之幾（以前用整份文件高度的比例算，頁和頁中間的空隙不跟著縮放，會漂一點）
     PR.prefs.pdfZoom = z;
+    refit = false;
+    const fsc = PR.$(".pv-scroll");
+    if (fsc) fsc.classList.remove("fit");
     sc.style.setProperty("--pv-zoom", String(z));
     zoomLabel(z);
     const x1 = first ? first.offsetLeft : 0, w1 = first ? first.offsetWidth : 1;  // 讀一次版面（只有捲動區裡面重排）

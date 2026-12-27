@@ -1,0 +1,158 @@
+/* FOLI · 鉻（3.0）——排在 craft.css 之後、themes.css（主題）之前的最後一層。
+   一個想法貫穿全部：標誌是拋光的鉻，介面就是放著它的攝影棚——
+   - 底是乾淨的石墨（深）／銀白（淺），一道很柔的頂光，不是霧灰的漸層；內容（紙）是唯一的主角。
+   - 控制項是一片片薄金屬：上緣一道細細的反光、下緣收暗、一圈髮線。平常退到後面，滑過去亮一階，按下去沉一點。
+   - 「主要動作」才是真的鉻：淺色是黑鉻、深色是亮銀（--metal）。一個畫面最多一兩顆。
+   - 顏色只留給有意義的東西：螢光筆和筆記、AI、錯誤。
+   - 玻璃只給「開著」的浮層。關著的選單、對話框也掛著 backdrop-filter 的話，畫面每更新一次都要多花一整格
+     （2.1.0-tw.15 實測打字延遲 48–56 毫秒，關掉之後 32 毫秒，和空白頁一樣）。scripts/latency_check.cjs 盯著這件事。 */
+
+:root {
+  --mat: color-mix(in srgb, var(--accent) calc(var(--tint) * .14%), #e8eaee); --canvas-bg: color-mix(in srgb, var(--accent) calc(var(--tint) * .09%), #f2f3f6);
+  --ink: #15161a; --ink-2: #5b5f68; --ink-3: #90949e;
+  --line: rgba(18, 22, 32, .085); --rule: rgba(18, 22, 32, .075); --rule-2: rgba(18, 22, 32, .13);
+  --ctl-bg: rgba(255, 255, 255, .74); --ctl-hover: #ffffff; --ctl-press: rgba(18, 22, 32, .07); --ctl-line: rgba(18, 22, 32, .08);
+  --row-hover: rgba(18, 22, 32, .042); --row-on: rgba(18, 22, 32, .072); --seg-on: #ffffff;
+  --seg-track: rgba(18, 22, 32, .062);
+  --seg-knob-shadow: 0 0 0 .5px rgba(18, 22, 32, .07), 0 1px 2px rgba(18, 22, 32, .12), 0 3px 8px -3px rgba(18, 22, 32, .14);
+  --r-ctl: 10px; --r-sheet: 14px; --r-pop: 13px;
+  /* 金屬：上緣反光、下緣收暗（控制項、浮層、選中的那一塊都用它當 box-shadow 的一部分） */
+  --hi: inset 0 1px 0 rgba(255, 255, 255, .95); --lo: inset 0 -1px 0 rgba(18, 22, 32, .035);
+  /* 鉻：主要動作。黑鉻＝暗房裡的一條地平線 */
+  --metal: linear-gradient(180deg, #565a63 0%, #26282d 42%, #0c0d10 51%, #1c1e22 78%, #34373e 100%);
+  --metal-hover: linear-gradient(180deg, #686d77 0%, #32353b 42%, #14161a 51%, #26292e 78%, #42464e 100%);
+  --metal-ink: #ffffff; --metal-edge: inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 0 0 .5px rgba(0, 0, 0, .55), 0 1px 2px rgba(18, 22, 32, .3), 0 6px 14px -8px rgba(18, 22, 32, .5);
+  --pop-bg: rgba(252, 252, 253, .9); --lg-tint-2: var(--pop-bg);
+  --pop-shadow: 0 0 0 .5px rgba(18, 22, 32, .1), 0 2px 6px rgba(18, 22, 32, .05), 0 18px 48px -14px rgba(18, 22, 32, .28);
+  --lg-spec: rgba(255, 255, 255, .95); --lg-edge: rgba(18, 22, 32, .1); --lg-shadow-lg: 0 2px 6px rgba(18, 22, 32, .05), 0 18px 48px -14px rgba(18, 22, 32, .28);
+  --bd-studio: var(--grain), radial-gradient(72% 58% at 20% -10%, #ffffff, transparent 72%), radial-gradient(60% 60% at 98% 6%, rgba(203, 209, 220, .6), transparent 66%), linear-gradient(178deg, #eff1f4 0%, #e1e4e9 46%, #d1d5dc 100%);
+  /* 動作：快進、慢停；離開比進來快。大面積的位移用 --spring */
+  --out: cubic-bezier(.22, 1, .36, 1); --in-out: cubic-bezier(.65, 0, .35, 1);
+  --t1: .12s; --t2: .2s; --t3: .34s;
+}
+:root[data-theme="dark"] {
+  --mat: color-mix(in srgb, var(--accent) calc(var(--tint) * .13%), #18191c); --canvas-bg: color-mix(in srgb, var(--accent) calc(var(--tint) * .1%), #1c1d21);
+  --sheet: #1e1f23; --night-page-bg: #1e1f23;
+  --ink: #f2f3f5; --ink-2: #a6aab3; --ink-3: #737781;
+  --line: rgba(226, 232, 245, .085); --rule: rgba(226, 232, 245, .075); --rule-2: rgba(226, 232, 245, .14);
+  --ctl-bg: rgba(40, 42, 47, .78); --ctl-hover: rgba(62, 65, 72, .92); --ctl-press: rgba(20, 21, 24, .9); --ctl-line: rgba(226, 232, 245, .08);
+  --row-hover: rgba(226, 232, 245, .05); --row-on: rgba(226, 232, 245, .095); --seg-on: rgba(226, 232, 245, .15);
+  --seg-track: rgba(226, 232, 245, .065); --seg-knob: rgba(226, 232, 245, .16);
+  --seg-knob-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 0 0 .5px rgba(0, 0, 0, .35), 0 2px 6px -2px rgba(0, 0, 0, .5);
+  --hi: inset 0 1px 0 rgba(255, 255, 255, .085); --lo: inset 0 -1px 0 rgba(0, 0, 0, .2);
+  --metal: linear-gradient(180deg, #ffffff 0%, #dde1e8 40%, #aeb4bf 51%, #cfd4dc 74%, #f4f6f9 100%);
+  --metal-hover: linear-gradient(180deg, #ffffff 0%, #eceff4 40%, #c2c8d2 51%, #dfe3ea 74%, #ffffff 100%);
+  --metal-ink: #121317; --metal-edge: inset 0 1px 0 #ffffff, inset 0 0 0 .5px rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .5), 0 6px 16px -8px rgba(0, 0, 0, .8);
+  --pop-bg: rgba(35, 37, 42, .9);
+  --pop-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
+  --lg-spec: rgba(255, 255, 255, .1); --lg-edge: rgba(0, 0, 0, .42); --lg-line: rgba(226, 232, 245, .07); --lg-shadow-lg: 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
+  --note-bg: #26282d;
+  --bd-studio: var(--grain), radial-gradient(84% 54% at 24% -14%, rgba(216, 223, 236, .19), transparent 70%), radial-gradient(54% 48% at 102% 2%, rgba(150, 164, 190, .13), transparent 70%), radial-gradient(90% 60% at 50% 118%, rgba(120, 134, 162, .1), transparent 70%), linear-gradient(180deg, #25272c 0%, #18191d 40%, #0f1013 100%);
+}
+
+/* ============ 關著的浮層不算玻璃（看不見，卻是最貴的那一塊） ============ */
+.menu:not(.open), .popover:not(.open), .dialog-backdrop:not(.open), #toast:not(.open), #selbar:not(.open), #blockbar:not(.open), .bk-menu:not(.open), .bk-mention:not(.open), .bk-tools:not(.open),
+body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not(.open):not(.show) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* 常駐的小鈕不要各自一塊玻璃：一排五顆就是五次。半透明的底色就夠了 */
+.nai-quick button, .note-ai .nai-quick button, .lg-wait.btn, .topbar .seg .btn, .list.grid .cv-kind, .nb-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ============ 標誌 ============ */
+.foli-mark { display: inline-block; flex: none; width: 20px; aspect-ratio: 1; background: url(/web/logo-mark.webp) center / contain no-repeat; }
+:root[data-theme="dark"] .foli-mark { background-image: url(/web/logo-mark-dark.webp); }
+.foli-mark.hero { width: 76px; filter: drop-shadow(0 14px 18px rgba(18, 22, 32, .22)); }
+.foli-mark.hero.sm { width: 46px; }
+:root[data-theme="dark"] .foli-mark.hero { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .6)); }
+
+/* ============ 按鈕 ============ */
+.btn { border-radius: 9px; transition: background var(--t1), color var(--t1), box-shadow var(--t1), transform .14s var(--out), opacity var(--t1); }
+.btn:active { transform: scale(.97); }
+.btn.line, .btn.line:hover { background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi), var(--lo); }
+.btn.line:hover { background: var(--ctl-hover); }
+.btn.line:active { background: var(--ctl-press); }
+.btn.primary, .btn.accent, :root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.accent { color: var(--metal-ink); background: var(--metal); box-shadow: var(--metal-edge); text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.accent { text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.btn.primary:hover, .btn.accent:hover, :root[data-theme="dark"] .btn.primary:hover, :root[data-theme="dark"] .btn.accent:hover { color: var(--metal-ink); background: var(--metal-hover); }
+.btn.primary:active, .btn.accent:active, :root[data-theme="dark"] .btn.primary:active, :root[data-theme="dark"] .btn.accent:active { background: var(--metal); filter: brightness(.9); }
+/* 送出：同一種鉻（問 AI、筆記 AI、便利貼） */
+.ch-send:not(.stop):not([disabled]), .nai-send:not(.stop):not([disabled]), .card .send, .ch-aside .send { color: var(--metal-ink) !important; background: var(--metal) !important; box-shadow: var(--metal-edge) !important; border-radius: 10px; }
+.ch-send:not(.stop):not([disabled]):hover, .nai-send:not(.stop):not([disabled]):hover, .card .send:hover { background: var(--metal-hover) !important; }
+/* 工具列上的鈕、一組鈕：一片薄金屬 */
+.topbar > .btn.icon, .topbar > .brand-back, .bar-side > .btn.icon, .list-head > .btn.icon, .bar-group, .topbar > .job-state, .topbar .seg, .topbar > .search { box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi), var(--lo), 0 1px 2px rgba(0, 0, 0, .06); }
+.topbar .seg .seg-knob, :root[data-theme="dark"] .topbar .seg .seg-knob { background: var(--seg-on); box-shadow: var(--seg-knob-shadow); }
+.btn.icon:focus-visible, .btn:focus-visible, .seg > button:focus-visible, .menu-list button:focus-visible, .tab:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 1px; }
+
+/* ============ 分段控制 ============ */
+.seg { border-radius: 10px; background: var(--seg-track); box-shadow: inset 0 0 0 .5px var(--rule), inset 0 1px 2px rgba(0, 0, 0, .05); }
+.seg > button { border-radius: 8px; font-weight: 500; opacity: .72; }
+.seg > button.on { font-weight: 600; opacity: 1; }
+.seg-knob, :root[data-theme="dark"] .seg-knob { border-radius: 8px; background: var(--seg-knob); box-shadow: var(--seg-knob-shadow); }
+
+/* ============ 輸入框 ============ */
+.input, select.input, textarea.input { background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2), inset 0 1px 2px rgba(0, 0, 0, .045); }
+.input:hover { background: var(--row-on); }
+.input:focus { background: var(--sheet); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 0 3.5px var(--accent-soft-2); }
+
+/* ============ 開關、滑桿 ============ */
+.switch, .switch:checked { width: 38px; height: 22px; border-radius: 11px; box-shadow: inset 0 0 0 .5px var(--rule), inset 0 1px 3px rgba(0, 0, 0, .14); }
+.switch::after { width: 18px; height: 18px; background: linear-gradient(180deg, #ffffff, #e3e6eb); box-shadow: 0 1px 3px rgba(0, 0, 0, .3), inset 0 1px 0 #fff; }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(16px); }
+.switch:active::after { width: 21px; }
+.switch:checked:active::after { transform: translateX(13px); }
+
+/* ============ 選單、彈出框 ============ */
+.menu, .popover { border-radius: var(--r-pop); background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); transform: scale(.97) translateY(-3px); filter: none; transition: opacity var(--t1) ease-out, transform var(--t2) var(--out); }
+.menu:not(.open), .popover:not(.open) { transition: opacity .09s ease-in, transform .09s ease-in; }
+.menu-list { padding: 5px; }
+.menu-list button, .menu-list a { height: 30px; padding: 0 9px; gap: 9px; border-radius: 8px; font-weight: 450; transition: none; }
+.menu-list button > svg.i:first-child, .menu-list a > svg.i:first-child { color: var(--ink-2); width: 15.5px; height: 15.5px; }
+.menu-list button.danger > svg.i:first-child { color: inherit; }
+.menu-list button:hover, .menu-list a:hover, .menu-list .kb-on { background: var(--row-on); }
+.menu-list hr { border-top-color: var(--rule); margin: 5px 9px; }
+.menu-list .kbd { font: 500 11px var(--ui); letter-spacing: .04em; color: var(--ink-3); }
+.menu-head { padding: 7px 9px 4px; letter-spacing: .02em; }
+.confirm { padding: 18px; border-radius: 16px; }
+.confirm .cf-title { font-size: 14px; letter-spacing: -.005em; }
+
+/* ============ 對話框 ============ */
+.dialog-backdrop { background: rgba(20, 23, 31, .3); transition: opacity var(--t2) ease-out; }
+:root[data-theme="dark"] .dialog-backdrop { background: rgba(4, 5, 7, .56); }
+.dialog-backdrop.open { -webkit-backdrop-filter: blur(7px) saturate(1.2); backdrop-filter: blur(7px) saturate(1.2); }
+.dialog { border-radius: 20px; background: var(--canvas-bg); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 40px 90px -24px rgba(0, 0, 0, .55); transform: scale(.975) translateY(10px); transition: transform var(--t3) var(--out); }
+.dialog h2 { font-size: 18px; letter-spacing: -.014em; }
+
+/* ============ 提示條、提示 ============ */
+#toast { padding: 0 8px 0 15px; min-height: 40px; gap: 8px; border-radius: 13px; background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); filter: none; transition: opacity var(--t1) ease-out, transform var(--t3) var(--out); }
+#toast > :last-child:not(button) { margin-right: 7px; }
+#toast button { height: 28px; padding: 0 10px; border-radius: 8px; color: var(--ink); background: var(--row-on); font-weight: 600; transition: background var(--t1), transform .14s var(--out); }
+#toast button:hover { background: color-mix(in srgb, var(--ink) 15%, transparent); }
+#toast button:active { transform: scale(.96); }
+/* 自訂的滑鼠提示（common/tips.js）：石墨一小片，快捷鍵是一顆鍵帽 */
+#tip { position: fixed; z-index: 300; left: 0; top: 0; display: flex; align-items: center; gap: 7px; max-width: 290px; padding: 5px 9px; border-radius: 8px; pointer-events: none; opacity: 0; font: 500 12px/1.4 var(--ui); letter-spacing: .005em; color: #f4f5f7; background: #202227;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 0 .5px rgba(0, 0, 0, .4), 0 8px 22px -8px rgba(0, 0, 0, .5); transform: translateY(2px) scale(.98); transition: opacity .1s ease-out, transform .16s var(--out); }
+:root[data-theme="dark"] #tip { background: #34373e; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 0 0 .5px rgba(0, 0, 0, .5), 0 10px 26px -8px rgba(0, 0, 0, .7); }
+#tip.on { opacity: 1; transform: none; }
+#tip.now { transition: none; }
+#tip kbd { min-width: 17px; padding: 1px 5px; text-align: center; font: 600 11px/1.35 var(--ui); color: rgba(255, 255, 255, .86); background: rgba(255, 255, 255, .13); border-radius: 5px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .28); }
+
+/* ============ 捲軸：Mac 用系統自己的（浮在內容上、不佔寬度）；Windows 那條又粗又灰，換成細的 ============ */
+html:not(.desktop) ::-webkit-scrollbar, html:not(.desktop)::-webkit-scrollbar { width: 11px; height: 11px; }
+html:not(.desktop) ::-webkit-scrollbar-track, html:not(.desktop) ::-webkit-scrollbar-corner, html:not(.desktop)::-webkit-scrollbar-track { background: transparent; }
+html:not(.desktop) ::-webkit-scrollbar-thumb, html:not(.desktop)::-webkit-scrollbar-thumb { min-height: 42px; border: 3.5px solid transparent; border-radius: 6px; background: color-mix(in srgb, var(--ink) 17%, transparent) padding-box; }
+html:not(.desktop) ::-webkit-scrollbar-thumb:hover, html:not(.desktop)::-webkit-scrollbar-thumb:hover { border-width: 2.5px; background-color: color-mix(in srgb, var(--ink) 34%, transparent); }
+
+/* ============ 標籤、狀態 ============ */
+.chip, .pill { border-radius: 7px; }
+.pill { height: 21px; font-weight: 550; }
+.pill.reading { color: var(--ink); background: var(--row-on); font-weight: 550; }
+.pill.done { color: var(--ink-2); background: transparent; box-shadow: inset 0 0 0 .5px var(--rule-2); }
+
+@media (prefers-reduced-motion: reduce) { #tip, .menu, .popover, .dialog, #toast { transition: none; transform: none; } #toast, #toast.open { transform: translate(-50%, 0); } }
+@media (prefers-reduced-transparency: reduce) { :root { --pop-bg: #fcfcfd; } :root[data-theme="dark"] { --pop-bg: #26282d; } }
+
+/* ============ 閱讀頁：頂上那段淡出 ============
+   內容從工具鈕底下捲過去時，字和按鈕疊在一起很亂：上緣一段往畫布的顏色淡掉（只是一層漸層，不用模糊） */
+#bar::before, .note-page .topbar::before { --edge: rgba(236, 238, 242, .94); display: block; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% + 14px); pointer-events: none; border-radius: var(--r-canvas) var(--r-canvas) 0 0;
+  background: linear-gradient(var(--edge) 0%, color-mix(in srgb, var(--edge) 82%, transparent) 42%, color-mix(in srgb, var(--edge) 34%, transparent) 74%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; opacity: 0; transition: opacity var(--t2) ease-out; }
+:root[data-theme="dark"] #bar::before, :root[data-theme="dark"] .note-page .topbar::before { --edge: rgba(26, 27, 31, .95); }
+body.scrolled #bar::before, .note-page.scrolled .topbar::before { opacity: 1; }

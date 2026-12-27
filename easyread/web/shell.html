@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FOLI</title>
-<link rel="icon" href="/web/logo.svg">
+<link rel="icon" type="image/png" href="/web/favicon.png">
 <link rel="stylesheet" href="/web/css/base.css">
 <link rel="stylesheet" href="/web/css/glass.css">
 <link rel="stylesheet" href="/web/css/shell.css">
 <link rel="stylesheet" href="/web/css/apple.css">
 <link rel="stylesheet" href="/web/css/craft.css">
+<link rel="stylesheet" href="/web/css/foli.css">
 <link rel="stylesheet" href="/web/css/themes.css">
 <script>try{var p=JSON.parse((localStorage.getItem("easyread-prefs")||localStorage.getItem("coread-prefs"))||"{}");var d=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";if(p.accent&&p.accent!=="violet")document.documentElement.dataset.accent=p.accent;if(p.clear!=null)document.documentElement.style.setProperty("--clear",p.clear);if(p.paper&&p.paper!=="white")document.documentElement.dataset.paper=p.paper;if(p.tint)document.documentElement.style.setProperty("--tint",p.tint);if(p.hl)document.documentElement.style.setProperty("--hl-k",p.hl/100);if(p.skin){document.documentElement.dataset.skin=p.skin;if(p.skin==="custom"&&p.skinVars)document.documentElement.style.cssText+=";"+p.skinVars}var b=p.backdrop||"auto";if(b==="image"&&location.protocol==="file:")b="auto";if(b!=="none"){document.documentElement.dataset.backdrop=b;if(b==="image"){var u="?v="+(p.backdropV||0);document.documentElement.style.setProperty("--bd",'url("/backdrop.jpg'+u+'") center / cover no-repeat');document.documentElement.style.setProperty("--bd-s",'url("/backdrop-s.jpg'+u+'") center / cover no-repeat')}}}catch(e){}if(/Electron/i.test(navigator.userAgent)&&/Mac/i.test(navigator.userAgent))document.documentElement.classList.add("desktop");try{if(window.parent!==window)document.documentElement.classList.add("framed")}catch(e){}</script>
 </head>
@@ -19,6 +20,7 @@
 <div id="frames"></div>
 <script src="/web/js/common/i18n.js"></script>
 <script src="/web/js/common/util.js"></script>
+<script src="/web/js/common/tips.js"></script>
 <script src="/web/vendor/liquid-glass.js?v=3"></script>
 <script src="/web/js/common/glass.js"></script>
 <script src="/web/js/common/theme.js"></script>

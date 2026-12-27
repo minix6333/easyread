@@ -111,7 +111,7 @@
 /* 強調色：主題自己的；在設定裡另外挑了強調色（data-accent）就用挑的那個 */
 :root[data-skin][data-skin][data-skin]:not([data-accent]), .sk-scope[data-skin] { --accent: var(--sk-accent); }
 /* 背景「跟著主題」：用主題的那張；原色就是霧 */
-html[data-backdrop="auto"] { --bd: var(--sk-bd, var(--bd-mist)); }
+html[data-backdrop="auto"] { --bd: var(--sk-bd, var(--bd-studio)); }
 
 /* ---------- 設定 → 外觀：主題的預覽卡 ----------
    一張卡就是一個小視窗：材質（主題的背景＋材質那層紗）、左邊幾條是側欄、中間一張紙（標題、兩行字、強調色的一顆鈕）。選中的那張外圈一道強調色的框。 */
@@ -145,7 +145,7 @@ input[type=range].look-range.hue::-webkit-slider-runnable-track {
 input[type=range].look-range.chroma::-webkit-slider-runnable-track { background: linear-gradient(90deg, oklch(.8 0 0), oklch(.72 .13 calc(var(--h) * 1))); }
 input[type=range].look-range.hue::-webkit-slider-thumb { background: oklch(.72 .13 calc(var(--h) * 1)); box-shadow: 0 0 0 2.5px #fff, 0 1px 5px rgba(0, 0, 0, .35); }
 input[type=range].look-range.accent-hue::-webkit-slider-thumb { background: oklch(.62 .15 calc(var(--a) * 1)); }
-.bdc-auto { background: var(--sk-bd, var(--bd-mist)); }
+.bdc-auto { background: var(--sk-bd, var(--bd-studio)); }
 .bdc-auto::after { content: "A"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px var(--ui); color: color-mix(in srgb, var(--ink) 70%, transparent); }
 /* 換主題、換深淺時整個畫面淡入淡出（util.js 的 PR.lookTransition 用 View Transitions）：短一點，不要拖 */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }

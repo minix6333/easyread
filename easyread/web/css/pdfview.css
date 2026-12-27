@@ -46,6 +46,8 @@ body.side-open .panel-grip { display: block; }
 body.pdf-main .pv-scroll { padding: 22px 24px 40vh; }
 /* 頁面不要撐滿整個寬螢幕：最寬約一張 A4 的閱讀寬度，置中；縮放是在這個基礎上放大 */
 body.pdf-main .pv-page { max-width: calc(min(100%, 920px) * var(--pv-zoom)); }
+/* 整個視窗放得下的縮放（pdfmode.js 的 refit）：那一格變窄（開了右側面板、導覽欄）就跟著縮到剛好放得下，不把右邊切掉；自己再按放大才會超出去 */
+body.pdf-main .pv-scroll.fit .pv-page { max-width: min(100%, calc(920px * var(--pv-zoom))); }
 .pv-head [hidden] { display: none !important; }
 .pv-page { width: calc(100% * var(--pv-zoom)); }  /* 不能加 content-visibility／contain：頁邊的筆記欄、連線、便利貼都畫在頁框外面，會被裁掉 */
 .pv-page.pickable { cursor: pointer; }

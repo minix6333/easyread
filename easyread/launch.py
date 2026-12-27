@@ -17,6 +17,9 @@ from .store import now_iso, read_json, write_json_atomic
 class _Server(ThreadingHTTPServer):
     # Windows 上 SO_REUSEADDR 会让两个进程同时占住 8765，浏览器随机连到其中一个（比如旧版本）
     allow_reuse_address = os.name != "nt"
+    # 還沒輪到處理的連線可以排多少。標準庫只給 5：分割視窗、一次還原好幾個分頁、問 AI 的獨立視窗同時要東西時，
+    # 多出來的連線被直接重設（實測同時 240 條有四成被拒），那一頁少載了一支腳本就整個怪怪的——而且時好時壞
+    request_queue_size = 256
 
 
 def serve(port: int | None = None, open_browser: bool = False, path: str = "/", exit_on_close: bool = False):

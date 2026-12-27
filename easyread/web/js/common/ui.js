@@ -89,6 +89,15 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
+  /* 內容捲進頂欄底下了沒有：body.scrolled（頂上那段淡出，foli.css）。捲動事件不冒泡，用捕獲階段收 */
+  let scrT = 0;
+  const topOf = (t) => (t === document || t === document.documentElement || t === document.body ? scrollY : t.matches && t.matches(".pv-scroll, .note-scroll") ? t.scrollTop : null);
+  document.addEventListener("scroll", (e) => {
+    const y = topOf(e.target);
+    if (y == null || scrT) return;
+    scrT = requestAnimationFrame(() => { scrT = 0; const v = topOf(e.target); if (v != null && document.body) document.body.classList.toggle("scrolled", v > 14); });
+  }, { capture: true, passive: true });
+
   /* ---------- 彈簧曲線、FLIP ----------
      PR.spring()：CSS 的 --spring（臨界阻尼的彈簧，linear() 寫的）拿來給 element.animate 用；減少動態時是直線（等於直接跳過去）。
      PR.dur()：同一條彈簧跑完的時間（--dur，毫秒）。
