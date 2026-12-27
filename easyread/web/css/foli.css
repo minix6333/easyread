@@ -168,6 +168,8 @@ input[type="checkbox"]:not(.switch)::after { content: ""; position: absolute; in
 input[type="checkbox"]:not(.switch):hover { background: var(--ctl-hover); }
 input[type="checkbox"]:not(.switch):checked { background: var(--metal); box-shadow: var(--metal-edge); }
 input[type="checkbox"]:not(.switch):checked::after { opacity: 1; transform: none; }
+input[type="checkbox"]:not(.switch):indeterminate { background: var(--metal); box-shadow: var(--metal-edge); }  /* 只選了一部分：一條橫線 */
+input[type="checkbox"]:not(.switch):indeterminate::after { opacity: 1; transform: none; inset: 7.5px 4px; border-radius: 1px; -webkit-mask: none; mask: none; }
 input[type="checkbox"]:not(.switch):disabled { opacity: .45; cursor: default; }
 input[type="checkbox"]:not(.switch):focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 2px; }
 label.check { gap: 9px; color: var(--ink); cursor: pointer; }

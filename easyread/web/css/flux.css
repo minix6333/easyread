@@ -183,6 +183,15 @@ html[data-flux][data-theme="light"] .tab-knob { background: rgba(255, 255, 255, 
 .list:not(.grid) > .row .thumb { width: 88px; height: 55px; border-radius: 8px; background-color: #fff; background-image: var(--c, var(--t, none)); }
 :root[data-theme="dark"] .list:not(.grid) > .row .thumb { filter: brightness(.9); }
 .list:not(.grid) > .row + .row::before { left: 118px; }
+/* 右邊那一塊排成兩行：頁數、筆記數、狀態一行，進度條一行（以前一項一行疊四層，一列就佔掉快九十像素） */
+.list:not(.grid) > .row { padding-block: 10px; }
+.list:not(.grid) > .row .side-info { flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 9px 12px; width: 184px; min-width: 0; padding-top: 0; }
+.list:not(.grid) > .row .side-info > .pill { order: 1; }
+.list:not(.grid) > .row .side-info > .meter { order: 2; flex: 0 0 128px; margin-left: 56px; height: 3px; }
+/* 批次勾選：沒勾的要看得出是空的方框（以前深色下是一塊實心的黑），勾了的記號用強調色上面的墨色 */
+.row .pick { width: 22px; height: 22px; border-radius: 7px; background: rgba(18, 18, 24, .34); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .94), 0 0 0 .5px rgba(0, 0, 0, .35), 0 2px 8px -2px rgba(0, 0, 0, .5); }
+.row .pick:hover { background: rgba(18, 18, 24, .5); box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1.5px var(--accent), 0 2px 8px -2px rgba(0, 0, 0, .5); }
+.row.picked .pick, .row.picked .pick:hover { background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 3px 10px -3px color-mix(in srgb, var(--accent) 70%, rgba(0, 0, 0, .5)); }
 @media (max-width: 640px) { .list:not(.grid) > .row { grid-template-columns: 64px minmax(0, 1fr) auto; } .list:not(.grid) > .row .thumb { width: 64px; height: 40px; } .list:not(.grid) > .row + .row::before { left: 88px; } }
 /* AI：頭像和「正在想」都是那顆流體小球 */
 .cm.ai .who { gap: 8px; }
