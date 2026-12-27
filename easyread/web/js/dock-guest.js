@@ -12,10 +12,15 @@
       transcript() 把整段對話轉成 Markdown（漂浮小視窗附上它，接著原本的對話問）。
    5. 給 FOLI 叫的幾個函式：找輸入框並聚焦（回傳位置，附檔時拖到那裡）、讀選取的字、讀最後一則回答（都轉成 Markdown，公式還原成 TeX）。
    對 FOLI 說話：console.debug("⁣foli:" + JSON)，FOLI 在 webview 的 console-message 收（只接受翻頁、重新配色、要送出了這幾種）。
-   不靠 DOM 的部分（頁碼的格式、顏色換算）放在 pure，tests/test_dock_guest.cjs 測。 */
+   不靠 DOM 的部分（頁碼的格式、顏色換算）放在 pure，tests/test_dock_guest.cjs 測。
+   這支跑在別人的網頁裡，那個網頁自己就很忙（一段長對話上萬個元素、一邊串流一邊重畫），所以守三條：
+   - 不掃整頁：換底色從外層往裡走，小的、訊息裡面的不看；頁碼只重掃剛變動的那一則，而且閒下來才做，一次最多 6 毫秒。
+   - 不碰整頁的樣式：不能有「html.某個class *」這種規則（class 一換，整頁每個元素都要重算一次）。
+   - 捲動、滑鼠移動的處理只搬位置（transform），不寫 innerHTML、不量整串訊息。
+   scripts 的 s_guest_perf 那一套量過：一萬九千個元素的對話，放進去那一下從 270 毫秒降到 50 毫秒左右，之後捲動、串流、滑鼠移動都沒有超過 50 毫秒的影格。 */
 (function (root) {
   "use strict";
-  const VERSION = 3;
+  const VERSION = 4;
 
   /* ---------- 純函式 ---------- */
   // 頁碼：中文「第 5 頁／第 3–5 頁／第 3 至 5 頁」、「第 5 張投影片」「投影片第 5 張」；英文「p. 5」「pp. 3–4」「page 12」「pages 3-4」「slide 7」。
@@ -90,8 +95,23 @@
 
   /* 顏色字串（#hex、rgb()、oklch()、color-mix()…）→ [r, g, b, a]：交給瀏覽器畫一格再讀回來，什麼寫法都認得 */
   let cv = null;
+  const parsed = new Map();
   function parse(str) {
-    if (!str || /^(transparent|none|inherit|initial|unset|currentcolor)$/i.test(str.trim())) return null;
+    const key = str ? str.trim() : "";
+    if (!key) return null;
+    if (parsed.has(key)) return parsed.get(key);
+    const v = parseNow(key);
+    if (parsed.size > 4000) parsed.clear();
+    parsed.set(key, v);
+    return v;
+  }
+  function parseNow(str) {
+    if (/^(transparent|none|inherit|initial|unset|currentcolor)$/i.test(str)) return null;
+    let m = /^#([0-9a-f]{6})$/i.exec(str);
+    if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
+    m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+))?\s*\)$/i.exec(str);
+    if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+    if (!/^(#|rgb|hsl|hwb|lab|lch|okl|color|[a-z]+$)/i.test(str)) return null;
     if (!cv) { const c = document.createElement("canvas"); c.width = c.height = 1; cv = c.getContext("2d", { willReadFrequently: true }); }
     cv.clearRect(0, 0, 1, 1);
     cv.fillStyle = "#010203";
@@ -128,7 +148,7 @@
         const n = cs[i];
         if (!n.startsWith("--")) continue;
         const v = cs.getPropertyValue(n).trim();
-        if (!v || v.length > 60 || /^(var|calc)\(|\d(px|rem|em|%|s|ms)\b|^\d+$/i.test(v)) continue;
+        if (!v || v.length > 60 || !/^(#|rgb|hsl|hwb|lab|lch|okl|color|[a-z])/i.test(v) || /^(var|calc)\(|\d(px|rem|em|%|s|ms)\b|^\d+$/i.test(v)) continue;
         const nv = swap(v);
         if (nv) decl.push(n + ":" + nv + " !important");
       }
@@ -136,19 +156,23 @@
     }
     // 2. 蓋住一大片畫面、自己寫死底色的區塊：做記號（屬性，不動它的 class 和 style），用屬性選擇器換
     for (const e of document.querySelectorAll("[data-foli-skin]")) e.removeAttribute("data-foli-skin");
-    const W = innerWidth, H = innerHeight, seen = {};
+    // 從外往裡走：比半個畫面窄、比 40px 矮的整枝不看（小的按鈕、清單項目留著它自己的滑過效果）；訊息裡面不看（內容沒有大塊的底色）；
+    // 一個容器裡一長串一樣的東西（一則一則的對話）只看頭尾幾個
+    const W = innerWidth, seen = {}, stack = [document.documentElement];
     marked = 0;
-    for (const e of document.querySelectorAll("html, body, body *")) {
-      if (marked > 400) break;
-      const r = e.getBoundingClientRect();
-      if (r.width < W * 0.5 || r.height < 40) continue;  // 只換大塊的：小的（按鈕、清單項目）留著它自己的滑過效果
-      const bg = getComputedStyle(e).backgroundColor;
-      if (!bg || bg === "rgba(0, 0, 0, 0)") continue;
-      const key = bg;
-      if (!(key in seen)) seen[key] = swap(bg);
-      if (!seen[key]) continue;
-      e.setAttribute("data-foli-skin", String(Object.keys(seen).indexOf(key)));
-      marked++;
+    for (let n = 0; stack.length && n < 1200 && marked < 400; n++) {
+      const e = stack.pop(), r = e.getBoundingClientRect(), hollow = !r.width || !r.height;  // 高度 0 的外層：裡面可能是定位出去的
+      if (!hollow && (r.width < W * 0.5 || r.height < 40)) continue;
+      if (!hollow) {
+        const bg = getComputedStyle(e).backgroundColor;
+        if (bg && bg !== "rgba(0, 0, 0, 0)") {
+          if (!(bg in seen)) seen[bg] = swap(bg);
+          if (seen[bg]) { e.setAttribute("data-foli-skin", String(Object.keys(seen).indexOf(bg))); marked++; }
+        }
+      }
+      if (e.matches(MSG)) continue;
+      const kids = e.children, c = kids.length;
+      for (let i = c - 1; i >= 0; i--) if (c <= 24 || i < 8 || i >= c - 8) { const k = kids[i]; if (!/^(SCRIPT|STYLE|SVG|svg|LINK|TEMPLATE|HEAD)$/.test(k.tagName)) stack.push(k); }
     }
     Object.keys(seen).forEach((k, i) => { if (seen[k]) rules.push('[data-foli-skin="' + i + '"]{background-color:' + seen[k] + " !important}"); });
     return rules.join("\n");
@@ -156,29 +180,49 @@
 
   /* ---------- 回答裡的頁碼 ---------- */
   const SKIP = "textarea, input, [contenteditable='true'], [contenteditable=''], code, pre, script, style, svg, button, nav, header";
-  let hits = [];  // [{range, page, to}]
-  function scanRefs() {
-    if (!(window.CSS && CSS.highlights && window.Highlight)) return;
-    const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+  let hits = [];  // [{range, page, to, host}]
+  let paint = null;                       // CSS 的標示物件：留著同一個，只加減範圍
+  const dirty = new Set();                // 變動過、還沒掃的那幾塊
+  const canMark = () => !!(window.CSS && CSS.highlights && window.Highlight);
+  function scanIn(host) {
+    if (!paint) { paint = new Highlight(); CSS.highlights.set("foli-page", paint); }
+    hits = hits.filter((h) => { const gone = h.host === host || !h.range.startContainer.isConnected; if (gone) paint.delete(h.range); return !gone; });
+    if (!host.isConnected) return;
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (/\d/.test(n.nodeValue) && /[頁页張片pPsS]/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest(SKIP)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),  // i18n-ok
     });
-    for (let n = walker.nextNode(); n && found.length < 400; n = walker.nextNode()) {
+    for (let n = walker.nextNode(); n && hits.length < 600; n = walker.nextNode()) {
       for (const r of pageRefs(n.nodeValue, opts.pages)) {
         const range = document.createRange();
         range.setStart(n, r.start);
         range.setEnd(n, r.start + r.len);
-        found.push({ range, page: r.page, to: r.to });
+        hits.push({ range, page: r.page, to: r.to, host });
+        paint.add(range);
       }
     }
-    hits = found;
-    if (found.length) CSS.highlights.set("foli-page", new Highlight(...found.map((h) => h.range)));
-    else CSS.highlights.delete("foli-page");
   }
-  let scanT = 0, lastScan = 0;
-  function scanSoon() {  // 回答一邊流出來一邊改：停下來 0.5 秒才掃；一直在流的話最多兩秒掃一次
-    clearTimeout(scanT);
-    const wait = Date.now() - lastScan > 2000 ? 60 : 500;
-    scanT = setTimeout(() => { lastScan = Date.now(); (window.requestIdleCallback || setTimeout)(scanRefs); }, wait);
+  let scanT = 0;
+  const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 1200 }) : (fn) => setTimeout(fn, 60);
+  function work() {  // 閒下來一則一則掃，一次最多 6 毫秒
+    scanT = 0;
+    const t0 = performance.now();
+    for (const el of Array.from(dirty)) { dirty.delete(el); scanIn(el); if (performance.now() - t0 > 6) break; }
+    if (dirty.size) scanT = setTimeout(() => idle(work), 30);
+  }
+  /* 在哪一則訊息裡變的就掃哪一則；認不出訊息的網站，掃變動的那個段落 */
+  const hostFor = (n) => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.isConnected ? outer(e) || e.closest("p, li, td, blockquote, section, article, div") : null; };
+  function touch(n) {
+    if (!canMark()) return;
+    const h = hostFor(n);
+    if (!h || h === document.body) return;
+    dirty.add(h);
+    if (!scanT) scanT = setTimeout(() => idle(work), 450);  // 串流時每個字都會來：半秒收一次
+  }
+  function scanSoon() {  // 整段對話（剛載好、換了文件頁數）：一則一則排進去
+    if (!canMark()) return;
+    const list = messages();
+    if (list.length) list.forEach((m) => dirty.add(m.el)); else if (document.body && document.body.childElementCount < 400) dirty.add(document.querySelector("main") || document.body);
+    if (dirty.size && !scanT) scanT = setTimeout(() => idle(work), 200);
   }
   function hitAt(x, y) {
     if (!hits.length) return null;
@@ -193,20 +237,28 @@
     }
     return null;
   }
-  let handT = 0;
+  let handT = 0, hand = null, handHit = null;
+  function putHand(h) {
+    if (h === handHit) return;
+    handHit = h;
+    if (!hand) {
+      if (!h) return;
+      hand = document.createElement("div");
+      hand.id = "foli-hand";
+      hand.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (handHit) say({ t: "page", page: handHit.page, to: handHit.to }); });
+      hand.addEventListener("wheel", () => putHand(null), { passive: true });
+      hand.addEventListener("mouseleave", () => putHand(null));
+      document.body.appendChild(hand);
+    }
+    if (!h) { hand.style.display = "none"; return; }
+    const b = h.range.getBoundingClientRect();
+    hand.style.cssText = "display:block;left:" + (b.left - 2) + "px;top:" + (b.top - 1) + "px;width:" + (b.width + 4) + "px;height:" + (b.height + 2) + "px";
+  }
   document.addEventListener("mousemove", (e) => {
-    if (handT) return;
-    handT = setTimeout(() => { handT = 0; }, 40);
-    document.documentElement.classList.toggle("foli-hand", !!hitAt(e.clientX, e.clientY));
-  }, true);
-  document.addEventListener("click", (e) => {
-    if (e.button !== 0 || (getSelection() && String(getSelection()))) return;
-    const h = hitAt(e.clientX, e.clientY);
-    if (!h) return;
-    e.preventDefault();
-    e.stopPropagation();
-    say({ t: "page", page: h.page, to: h.to });
-  }, true);
+    if (handT || e.buttons || !hits.length || e.target === hand) return;
+    handT = setTimeout(() => { handT = 0; }, 70);
+    putHand(hitAt(e.clientX, e.clientY));
+  }, { capture: true, passive: true });
 
   /* ---------- 轉成 Markdown（存成筆記用）：公式從 KaTeX 的 annotation、Gemini 的 data-math 還原成 TeX ---------- */
   function md(node, depth) {
@@ -544,10 +596,10 @@
   function paintTools() {
     const t = toolsEl(), el = toolFor;
     if (!el) { t.classList.remove("on"); return; }
-    const marked = el.hasAttribute("data-foli-mark"), tx = opts.text || {}, ic = opts.icons || {};
-    t.innerHTML = '<button data-act="mark" class="' + (marked ? "is-on" : "") + '" title="' + (marked ? tx.unmark || "" : tx.mark || "") + '">' + (marked ? ic.markon || "★" : ic.mark || "☆") + "</button>" +
+    const marked = el.hasAttribute("data-foli-mark"), tx = opts.text || {}, ic = opts.icons || {}, key = marked + roleOf(el);
+    if (t._key !== key) t._key = key, t.innerHTML = '<button data-act="mark" class="' + (marked ? "is-on" : "") + '" title="' + (marked ? tx.unmark || "" : tx.mark || "") + '">' + (marked ? ic.markon || "★" : ic.mark || "☆") + "</button>" +
       (roleOf(el) === "assistant" ? '<button data-act="note" title="' + (tx.note || "") + '">' + (ic.note || "✎") + "</button>" : "");
-    const r = el.getBoundingClientRect(), w = t.offsetWidth || 64;
+    const r = el.getBoundingClientRect(), w = roleOf(el) === "assistant" ? 62 : 34;
     if (r.bottom < 40 || r.top > innerHeight - 30) { t.classList.remove("on"); return; }
     t.style.top = Math.round(Math.max(8, r.top + 4)) + "px";
     t.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 10, r.right - w - 6))) + "px";
@@ -557,14 +609,21 @@
   let moveT = 0;
   document.addEventListener("mousemove", (e) => {
     if (!opts.tools || moveT) return;
-    moveT = setTimeout(() => { moveT = 0; }, 60);
+    moveT = setTimeout(() => { moveT = 0; }, 90);
     if (tools && tools.contains(e.target)) return;
     const top = e.target.closest ? outer(e.target) : null;
     if (!top) { if (toolFor) hideSoon(); return; }
     clearTimeout(hideT);
     if (top !== toolFor) { toolFor = top; paintTools(); }
   }, true);
-  document.addEventListener("scroll", () => { if (toolFor) paintTools(); }, true);
+  let stillT = 0;
+  document.addEventListener("scroll", () => {
+    if (handHit) putHand(null);
+    if (!toolFor) return;
+    if (tools) tools.classList.remove("on");
+    clearTimeout(stillT);
+    stillT = setTimeout(() => { if (toolFor) paintTools(); }, 140);
+  }, { capture: true, passive: true });
 
   // 在這個網頁裡按下滑鼠：告訴 FOLI（漂浮小視窗沒釘選的話要收起來——FOLI 收不到網頁裡的滑鼠）
   let downAt = 0;
@@ -606,28 +665,41 @@
   document.addEventListener("selectionchange", () => { const s = getSelection(); if (askPill && (!s || s.isCollapsed)) askPill.classList.remove("on"); });
 
   /* ---------- 開始 ---------- */
+  /* 只有「深淺」真的換了才重新配色：網站自己常在 <html>、<body> 上加減 class（開選單、鎖捲動），那些不算 */
   let skinKey = "";
+  const themeKey = () => [document.documentElement, document.body].map((e) => (e ? (String(e.className).match(/\S*(?:dark|light|theme)\S*/gi) || []).join(" ") + "/" + (e.getAttribute("data-theme") || "") + "/" + (e.getAttribute("data-mode") || "") + "/" + ((/color-scheme:\s*(\w+)/.exec(e.getAttribute("style") || "") || [])[1] || "") : "")).join("|");
   const mo = new MutationObserver((list) => {
     let theme = false;
-    for (const m of list) if (m.type === "attributes" && (m.target === document.documentElement || m.target === document.body) && m.attributeName !== "data-foli-skin") theme = true;
-    if (theme) { const k = document.documentElement.className + "|" + (document.body && document.body.className); if (k !== skinKey) { skinKey = k; say({ t: "reskin" }); } }
-    scanSoon();
+    for (const m of list) {
+      if (m.type === "attributes") { theme = true; continue; }
+      if (m.type === "characterData") touch(m.target);
+      else for (const n of m.addedNodes) if (n.nodeType === 3 || (n.nodeType === 1 && !/^foli-/.test(n.id || ""))) touch(n);
+    }
+    if (theme) { const k = themeKey(); if (k !== skinKey) { skinKey = k; say({ t: "reskin" }); } }
     if (marks.length) marksSoon();
   });
   let marksT = 0;
   const marksSoon = () => { clearTimeout(marksT); marksT = setTimeout(paintMarks, 400); };  // 網站重畫了那一則：記號再放一次
+  const themes = new MutationObserver(() => { const k = themeKey(); if (k !== skinKey) { skinKey = k; say({ t: "reskin" }); } });
+  /* FOLI 替讀者送出（外部工具欄底下的快速提問）：和讀者自己按送出同一條路——先附上正在讀的那一頁，傳完才送 */
+  async function submit() {
+    if (!textOf(composer())) return { sent: false };
+    if (hold) { ask("host"); return { sent: true, wait: true }; }
+    pending = Date.now();
+    return release({ host: true });
+  }
   function init(o) {
     opts = Object.assign({ pages: 0, hold: false, site: "", tools: false, aside: false, text: {}, icons: {} }, o || {});
     hold = !!opts.hold;
-    skinKey = document.documentElement.className + "|" + (document.body && document.body.className);
+    skinKey = themeKey();
     mo.disconnect();
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
-    if (document.body) mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "data-theme"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-mode", "style"] });
+    if (document.body) { mo.observe(document.body, { childList: true, subtree: true, characterData: true }); themes.disconnect(); themes.observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme", "data-mode"] }); }
     scanSoon();
     return true;
   }
   root.__foliGuest = { v: VERSION, init, skinCss, focusComposer, selection, lastAnswer, setPages: (n) => { opts.pages = n || 0; scanSoon(); }, marked: () => marked, hits: () => hits.length,
-    hold: (on) => { hold = !!on; if (!hold && pending) release({}); return hold; }, ack: () => { acked = true; return true; }, release, findProject, projectHere,
+    hold: (on) => { hold = !!on; if (!hold && pending) release({}); return hold; }, ack: () => { acked = true; return true; }, release, submit, busy: () => pending > 0, findProject, projectHere,
     transcript, jumpTo, setMarks: (list) => { marks = Array.isArray(list) ? list : []; paintMarks(); return marks.length; }, take: () => { const x = taken; taken = null; return x; },
     count: () => messages().length,
     probe() {  // 檢查用：在這個網站認到的輸入框、送出鈕（新網站或網站改版時，看是哪一個沒認到）

@@ -111,7 +111,7 @@ body.dragging-note, body.dragging-note * { cursor: grabbing !important; user-sel
 .pt.editing { z-index: 4; min-width: calc(var(--pw, 920px) * .12); background: color-mix(in srgb, var(--pg-paper) 88%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--uc, var(--ul-blue)) 68%, transparent), 0 10px 30px -14px rgba(0, 0, 0, .4); cursor: text; }
 .pt-in { outline: 0; min-width: 1em; min-height: 1.42em; white-space: pre-wrap; }
 .pt-in:empty::before { content: attr(data-ph); color: color-mix(in srgb, var(--pg-ink) 34%, transparent); font-weight: 400; pointer-events: none; }
-.pt-bar { position: absolute; left: -2px; bottom: calc(100% + 7px); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 11px; white-space: nowrap; font: 500 13px var(--ui); color: var(--ink); background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); user-select: none; animation: pt-bar .16s var(--out); }
+.pt-bar { position: absolute; left: -2px; bottom: calc(100% + 7px); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 11px; white-space: nowrap; font: 500 13px var(--ui); color: var(--ink); background: var(--pop-solid); box-shadow: var(--hi), var(--pop-shadow); user-select: none; animation: pt-bar .16s var(--out); }
 .pt.low .pt-bar { bottom: auto; top: calc(100% + 7px); }
 @keyframes pt-bar { from { opacity: 0; transform: translateY(3px); } }
 .pt-bar button { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--ink-2); transition: background .12s, transform .14s var(--out); }

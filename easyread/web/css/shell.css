@@ -129,6 +129,40 @@ body.dock-open #dock { display: flex; }
 /* 切走的只是看不見（display:none 會讓網頁重新載入） */
 .dock-view { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
 .dock-view.on { visibility: visible; }
+/* 外部 AI 底下那一排（dock-ask.js）：會讀到第幾頁、快速提問、同時問 */
+#dockAsk { position: relative; flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; }
+#dockAsk[hidden] { display: none; }
+.da-doc { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px; border-radius: 9px; font: 500 12px var(--ui); font-variant-numeric: tabular-nums; color: var(--ink-3); box-shadow: inset 0 0 0 .5px var(--rule-2); transition: background .12s, color .12s; }
+.da-doc span { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.da-doc.on { color: var(--ink); background: var(--row-on); box-shadow: var(--hi), inset 0 0 0 .5px var(--ctl-line); }
+.da-doc.on span { text-decoration: none; }
+.da-doc.on svg.i { color: var(--accent); }
+.da-doc:hover { color: var(--ink); }
+.da-chips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); padding: 0 10px 0 3px; }
+.da-chips::-webkit-scrollbar { display: none; }
+.da-c { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border-radius: 9px; font: 500 12.5px var(--ui); color: var(--ink-2); transition: background .12s, color .12s, transform .14s var(--out); }
+.da-c svg.i { width: 14px; height: 14px; color: var(--ink-3); transition: color .12s; }
+.da-c:hover { background: var(--row-hover); color: var(--ink); }
+.da-c:hover svg.i { color: var(--accent); }
+.da-c:active, .da-all:active, .da-doc:active { transform: scale(.96); }
+.da-add { margin-right: -4px; }
+.da-add, .da-all { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-3); transition: background .12s, color .12s; }
+.da-add:hover, .da-all:hover { background: var(--row-hover); color: var(--ink); }
+#dockAsk.busy .da-chips { opacity: .45; pointer-events: none; }
+#dockAsk.busy .da-doc svg.i { animation: dock-pulse 1s ease-in-out infinite; }
+.da-pop { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 4; padding: 11px; border-radius: 15px; background: var(--pop-solid); box-shadow: var(--hi), var(--pop-shadow); animation: df-in .18s var(--out); }
+.da-who { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.da-who button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 7px; border-radius: 9px; font: 500 12.5px var(--ui); color: var(--ink-3); box-shadow: inset 0 0 0 .5px var(--rule-2); transition: background .12s, color .12s; }
+.da-who button.on { color: var(--ink); background: var(--row-on); box-shadow: var(--hi), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.da-who button:not(.on) > :first-child { filter: grayscale(1); opacity: .5; }
+.da-who img { width: 16px; height: 16px; border-radius: 4px; }
+.da-who .ltr { width: 16px; height: 16px; display: grid; place-items: center; font: 700 9.5px/1 var(--ui); border-radius: 5px; color: color-mix(in srgb, var(--tint, var(--ink-2)) 62%, var(--ink)); background: color-mix(in srgb, var(--tint, var(--ink-2)) 24%, transparent); }
+.da-hint { margin: 0 2px 9px; font: 400 12px/1.5 var(--ui); color: var(--ink-2); }
+.da-box { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2); }
+.da-box:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+.da-box textarea { flex: 1; min-width: 0; max-height: 30vh; padding: 3px 0; border: 0; outline: 0; resize: none; background: transparent; font: 400 13.5px/1.55 var(--ui); color: var(--ink); }
+.da-send { flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
+.dock-face { width: 17px; height: 17px; border-radius: 4.5px; }
 .dock-state { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 24px; background: var(--bg); overflow: auto; }
 .dock-state[hidden] { display: none; }
 .dock-empty { max-width: 320px; text-align: center; font: 13px/1.7 var(--ui); color: var(--ink-2); }

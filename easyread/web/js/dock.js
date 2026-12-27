@@ -178,6 +178,11 @@
     return a.icon ? '<img src="' + PR.esc(a.icon) + '" alt="" draggable="false">'
       : '<i class="ltr" style="--tint:' + M.tintOf(a.url || "", a.name) + '">' + PR.esc((a.name || "?").trim().charAt(0).toUpperCase()) + "</i>";
   }
+  /* 分頁列上開關這一欄的那顆：用現在這個 AI 的圖示，一眼認得出按了會出現什麼；還沒加過就是一顆對話的圖示 */
+  function dockFace() {
+    const a = active() || st.apps[0];
+    return a && a.icon ? '<img class="dock-face" src="' + PR.esc(a.icon) + '" alt="" draggable="false">' : PR.icon("bot", "sm");
+  }
   /* 上面那一排：左邊是工具的分頁（目前這個會展開寫出名字），右邊一組導覽鈕。
      分頁的元素留著重用（只改 class），名字展開、收起才有動畫，載入中閃一下也不會整排重畫。收起這一欄用分頁列右上那顆。 */
   function paintHead() {
@@ -319,13 +324,22 @@
       return app;
     },
     native: () => nativeOn,
+    apps: () => st.apps.slice(), icon: appIcon, select,
+    /* 某一個網頁的 <webview>，等它載好、接上了才給（還沒開過的先開） */
+    async ready(id, ms) {
+      const app = st.apps.find((a) => a.id === id);
+      if (!app || app.kind === "app") return null;
+      const v = view(app);
+      for (const t0 = Date.now(); Date.now() - t0 < (ms || 15000); await new Promise((r) => setTimeout(r, 120))) if (v._foli) return v;
+      return v._foli ? v : null;
+    },
     saveApps: () => save(),  // 改了某個網頁自己的設定（dock-ai.js 的「問問題時附上這一頁」）之後存起來
     repaint: () => paintHead(),  // 標題列重畫（書籤多了、少了：那顆書籤要出現、消失）
     addApp: (path) => addNative(path, PR.$('#tabs [data-act="dock"]')),
     /* 分頁列右邊的按鈕；貼著別的程式時欄收起來了，切換用的圖示也放在這裡 */
     button: () => (nativeOn ? '<span class="dock-rail">' + st.apps.map((a) => '<button class="dock-app' + (isOn(a) ? " on" : "") + '" data-dockapp="' + PR.esc(a.id) + '" title="' + PR.esc(a.title || a.name) + '">' + appIcon(a) + "</button>").join("") +
         '<button class="btn icon" data-dockadd title="' + PR.t("換成網頁工具：挑一個或輸入網址") + '">' + PR.icon("plus", "sm") + "</button></span>" : "") +
-      '<button class="btn icon' + (st.open || nativeOn ? " on" : "") + '" data-act="dock" title="' + (nativeOn ? PR.t("收回：不再貼在旁邊（再按一次打開網頁工具欄）") : PR.t("外部工具：把 ChatGPT 之類的網頁或程式放在右邊")) + '">' + PR.icon("popout", "sm") + "</button>",
+      '<button class="btn icon' + (st.open || nativeOn ? " on" : "") + '" data-act="dock" title="' + (nativeOn ? PR.t("收回：不再貼在旁邊（再按一次打開網頁工具欄）") : PR.t("外部工具：把 ChatGPT 之類的網頁或程式放在右邊")) + '">' + dockFace() + "</button>",
   };
 
   /* ---------- 按鈕 ---------- */

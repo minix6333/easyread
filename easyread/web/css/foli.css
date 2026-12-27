@@ -22,7 +22,7 @@
   --metal: linear-gradient(180deg, #565a63 0%, #26282d 42%, #0c0d10 51%, #1c1e22 78%, #34373e 100%);
   --metal-hover: linear-gradient(180deg, #686d77 0%, #32353b 42%, #14161a 51%, #26292e 78%, #42464e 100%);
   --metal-ink: #ffffff; --metal-edge: inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 0 0 .5px rgba(0, 0, 0, .55), 0 1px 2px rgba(18, 22, 32, .3), 0 6px 14px -8px rgba(18, 22, 32, .5);
-  --pop-bg: rgba(252, 252, 253, .9); --lg-tint-2: var(--pop-bg);
+  --pop-bg: rgba(252, 252, 253, .9); --lg-tint-2: var(--pop-bg); --pop-solid: #fbfbfc;  /* solid：一直在畫面上、不用毛玻璃的那幾塊（輸入框、頁面上寫字的工具列） */
   --pop-shadow: 0 0 0 .5px rgba(18, 22, 32, .1), 0 2px 6px rgba(18, 22, 32, .05), 0 18px 48px -14px rgba(18, 22, 32, .28);
   --lg-spec: rgba(255, 255, 255, .95); --lg-edge: rgba(18, 22, 32, .1); --lg-shadow-lg: 0 2px 6px rgba(18, 22, 32, .05), 0 18px 48px -14px rgba(18, 22, 32, .28);
   --bd-studio: var(--grain), radial-gradient(72% 58% at 20% -10%, #ffffff, transparent 72%), radial-gradient(60% 60% at 98% 6%, rgba(203, 209, 220, .6), transparent 66%), linear-gradient(178deg, #eff1f4 0%, #e1e4e9 46%, #d1d5dc 100%);
@@ -43,7 +43,7 @@
   --metal: linear-gradient(180deg, #ffffff 0%, #dde1e8 40%, #aeb4bf 51%, #cfd4dc 74%, #f4f6f9 100%);
   --metal-hover: linear-gradient(180deg, #ffffff 0%, #eceff4 40%, #c2c8d2 51%, #dfe3ea 74%, #ffffff 100%);
   --metal-ink: #121317; --metal-edge: inset 0 1px 0 #ffffff, inset 0 0 0 .5px rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .5), 0 6px 16px -8px rgba(0, 0, 0, .8);
-  --pop-bg: rgba(35, 37, 42, .9);
+  --pop-bg: rgba(35, 37, 42, .9); --pop-solid: #26282e;
   --pop-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
   --lg-spec: rgba(255, 255, 255, .1); --lg-edge: rgba(0, 0, 0, .42); --lg-line: rgba(226, 232, 245, .07); --lg-shadow-lg: 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
   --note-bg: #26282d; --tab-on: rgba(226, 232, 245, .135);
@@ -52,7 +52,7 @@
 
 /* ============ 開著的浮層：毛玻璃 ============ */
 .menu.open, .popover.open, #toast.open, .bk-menu.open, .bk-mention.open, .ch-list, .ch-menu, .ch-docpop, .ch-aside, .sync-pop { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
-.ch-compose, .nai-box, .note-ai .nai-box { background: var(--pop-bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 10px 30px -14px rgba(0, 0, 0, .4); }
+.ch-compose, .nai-box, .note-ai .nai-box { background: var(--pop-solid); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 10px 30px -14px rgba(0, 0, 0, .4); }
 /* ============ 關著的浮層不算玻璃（看不見，卻是最貴的那一塊） ============ */
 .menu:not(.open), .popover:not(.open), .dialog-backdrop:not(.open), #toast:not(.open), #selbar:not(.open), #blockbar:not(.open), .bk-menu:not(.open), .bk-mention:not(.open), .bk-tools:not(.open),
 body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not(.open):not(.show) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -114,10 +114,10 @@
     const have = PR.pageNodes ? PR.pageNodes() : [];
     if (have[0]) ro.observe(have[0].node);
   })();
-  /* 縮放是「整個視窗放得下的大小」時：那一格變窄就縮到剛好放得下（.pv-scroll.fit）。以前開右側面板，頁面右邊直接被切掉，要左右捲才看得到。
-     自己在窄的那一格裡按了放大：照要的大小（可以超出去），直到下一次版面改變 */
+  /* 縮放是「當時整頁放得下」的大小時：那一格變窄（右側面板、外部 AI、分割視窗）就縮到剛好放得下（.pv-scroll.fit），變寬了自己回來。
+     以前頁面右邊直接被切掉，要左右捲才看得到。當時就是要放大到超出畫面（pdfZoomW 記著那時候多寬）、或在窄的那一格裡自己按了放大：照要的大小 */
   let refit = true;
-  const fitting = () => refit && 920 * ((PR.prefs || {}).pdfZoom || 1) <= innerWidth - 60;
+  const fitting = () => refit && 920 * ((PR.prefs || {}).pdfZoom || 1) <= (Number((PR.prefs || {}).pdfZoomW) || Math.max(innerWidth, screen.availWidth) - 60);
   PR.refitPdf = () => { refit = true; };
   PR.pdfFitting = fitting;
   PR.applyLayout = function () { keepPlace(applyLayoutNow); };
@@ -300,6 +300,7 @@
     const fx = (sc.scrollLeft + cx - x0) / Math.max(1, w0);
     const s = capture(cy);  // 游標下的那一點：第幾頁的幾分之幾（以前用整份文件高度的比例算，頁和頁中間的空隙不跟著縮放，會漂一點）
     PR.prefs.pdfZoom = z;
+    PR.prefs.pdfZoomW = Math.max(sc.clientWidth - 48, 920 * z <= sc.clientWidth - 48 ? Number(PR.prefs.pdfZoomW) || 0 : 0);
     refit = false;
     const fsc = PR.$(".pv-scroll");
     if (fsc) fsc.classList.remove("fit");

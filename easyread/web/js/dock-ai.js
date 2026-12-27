@@ -21,7 +21,7 @@
   const isAI = (url) => { try { return AI.test(new URL(url).hostname) || anyHost(); } catch (e) { return false; } };
   const views = new Set();
   let src = null;
-  const guest = () => (src = src || fetch("/web/js/dock-guest.js?v=3").then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))));
+  const guest = () => (src = src || fetch("/web/js/dock-guest.js?v=4").then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))));
   const run = (v, code) => v.executeJavaScript(code);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 有「專案」的網站（新對話可以放進專案）；easyread-dockai-site 是檢查腳本用的：本機的假網頁當成哪一家
@@ -62,9 +62,9 @@
   }
   const soft = (rgb, a) => rgb.replace(/^rgb\(([^)]+)\)$/, (m, inner) => "rgba(" + inner + ", " + a + ")");
   const markCss = (p) => "::highlight(foli-page){color:" + p.accent + ";background-color:" + soft(p.accent, p.dark ? 0.2 : 0.12) + ";text-decoration:underline dotted " + p.accent + " 1.5px;text-underline-offset:3px}" +
-    "html.foli-hand,html.foli-hand *{cursor:pointer !important}" +
+    "#foli-hand{position:fixed;z-index:2147483645;display:none;cursor:pointer;border-radius:4px;background:" + soft(p.accent, 0.14) + "}" +
     "::selection{background-color:" + soft(p.accent, p.dark ? 0.38 : 0.24) + "}" +
-    "*{scrollbar-width:thin;scrollbar-color:" + (p.dark ? "rgba(255,255,255,.22)" : "rgba(0,0,0,.2)") + " transparent}" + toolsCss(p);
+    "html{scrollbar-color:" + (p.dark ? "rgba(255,255,255,.22)" : "rgba(0,0,0,.2)") + " transparent}" + toolsCss(p);  // 會往下繼承；不用 *，那會讓整頁每個元素多配一條規則
   /* 滑過訊息的兩顆小按鈕、「問這句」、書籤的那條線、跳過來時閃一下（dock-guest.js 放的元素；顏色跟著 FOLI） */
   const toolsCss = (p) => {
     const ink = p.dark ? "#ececec" : "#1d1d1f", ink2 = p.dark ? "rgba(236,236,236,.72)" : "rgba(29,29,31,.62)", line = p.dark ? "rgba(255,255,255,.14)" : "rgba(0,0,0,.1)", hover = p.dark ? "rgba(255,255,255,.09)" : "rgba(0,0,0,.05)";
@@ -320,9 +320,10 @@
       v._sending = false;
       let r = null;
       try { r = await run(v, "window.__foliGuest ? window.__foliGuest.release(" + JSON.stringify({ attached, host: true }) + ") : null"); } catch (e) { r = null; }
-      if (r && r.key) { v.focus(); for (const ev of [{ type: "keyDown", keyCode: "Return" }, { type: "char", keyCode: "\r" }, { type: "keyUp", keyCode: "Return" }]) v.sendInputEvent(ev); }
+      if (r && r.key) pressEnter(v);
     }
   }
+  function pressEnter(v) { v.focus(); for (const ev of [{ type: "keyDown", keyCode: "Return" }, { type: "char", keyCode: "\r" }, { type: "keyUp", keyCode: "Return" }]) v.sendInputEvent(ev); }
   /* 漂浮小視窗送出問題時：右邊原本那段對話（一則一則轉成 Markdown）當成檔案附上，這段小視窗的對話裡附過、內容也沒變就不再附 */
   const mainView = (app) => (app ? document.querySelector('#dock webview.dock-view[data-app="' + app.id + '"]') : null);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -393,7 +394,15 @@
       return "# " + PR.t("原本的對話：{title}", { title: tr.title || name }) + "\n\n" +
         PR.t("這是我在另一個視窗和 {name} 的對話。我現在另外問一個問題：請接著這段對話的內容回答，不用重講一遍。", { name }) + "\n\n" + body + "\n";
     },
+    doc,
     typeInto: (v, text) => typeInto(v, text),
+    /* 替讀者送出（dock-ask.js 的快速提問）：找不到送出鈕的網站，按一下真的 Enter */
+    async submit(v) {
+      const r = await run(v, "window.__foliGuest ? window.__foliGuest.submit() : null").catch(() => null);
+      if (r && r.key) pressEnter(v);
+      return !!r;
+    },
+    sending: (v) => (v._sending ? Promise.resolve(true) : run(v, "!!(window.__foliGuest && window.__foliGuest.busy())").catch(() => false)),
     whenReady: (v, since, ms) => readyAgain(v, since == null ? -1 : since, ms || 15000),
     marksMenu,
     hasMarks: (app) => marksOf(app).length > 0,
