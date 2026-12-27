@@ -61,7 +61,9 @@
     const i = L.byId(L.selected);
     if (!i) { box.innerHTML = '<div class="detail-empty">' + PR.icon("panelright") + "<p>" + PR.t("選一篇看詳細資訊") + "</p></div>"; return; }
     if (box.contains(document.activeElement) && document.activeElement.matches("[contenteditable], input")) return; // 正在编辑，不打断
-    const thumb = i.thumb ? '<div class="thumb" style="background-image:url(' + i.thumb + ')"></div>' : '<div class="thumb blank">' + PR.icon("pdf") + "</div>";
+    // 封面和卡片上的是同一張（橫的，covers.py）；點它就是打開
+    const pct = Math.round((i.progress || 0) * 100);
+    const cover = '<a class="dt-cover' + (i.thumb ? "" : " blank") + '" href="/read/' + i.id + '" aria-label="' + PR.t("打开阅读") + '"' + (i.thumb ? ' style="background-image:url(' + (i.cover || i.thumb) + ')"' : "") + ">" + (i.thumb ? "" : PR.icon("pdf")) + (pct ? '<i class="cv-prog" style="--p:' + Math.max(2, pct) + '%"></i>' : "") + "</a>";
     const readLabel = i.progress > 0.02 ? PR.t("继续阅读 · {pct}%", { pct: Math.round(i.progress * 100) }) : PR.t("开始阅读");
     const status = [["unread", PR.t("未读")], ["reading", PR.t("在读")], ["done", PR.t("已读")]].map(([k, l]) =>
       '<button data-status="' + k + '" class="' + ((i.status || "unread") === k ? "on" : "") + '">' + l + "</button>").join("");
@@ -69,13 +71,12 @@
     const cats = L.cats().map((c) => '<button class="catchip' + ((i.tags || []).includes(c) ? " on" : "") + '" data-cattoggle="' + PR.esc(c) + '">' + PR.icon((i.tags || []).includes(c) ? "check" : "folder", "sm") + PR.esc(c) + "</button>").join("");
     box.innerHTML = '<div class="detail-head"><span>' + PR.t("论文详情") + '</span><button class="detail-close" data-d="close" title="' + PR.t("收起（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="detail-inner">' +
-      '<div class="cover">' + thumb + '<div class="actions">' +
-      '<a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
-      '<a class="btn line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener">' + PR.icon("pdf", "sm") + PR.t("打开原 PDF") + "</a>" +
-      '<div class="act-row"><button class="btn line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("copy", "sm") + PR.t("复制引用") + "</button>" +
-      '<button class="btn icon line" data-d="star" title="' + PR.t("星标（S）") + '" style="color:' + (i.starred ? "var(--gold)" : "") + '">' + PR.icon("star", "sm").replace('class="i sm"', 'class="i sm"' + (i.starred ? ' style="fill:currentColor"' : "")) + "</button>" +
-      '<button class="btn icon line" data-d="more" title="' + PR.t("更多：导出、打开文件夹、回收站") + '">' + PR.icon("more", "sm") + "</button></div></div></div>" +
-      titleFields(i) +
+      cover + titleFields(i) +
+      '<div class="dt-acts"><a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
+      '<a class="btn icon line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener" title="' + PR.t("打开原 PDF") + '">' + PR.icon("pdf", "sm") + "</a>" +
+      '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("copy", "sm") + "</button>" +
+      '<button class="btn icon line' + (i.starred ? " starred" : "") + '" data-d="star" title="' + PR.t("星标（S）") + '">' + PR.icon("star", "sm") + "</button>" +
+      '<button class="btn icon line" data-d="more" title="' + PR.t("更多：导出、打开文件夹、回收站") + '">' + PR.icon("more", "sm") + "</button></div>" +
       '<div class="cats">' + cats + '<button class="catchip add" data-d="newcat">' + PR.icon("plus", "sm") + PR.t("新分类") + "</button>" +
       '<input id="catInput" class="catchip" placeholder="' + PR.t("分类名，回车确定") + '" maxlength="30" hidden></div>' +
       '<div class="seg">' + status + "</div>" +
@@ -177,7 +178,8 @@
       { label: L.side.pinned.includes("p:" + id) ? PR.t("取消置顶") : PR.t("置顶到侧栏"), icon: "pin", fn: () => L.togglePin("p:" + id) },
       "-",
       ...L.catMenuItems(id),
-      { label: PR.t("标为未读"), fn: setStatus("unread") }, { label: PR.t("标为在读"), fn: setStatus("reading") }, { label: PR.t("标为已读"), fn: setStatus("done") },
+      "-",
+      ...[["unread", PR.t("标为未读")], ["reading", PR.t("标为在读")], ["done", PR.t("标为已读")]].map(([s, label]) => ({ label, checked: (i.status || "unread") === s, fn: setStatus(s) })),
       "-",
       { label: PR.t("复制 BibTeX"), icon: "copy", fn: () => copy(PR.cite(i, "bibtex"), " BibTeX") },
       { label: PR.t("导出离线 HTML（可发给别人）"), icon: "download", fn: () => { PR.toast(PR.t("正在打包…")); location.href = "/api/p/" + id + "/export"; } },

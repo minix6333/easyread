@@ -43,8 +43,7 @@
     const id = PR.readingBlock();
     if (id !== lastBlock) {
       lastBlock = id;
-      const h = PR.blockById[PR.currentHeading()];
-      PR.$(".bar-section").textContent = h ? (h.num ? h.num + " " : "") + PR.plain(PR.textFor(h.id) || h.zh) : "";
+      PR.emit("reading", id);  // 頂欄的「現在讀到哪一節」（outline.js）
       PR.syncPage(false);
       PR.navMark && PR.navMark();
     }

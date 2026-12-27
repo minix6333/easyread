@@ -80,11 +80,12 @@ body.side-collapsed .side-grip { display: none; }
 /* 清單：一個圓角的白色外框，列和列之間一道髮線（macOS 的 inset 清單）；選中的是灰墊 */
 .list { margin: 8px 20px 60px; padding: 0; background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 .5px var(--rule-2), var(--shadow-page); overflow: hidden; }
 .row { margin: 0; padding: 13px 16px; border-radius: 0; background: transparent; box-shadow: none; transform: none !important; transition: background var(--dur-fast); }
-.row + .row::before { content: ""; display: block; position: absolute; left: 84px; right: 0; top: 0; border-top: .5px solid var(--rule); }
+/* 只給文獻庫的清單：別處也有叫 .row 的（Aa 選單、AI 畫的圖），沒限定的話那些線會全部疊在選單的上緣 */
+.list > .row + .row::before { content: ""; display: block; position: absolute; left: 84px; right: 0; top: 0; border-top: .5px solid var(--rule); }
 .row:hover { background: var(--surface-2); box-shadow: none; }
 .row:active { background: var(--fill); }
 .row.on { background: var(--select); box-shadow: none; }
-.row.on::before, .row.on + .row::before { display: none; }
+.list > .row.on::before, .list > .row.on + .row::before { display: none; }
 .thumb { border-radius: 4px; box-shadow: 0 0 0 .5px var(--rule-2), 0 2px 6px rgba(0, 0, 0, .08); }
 .row .t1 { font: 600 14px/1.4 var(--ui); letter-spacing: -.005em; }
 .row .t2 { font-size: 12.5px; }
@@ -137,7 +138,7 @@ body.side-collapsed .side-grip { display: none; }
   .list-head { padding: 12px 14px 8px; }
   .sort > :not(select) { display: none; }
   .row { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 12px; }
-  .row + .row::before { left: 68px; }
+  .list > .row + .row::before { left: 68px; }
   .row .side-info { display: none; }
   .thumb { width: 44px; height: 58px; }
   #syncBanner, .sync-banner { margin: 8px 10px 0; }
@@ -146,7 +147,6 @@ body.side-collapsed .side-grip { display: none; }
 /* ---------------- 閱讀頁 ---------------- */
 .bar-titles { margin-left: 6px; }
 .bar-title { font: 600 13.5px/1.2 var(--ui); letter-spacing: -.005em; }
-.bar-section { font-size: 12px; }
 #progress { top: 0; height: 2px; z-index: 51; }
 #progress i { background: var(--accent); opacity: .5; }
 #bar [data-act="layout"] { display: none !important; }  /* 版面在 Aa 裡 */

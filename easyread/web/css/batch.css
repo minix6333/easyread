@@ -24,5 +24,5 @@
 .row.picked .pick { background: var(--accent); color: #fff; box-shadow: 0 0 0 1.5px var(--accent); }
 .list.picking .row { cursor: pointer; }
 .row.picked { background: var(--accent-soft); }
-.row.picked + .row.picked::before { display: none; }
+.list > .row.picked + .row.picked::before { display: none; }
 @media (max-width: 640px) { .row .pick { opacity: 1; } }

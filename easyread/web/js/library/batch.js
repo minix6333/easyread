@@ -89,7 +89,7 @@
      移出只在打开某个分类（或星标）时出现在表头，“全部”里没有移出。 */
   function catMenu(at) {
     const its = pickedItems(), total = its.length;
-    const entry = (label, icon, has, add) => ({ label, icon, kbd: its.every(has) ? "✓" : "", fn: add });
+    const entry = (label, icon, has, add) => ({ label, icon, checked: its.every(has), fn: add });
     PR.menu(at, [
       entry(PR.t("星标"), "star", (i) => i.starred, setFields({ starred: true }, PR.t("{n} 篇已加星标", { n: total }))),
       "-",
@@ -105,7 +105,7 @@
   /* 切换状态：在读 / 未读 / 已读三选一，全都是这个状态的打 ✓ */
   function statusMenu(at) {
     const its = pickedItems(), total = its.length;
-    const status = (s, label, icon) => ({ label, icon, kbd: its.every((i) => (i.status || "unread") === s) ? "✓" : "", fn: setFields({ status: s }, PR.t("{n} 篇已标为{status}", { n: total, status: label })) });
+    const status = (s, label, icon) => ({ label, icon, checked: its.every((i) => (i.status || "unread") === s), fn: setFields({ status: s }, PR.t("{n} 篇已标为{status}", { n: total, status: label })) });
     PR.menu(at, [status("reading", PR.t("在读"), "book"), status("unread", PR.t("未读"), "book"), status("done", PR.t("已读"), "check")]);
   }
   async function translateAll(at) {

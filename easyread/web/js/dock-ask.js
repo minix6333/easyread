@@ -12,7 +12,7 @@
   /* 提示詞 → 真的要送的話。d：{ title, page, sel }。選了字就問那段字；沒選就問這一頁 */
   PR.askText = function (tpl, d) {
     const sel = String((d && d.sel) || "").replace(/\s+/g, " ").trim(), page = (d && d.page) || 1;
-    const quote = sel ? "「" + (sel.length > 1200 ? sel.slice(0, 1200) + "…" : sel) + "」" : "";
+    const quote = sel ? PR.t("「{q}」", { q: sel.length > 1200 ? sel.slice(0, 1200) + "…" : sel }) : "";
     const what = sel ? quote + PR.t("（第 {p} 頁）", { p: page }) : PR.t("第 {p} 頁", { p: page });
     let s = String(tpl || "").replace(/\{(?:對象|what)\}/g, what).replace(/\{(?:頁|page)\}/g, page).replace(/\{(?:標題|title)\}/g, (d && d.title) || "").replace(/\{(?:選取|selection)\}/g, quote || what);  // i18n-ok 使用者寫的代號
     if (sel && !/\{(?:對象|what|選取|selection)\}/.test(tpl)) s += "\n\n" + what;  // i18n-ok
@@ -74,7 +74,7 @@
         await PR.dockAI.submit(v);
         if (apps.length > 1) for (let i = 0; i < 90 && (await PR.dockAI.sending(v)); i++) await sleep(150);  // 附好、送出去了才換下一個
       }
-      if (apps.length > 1) { await PR.dock.select(first.id); PR.toast(failed.length ? PR.t("{names} 沒有問成，其他的都送出了", { names: PR.esc(failed.join("、")) }) : PR.t("{n} 個 AI 都問了，點上面的圖示切換比較", { n: apps.length }), null, 4000); }
+      if (apps.length > 1) { await PR.dock.select(first.id); PR.toast(failed.length ? PR.t("{names} 沒有問成，其他的都送出了", { names: PR.esc(failed.join(PR.t("、"))) }) : PR.t("{n} 個 AI 都問了，點上面的圖示切換比較", { n: apps.length }), null, 4000); }
     } finally { running = false; paint(true); }
   }
   async function edit(p) {

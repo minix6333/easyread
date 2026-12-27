@@ -179,7 +179,7 @@
       PR.emit && PR.emit("chat-model");
     },
     menu(at) {
-      load().then(() => PR.menu(at, st.models.map((m) => ({ label: m.label + (m.id === st.model ? "　✓" : ""), disabled: m.ready === false, fn: () => PR.chatModel.set(m.id) }))
+      load().then(() => PR.menu(at, st.models.map((m) => ({ label: m.label, checked: m.id === st.model, disabled: m.ready === false, fn: () => PR.chatModel.set(m.id) }))
         .concat(["-", { label: PR.t("管理模型…"), icon: "gear", fn: () => PR.openSettings("chat") }])));
     },
   };

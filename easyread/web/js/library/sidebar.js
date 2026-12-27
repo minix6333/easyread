@@ -201,7 +201,7 @@
   /* 论文行（列表里、详情里）用的“放进分类”菜单项 */
   L.catMenuItems = function (id) {
     const it = L.byId(id);
-    return L.cats().map((c) => ({ label: ((it.tags || []).includes(c) ? "✓ " : "　 ") + c, icon: "folder", fn: () => L.toggleInCat(id, c) }))
+    return L.cats().map((c) => ({ label: c, icon: "folder", checked: (it.tags || []).includes(c), fn: () => L.toggleInCat(id, c) }))
       .concat({ label: PR.t("新建分类并放进去…"), icon: "plus", fn: () => { ui.adding = id; L.render(); } });
   };
 

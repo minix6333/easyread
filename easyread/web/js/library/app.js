@@ -171,6 +171,7 @@
     if (j && j.state === "partial") return '<span class="stat err">' + (j.read ? PR.t("{n} 页没整理成功", { n: Object.keys(j.failed || {}).length }) : PR.t("{n} 页没译成功", { n: Object.keys(j.failed || {}).length })) + "</span>";
     const tr = i.done_pages - (i.en_pages || 0);
     if (i.en_pages && !tr) return '<span class="stat">' + PR.t("英文原文") + "</span>";
+    if (i.pages && tr <= 0) return '<span class="stat">' + PR.t("{n} 页", { n: i.pages }) + "</span>";  // 沒翻譯過：只說幾頁（「已譯 0／103 頁」像是還欠著什麼）
     if (i.pages && tr < i.pages) return '<span class="stat">' + PR.t("已译 {done}/{total} 页", { done: tr, total: i.pages }) + "</span>";
     return "";
   };

@@ -1,7 +1,7 @@
 """文獻庫卡片上的封面圖。
 
 自動的：第一頁最上面那一塊——標題、作者、摘要的開頭——裁成橫的（16:10），兩邊的白邊（連同 arXiv 印在頁邊的那一直條）去掉；
-橫的頁面（投影片）就是第一頁整張。以前卡片上放的是整頁縮小：字小到只剩一片灰，卡片還得拉得很長才放得下。
+橫的頁面（投影片）就是第一頁整張（差的那一點長寬比，把邊緣往外延伸補滿）。以前卡片上放的是整頁縮小：字小到只剩一片灰，卡片還得拉得很長才放得下。
 自己挑的：在閱讀頁框一塊「設為封面」（item.json 的 cover: {"page": n, "box": [x0, y0, x1, y1]}，頁內座標 0–1）——
 框的那一塊整個都要看得到，四周補紙的白。
 做一次存在 pages/cover.webp（同步模式下在本機快取），旁邊的 cover.json 記著是照什麼做的；條件變了（換了封面、那一頁的圖重做過）才重做。
@@ -17,7 +17,7 @@ from . import derive, paths, pdfwork
 from .store import read_json, write_json_atomic
 
 SIZE = (720, 450)  # 16:10。卡片最寬約 300 像素，兩倍密度的螢幕也夠
-VERSION = 1        # 裁法改了就加一：舊的封面全部重做
+VERSION = 2        # 裁法改了就加一：舊的封面全部重做（2：投影片整張看得到，不再左右各切掉一條）
 _lock = threading.Lock()
 
 
@@ -62,6 +62,31 @@ def _fill(im, size):
     im = im.resize((max(size[0], round(w * k)), max(size[1], round(h * k))), Image.LANCZOS)
     x, y = (im.width - size[0]) // 2, (im.height - size[1]) // 2
     return im.crop((x, y, x + size[0], y + size[1]))
+
+
+def _whole(im, size):
+    """橫的頁面：整張都要看得到。蓋滿再裁的話 16:9 的左右各少一條，靠左的標題第一個字就沒了。
+    長寬比差的那一點，把最外面幾排像素往外延伸：白底接白底、色塊接色塊，看不出來是補的。"""
+    from PIL import Image
+    w, h = im.size
+    k = min(size[0] / w, size[1] / h)
+    iw, ih = max(1, min(size[0], round(w * k))), max(1, min(size[1], round(h * k)))
+    part = im.resize((iw, ih), Image.LANCZOS)
+    x, y = (size[0] - iw) // 2, (size[1] - ih) // 2
+    out = Image.new("RGB", size, (255, 255, 255))
+    edge = 4  # 取幾排平均：頁緣常有一條一像素的框線或反鋸齒，只取一排會變成一整條色帶
+
+    def strip(box, one, full, at):
+        if full[0] > 0 and full[1] > 0:
+            out.paste(part.crop(box).resize(one, Image.BOX).resize(full, Image.BILINEAR), at)
+    if y or ih < size[1]:
+        strip((0, 0, iw, min(edge, ih)), (iw, 1), (iw, y), (x, 0))
+        strip((0, max(0, ih - edge), iw, ih), (iw, 1), (iw, size[1] - y - ih), (x, y + ih))
+    if x or iw < size[0]:
+        strip((0, 0, min(edge, iw), ih), (1, ih), (x, ih), (0, y))
+        strip((max(0, iw - edge), 0, iw, ih), (1, ih), (size[0] - x - iw, ih), (x + iw, y))
+    out.paste(part, (x, y))
+    return out
 
 
 def _region(im, box, size):
@@ -124,7 +149,7 @@ def render(im, spec: dict | None, size=SIZE):
     if spec:
         return _region(im, spec["box"], size)
     if im.width >= im.height * 1.15:  # 橫的頁面：投影片的第一張本來就是封面
-        return _fill(im, size)
+        return _whole(im, size)
     return _top_block(im, size)
 
 

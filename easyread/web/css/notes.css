@@ -208,7 +208,6 @@ body.region-mode .pv-scroll { user-select: none; -webkit-user-select: none; }
 .topbar > .pv-head .pv-sep { margin: 0 6px; }
 body.pdf-main .bar-titles { max-width: max(80px, calc(50vw - 330px)); }
 body.pdf-main .bar-title { max-width: 100%; }
-body.pdf-main .bar-section { display: none; }
 body.pdf-main:not(.art-open) #bar > .view-seg { display: none; }
 .pv-follow { position: relative; margin: 0; color: var(--ink-3); }
 .pv-follow input { position: absolute; opacity: 0; pointer-events: none; }

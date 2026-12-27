@@ -511,10 +511,19 @@ window.PR = window.PR || {};
        { head: "小標" }                          一行小字的分組標題
        { row: [{ icon, title, on, fn, disabled }] }   一排圖示鈕（轉成哪一種區塊之類）
        { dots: [{ color, title, on, fn }] }      一排色點（color 是 CSS 顏色；空字串＝「不上色」那一顆）
+     一般的一列還可以有 lead（前面的編號）、count（右邊的數目）、cls（樣式）、on（現在就是這一項：打開時捲到它）。
+     opts：cls（整張選單的樣式）、align: "left"（對齊觸發點的左邊）、onclose（關掉時叫一次）。
      鍵盤：↑↓ 走、Enter 選、→ 進子選單、← 回上一層、Esc 關。 */
-  PR.menu = function (anchorOrPoint, items) {
+  let again = null;
+  PR.menu = function (anchorOrPoint, items, opts) {
+    opts = opts || {};
+    if (again && again === anchorOrPoint) { again = null; return PR.$("#ctxmenu"); }  // 又按了一次開著它的那顆鈕：就是要關
+    PR.closeMenu();
     let m = PR.$("#ctxmenu");
     if (!m) { m = PR.el("div", { id: "ctxmenu", class: "menu" }); document.body.appendChild(m); }
+    m.className = "menu" + (opts.cls ? " " + opts.cls : "");
+    m._onclose = opts.onclose || null;
+    m._from = anchorOrPoint;
     const stack = [];  // 進了幾層子選單
     let cur = items.filter(Boolean);
     const rowHtml = (it, i) => {
@@ -522,16 +531,17 @@ window.PR = window.PR || {};
       if (it.head) return '<div class="menu-head">' + PR.esc(it.head) + "</div>";
       if (it.row) return '<div class="menu-row">' + it.row.map((b, k) => '<button data-i="' + i + '" data-k="' + k + '" title="' + PR.esc(b.title || "") + '" class="' + (b.on ? "on" : "") + '"' + (b.disabled ? " disabled" : "") + ">" + PR.icon(b.icon, "sm") + "</button>").join("") + "</div>";
       if (it.dots) return '<div class="menu-dots">' + it.dots.map((d, k) => '<button data-i="' + i + '" data-k="' + k + '" title="' + PR.esc(d.title || "") + '" class="' + (d.on ? "on" : "") + (d.color ? "" : " none") + '"' + (d.color ? ' style="--dot:' + PR.esc(d.color) + '"' : "") + "></button>").join("") + "</div>";
-      return '<button data-i="' + i + '" class="mi' + (it.danger ? " danger" : "") + '"' + (it.disabled ? " disabled" : "") + ">" + (it.icon ? PR.icon(it.icon, "sm") : "") + "<span>" + PR.esc(it.label) + "</span>" +
+      return '<button data-i="' + i + '" class="mi' + (it.icon ? "" : " no-ic") + (it.danger ? " danger" : "") + (it.cls ? " " + it.cls : "") + (it.on ? " cur" : "") + '"' + (it.disabled ? " disabled" : "") + ">" + (it.icon ? PR.icon(it.icon, "sm") : "") + (it.lead != null ? '<span class="lead">' + PR.esc(it.lead) + "</span>" : "") + "<span>" + PR.esc(it.label) + "</span>" + (it.count ? '<span class="cnt">' + it.count + "</span>" : "") +
         (it.kbd ? '<span class="kbd">' + PR.esc(PR.kbd(it.kbd)) + "</span>" : "") + (it.checked ? '<span class="tick">' + PR.icon("check", "sm") + "</span>" : "") + (it.sub ? '<span class="tick sub">' + PR.icon("next", "sm") + "</span>" : "") + "</button>";
     };
     const paint = () => {
-      m.innerHTML = '<div class="menu-list">' + (stack.length ? '<button class="mi back" data-back>' + PR.icon("back", "sm") + "<span>" + PR.esc(stack[stack.length - 1].label) + "</span></button><hr>" : "") + cur.map(rowHtml).join("") + "</div>";
+      m.innerHTML = '<div class="menu-list' + (cur.some((it) => it && it.icon) ? " has-ic" : "") + '">' +  // 有的列有圖示、有的沒有：沒有的讓出一格，字才對得齊
+         (stack.length ? '<button class="mi back" data-back>' + PR.icon("back", "sm") + "<span>" + PR.esc(stack[stack.length - 1].label) + "</span></button><hr>" : "") + cur.map(rowHtml).join("") + "</div>";
     };
     const place = () => {
       const r = anchorOrPoint.getBoundingClientRect ? anchorOrPoint.getBoundingClientRect() : { left: anchorOrPoint.x, right: anchorOrPoint.x, top: anchorOrPoint.y, bottom: anchorOrPoint.y };
       const w = m.offsetWidth, h = m.offsetHeight;
-      let x = anchorOrPoint.getBoundingClientRect ? (anchorOrPoint.dataset && anchorOrPoint.dataset.menuAlign === "left" ? r.left : r.right - w) : r.left;
+      let x = anchorOrPoint.getBoundingClientRect ? (opts.align === "left" || (anchorOrPoint.dataset && anchorOrPoint.dataset.menuAlign === "left") ? r.left : r.right - w) : r.left;
       let y = r.bottom + 4;
       if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 4);
       m.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px";
@@ -571,6 +581,8 @@ window.PR = window.PR || {};
     paint();
     m.classList.add("open");
     place();
+    const now = m.querySelector(".mi.cur"), box = m.firstElementChild;
+    if (now && box.scrollHeight > box.clientHeight) box.scrollTop = now.offsetTop - box.clientHeight / 2 + now.offsetHeight / 2;
     return m;
   };
   /* 浮層（選單、小框、挑圖示的面板、確認框）從叫它出來的地方「長」出來：把縮放的原點定在觸發點相對於浮層的位置。
@@ -583,8 +595,21 @@ window.PR = window.PR || {};
     el.style.transformOrigin = Math.round(Math.max(0, Math.min(w, cx - left))) + "px " + Math.round(Math.max(0, Math.min(h, cy - top))) + "px";
   };
   PR.menuOpen = () => { const m = PR.$("#ctxmenu"); return !!(m && m.classList.contains("open")); };
-  PR.closeMenu = () => { const m = PR.$("#ctxmenu"); m && m.classList.remove("open"); };
-  document.addEventListener("mousedown", (e) => { if (!e.target.closest("#ctxmenu")) PR.closeMenu(); });
+  PR.closeMenu = () => {
+    const m = PR.$("#ctxmenu");
+    if (!m) return;
+    m.classList.remove("open");
+    const fn = m._onclose;
+    m._onclose = null;
+    if (fn) fn();
+  };
+  document.addEventListener("mousedown", (e) => {
+    if (e.target.closest("#ctxmenu")) return;
+    const m = PR.$("#ctxmenu"), from = PR.menuOpen() && m._from;
+    again = from && from.contains && from.contains(e.target) ? from : null;  // 按在開著它的那顆鈕上：接下來那一下 click 不要再打開
+    PR.closeMenu();
+  });
+  document.addEventListener("click", () => setTimeout(() => (again = null), 0), true);
   document.addEventListener("keydown", (e) => {
     if (!PR.menuOpen()) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return PR.closeMenu(); }
