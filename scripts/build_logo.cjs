@@ -139,5 +139,8 @@ async function tile(size, tileFrac) {  // tileFrac：方塊佔畫布多少（mac
   fs.writeFileSync(path.join(A, "icon.ico"), ico); fs.writeFileSync(path.join(W, "icon.ico"), ico); fs.writeFileSync(path.join(W, "favicon.png"), await at(64));
   fs.writeFileSync(path.join(W, "logo-mark.webp"), await sharp(await mark(320, 0)).webp({ quality: 92 }).toBuffer());
   fs.writeFileSync(path.join(W, "logo-mark-dark.webp"), await sharp(await mark(320, 1)).webp({ quality: 92 }).toBuffer());
-  console.log("logo: icon.png, icon.ico, favicon.png, logo-mark.webp, logo-mark-dark.webp");
+  // 平面版：同樣三塊的外框，給很小的地方當遮罩（css/foli.css 的 .foli-mark.flat）
+  const path1 = ([x, y, w, h, r]) => { const [a, b, c, d] = r, k = (n) => +(n * 100).toFixed(2); return `M${k(x + a)} ${k(y)}H${k(x + w - b)}A${k(b)} ${k(b)} 0 0 1 ${k(x + w)} ${k(y + b)}V${k(y + h - c)}A${k(c)} ${k(c)} 0 0 1 ${k(x + w - c)} ${k(y + h)}H${k(x + d)}A${k(d)} ${k(d)} 0 0 1 ${k(x)} ${k(y + h - d)}V${k(y + a)}A${k(a)} ${k(a)} 0 0 1 ${k(x + a)} ${k(y)}Z`; };
+  fs.writeFileSync(path.join(W, "logo-glyph.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${PIECES.map(path1).join("")}"/></svg>\n`);
+  console.log("logo: logo-glyph.svg, icon.png, icon.ico, favicon.png, logo-mark.webp, logo-mark-dark.webp");
 })().catch((e) => { console.error(e); process.exit(1); });

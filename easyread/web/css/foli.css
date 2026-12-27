@@ -15,7 +15,7 @@
   --row-hover: rgba(18, 22, 32, .042); --row-on: rgba(18, 22, 32, .072); --seg-on: #ffffff;
   --seg-track: rgba(18, 22, 32, .062);
   --seg-knob-shadow: 0 0 0 .5px rgba(18, 22, 32, .07), 0 1px 2px rgba(18, 22, 32, .12), 0 3px 8px -3px rgba(18, 22, 32, .14);
-  --r-ctl: 10px; --r-sheet: 14px; --r-pop: 13px;
+  --r-ctl: 10px; --r-sheet: 14px; --r-pop: 13px; --tabs-h: 42px; --tab-on: #ffffff;
   /* 金屬：上緣反光、下緣收暗（控制項、浮層、選中的那一塊都用它當 box-shadow 的一部分） */
   --hi: inset 0 1px 0 rgba(255, 255, 255, .95); --lo: inset 0 -1px 0 rgba(18, 22, 32, .035);
   /* 鉻：主要動作。黑鉻＝暗房裡的一條地平線 */
@@ -46,10 +46,13 @@
   --pop-bg: rgba(35, 37, 42, .9);
   --pop-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
   --lg-spec: rgba(255, 255, 255, .1); --lg-edge: rgba(0, 0, 0, .42); --lg-line: rgba(226, 232, 245, .07); --lg-shadow-lg: 0 2px 8px rgba(0, 0, 0, .3), 0 22px 56px -14px rgba(0, 0, 0, .75);
-  --note-bg: #26282d;
+  --note-bg: #26282d; --tab-on: rgba(226, 232, 245, .135);
   --bd-studio: var(--grain), radial-gradient(84% 54% at 24% -14%, rgba(216, 223, 236, .19), transparent 70%), radial-gradient(54% 48% at 102% 2%, rgba(150, 164, 190, .13), transparent 70%), radial-gradient(90% 60% at 50% 118%, rgba(120, 134, 162, .1), transparent 70%), linear-gradient(180deg, #25272c 0%, #18191d 40%, #0f1013 100%);
 }
 
+/* ============ 開著的浮層：毛玻璃 ============ */
+.menu.open, .popover.open, #toast.open, .bk-menu.open, .bk-mention.open, .ch-list, .ch-menu, .ch-docpop, .ch-aside, .sync-pop { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
+.ch-compose, .nai-box, .note-ai .nai-box { background: var(--pop-bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 10px 30px -14px rgba(0, 0, 0, .4); }
 /* ============ 關著的浮層不算玻璃（看不見，卻是最貴的那一塊） ============ */
 .menu:not(.open), .popover:not(.open), .dialog-backdrop:not(.open), #toast:not(.open), #selbar:not(.open), #blockbar:not(.open), .bk-menu:not(.open), .bk-mention:not(.open), .bk-tools:not(.open),
 body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not(.open):not(.show) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -59,6 +62,8 @@ body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not
 /* ============ 標誌 ============ */
 .foli-mark { display: inline-block; flex: none; width: 20px; aspect-ratio: 1; background: url(/web/logo-mark.webp) center / contain no-repeat; }
 :root[data-theme="dark"] .foli-mark { background-image: url(/web/logo-mark-dark.webp); }
+/* 小的（分頁列那顆）：平面的同一個形狀，填一道金屬漸層——立體的那張縮到 18px 只剩一團灰 */
+.foli-mark.flat, :root[data-theme="dark"] .foli-mark.flat { background: var(--metal); -webkit-mask: url(/web/logo-glyph.svg) center / contain no-repeat; mask: url(/web/logo-glyph.svg) center / contain no-repeat; }
 .foli-mark.hero { width: 76px; filter: drop-shadow(0 14px 18px rgba(18, 22, 32, .22)); }
 .foli-mark.hero.sm { width: 46px; }
 :root[data-theme="dark"] .foli-mark.hero { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .6)); }
@@ -135,6 +140,15 @@ body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not
 #tip.now { transition: none; }
 #tip kbd { min-width: 17px; padding: 1px 5px; text-align: center; font: 600 11px/1.35 var(--ui); color: rgba(255, 255, 255, .86); background: rgba(255, 255, 255, .13); border-radius: 5px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .28); }
 
+/* 分頁的預覽卡（shell.js 的 PR.tipCard）：同一片提示長成一張小卡 */
+#tip.rich, :root[data-theme="dark"] #tip.rich { flex-direction: column; align-items: stretch; gap: 2px; width: 246px; max-width: 246px; padding: 8px 8px 11px; border-radius: 14px; color: var(--ink); background: var(--pop-bg); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); box-shadow: var(--hi), var(--pop-shadow); }
+#tip.rich:not(.on) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#tip.rich img { width: 100%; aspect-ratio: 16 / 10; margin-bottom: 7px; border-radius: 8px; object-fit: cover; object-position: top; background: #fff; box-shadow: 0 0 0 .5px var(--rule-2); }
+#tip.rich b { padding: 0 4px; font: 600 12.5px/1.42 var(--ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: pretty; }
+#tip.rich em { display: flex; align-items: center; gap: 6px; padding: 0 4px; font: 400 11.5px/1.5 var(--ui); color: var(--ink-2); }
+#tip.rich .sep { width: 2.5px; height: 2.5px; border-radius: 50%; background: var(--ink-3); }
+#tip.rich u { height: 2px; margin: 7px 4px 0; border-radius: 1px; background: linear-gradient(90deg, var(--ink-2) var(--p), var(--row-on) 0); }
+
 /* ============ 捲軸：Mac 用系統自己的（浮在內容上、不佔寬度）；Windows 那條又粗又灰，換成細的 ============ */
 html:not(.desktop) ::-webkit-scrollbar, html:not(.desktop)::-webkit-scrollbar { width: 11px; height: 11px; }
 html:not(.desktop) ::-webkit-scrollbar-track, html:not(.desktop) ::-webkit-scrollbar-corner, html:not(.desktop)::-webkit-scrollbar-track { background: transparent; }
@@ -155,4 +169,4 @@ html:not(.desktop) ::-webkit-scrollbar-thumb:hover, html:not(.desktop)::-webkit-
 #bar::before, .note-page .topbar::before { --edge: rgba(236, 238, 242, .94); display: block; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% + 14px); pointer-events: none; border-radius: var(--r-canvas) var(--r-canvas) 0 0;
   background: linear-gradient(var(--edge) 0%, color-mix(in srgb, var(--edge) 82%, transparent) 42%, color-mix(in srgb, var(--edge) 34%, transparent) 74%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; opacity: 0; transition: opacity var(--t2) ease-out; }
 :root[data-theme="dark"] #bar::before, :root[data-theme="dark"] .note-page .topbar::before { --edge: rgba(26, 27, 31, .95); }
-body.scrolled #bar::before, .note-page.scrolled .topbar::before { opacity: 1; }
+body.scrolled:not(.pdf-main) #bar::before, .note-page.scrolled .topbar::before { opacity: 1; }  /* PDF 是白的頁面，上面蓋一段深色的漸層很髒；那裡的鈕自己有底 */

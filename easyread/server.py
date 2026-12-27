@@ -778,6 +778,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/mcp":  # 設定 → 外部 AI：把 FOLI 加進（或拿出）某個 AI App 的設定
             from . import mcp_setup
             return self._json(200, mcp_setup.handle(json.loads(self._body() or b"{}")))
+        if path == "/api/tabs":  # 外殼：這台開著哪些分頁 → 每一份的標題封面進度、別台開著的（opentabs.py）
+            from . import opentabs
+            return self._json(200, opentabs.handle(lib, json.loads(self._body() or b"{}")))
         if path == "/api/focus":  # 閱讀頁回報：正在看的那一份、第幾頁、選的字（只放在記憶體，不存檔）
             body = json.loads(self._body() or b"{}")
             pid = str(body.get("id") or "")

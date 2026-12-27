@@ -423,7 +423,9 @@
     const m = /^#(?:.*&)?page=(\d+)/.exec(location.hash || ""), f = /[#&]find=([^&]*)/.exec(location.hash || "");
     if (!m && !f) return 0;
     history.replaceState(history.state, "", location.pathname + location.search);
-    const n = m ? Math.max(1, Math.min(PR.pageNodes ? PR.pageNodes().length || 1 : 1, +m[1])) : 0;
+    // 頁數照文件自己的（S.paper），不能數畫面上的頁：剛打開時一頁都還沒排出來，數到的是 0，結果搜尋結果、出處的連結全部停在第 1 頁
+    const total = (((S.paper || {}).meta || {}).pages || []).length || (PR.pageNodes ? PR.pageNodes().length : 0) || 1;
+    const n = m ? Math.max(1, Math.min(total, +m[1])) : 0;
     if (n && PR.openPage) PR.openPage(n, null, { instant: true });
     let term = "";
     try { term = f ? decodeURIComponent(f[1]) : ""; } catch (e) { term = ""; }

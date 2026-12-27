@@ -38,8 +38,12 @@
   }
   function show(now) {
     if (!cur || !cur.isConnected) return hide();
+    const rich = cur.dataset.card && PR.tipCard ? PR.tipCard(cur) : null;  // 分頁：一張小卡（shell.js）
+    if (rich === "") return;
     const p = PR.tipParts(text), t = box();
+    t.classList.toggle("rich", !!rich);
     t.textContent = "";
+    if (rich) { t.innerHTML = rich; t.classList.toggle("now", !!now); place(cur); t.classList.add("on"); shown = true; return; }
     const s = document.createElement("span");
     s.textContent = p.text;
     t.append(s);
@@ -55,11 +59,17 @@
     if (shown) { shown = false; warm = Date.now(); if (tip) tip.classList.remove("on"); }
   }
   document.addEventListener("mouseover", (e) => {
-    const el = e.target && e.target.closest ? e.target.closest("[title]") : null;
+    const el = e.target && e.target.closest ? e.target.closest("[title], [data-card]") : null;
     if (cur && (el === cur || (!el && cur.contains(e.target)))) return;
     hide();
     if (!el || el.tagName === "IFRAME" || el.closest(".menu.open")) return;  // 選單裡的字自己就說清楚了
     text = el.getAttribute("title") || "";
+    if (el.dataset.card) {  // 小卡：第一次多等一下（只是路過去點分頁的人不想看），看過一張之後移到旁邊立刻換
+      cur = el;
+      const quick = Date.now() - warm < 600;
+      timer = setTimeout(() => show(quick), quick ? 0 : 650);
+      return;
+    }
     if (!text.trim() || (el.textContent || "").trim() === text.trim() && el.scrollWidth <= el.clientWidth) { text = ""; return; }  // 看得到的字和提示一樣、也沒被截掉：不用再說一次
     cur = el;
     el.removeAttribute("title");

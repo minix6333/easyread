@@ -506,6 +506,7 @@
     t.messages.push(user, msg);
     const ctrl = new AbortController();
     st.streaming = { ctrl, msg };
+    if (PR.tabBusy) PR.tabBusy(true);
     PR.waitStatus.start("chat");
     st.draft = ""; st.listOpen = false; st.menuOpen = false; st.effortOpen = false; st.scopeOpen = false; st.scopePick = null;
     if (!only) st.images = [];
@@ -552,6 +553,7 @@
       else msg.error = PR.t("没能回答：{msg}", { msg: e.message });
     }
     st.streaming = null;
+    if (PR.tabBusy) PR.tabBusy(false);
     PR.waitStatus.stop("chat");
     // 首次提问在服务端分配 ID 前失败，也应能切到新对话或重试。
     if (!t.id) { t.id = "local-" + (++st.localSeq); t.local = true; st.cur = t.id; }

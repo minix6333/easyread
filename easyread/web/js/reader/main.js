@@ -229,4 +229,11 @@
     }
   }
   boot();
+
+  /* 外殼要不要讓這一格先休息（太久沒看、開著太多份，見 shell.js 的 sweep）：有東西還沒存、正在打字、AI 還在回答就不行 */
+  PR.canSleep = function () {
+    if (PR.store.pending || PR.asking.size || PR.editingNote || (PR.stickyNote && PR.stickyNote())) return false;
+    const typed = PR.$$("textarea, input[type=text]").some((t) => t.value.trim() && !t.closest("#findbar") && t.offsetParent);
+    return !typed && !PR.$(".bk-b.editing, .bk-preview") && ["queued", "running"].indexOf((S.job || {}).state) < 0;
+  };
 })(window.PR);

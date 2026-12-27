@@ -1,34 +1,94 @@
 /* 外殼：上面一排分頁（文獻庫＋打開的每一份），下面是一格或幾格，每格顯示一個分頁（iframe）。
    iframe 不放在格子裡（搬動會重新載入），都平鋪在 #frames 裡，用座標蓋到格子上；藏起來的只是看不見，狀態都在。 */
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
-:root { --tabs-h: 36px; }
-#tabs { position: fixed; inset: 0 0 auto 0; height: var(--tabs-h); z-index: 6; display: flex; align-items: center; gap: 3px; padding: 0 8px 0 6px; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--rule); user-select: none; }
-.tab { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; height: 28px; padding: 0 6px 0 10px; border-radius: 8px; font: 500 12.5px var(--ui); color: var(--ink-3); cursor: default; transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
-.tab:hover { color: var(--ink-2); background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.tab.on { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(43, 36, 32, .1), 0 0 0 .5px var(--rule-2); }
-.tab.shown:not(.on) { color: var(--ink-2); }
-.tab.shown:not(.on)::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; background: var(--rule-2); }
-.tab > svg { flex: none; color: var(--ink-3); }
-.tab.on > svg { color: var(--accent); }
-.tab .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab .x { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); opacity: 0; flex: none; }
+/* ---------------- 分頁列 ----------------
+   一條乾淨的材質，上面一片片分頁：第一頁的小圖＋短標題（認得出是哪一份，不是一排一樣的書本圖示）。
+   目前這片是亮的薄金屬；分頁多就一起變窄，窄到放不下字只剩小圖（容器查詢），再多才左右捲。
+   × 蓋在字尾上、不佔位置，滑過去標題不會跳。 */
+#tabs { position: fixed; inset: 0 0 auto 0; height: var(--tabs-h); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 0 10px; user-select: none; }
+html.desktop #tabs { padding-left: 84px; -webkit-app-region: drag; }
+html.desktop #tabs .tab, html.desktop #tabs button { -webkit-app-region: no-drag; }
+.tabs-strip { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabs-strip::-webkit-scrollbar { display: none; }
+.tab { position: relative; flex: 0 1 190px; min-width: 40px; max-width: 190px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 9px 0 8px; border-radius: 9px; container-type: inline-size; overflow: clip; overflow-clip-margin: 4px;
+  font: 500 12.5px var(--ui); color: var(--ink-2); cursor: default; transition: background .12s, color .12s, box-shadow .12s, transform .24s var(--out), opacity .16s ease-out, max-width .26s var(--out), min-width .26s var(--out), padding .26s var(--out); }
+.tab:hover { background: var(--row-hover); color: var(--ink); }
+.tab.on { background: var(--tab-on); color: var(--ink); font-weight: 600; box-shadow: var(--hi), var(--lo), 0 0 0 .5px var(--ctl-line), 0 3px 10px -5px rgba(0, 0, 0, .4); }
+.tab.shown:not(.on) { background: var(--row-on); color: var(--ink); }
+.tab .tc { flex: none; width: 21px; height: 15px; border-radius: 3px; display: grid; place-items: center; color: var(--ink-3); background: center top / cover no-repeat; }
+.tab .tc.pic { background-color: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .28), 0 1px 2px rgba(0, 0, 0, .22); filter: saturate(.85); opacity: .82; transition: opacity .12s; }
+.tab.on .tc.pic, .tab:hover .tc.pic { opacity: 1; filter: none; }
+.tab .tc[data-c] { color: var(--c, var(--ink-3)); }
+.tab .tt { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); }
+.tab:not(.lib):hover .tt, .tab.on:not(.lib) .tt { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent calc(100% - 14px)); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent calc(100% - 14px)); }
+.tab .x { position: absolute; right: 6px; top: 6px; width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-2); opacity: 0; transition: opacity .12s, background .12s; }
 .tab:hover .x, .tab.on .x { opacity: 1; }
-.tab .x:hover { background: var(--surface-2); color: var(--ink); }
-.tab .x svg { width: 12px; height: 12px; }
-.tab.lib { padding: 0 10px; }
-.tab.dragging { opacity: .5; }
-.tab.drop-before::before, .tab.drop-after::before { content: ""; position: absolute; top: 4px; bottom: 2px; width: 2px; border-radius: 2px; background: var(--accent); }
-.tab.drop-before::before { left: -2px; }
-.tab.drop-after::before { right: -2px; }
-.tabs-end { display: contents; }  /* 右邊那幾顆鈕的容器：不佔版面，裡面的照舊是 #tabs 的 flex 項目 */
-/* 分頁長出來／縮回去（shell.js 不整排重畫了：新開的、關掉的可以各自動）。動的是寬度——只有分頁列這幾顆要重排，範圍很小；
-   一開場（#tabs.booting）上次留下來的分頁直接就在那裡。關掉的那顆先由 JS 把 max-width 定在當下的寬度再縮 */
-.tab { overflow: clip; overflow-clip-margin: 4px; }
-@starting-style { .tab:not(.lib) { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; } }
-.tab.out { max-width: 0 !important; min-width: 0; padding-left: 0; padding-right: 0; margin-left: -4px; opacity: 0; pointer-events: none; }
-#tabs.booting .tab { transition: none; }
-#tabs .grow { flex: 1; }
-#tabs .btn.icon { align-self: center; width: 28px; height: 28px; }
+.tab .x:hover { background: var(--row-on); color: var(--ink); }
+.tab .x:active { transform: scale(.9); }
+.tab .x svg.i { width: 12px; height: 12px; stroke-width: 2; }
+.tab .tp { position: absolute; left: 9px; right: 9px; bottom: 2px; height: 1.5px; border-radius: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 46%, transparent) var(--p, 0%), transparent 0); opacity: 0; transition: opacity .2s; }
+.tab.on .tp { opacity: 1; }
+/* 窄到放不下字：只剩小圖，置中；滑過目前這片時小圖換成 × */
+@container (max-width: 66px) { .tab .tt { display: none; } .tab .tc { margin: 0 auto; } .tab .x { display: none; } }
+.tab.pin { flex: 0 0 40px; min-width: 40px; }
+.tab.lib { flex: 0 0 auto; max-width: none; container-type: normal; padding: 0 12px 0 8px; gap: 8px; }
+.tab.lib .tt { -webkit-mask-image: none; mask-image: none; }
+.tab.lib .foli-mark { width: 16px; opacity: .86; transition: opacity .12s; }
+.tab.lib.on .foli-mark, .tab.lib:hover .foli-mark { opacity: 1; }
+@media (max-width: 860px) { .tab.lib { padding: 0 9px; } .tab.lib .tt { display: none; } }
+/* 還在載入：小圖外面一圈在轉；AI 正在回答：一顆慢慢亮暗的點；在背景答好了：一顆亮著的點，看過就沒了 */
+.tab.loading .tc::after { content: ""; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--ink-2); border-right-color: transparent; animation: spin .7s linear infinite; }
+.tab.loading .tc.pic { background-image: none !important; background-color: transparent; box-shadow: none; }
+.tab.loading .tc > svg { display: none; }
+.tab.ai .tc::before, .tab.fresh .tc::before { content: ""; position: absolute; left: 24px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--mat); }
+.tab.ai .tc::before { animation: tab-ai 1.3s ease-in-out infinite; }
+@keyframes tab-ai { 50% { opacity: .3; transform: scale(.75); } }
+/* 新開的長出來、關掉的縮回去；一開場（.booting）上次留下來的直接就在那裡 */
+@starting-style { .tab:not(.lib) { max-width: 0; min-width: 0; padding: 0; opacity: 0; } }
+.tab.out { max-width: 0 !important; min-width: 0 !important; padding: 0; margin-left: -4px; opacity: 0; pointer-events: none; }
+#tabs.booting .tab, .tabs-strip.settling .tab { transition: none; }
+/* 拖：拖著的那片浮起來、貼著滑鼠；旁邊的滑開讓位 */
+.tab.dragging { z-index: 3; transition: opacity .16s; background: var(--tab-on); color: var(--ink); box-shadow: var(--hi), 0 0 0 .5px var(--ctl-line), 0 10px 24px -8px rgba(0, 0, 0, .55); }
+.tab.torn { transform: none !important; opacity: .4; }
+body.dragging-tab, body.dragging-tab * { cursor: grabbing !important; }
+body.dragging-tab #frames iframe, body.dragging-tab .dock-view { pointer-events: none; }
+#dropzone { position: fixed; z-index: 40; display: grid; place-items: center; border-radius: 14px; pointer-events: none; background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 62%, transparent); transition: left .24s var(--out), top .24s var(--out), width .24s var(--out), height .24s var(--out); animation: dz .16s ease-out; }
+#dropzone span { padding: 9px 15px; border-radius: 11px; font: 600 13px var(--ui); color: var(--ink); background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); }
+@keyframes dz { from { opacity: 0; } }
+.tab-new { flex: none; width: 28px; height: 28px; margin-left: 1px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-3); transition: background .12s, color .12s, transform .14s var(--out); }
+.tab-new:hover { background: var(--row-hover); color: var(--ink); }
+.tab-new:active { transform: scale(.92); }
+.tabs-end { flex: none; display: flex; align-items: center; gap: 2px; }
+#tabs .btn.icon { position: relative; width: 32px; height: 28px; border-radius: 8px; color: var(--ink-2); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#tabs .btn.icon:hover { background: var(--row-hover); color: var(--ink); }
+#tabs .btn.icon.on { background: var(--row-on); color: var(--ink); }
+.far-dot { position: absolute; right: 6px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+/* ---------------- 所有分頁（overview.js，⌘⇧A）：開著的、別台電腦開著的、最近關掉的 ---------------- */
+#ov { position: fixed; z-index: 34; inset: var(--tabs-h) 0 0 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px max(28px, calc(50vw - 560px)) 60px; background: color-mix(in srgb, var(--mat) 94%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: ov-in .2s var(--out); }
+#ov[hidden] { display: none; }
+@keyframes ov-in { from { opacity: 0; transform: scale(1.012); } }
+.ov-find { display: flex; align-items: center; gap: 9px; height: 40px; max-width: 420px; margin: 0 auto 24px; padding: 0 14px; border-radius: 12px; color: var(--ink-3); background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi); }
+.ov-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 14px var(--ui); color: var(--ink); }
+.ov-find input::placeholder { color: var(--ink-3); }
+.ov-sec { margin: 0 0 30px; }
+.ov-sec > h3 { display: flex; align-items: baseline; gap: 9px; margin: 0 2px 11px; font: 600 13.5px var(--ui); color: var(--ink); }
+.ov-sec > h3 em { font: 400 12px var(--ui); color: var(--ink-3); }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px 14px; }
+.ov-card { position: relative; min-width: 0; padding: 0; text-align: left; border-radius: 13px; cursor: default; transition: transform .16s var(--out); }
+.ov-card:active { transform: scale(.985); }
+.ov-pic { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 11px; color: var(--ink-3); background: var(--sheet) center top / cover no-repeat; box-shadow: 0 0 0 .5px var(--rule-2), 0 8px 20px -14px rgba(0, 0, 0, .5); transition: box-shadow .16s; }
+.ov-pic svg.i { width: 26px; height: 26px; stroke-width: 1.4; }
+.ov-card:hover .ov-pic, .ov-card.kb .ov-pic { box-shadow: 0 0 0 .5px var(--rule-2), 0 0 0 3px var(--row-on), 0 12px 26px -14px rgba(0, 0, 0, .6); }
+.ov-card.on .ov-pic, .ov-card.kb .ov-pic { box-shadow: 0 0 0 2px var(--ring), 0 12px 26px -14px rgba(0, 0, 0, .6); }
+.ov-card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 9px 4px 0; font: 550 12.5px/1.4 var(--ui); color: var(--ink); text-wrap: pretty; }
+.ov-card em { display: block; margin: 2px 4px 0; font: 400 11.5px/1.4 var(--ui); color: var(--ink-3); }
+.ov-card u { position: absolute; left: 0; right: 0; top: calc((100cqw * 0)); display: none; }
+.ov-x { position: absolute; right: 7px; top: 7px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: rgba(20, 22, 27, .66); opacity: 0; transition: opacity .12s, background .12s; }
+.ov-card:hover .ov-x { opacity: 1; }
+.ov-x:hover { background: rgba(20, 22, 27, .9); }
+.ov-none { padding: 40px 0; text-align: center; font: 400 13px var(--ui); color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { #ov, #dropzone, .tab.ai .tc::before { animation: none; } }
 :root { --dock-w: 0px; }
 #panes { position: fixed; inset: var(--tabs-h) var(--dock-w) 0 0; display: flex; pointer-events: none; }
 .pane { position: relative; flex: 1 1 0; min-width: 160px; }
@@ -107,7 +167,6 @@ body.sizing .df-view { pointer-events: none; }
 #dockDrop.over { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: 0 0 0 2px var(--accent), var(--shadow-lg, 0 8px 30px rgba(0,0,0,.18)); }
 #dockDrop span { display: grid; justify-items: center; gap: 6px; pointer-events: none; padding: 0 10px; }
 #dockDrop b { font-weight: 600; }
-#tabs .btn.icon.on { background: var(--accent-soft); color: var(--accent); }
 /* 貼著別的程式時（欄收起來了）：切換的圖示放在分頁列右邊 */
 #tabs .dock-rail { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; }
 #tabs .dock-rail .dock-app { width: 28px; height: 28px; border-radius: 8px; }

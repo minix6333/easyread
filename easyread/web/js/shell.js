@@ -1,9 +1,12 @@
 /* 外殼：一個視窗裡開好幾份文件，上面一排分頁切換；可以分割成兩三格並排看（每格一個分頁），格子之間拖寬度。
    - 第一個分頁永遠是文獻庫（/library）；在文獻庫裡點一篇，就在這裡開成新分頁（frame-bridge.js 把連結轉過來）。
-   - 每個分頁是一個 iframe（/read/<id>），切走的只是藏起來，捲到哪、問到哪都還在；關閉分頁才卸掉。
-   - 分割：工具列的分割鍵（或 ⌘\）：有還沒顯示的分頁就把它擺到新的一格，沒有就把目前這份再開一份並排（比對兩頁時用）。
+   - 每個分頁是一個 iframe（/read/<id>），切走的只是藏起來，捲到哪、問到哪都還在；關閉分頁才卸掉。開著太多份時，很久沒看的那幾份
+     先卸掉省記憶體（分頁還在，點了從原來那一頁接著），正在打字、AI 還在回答的不動。
+   - 分頁上的名字、封面、讀到哪裡以文獻庫為準（POST /api/tabs，opentabs.py）：改了名、別台改了名，沒載入的分頁也跟著變；
+     標題和文獻庫的卡片同一個（原文標題）。同一個請求把這台開著哪些寫進文獻庫，別台的總覽（overview.js）看得到、點了接著讀。
+   - 按下去就切換（不等放開）；左右拖是排順序，旁邊的分頁即時讓位；往下拖出分頁列，放到哪一邊就在那一邊並排。
    - 哪些分頁開著、怎麼分割都記著（localStorage），下次開 App 原樣回來；分頁用到才載入。
-   - 快捷鍵：⌘1–9 切分頁，⌘⇧[ ] 上一個／下一個，⌘\ 分割。
+   - 快捷鍵：⌘1–9 切分頁，⌘⇧[ ] 上一個／下一個，⌘\ 分割，⌘⇧A 總覽。
    - 右邊可以再開一欄「外部工具」（ChatGPT 之類的網頁，桌面版才有，見 dock.js）：格子會讓出那一欄的寬度。
    PR.shellModel 是純函式（tests/test_shell.cjs）。 */
 (function (PR) {
@@ -68,7 +71,7 @@
     },
     /* 分頁的右鍵選單：只留這一個（文獻庫永遠在）、關掉它右邊的。回傳關掉的分頁（{id, url, title, kind}，重開用） */
     closeOthers(st, keep) {
-      const gone = st.tabs.filter((t) => t.kind !== "library" && t.id !== keep).map((t) => Object.assign({}, t));
+      const gone = st.tabs.filter((t) => t.kind !== "library" && !t.pin && t.id !== keep).map((t) => Object.assign({}, t));
       gone.forEach((t) => M.close(st, t.id));
       if (st.tabs.some((t) => t.id === keep)) M.show(st, keep);
       return gone;
@@ -76,7 +79,7 @@
     closeRight(st, id) {
       const at = st.tabs.findIndex((t) => t.id === id);
       if (at < 0) return [];
-      const gone = st.tabs.slice(at + 1).filter((t) => t.kind !== "library").map((t) => Object.assign({}, t));
+      const gone = st.tabs.slice(at + 1).filter((t) => t.kind !== "library" && !t.pin).map((t) => Object.assign({}, t));
       gone.forEach((t) => M.close(st, t.id));
       return gone;
     },
@@ -111,14 +114,48 @@
       st.panes.forEach((p) => (p.w = p.w / total));
       st.focus = Math.max(0, Math.min(st.focus >= i ? st.focus - 1 : st.focus, st.panes.length - 1));
     },
-    move(st, tabId, before) {  // 拖排順序：放到 before 這個分頁前面（null＝最後）；文獻庫永遠第一個
+    move(st, tabId, before) {  // 拖排順序：放到 before 這個分頁前面（null＝最後）；文獻庫永遠第一個，釘選的永遠在沒釘的前面
       if (tabId === LIB || tabId === before) return;
       const t = st.tabs.find((x) => x.id === tabId);
       if (!t) return;
       st.tabs = st.tabs.filter((x) => x.id !== tabId);
       let i = before ? st.tabs.findIndex((x) => x.id === before) : st.tabs.length;
-      if (i < 1) i = 1;
+      const pins = 1 + st.tabs.filter((x) => x.pin).length;
+      i = t.pin ? Math.min(Math.max(i, 1), pins) : Math.max(i, pins);
       st.tabs.splice(i, 0, t);
+    },
+    pin(st, tabId, on) {  // 釘選：只剩封面、靠最左邊；「關閉其他」「關閉右邊」不會關到它
+      const t = st.tabs.find((x) => x.id === tabId);
+      if (!t || t.id === LIB) return;
+      if (on) t.pin = true; else delete t.pin;
+      st.tabs = st.tabs.filter((x) => x.id !== tabId);
+      st.tabs.splice(1 + st.tabs.filter((x) => x.pin).length, 0, t);
+    },
+    /* 把分頁拖到第 i 格的 side（"left"／"right"＝在那一邊多開一格；"center"＝就在那一格看）。
+       已經顯示在別格的：移過去（中間＝兩格對調）；那一格只有它自己時，原來的位置補上旁邊的分頁。做不到（已經三格）回 false */
+    place(st, tabId, i, side) {
+      if (!st.tabs.some((t) => t.id === tabId) || !st.panes[i]) return false;
+      const from = M.paneOf(st, tabId), target = st.panes[i];
+      if (side === "center") {
+        if (from >= 0 && from !== i) st.panes[from].tab = target.tab;
+        target.tab = tabId;
+        st.focus = i;
+        return true;
+      }
+      if (from < 0 && st.panes.length >= 3) return false;
+      if (from >= 0 && st.panes.length > 1) {
+        if (from === i) return false;
+        st.panes.splice(from, 1);
+      } else if (from >= 0) {
+        const at = st.tabs.findIndex((t) => t.id === tabId), near = [st.tabs[at - 1], st.tabs[at + 1]].concat(st.tabs).find((t) => t && t.id !== tabId && t.id !== LIB) || st.tabs[0];
+        if (near.id === tabId) return false;
+        target.tab = near.id;
+      }
+      const to = st.panes.indexOf(target) + (side === "right" ? 1 : 0);
+      st.panes.splice(to, 0, { tab: tabId, w: 1 });
+      st.panes.forEach((p) => (p.w = 1 / st.panes.length));
+      st.focus = to;
+      return true;
     },
     step(st, dir) {  // 上一個／下一個分頁（在目前這一格）
       const cur = M.focused(st).tab, at = st.tabs.findIndex((t) => t.id === cur);
@@ -137,7 +174,7 @@
     const saved = PR.ls.get(KEY, null);
     const st = M.blank();
     if (saved && Array.isArray(saved.tabs)) {
-      const tabs = saved.tabs.filter((t) => t && t.id && (t.kind === "paper" || t.kind === "note") && paperOf(t.url)).map((t) => ({ id: String(t.id), kind: kindOf(t.url), url: String(t.url), title: String(t.title || "") }));
+      const tabs = saved.tabs.filter((t) => t && t.id && (t.kind === "paper" || t.kind === "note") && paperOf(t.url)).map((t) => Object.assign({ id: String(t.id), kind: kindOf(t.url), url: String(t.url), title: String(t.title || "") }, t.pin ? { pin: true } : {}));
       st.tabs = st.tabs.concat(tabs);
       st.seq = Number(saved.seq) || tabs.length;
       const ids = new Set(st.tabs.map((t) => t.id));
@@ -161,12 +198,16 @@
      那一格本來是空的（剛開 App、並排多開一格）就直接露出來。已經載好的分頁切過去不受影響（一樣是立刻換）。 */
   const warm = new Map();  // 還沒畫好、先不露出來的分頁 id → 保底的計時器
   let lastIn = [];         // 每一格現在看得到的是哪個分頁（換新分頁的那一下，舊的先留著蓋住）
+  const busy = new Map();  // 分頁 id → "ai"（AI 正在回答）／"fresh"（在背景回答好了，還沒去看）
+  const seen = new Map();  // 分頁 id → 最後一次看得到的時間（太久沒看的先卸掉，見 sweep）
   function revealed(id) {
     if (!warm.has(id)) return;
     clearTimeout(warm.get(id));
     warm.delete(id);
     const f = frames[id];
     if (f) f.classList.remove("warming");
+    const el = f && strip.querySelector('.tab[data-tab="' + id + '"]');
+    if (el) el.classList.remove("loading");
     setTimeout(layout, 190);  // 淡入（shell.css，.16 秒）做完才把底下原來那個藏起來
   }
   function frame(tab) {
@@ -186,57 +227,112 @@
     return st.tabs.find((t) => frames[t.id] && frames[t.id].contentWindow === src) || null;
   }
 
+  /* ---------- 分頁上的名字、封面、讀到哪（以文獻庫為準） ---------- */
+  const meta = new Map();   // 文件 id → opentabs.py 給的那幾樣
+  let far = [];             // 別台電腦開著的 [{id, name, at, tabs}]
+  const docOf = (t) => paperOf(t.url);
+  const info = (t) => meta.get(docOf(t)) || null;
+  const titleOf = (d, full) => (d.kind === "note" ? d.title || PR.t("未命名筆記") : PR.titles(d)[full ? "main" : "short"]);
+  const tabTitle = (t, full) => (t.kind === "library" ? PR.t("文獻庫") : info(t) ? titleOf(info(t), full) : t.title || docOf(t) || "");
+  const pageOf = (id) => { const p = PR.ls.get("easyread-last-page:" + id, null); return (p && p.page) || (meta.get(id) || {}).page || 0; };
+  let asking = false, askAgain = false, askT = 0, askedAt = 0;
+  async function pull() {
+    if (asking) { askAgain = true; return; }
+    asking = true; askedAt = Date.now();
+    try {
+      if (!PR.token) PR.token = (await (await fetch("/api/notes", { cache: "no-store" })).json()).token || "";
+      const cur = st.tabs.find((t) => t.id === M.focused(st).tab);
+      const r = await PR.api("/api/tabs", { method: "POST", body: {
+        tabs: st.tabs.filter((t) => t.kind !== "library").map((t) => ({ kind: t.kind, id: docOf(t), title: tabTitle(t), page: pageOf(docOf(t)) || undefined, pin: t.pin || undefined })),
+        active: cur && cur.kind !== "library" ? docOf(cur) : "", want: closed.map((t) => paperOf(t.url)) } });
+      meta.clear();
+      for (const id in r.docs || {}) meta.set(id, r.docs[id]);
+      far = r.others || [];
+      for (const t of st.tabs) if (info(t)) t.title = tabTitle(t);  // 記著：下次一開場、還沒問到之前就是對的名字
+      if ((r.missing || []).length) closeDocs(r.missing.filter((id) => !st.tabs.some((t) => docOf(t) === id && frames[t.id])));  // 沒載入的分頁，文件已經不在了；載入中的那一格自己會說
+      renderTabs(); save();
+      PR.emit("tabs-meta");
+    } catch (e) { if (e.status === 403 || e.status === 401) PR.token = ""; /* 連不上就留著原來的，下一輪再問 */ }
+    asking = false;
+    if (askAgain) { askAgain = false; pullSoon(); }
+  }
+  const pullSoon = (ms) => { clearTimeout(askT); askT = setTimeout(pull, ms == null ? 500 : ms); };
+  const pullStale = (age) => { if (Date.now() - askedAt > age) pullSoon(0); };
+  setInterval(() => { if (document.visibilityState === "visible") pullStale(20000); }, 5000);
+  window.addEventListener("focus", () => pullStale(3000));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pullStale(3000); });
+
   /* ---------- 畫 ---------- */
   const tabsEl = PR.$("#tabs"), panesEl = PR.$("#panes");
-  const tabTitle = (t) => (t.kind === "library" ? PR.t("文獻庫") : t.title || paperOf(t.url) || "");
   /* 分頁列不整排重畫：照 id 對上已經有的元素，只改它的樣子。整排換掉的話滑鼠正停著的那顆會閃一下，
      新開的、關掉的也沒辦法單獨做「長出來／縮回去」（shell.css 的 @starting-style 和 .tab.out）。 */
-  const tabsEnd = document.createElement("span");
-  tabsEnd.className = "tabs-end";
-  tabsEl.append(tabsEnd);
-  const tabIcon = (t) => PR.icon(t.kind === "library" ? "folder" : t.kind === "note" ? "notebook" : "book", "sm");
+  const strip = PR.el("div", { class: "tabs-strip" }), tabsEnd = PR.el("div", { class: "tabs-end" });
+  tabsEl.append(strip, tabsEnd);
+  const plus = PR.el("button", { class: "tab-new", "data-act": "new", title: PR.t("開一份（⌘T）") }, PR.icon("plus", "sm"));
+  strip.append(plus);
   function makeTab(t) {
     const el = document.createElement("div");
     el.dataset.tab = t.id;
     el.setAttribute("role", "tab");
-    if (t.kind !== "library") el.draggable = true;
-    el.innerHTML = tabIcon(t) + (t.kind === "library" ? "" : '<span class="tt"></span><button class="x" data-x="' + PR.esc(t.id) + '" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button>");
+    el.innerHTML = t.kind === "library" ? '<i class="foli-mark flat"></i><span class="tt"></span>'
+      : '<i class="tc"></i><span class="tt"></span><button class="x" data-x="' + PR.esc(t.id) + '" aria-label="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + '</button><i class="tp"></i>';
     return el;
   }
+  const NOTE_ICON = (d) => (d && d.icon && PR.hasIcon(d.icon) ? d.icon : "notebook");
   function renderTabs() {
-    const shown = new Set(st.panes.map((p) => p.tab)), cur = M.focused(st).tab;
-    const have = new Map(PR.$$(".tab[data-tab]:not(.out)", tabsEl).map((el) => [el.dataset.tab, el]));
+    const shown = new Set(st.panes.map((p) => p.tab)), cur = M.focused(st).tab, many = st.panes.length > 1;
+    const have = new Map(PR.$$(".tab[data-tab]:not(.out)", strip).map((el) => [el.dataset.tab, el]));
     let prev = null;
     for (const t of st.tabs) {
       let el = have.get(t.id);
       if (el) have.delete(t.id); else el = makeTab(t);
-      const cls = "tab" + (t.id === cur ? " on" : "") + (shown.has(t.id) ? " shown" : "") + (t.kind === "library" ? " lib" : "") + (el.classList.contains("dragging") ? " dragging" : "");
+      const d = info(t), keep = ["dragging", "fresh"].filter((c) => el.classList.contains(c)).map((c) => " " + c).join("");
+      const cls = "tab " + t.kind + (t.id === cur ? " on" : "") + (many && shown.has(t.id) ? " shown" : "") + (t.kind === "library" ? " lib" : "") + (t.pin ? " pin" : "") + (warm.has(t.id) ? " loading" : "") + (busy.get(t.id) ? " " + busy.get(t.id) : "") + keep;
       if (el.className !== cls) el.className = cls;
       el.setAttribute("aria-selected", String(t.id === cur));
-      const title = tabTitle(t), tt = el.querySelector(".tt");
-      if (el.title !== title) el.title = title;
-      if (tt && tt.textContent !== title) tt.textContent = title;
-      let want = prev ? prev.nextSibling : tabsEl.firstChild;
+      const title = tabTitle(t), full = tabTitle(t, true), tt = el.querySelector(".tt");
+      if (el.getAttribute("aria-label") !== full) el.setAttribute("aria-label", full);
+      if (t.kind !== "library") el.dataset.card = "tab";  // 滑過去是一張預覽卡（tips.js → PR.tipCard）
+      if (tt.textContent !== title) tt.textContent = title;
+      const face = el.querySelector(".tc");
+      if (face) {
+        const pic = d && d.cover ? "url(" + d.cover + ")" : "", mark = pic ? "" : d && d.kind === "note" || t.kind === "note" ? NOTE_ICON(d) : "book", key = pic + mark + ((d && d.color) || "");
+        if (face._key !== key) { face._key = key; face.style.backgroundImage = pic; face.innerHTML = mark ? PR.icon(mark, "sm") : ""; face.classList.toggle("pic", !!pic); if (d && d.color) face.dataset.c = d.color; else delete face.dataset.c; }
+        const p = d && d.kind === "paper" ? Math.round((d.progress || 0) * 100) : 0;
+        if (el._p !== p) { el._p = p; el.style.setProperty("--p", p + "%"); }
+      }
+      let want = prev ? prev.nextSibling : strip.firstChild;
       while (want && want !== el && want.classList && want.classList.contains("out")) want = want.nextSibling;  // 正在縮回去的不算位置
-      if (want !== el) tabsEl.insertBefore(el, want);
+      if (want !== el) strip.insertBefore(el, want);
       prev = el;
     }
     for (const el of have.values()) {  // 關掉的：縮回去再拿掉（動畫關著時 transitionend 不會來，用計時器保底）
       el.style.maxWidth = el.offsetWidth + "px";  // 從現在的寬度縮回去（從 max-width 的上限開始縮的話，前三分之一看起來沒動）
+      el.style.flexBasis = el.offsetWidth + "px";
       void el.offsetWidth;
       el.classList.add("out");
-      el.removeAttribute("draggable");
       setTimeout(() => el.remove(), 220);
     }
-    const end = '<span class="grow"></span>' + (st.panes.length > 1 ? '<button class="btn icon" data-act="closepane" title="' + PR.t("收起這一格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
-      '<button class="btn icon" data-act="split" title="' + PR.t("分割視窗：並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
+    if (strip.lastChild !== plus) strip.append(plus);
+    const end = (many ? '<button class="btn icon" data-act="closepane" title="' + PR.t("收起這一格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
+      '<button class="btn icon" data-act="split" title="' + PR.t("並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
+      (PR.overview ? '<button class="btn icon" data-act="overview" title="' + PR.t("所有分頁（⌘⇧A）") + '">' + PR.icon("layers", "sm") + (far.length ? '<i class="far-dot"></i>' : "") + "</button>" : "") +
       (PR.dock ? PR.dock.button() : "");
     if (tabsEnd._html !== end) { tabsEnd._html = end; tabsEnd.innerHTML = end; }
-    if (tabsEl.lastChild !== tabsEnd) tabsEl.append(tabsEnd);
-    const on = tabsEl.querySelector(".tab.on");
-    if (on && on.scrollIntoView && tabsEl.scrollWidth > tabsEl.clientWidth) on.scrollIntoView({ block: "nearest", inline: "nearest" });  // 分頁多到要捲：目前這個一定看得到
+    const on = strip.querySelector(".tab.on");
+    if (on && strip.scrollWidth > strip.clientWidth + 2) on.scrollIntoView({ block: "nearest", inline: "nearest" });  // 分頁多到要捲：目前這個一定看得到
     document.title = (cur === LIB ? "" : tabTitle(st.tabs.find((t) => t.id === cur) || {}) + " · ") + "FOLI";
   }
+  /* 分頁的預覽卡：封面、全名、讀到第幾頁、幾則筆記（tips.js 滑過去時來要） */
+  PR.tipCard = function (el) {
+    const t = st.tabs.find((x) => x.id === el.dataset.tab), d = t && info(t);
+    if (!t || PR.$(".tab.dragging", strip)) return "";
+    const bits = !d ? [] : d.kind === "note" ? [d.chars ? PR.t("{n} 字", { n: d.chars }) : PR.t("空白筆記"), PR.relTime(d.updated)]
+      : [d.pages ? PR.t("第 {p} / {n} 頁", { p: pageOf(docOf(t)) || 1, n: d.pages }) : "", d.notes ? PR.t("{n} 則筆記", { n: d.notes }) : ""];
+    const who = d && d.kind === "paper" ? [String(d.authors || "").split(/[,，;]/)[0], d.year].filter(Boolean).join(" · ") : "";
+    return (d && d.cover ? '<img src="' + PR.esc(d.cover) + '" alt="">' : "") + "<b>" + PR.esc(tabTitle(t, true)) + "</b>" + (who ? "<em>" + PR.esc(who) + "</em>" : "") +
+      (bits.filter(Boolean).length ? "<em>" + bits.filter(Boolean).map(PR.esc).join('<i class="sep"></i>') + "</em>" : "") + (d && d.kind === "paper" && d.progress ? '<u style="--p:' + Math.round(d.progress * 100) + '%"></u>' : "");
+  };
   function renderPanes() {
     document.body.classList.toggle("split", st.panes.length > 1);
     panesEl.innerHTML = st.panes.map((p, i) => (i ? '<div class="gap" data-gap="' + i + '"></div>' : "") +
@@ -266,11 +362,15 @@
       f.classList.toggle("hidden", i < 0);
     }
     lastIn = now;
+    for (const p of st.panes) { seen.set(p.tab, Date.now()); if (busy.get(p.tab) === "fresh") busy.delete(p.tab); }
   }
   function render() {
     for (const p of st.panes) frame(st.tabs.find((t) => t.id === p.tab));  // 顯示中的才載入
-    renderTabs(); renderPanes(); save();
+    layoutOnly();
+    save();
+    pullSoon();
   }
+  const layoutOnly = () => { renderPanes(); renderTabs(); };
   window.addEventListener("resize", layout);
   PR.shellLayout = layout;  // 右邊的外部工具欄開關、改寬度後叫（dock.js）
   PR.on("dock-changed", () => { renderTabs(); layout(); });
@@ -310,7 +410,26 @@
   /* 剛關掉的分頁（最多記 12 個，只在這次開著的期間）：⌘⇧T、分頁的右鍵選單可以開回來。文件被刪掉而收掉的不記 */
   const closed = [];
   const remember = (t) => { if (t && t.kind !== "library") { closed.push({ url: t.url, title: t.title }); if (closed.length > 12) closed.shift(); } };
-  function dropFrame(id) { const f = frames[id]; if (f) { f.remove(); delete frames[id]; } restored.delete(id); }  // 卸掉前 iframe 裡的 pagehide 會把進度送出去
+  function dropFrame(id) { const f = frames[id]; if (f) { f.remove(); delete frames[id]; } restored.delete(id); busy.delete(id); seen.delete(id); if (warm.has(id)) { clearTimeout(warm.get(id)); warm.delete(id); } }  // 卸掉前 iframe 裡的 pagehide 會把進度送出去
+  /* 同時載著的文件太多：每一份都是一整頁（文字層、頁面圖、卡片），開一整天記憶體越吃越多、整個 App 越來越鈍。
+     超過 LIVE 份時，最久沒看、而且看不到超過 IDLE 的先卸掉；分頁留著，點了重新載入、接著上次那一頁。
+     正在打字、AI 還在回答、有東西還沒存上去的不動（那一頁自己說：PR.canSleep） */
+  const LIVE = 6, IDLE = 12 * 60000;
+  function sweep(force) {
+    const ids = st.tabs.filter((t) => t.kind !== "library" && frames[t.id]).map((t) => t.id);
+    const old = ids.filter((id) => M.paneOf(st, id) < 0 && !warm.has(id) && !busy.get(id) && (force || Date.now() - (seen.get(id) || 0) > IDLE)).sort((a, b) => (seen.get(a) || 0) - (seen.get(b) || 0));
+    let over = ids.length - LIVE;
+    const slept = [];
+    for (const id of old) {
+      if (over <= 0) break;
+      let ok = true;
+      try { const P = frames[id].contentWindow.PR; ok = !P || !P.canSleep || P.canSleep(); } catch (e) { ok = false; }
+      if (!ok) continue;
+      frames[id].remove(); delete frames[id]; over--; slept.push(id);
+    }
+    return slept;
+  }
+  setInterval(sweep, 60000);
   function closeTab(id) {
     if (id === LIB) return;
     remember(st.tabs.find((t) => t.id === id));
@@ -327,7 +446,8 @@
   PR.shellClosed = () => closed.length;
   function goHome(url) {
     const lib = frames[LIB];
-    if (lib && url && url.includes("?")) lib.src = url;  // 帶著「回到哪個分類」的狀態：重新載入文獻庫那一頁
+    // 文獻庫那一格一直開著，停在離開時的分類和位置：直接切過去就好。以前每次都帶著「回到哪個分類」重新載入，會閃一下、捲動位置也沒了
+    if (!lib && url && url.includes("?")) st.tabs[0].url = url;
     M.show(st, LIB);
     render();
     focusFrame(LIB);
@@ -349,7 +469,18 @@
     const from = tabOfSource(e.source), d = e.data;
     if (d.type === "open") openUrl(String(d.url || ""), "", !!d.beside);
     else if (d.type === "home") goHome(String(d.url || ""));
-    else if (d.type === "title" && from) { from.title = String(d.title || "").replace(/\s*·\s*FOLI$/, ""); renderTabs(); save(); }
+    else if (d.type === "title" && from) {  // 筆記改標題時一邊打一邊跟上；文件的名字以文獻庫為準（還沒問到之前先用這個）
+      const title = String(d.title || "").replace(/\s*·\s*FOLI$/, ""), m = info(from);
+      if (m && m.kind === "note") m.title = title;
+      if (!m || m.kind === "note") from.title = title;
+      renderTabs(); save();
+    }
+    else if (d.type === "busy" && from) {  // 這一格的 AI 開始回答／答完了：分頁上看得到，不用一直切回去看
+      if (d.on) busy.set(from.id, "ai");
+      else if (busy.get(from.id) === "ai") { if (M.paneOf(st, from.id) >= 0) busy.delete(from.id); else busy.set(from.id, "fresh"); }
+      renderTabs();
+    }
+    else if (d.type === "docs-changed") pullSoon(120);  // 文獻庫改了標題、封面、狀態
     else if (d.type === "focus" && from) {
       if (PR.dockFloat) PR.dockFloat.outside();  // 點到閱讀頁、文獻庫：沒釘選的漂浮小視窗收起來
       const i = M.paneOf(st, from.id); if (i >= 0 && i !== st.focus) { st.focus = i; renderTabs(); renderPanes(); save(); }
@@ -358,7 +489,7 @@
     else if (d.type === "painted" && from) revealed(from.id);  // 新開的分頁畫好了：淡入換上來
     else if (d.type === "drag-link") { if (PR.dockDragHint) PR.dockDragHint(); }  // 有人拖著連結經過某一格：右緣亮出可以放下的地方
     else if (d.type === "close-self" && from) { closeTab(from.id); goHome(""); tellLibrary(); }  // 筆記把自己刪了：關掉那個分頁、回文獻庫（那邊會出「復原」）
-    else if (d.type === "notes-changed") tellLibrary(e.source);  // 筆記改了名字、圖示、建了副本…：文獻庫的清單馬上跟上
+    else if (d.type === "notes-changed") { tellLibrary(e.source); pullSoon(300); }  // 筆記改了名字、圖示、建了副本…：文獻庫的清單馬上跟上
     else if (d.type === "gone" && Array.isArray(d.ids)) closeDocs(d.ids.map(String));  // 文獻庫說這幾份刪掉了（在那裡刪的、或清單裡不見了）
     else if (d.type === "docs" && Array.isArray(d.ids)) {
       // 文獻庫第一次拿到清單：上次留下來的分頁裡，文件已經不在的收掉（上次關掉 App 之後刪的、在別台刪的）。
@@ -390,6 +521,7 @@
       return;
     }
     if (low === "t" && shift) { reopen(); return; }
+    if (low === "a" && shift) { if (PR.overview) PR.overview.toggle(); return; }
     if ((low === "k" || low === "t") && !shift) { if (PR.palette) PR.palette.toggle(); return; }
     if (low === "tab") { const t = M.step(st, shift ? -1 : 1); if (t) { render(); focusFrame(t.id); } return; }  // ⌃Tab／⌃⇧Tab：下一個／上一個分頁（和瀏覽器一樣）
     if (k === "\\") { if (M.split(st)) { render(); focusFrame(M.focused(st).tab); } return; }
@@ -401,20 +533,27 @@
     const low = e.key.toLowerCase();
     // Mac 上要的是 ⌘（⌃W、⌃K、⌃T 是文字框裡刪字、對調的老快捷鍵，不能搶）；其他系統是 Ctrl。⌃Tab 兩邊都是下一個分頁
     const cmd = /Mac|iPhone|iPad/.test(navigator.platform || "") ? e.metaKey && !e.ctrlKey : e.ctrlKey;
-    const mine = (cmd && (low === "w" || low === "t" || (low === "k" && !e.shiftKey))) || (low === "tab" && e.ctrlKey && !e.metaKey);
+    const mine = (cmd && (low === "w" || low === "t" || (low === "k" && !e.shiftKey))) || (low === "tab" && e.ctrlKey && !e.metaKey) || (cmd && e.shiftKey && low === "a");
     if (/^[1-9]$/.test(e.key) || e.key === "\\" || (e.shiftKey && "[]{}".includes(e.key)) || mine) { e.preventDefault(); key(e.key, e.shiftKey); }
   });
   // 桌面版（macOS）：⌘W、⌘⇧T 是選單上的項目（不然 ⌘W 是系統的「關視窗」，整個視窗就沒了），按了由主程式送過來
   try { if (window.easyreadDesktop && window.easyreadDesktop.onShellKey) window.easyreadDesktop.onShellKey((m) => key(String((m && m.key) || ""), !!(m && m.shift))); } catch (e) { /* 不是桌面版 */ }
+  /* 按下去就切換（不等放開，和瀏覽器一樣——等放開才換，每一次都慢個一百毫秒）。downOn：這一下已經由 pointerdown 處理過了 */
+  const activate = (id) => { if (M.focused(st).tab === id && frames[id]) { focusFrame(id); return; } M.show(st, id); render(); focusFrame(id); };
+  let downOn = "";
   tabsEl.addEventListener("click", (e) => {
+    const was = downOn;
+    downOn = "";
     const x = e.target.closest("[data-x]");
     if (x) { closeTab(x.dataset.x); return; }
     const act = e.target.closest("[data-act]");
+    if (act && act.dataset.act === "new") { if (PR.palette) PR.palette.toggle(); return; }
+    if (act && act.dataset.act === "overview") { if (PR.overview) PR.overview.toggle(); return; }
     if (act && act.dataset.act === "split") { if (M.split(st)) { render(); focusFrame(M.focused(st).tab); } return; }
     if (act && act.dataset.act === "dock") { PR.dock.toggle(); return; }
     if (act && act.dataset.act === "closepane") { M.closePane(st, st.focus); render(); focusFrame(M.focused(st).tab); return; }
     const tab = e.target.closest(".tab[data-tab]");
-    if (tab) { M.show(st, tab.dataset.tab); render(); focusFrame(tab.dataset.tab); }
+    if (tab && tab.dataset.tab !== was) activate(tab.dataset.tab);
   });
   tabsEl.addEventListener("auxclick", (e) => { const tab = e.target.closest(".tab[data-tab]"); if (tab && e.button === 1 && tab.dataset.tab !== LIB) { e.preventDefault(); closeTab(tab.dataset.tab); } });
   /* 分頁的右鍵選單 */
@@ -422,41 +561,110 @@
     const el = e.target.closest(".tab[data-tab]:not(.out)");
     if (!el || !PR.menu) return;
     e.preventDefault();
-    const id = el.dataset.tab, lib = id === LIB, at = st.tabs.findIndex((t) => t.id === id);
-    const others = st.tabs.filter((t) => t.kind !== "library" && t.id !== id).length, right = st.tabs.slice(at + 1).filter((t) => t.kind !== "library").length;
-    const drop = (gone) => { gone.forEach((t) => { remember(t); dropFrame(t.id); }); render(); focusFrame(M.focused(st).tab); };
+    if (PR.hideTip) PR.hideTip();
+    const id = el.dataset.tab, lib = id === LIB, at = st.tabs.findIndex((t) => t.id === id), t = st.tabs[at];
+    const others = st.tabs.filter((x) => x.kind !== "library" && !x.pin && x.id !== id).length, right = st.tabs.slice(at + 1).filter((x) => x.kind !== "library" && !x.pin).length;
+    const drop = (gone) => { gone.forEach((x) => { remember(x); dropFrame(x.id); }); render(); focusFrame(M.focused(st).tab); };
     PR.menu({ x: e.clientX, y: e.clientY }, [
-      lib ? null : { label: PR.t("關閉分頁"), icon: "x", kbd: PR.kbd("⌘W"), fn: () => closeTab(id) },
+      lib ? null : { label: t.pin ? PR.t("取消釘選") : PR.t("釘選分頁"), icon: "pin", fn: () => { M.pin(st, id, !t.pin); render(); } },
+      M.paneOf(st, id) >= 0 && st.panes.length === 1 ? null : { label: PR.t("在旁邊並排打開"), icon: "panel", disabled: st.panes.length >= 3 || M.paneOf(st, id) >= 0, fn: () => { if (M.beside(st, id)) { render(); focusFrame(id); } } },
+      lib || !frames[id] ? null : { label: PR.t("重新載入這一份"), icon: "redo", fn: () => { dropFrame(id); render(); } },
+      "-",
+      lib ? null : { label: PR.t("關閉分頁"), icon: "x", kbd: "⌘W", fn: () => closeTab(id) },
       { label: PR.t("關閉其他分頁"), disabled: !others, fn: () => drop(M.closeOthers(st, id)) },
       lib ? null : { label: PR.t("關閉右邊的分頁"), disabled: !right, fn: () => drop(M.closeRight(st, id)) },
       "-",
-      M.paneOf(st, id) >= 0 ? null : { label: PR.t("在旁邊並排打開"), icon: "panel", disabled: st.panes.length >= 3, fn: () => { if (M.beside(st, id)) { render(); focusFrame(id); } } },
-      { label: PR.t("重新開啟關掉的分頁"), icon: "redo", kbd: PR.kbd("⌘⇧T"), disabled: !closed.length, fn: reopen },
+      { label: PR.t("重新開啟關掉的分頁"), icon: "undo", kbd: "⌘⇧T", disabled: !closed.length, fn: reopen },
     ].filter(Boolean));
   });
   // 選單開著時點進某一格（iframe 裡的點擊外殼收不到）：焦點一離開外殼就收掉
   window.addEventListener("blur", () => { if (PR.closeMenu && PR.menuOpen && PR.menuOpen()) PR.closeMenu(); });
 
-  /* 拖分頁排順序 */
-  let dragId = null, dropOn = null;
-  const clearDrop = () => { if (dropOn) { dropOn.classList.remove("drop-before", "drop-after"); dropOn = null; } };
-  tabsEl.addEventListener("dragstart", (e) => { const t = e.target.closest(".tab[draggable]"); if (!t) return; dragId = t.dataset.tab; t.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
-  tabsEl.addEventListener("dragover", (e) => {
-    const t = dragId && e.target.closest(".tab[data-tab]");
-    if (!t || t.dataset.tab === dragId || t.dataset.tab === LIB) { clearDrop(); return; }
-    e.preventDefault();
-    const r = t.getBoundingClientRect(), before = e.clientX < r.left + r.width / 2;
-    clearDrop(); dropOn = t; t.classList.add(before ? "drop-before" : "drop-after");
+  /* 拖分頁。左右拖＝排順序：拖著的那顆跟著滑鼠，旁邊的即時讓位，放開就是看到的樣子（以前是系統的拖放：拖著一張半透明的截圖、
+     放開才知道排到哪裡）。往下拖出分頁列＝並排：下面亮出會落在哪一邊，放開就在那一邊打開；沒拖出去就還是排順序。Esc 取消。 */
+  const zone = PR.el("div", { id: "dropzone", hidden: "" }, "<span></span>");
+  document.body.append(zone);
+  strip.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(".tab[data-tab]:not(.out)");
+    if (!el || e.button !== 0 || e.target.closest(".x")) return;
+    const id = el.dataset.tab, x0 = e.clientX, y0 = e.clientY, before = st.panes.map((p) => p.tab), wasFocus = st.focus;
+    downOn = id;
+    activate(id);
+    if (id === LIB) return;
+    const me = st.tabs.find((t) => t.id === id);
+    let live = null, spot = null;  // live：排順序中；spot：要落在哪一格的哪一邊
+    const begin = () => {
+      const group = PR.$$(".tab[data-tab]:not(.out):not(.lib)", strip).filter((x) => { const t = st.tabs.find((q) => q.id === x.dataset.tab); return t && !!t.pin === !!me.pin; });
+      live = { group, at: group.indexOf(el), rects: group.map((x) => x.getBoundingClientRect()), to: group.indexOf(el), gap: 4 };
+      el.classList.add("dragging");
+      document.body.classList.add("dragging-tab");
+      if (PR.hideTip) PR.hideTip();
+      try { strip.setPointerCapture(e.pointerId); } catch (err) { /* 合成的事件沒有真的指標 */ }
+    };
+    const sort = (x) => {
+      const { group, at, rects, gap } = live, r = rects[at], dx = Math.max(rects[0].left - r.left, Math.min(rects[rects.length - 1].right - r.right, x - x0));
+      el.style.transform = "translateX(" + dx + "px)";
+      const mid = r.left + dx + r.width / 2;
+      let to = 0;
+      rects.forEach((q, i) => { if (i !== at && mid > q.left + q.width / 2) to++; });
+      live.to = to;
+      group.forEach((g, i) => { if (i !== at) g.style.transform = i > at && i <= to ? "translateX(" + -(r.width + gap) + "px)" : i < at && i >= to ? "translateX(" + (r.width + gap) + "px)" : ""; });
+    };
+    const aim = (x, y) => {  // 滑鼠在哪一格的左邊、右邊、中間
+      const slots = PR.$$(".pane", panesEl).map((p) => p.getBoundingClientRect()), i = slots.findIndex((r) => x >= r.left && x <= r.right && y >= r.top);
+      if (i < 0) return null;
+      const r = slots[i], k = (x - r.left) / r.width, room = st.panes.length < 3 || before.includes(id);
+      return { i, side: !room ? "center" : k < 0.34 ? "left" : k > 0.66 ? "right" : st.panes.length > 1 ? "center" : k < 0.5 ? "left" : "right", r };
+    };
+    const show = (sp) => {
+      zone.hidden = !sp;
+      if (!sp) return;
+      const { r, side } = sp, w = side === "center" ? r.width : r.width / 2;
+      Object.assign(zone.style, { left: Math.round(r.left + (side === "right" ? r.width - w : 0) + 8) + "px", top: Math.round(r.top + 8) + "px", width: Math.round(w - 16) + "px", height: Math.round(r.height - 16) + "px" });
+      zone.firstElementChild.textContent = side === "center" ? PR.t("在這一格打開") : side === "left" ? PR.t("放在左邊並排") : PR.t("放在右邊並排");
+    };
+    const back = () => { live.group.forEach((g) => (g.style.transform = "")); };
+    const move = (ev) => {
+      if (!live) { if (Math.abs(ev.clientX - x0) < 5 && Math.abs(ev.clientY - y0) < 8) return; begin(); }
+      const out = ev.clientY > tabsEl.getBoundingClientRect().bottom + 26;
+      if (out) {
+        if (!spot) {  // 剛拖出來：下面換回拖之前看的那一份（按下去時已經切成這一份了），才看得出是要和誰並排
+          back(); el.classList.add("torn");
+          before.forEach((t, k) => { if (st.panes[k] && st.tabs.some((q) => q.id === t)) st.panes[k].tab = t; });
+          st.focus = Math.min(wasFocus, st.panes.length - 1);
+          layoutOnly();
+        }
+        spot = aim(ev.clientX, ev.clientY);
+        show(spot);
+        spot = spot || { i: -1 };
+      } else {
+        if (spot) { spot = null; show(null); el.classList.remove("torn"); }
+        sort(ev.clientX);
+      }
+    };
+    const done = (cancel) => {
+      window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", stop, true); window.removeEventListener("keydown", esc, true);
+      if (!live) return;
+      const { group, at, to } = live, sp = spot;
+      document.body.classList.remove("dragging-tab");
+      show(null);
+      strip.classList.add("settling");  // 放開那一下：位置已經對了，不要再從原位滑一次
+      back(); el.classList.remove("dragging", "torn");
+      if (!cancel && sp && sp.i >= 0) { if (!M.place(st, id, sp.i, sp.side)) M.show(st, id); }
+      else if (!cancel && !sp && to !== at) {
+        const rest = group.filter((g) => g !== el), nx = rest[to], last = rest[rest.length - 1];
+        const after = !nx && last ? st.tabs[st.tabs.findIndex((t) => t.id === last.dataset.tab) + 1] : null;
+        M.move(st, id, nx ? nx.dataset.tab : after ? after.id : null);
+      }
+      render();
+      focusFrame(M.focused(st).tab);
+      requestAnimationFrame(() => requestAnimationFrame(() => strip.classList.remove("settling")));
+    };
+    const up = () => done(false), stop = () => done(true), esc = (ev) => { if (ev.key === "Escape" && live) { ev.preventDefault(); ev.stopPropagation(); done(true); } };
+    window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", stop, true); window.addEventListener("keydown", esc, true);
   });
-  tabsEl.addEventListener("drop", (e) => {
-    if (!dragId || !dropOn) return;
-    e.preventDefault();
-    const before = dropOn.classList.contains("drop-before"), id = dropOn.dataset.tab;
-    const next = before ? id : (st.tabs[st.tabs.findIndex((t) => t.id === id) + 1] || {}).id || null;
-    M.move(st, dragId, next);
-    clearDrop(); render();
-  });
-  tabsEl.addEventListener("dragend", () => { PR.$$(".tab.dragging", tabsEl).forEach((t) => t.classList.remove("dragging")); clearDrop(); dragId = null; });
+  // 分頁多到要捲：滾輪上下也能左右捲
+  strip.addEventListener("wheel", (e) => { if (strip.scrollWidth > strip.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); strip.scrollLeft += e.deltaY; } }, { passive: false });
 
   /* 拖格子之間的分隔線。拖的時候只移動那條線（和一層淡淡的預覽），放開才真的改兩邊 iframe 的大小：
      兩份文件（幾千個絕對定位的文字塊）每一幀都重排會卡 */
@@ -505,13 +713,18 @@
   PR.shell = {
     open: openUrl,
     home: () => goHome(""),
-    tabs: () => st.tabs.map((t) => ({ id: t.id, kind: t.kind, url: t.url, title: tabTitle(t), doc: paperOf(t.url), on: t.id === M.focused(st).tab })),
+    tabs: () => st.tabs.map((t) => ({ id: t.id, kind: t.kind, url: t.url, title: tabTitle(t), doc: paperOf(t.url), on: t.id === M.focused(st).tab, pin: !!t.pin, live: !!frames[t.id] })),
     show: (id) => { M.show(st, id); render(); focusFrame(id); },
     frameOf: (path) => { const t = st.tabs.find((x) => x.url.split(/[?#]/)[0] === path && frames[x.id]); return t ? frames[t.id].contentWindow : null; },
     lib: libWin,
     split: () => key("\\"),
     reopen, closed: () => closed.length,
     refocus: () => focusFrame(M.focused(st).tab),
+    close: (id) => closeTab(id),
+    pin: (id, on) => { M.pin(st, id, on); render(); },
+    openAt: (id, page, kind) => openUrl((kind === "note" ? "/note/" : "/read/") + id + (page ? "#page=" + page : "")),
+    far: () => far, meta: (id) => meta.get(id) || null, titleOf, pageOf, recent: () => closed.slice().reverse(),  // 總覽（overview.js）用
+    sync: pull, sweep,
     changed: () => tellLibrary(),  // 筆記的清單變了（外殼自己建了一份）：文獻庫那一格跟上
   };
   window.easyreadShell = PR.shell;
@@ -520,14 +733,7 @@
   tabsEl.classList.add("booting");  // 上次留下來的分頁一開場就在那裡，不用一顆一顆長出來
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => tabsEl.classList.remove("booting")));
-  // 上次留下來的分頁裡，文件已經不在的收掉。自己問一次伺服器：文獻庫那一格沒在顯示時不會載入，等不到它報清單
-  if (restored.size) Promise.all([fetch("/api/library", { cache: "no-store" }).then((r) => r.json()), fetch("/api/notes", { cache: "no-store" }).then((r) => r.json())]).then(([lib, notes]) => {
-    if (lib.library_status !== "idle" || !Array.isArray(lib.items) || !Array.isArray(notes.items)) return;
-    const have = new Set(lib.items.concat(notes.items).map((i) => String(i.id)));
-    if (!have.size) return;  // 整個是空的：文獻庫的資料夾暫時讀不到（雲端硬碟還沒掛上）時也是這樣，不動手
-    closeDocs(st.tabs.filter((t) => t.kind !== "library" && restored.has(t.id) && !have.has(paperOf(t.url))).map((t) => paperOf(t.url)));
-    restored.clear();
-  }).catch(() => { /* 連不上就算了：打開那個分頁時它自己會發現 */ });
+  pullSoon(0);  // 名字、封面、進度、別台開著的；文件已經不在的分頁也在這裡收掉
   const want = new URLSearchParams(location.search).get("open");
   if (want) { history.replaceState(null, "", "/"); openUrl(want); }
 })(window.PR);

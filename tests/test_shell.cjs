@@ -134,3 +134,47 @@ test("右鍵選單：只留這一個、關掉右邊的（回傳關掉的，重�
   M.closePane(st, 0);
   assert.equal(st.panes.length, 2);
 });
+
+test("釘選：靠最左、關閉其他和右邊不會關到它；拖排順序時釘的和沒釘的不混在一起", () => {
+  const M = load(), st = M.blank();
+  const [a, b, c, d] = ["aaa", "bbb", "ccc", "ddd"].map((x) => M.open(st, "/read/" + x, x));
+  M.pin(st, c.id, true);
+  assert.deepEqual(st.tabs.map((t) => t.id), ["lib", c.id, a.id, b.id, d.id]);
+  M.pin(st, d.id, true);
+  assert.deepEqual(st.tabs.map((t) => t.id), ["lib", c.id, d.id, a.id, b.id]);
+  M.move(st, b.id, c.id);  // 沒釘的拖到釘的前面：停在釘的後面
+  assert.deepEqual(st.tabs.map((t) => t.id), ["lib", c.id, d.id, b.id, a.id]);
+  M.move(st, c.id, null);  // 釘的拖到最後：停在釘的最後一個
+  assert.deepEqual(st.tabs.map((t) => t.id), ["lib", d.id, c.id, b.id, a.id]);
+  assert.deepEqual(M.closeRight(st, "lib").map((t) => t.id), [b.id, a.id]);
+  M.pin(st, d.id, false);
+  assert.deepEqual(st.tabs.map((t) => t.id), ["lib", c.id, d.id]);
+  M.pin(st, "lib", true);
+  assert.equal(st.tabs[0].pin, undefined);
+});
+
+test("把分頁拖到內容區：放在左邊、右邊並排，或在那一格打開；最多三格", () => {
+  const M = load(), st = M.blank();
+  const [a, b, c, d] = ["aaa", "bbb", "ccc", "ddd"].map((x) => M.open(st, "/read/" + x, x));
+  assert.deepEqual(shown(st), [d.id]);
+  assert.equal(M.place(st, a.id, 0, "left"), true);
+  assert.deepEqual(shown(st), [a.id, d.id]);
+  assert.equal(st.focus, 0);
+  assert.equal(M.place(st, b.id, 1, "center"), true);  // 第二格改看 b
+  assert.deepEqual(shown(st), [a.id, b.id]);
+  assert.equal(M.place(st, a.id, 1, "right"), true);   // 已經顯示的：搬到最右邊，不會多一格
+  assert.deepEqual(shown(st), [b.id, a.id]);
+  assert.equal(M.place(st, a.id, 0, "center"), true);  // 兩格對調
+  assert.deepEqual(shown(st), [a.id, b.id]);
+  assert.equal(M.place(st, c.id, 1, "right"), true);
+  assert.equal(M.place(st, d.id, 0, "left"), false);   // 已經三格
+  assert.equal(st.panes.length, 3);
+  assert.ok(Math.abs(st.panes.reduce((n, p) => n + p.w, 0) - 1) < 1e-9);
+  // 只有一格、拖的就是它自己：原來的位置補上旁邊的分頁
+  const s2 = M.blank(), x = M.open(s2, "/read/xxx"), y = M.open(s2, "/read/yyy");
+  assert.equal(M.place(s2, y.id, 0, "right"), true);
+  assert.deepEqual(shown(s2), [x.id, y.id]);
+  const s3 = M.blank(), only = M.open(s3, "/read/zzz");
+  assert.equal(M.place(s3, only.id, 0, "right"), true);
+  assert.deepEqual(shown(s3), ["lib", only.id]);
+});

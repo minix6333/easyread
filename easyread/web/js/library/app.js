@@ -74,7 +74,7 @@
   L.patch = async function (id, fields) {
     const it = L.byId(id);
     if (it) { Object.assign(it, fields.meta_override ? {} : fields); L.render(); }  // 先改界面，再存盘
-    try { await PR.api("/api/p/" + id + "/item", { method: "POST", body: fields }); }
+    try { await PR.api("/api/p/" + id + "/item", { method: "POST", body: fields }); if (PR.docsChanged) PR.docsChanged(); }
     catch (e) { PR.toast(PR.t("保存失败：{msg}", { msg: PR.esc(e.message) })); }
     await L.load();
   };

@@ -299,4 +299,6 @@
   }
   PR.note.ready = boot();
   Promise.resolve(PR.note.ready).finally(() => PR.painted && PR.painted());  // 外殼等這一格畫好才換上來
+
+  PR.canSleep = () => !Object.keys(pending).length && !PR.$(".bk-b.editing, .bk-preview");  // 外殼要不要讓這一格先休息（shell.js 的 sweep）
 })(window.PR);

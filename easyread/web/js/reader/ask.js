@@ -36,6 +36,7 @@
     const text = n.kind === "question" ? n.body : PR.t("这是我读这里时写的笔记，请点评：我理解得对不对、有没有漏掉或想错的地方、还可以往哪想。") + "\n\n" + PR.t("我的笔记：") + n.body;
     const live = (PR.liveAnswers[nid] = { text: "", model: (PR.chatModel && PR.chatModel.label()) || "", error: "" });
     PR.asking.add(nid);
+    if (PR.tabBusy) PR.tabBusy(true);
     if (PR.waitStatus) PR.waitStatus.start(nid);  // 卡片上三個點旁邊：已經等了幾秒、卡在哪
     repaint();
     const ctrl = (ctrls[nid] = new AbortController());
@@ -78,6 +79,7 @@
       live.error = e.name === "AbortError" ? PR.t("（已停止）") : PR.t("没能回答：{msg}", { msg: e.message });
     }
     PR.asking.delete(nid);
+    if (PR.tabBusy) PR.tabBusy(false);
     if (PR.waitStatus) PR.waitStatus.stop(nid);
     delete ctrls[nid];
     if (!live.error) {

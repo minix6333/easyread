@@ -19,7 +19,8 @@
   const AUTO = [
     [".topbar > .btn.icon, .topbar > .brand-back, .topbar > .bar-group, .topbar > .job-state, .topbar > .search, .topbar .seg, .list-head > .btn.icon", "soft"],
     ["#pageview > .pv-head, .pv-ai .fab, .askline, .jump-back, #findbar", "soft"],
-    [".menu, .popover, .bk-menu, .ch-list, .ch-menu, .ch-docpop, #toast, .ch-aside, .ch-compose, .nai-box, .sync-pop, #dockDrop", "strong"],
+    // 大的浮層（選單、提示條、對話框）不折射，只有毛玻璃（css/foli.css，開著才有）：深色主題疊在白色頁面上時，折射會在四個角
+    // 留下一道一道的弧線，看起來像畫壞了；而且這種大塊的最貴。輸入框一直在畫面上，打字時每個字都要重算，也不折射
   ];
   const live = new WeakMap();   // 元素 → 模組給的把手
   const all = new Set();        // 這一頁所有的玻璃（改強度時整批重做）

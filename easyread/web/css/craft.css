@@ -195,16 +195,6 @@ html[data-backdrop] body, html[data-backdrop].desktop.framed body { background: 
 .save-state[data-s="offline"], .save-state[data-s="error"] { color: var(--danger); }
 .topbar > .job-state { padding: 0 12px; font-size: 12.5px; }
 
-/* ============ 外殼：分頁列就是視窗材質 ============ */
-#tabs { height: var(--tabs-h); gap: 4px; padding: 0 10px; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.desktop #tabs { padding-left: 84px; -webkit-app-region: drag; }
-html.desktop #tabs .tab, html.desktop #tabs .btn, html.desktop #tabs .dock-rail, html.desktop #tabs .dock-app { -webkit-app-region: no-drag; }
-.tab { height: 28px; border-radius: 9px; background: transparent; box-shadow: none; color: var(--ink-2); font-weight: 500; }
-.tab:hover { background: var(--row-hover); color: var(--ink); }
-.tab.on { background: var(--row-on); color: var(--ink); box-shadow: none; font-weight: 600; }
-#tabs .btn.icon { width: 32px; height: 28px; border-radius: 9px; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--ink-2); }
-#tabs .btn.icon:hover { background: var(--row-hover) !important; color: var(--ink); }
-#tabs .btn.icon.on { background: var(--row-on) !important; color: var(--ink); }
 .gap { background: transparent; }
 .gap:hover, body.sizing .gap { background: var(--accent); }
 /* 外部工具欄（右邊嵌的網頁）：和文件區並排的另一塊畫布——上緣對齊、同樣的大圓角、一樣通到視窗底。
