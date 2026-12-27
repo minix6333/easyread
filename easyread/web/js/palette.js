@@ -61,6 +61,7 @@
     { title: PR.t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
     { title: PR.t("分割視窗"), icon: "panel", kbd: PR.kbd("⌘\\"), words: "split 並排 分割", run: () => S.split() },  // i18n-ok
     { title: dark() ? PR.t("换成浅色") : PR.t("换成深色"), icon: dark() ? "sun" : "moon", words: "theme dark light 主題 外觀 深色 淺色", run: () => PR.toggleTheme && PR.toggleTheme() },  // i18n-ok
+    ...(PR.FLUX || []).map(([id, name]) => ({ title: PR.t("換風格：{name}", { name }), icon: "sparkle", words: "style theme 風格 主題 流體 外觀 " + id, run: () => PR.setSkin(id), quiet: true })),  // i18n-ok
     { title: PR.t("设置"), icon: "gear", words: "settings preferences 設定 偏好 模型", run: settings },  // i18n-ok
     S.closed() ? { title: PR.t("重新開啟關掉的分頁"), icon: "redo", kbd: PR.kbd("⌘⇧T"), words: "reopen closed tab 復原", run: () => S.reopen() } : null,  // i18n-ok
   ].filter(Boolean);
@@ -77,7 +78,7 @@
       sec(PR.t("分頁"), tabs.filter((t) => !t.on).slice(0, MAX).map(tabRow));
       sec(PR.t("最近"), data.papers.filter((p) => !open.has(p.id)).sort(byTime("last_opened", "added")).slice(0, 5).map(paperRow)
         .concat(data.notes.filter((n) => !open.has(n.id)).sort(byTime("updated", "created")).slice(0, 3).map(noteRow)));
-      sec(PR.t("動作"), acts());
+      sec(PR.t("動作"), acts().filter((a) => !a.quiet));  // 換風格那幾項打了字才列（不然一打開就是一長串）
       return out;
     }
     const top = (list, score, row) => list.map((x) => [score(x), x]).filter((x) => x[0] >= 0).sort((a, b) => b[0] - a[0]).slice(0, MAX).map((x) => row(x[1]));

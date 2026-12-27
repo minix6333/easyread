@@ -237,7 +237,7 @@
     const list = notesView ? [] : filtered();
     const notes = L.notesShown ? L.notesShown() : [];
     const view = L.VIEWS.find((v) => v[0] === L.view) || L.VIEWS[0];
-    PR.$("#viewTitle").textContent = L.tag ? L.tag : notesView ? PR.t("筆記") : L.view === "all" ? PR.t("全部论文") : view[1];
+    (PR.focusIn || ((el, s) => (el.textContent = s)))(PR.$("#viewTitle"), L.tag ? L.tag : notesView ? PR.t("筆記") : L.view === "all" ? PR.t("全部论文") : view[1]);
     PR.$("#count").textContent = notesView ? PR.t("{n} 份", { n: notes.length }) : PR.t("{n} 篇", { n: list.length }) + (notes.length ? " · " + PR.t("{n} 份筆記", { n: notes.length }) : "");
     PR.renderBatch && PR.renderBatch(list);
     const el = PR.$("#list");

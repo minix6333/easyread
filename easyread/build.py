@@ -24,6 +24,8 @@ def _data_uri(path: Path, mime: str) -> str:
 
 
 def _inline_css(rel: str) -> str:
+    if rel == "css/fonts.css":
+        return ""  # 介面字型十幾 MB，不塞進匯出的單一檔案：那裡用系統的字型
     path = WEB / rel
     css = path.read_text(encoding="utf-8")
     if "katex" in rel:  # 字体转成 data URI，离线也能显示公式

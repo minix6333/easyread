@@ -256,7 +256,8 @@
   PR.preloadPage = () => {}; // Images are loaded near the panel viewport.
   function updatePageLabel() {
     const label = PR.$(".pv-label");
-    label.textContent = pvPage + " / " + pages().length;
+    const at = pvPage + " / " + pages().length;
+    if (PR.roll) PR.roll(label, at); else label.textContent = at;
     label.title = PR.t("第 {p} / {n} 页", { p: pvPage, n: pages().length });
     const pdf = PR.$('[data-pv="pdf"]'), url = PR.pdfUrl(pvPage);
     pdf.style.display = url ? "" : "none";

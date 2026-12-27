@@ -135,9 +135,9 @@
     if (pick("data-paper-pick", (v) => PR.setLook("paper", v))) return;
     if (pick("data-backdrop-pick", (v) => PR.setLook("backdrop", v))) return;
     if (e.target.closest("[data-backdrop-add]")) { PR.$("[data-backdrop-file]", dlg()).click(); return; }
-    if (pick("data-look-theme", (v) => { st.theme = v; PR.setTheme(v); })) return;
+    if (PR.lookPick(e)) { st.theme = PR.sharedPrefs().theme; return; }  // 深淺、流動、字型（stylepick.js）
     if (e.target.closest("[data-look-reset]")) {
-      for (const [key, v] of [["skin", ""], ["accent", "violet"], ["paper", "white"], ["backdrop", "auto"], ["tint", 0], ["hl", 100]]) PR.setLook(key, v);
+      for (const [key, v] of [["skin", "flux-metal"], ["uifont", "tech"], ["flow", "react"], ["accent", "violet"], ["paper", "white"], ["backdrop", "auto"], ["tint", 0], ["hl", 100]]) PR.setLook(key, v);
       if (PR.setGlass) { PR.setGlass(60); PR.setClear(75); }
       return render();
     }

@@ -1,0 +1,171 @@
+/* FOLI 3.0 · 流體
+   科技、流體、藝術、質感：最底下是一整片會流動的材質（液態鉻、絲、光、極光、點陣、餘燼——common/flux.js 的著色器），
+   介面是浮在它上面的煙燻玻璃，字是 Geist＋IBM Plex Sans TC（fonts.css），數字用等寬的。
+   分三塊：一、字（不管哪個主題都用；設定裡可以換回系統字型）；二、六個場景的基本色（其他顏色由 themes.css 推出來，所以每個元件都跟著換）；
+   三、只有流體主題（html[data-flux]）才有的材質和光。這個檔排在每一頁最後。 */
+
+/* ============ 一、字 ============ */
+html:not([data-type="system"]) {
+  --tech: "Geist", "Plex TC"; --after: -apple-system, BlinkMacSystemFont, "PingFang TC", "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", system-ui, sans-serif;
+  --ui: var(--tech), var(--after); --sans-zh: var(--tech), var(--after); --serif-en: var(--tech), var(--after);
+  --mono: "Geist Mono", "Plex TC", "SF Mono", Menlo, Consolas, monospace; --num: var(--mono);
+  -webkit-font-smoothing: antialiased; font-synthesis-weight: none;
+}
+html[data-type="system"] { --num: var(--ui); }
+/* 別的語言：英文、數字一樣是 Geist，漢字用那個語言的字形 */
+html[lang="en"]:not([data-type="system"]) { --tech: "Geist Latin", "Plex TC"; }
+html[lang="zh-CN"]:not([data-type="system"]) { --tech: "Geist", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC"; }
+html[data-target="ja"]:not([data-type="system"]) { --sans-zh: "Geist", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; }
+html[data-target="ko"]:not([data-type="system"]) { --sans-zh: "Geist", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+html:not([data-type="system"]) body.font-serif { --serif-en: "Source Serif 4", "Source Serif Pro", Charter, "Iowan Old Style", Georgia, serif; }
+/* 內文：Plex 的細體在深底上太細，用一般粗細；英文原文不用斜的（這套字沒有真的斜體） */
+html:not([data-type="system"])[data-theme="dark"] body:not(.font-serif):not(.font-round) #paper { font-weight: 400; }
+html:not([data-type="system"]) body:not(.font-serif) :is(.paper-head .title-en, .blk-heading .en-title, .blk-heading .heading-original, .blk-heading .paired-translation, .detail .title-sub) { font-style: normal !important; }
+html:not([data-type="system"]) body:not(.font-serif) .paper-head .title-en { font-size: .80em; line-height: 1.5; letter-spacing: -.005em; }
+html:not([data-type="system"]) body:not(.font-serif) .en { font-size: .82em; line-height: 1.7; }
+html:not([data-type="system"]) :is(.paper-head h1, .note-title, .bk-h1, .detail .title-main, .list-head h1, #viewTitle) { letter-spacing: -.014em; }
+/* 數字、代號、快捷鍵：等寬，一排數字上下對得齊 */
+:is(.srow .n, .srow .cnt, .srow .pct, .count, #count, .side-info .stat, .pgmark, .pv-label, .pv-zoom-lbl, .where .wp, .where .wt b, .menu-list .kbd, .menu.outline .lead, .menu.outline .cnt, #tip kbd, .pal-row .kbd, .kcap, .look-val, .np-pg, .fl-n, .toc .n, .toc .cnt, .nav-pages small, .job-state, .cd-meta, .us-n) { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; word-spacing: -.28em; }
+
+/* ============ 二、六個場景 ============ */
+/* 液態鉻 */
+[data-skin="flux-metal"] { --sk-sheet: #FFFFFF; --sk-ink: #14151A; --sk-mat: #E7E9EE; --sk-canvas: #EFF1F5; --sk-accent: #474FCB;
+  --sk-bd: url(/web/flux/metal-light.webp) center / cover no-repeat, linear-gradient(160deg, #f4f5f8, #dfe2e8); }
+[data-theme="dark"][data-skin="flux-metal"], [data-theme="dark"] [data-skin="flux-metal"], .sk-scope[data-skin="flux-metal"][data-mode="dark"] { --sk-sheet: #141519; --sk-ink: #ECEDF2; --sk-mat: #0A0B0E; --sk-canvas: #0E0F13; --sk-accent: #A3ADFF;
+  --sk-bd: url(/web/flux/metal-dark.webp) center / cover no-repeat, linear-gradient(160deg, #1b1d23, #060709); }
+/* 極紫 */
+[data-skin="flux-silk"] { --sk-sheet: #FEFDFF; --sk-ink: #1D1733; --sk-mat: #EBE7F8; --sk-canvas: #F3F0FC; --sk-accent: #5A3FDB;
+  --sk-bd: url(/web/flux/silk-light.webp) center / cover no-repeat, linear-gradient(160deg, #f6f4ff, #dcd5f7); }
+[data-theme="dark"][data-skin="flux-silk"], [data-theme="dark"] [data-skin="flux-silk"], .sk-scope[data-skin="flux-silk"][data-mode="dark"] { --sk-sheet: #15121F; --sk-ink: #ECE8F8; --sk-mat: #0A0813; --sk-canvas: #0F0C19; --sk-accent: #A98FFF;
+  --sk-bd: url(/web/flux/silk-dark.webp) center / cover no-repeat, linear-gradient(160deg, #1c1440, #07050f); }
+/* 光譜 */
+[data-skin="flux-spectrum"] { --sk-sheet: #FFFFFF; --sk-ink: #17171F; --sk-mat: #EAEBF2; --sk-canvas: #F2F3F8; --sk-accent: #4B4CDB;
+  --sk-bd: url(/web/flux/spectrum-light.webp) center / cover no-repeat, linear-gradient(160deg, #f6f7fb, #e2e4ee); }
+[data-theme="dark"][data-skin="flux-spectrum"], [data-theme="dark"] [data-skin="flux-spectrum"], .sk-scope[data-skin="flux-spectrum"][data-mode="dark"] { --sk-sheet: #13131C; --sk-ink: #ECECF6; --sk-mat: #09090F; --sk-canvas: #0D0D15; --sk-accent: #9FA0FF;
+  --sk-bd: url(/web/flux/spectrum-dark.webp) center / cover no-repeat, linear-gradient(160deg, #17162b, #050509); }
+/* 極光 */
+[data-skin="flux-aurora"] { --sk-sheet: #FCFEFF; --sk-ink: #10262B; --sk-mat: #E1ECF0; --sk-canvas: #ECF4F7; --sk-accent: #0B7A73;
+  --sk-bd: url(/web/flux/aurora-light.webp) center / cover no-repeat, linear-gradient(160deg, #eef5f9, #d8e8ec); }
+[data-theme="dark"][data-skin="flux-aurora"], [data-theme="dark"] [data-skin="flux-aurora"], .sk-scope[data-skin="flux-aurora"][data-mode="dark"] { --sk-sheet: #0F171C; --sk-ink: #E2EEF1; --sk-mat: #070D11; --sk-canvas: #0A1217; --sk-accent: #62DAC4;
+  --sk-bd: url(/web/flux/aurora-dark.webp) center / cover no-repeat, linear-gradient(180deg, #161434, #06131a 60%, #04080b); }
+/* 點陣 */
+[data-skin="flux-dots"] { --sk-sheet: #FFFFFF; --sk-ink: #16161C; --sk-mat: #EAEBF0; --sk-canvas: #F2F3F7; --sk-accent: #5746D2;
+  --sk-bd: url(/web/flux/dots-light.webp) center / cover no-repeat, linear-gradient(160deg, #f6f7fa, #e6e8ee); }
+[data-theme="dark"][data-skin="flux-dots"], [data-theme="dark"] [data-skin="flux-dots"], .sk-scope[data-skin="flux-dots"][data-mode="dark"] { --sk-sheet: #131318; --sk-ink: #EBEBF1; --sk-mat: #09090C; --sk-canvas: #0D0D11; --sk-accent: #ABA0FF;
+  --sk-bd: url(/web/flux/dots-dark.webp) center / cover no-repeat, linear-gradient(160deg, #14131d, #060608); }
+/* 餘燼 */
+[data-skin="flux-ember"] { --sk-sheet: #FFFDFC; --sk-ink: #2B1D1E; --sk-mat: #F1E7E7; --sk-canvas: #F7EFEE; --sk-accent: #C24A25;
+  --sk-bd: url(/web/flux/ember-light.webp) center / cover no-repeat, linear-gradient(135deg, #e0daf8, #fbe0d2); }
+[data-theme="dark"][data-skin="flux-ember"], [data-theme="dark"] [data-skin="flux-ember"], .sk-scope[data-skin="flux-ember"][data-mode="dark"] { --sk-sheet: #181216; --sk-ink: #F4ECEC; --sk-mat: #0D090D; --sk-canvas: #130E13; --sk-accent: #FF9A70;
+  --sk-bd: url(/web/flux/ember-dark.webp) center / cover no-repeat, linear-gradient(135deg, #1a1170, #2a1016 60%, #7a2a12); }
+
+/* 所有主題共用（原本的 12 款也一起）：浮層、選中的分頁跟著主題的紙和字，不再是固定的灰 */
+:root[data-skin][data-skin][data-skin] { --pop-bg: color-mix(in srgb, var(--sk-sheet) 91%, transparent); --pop-solid: var(--sk-sheet); --tab-on: var(--sk-sheet); }
+:root[data-skin][data-skin][data-skin][data-theme="dark"] { --pop-bg: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 93%, var(--sk-ink)) 90%, transparent); --pop-solid: color-mix(in oklab, var(--sk-sheet) 94%, var(--sk-ink)); --tab-on: color-mix(in srgb, var(--sk-ink) 13%, transparent); }
+
+/* ============ 三、流體的材質 ============ */
+/* 底圖：外殼最底下一張畫布；上面一層紗——左邊（側欄）和頂上（分頁列）厚一點，字才讀得清楚。「視窗透明」的滑桿管紗有多厚 */
+#flux { position: fixed; inset: 0; z-index: -1; overflow: hidden; opacity: 0; transition: opacity .8s ease-out; pointer-events: none; }
+#flux.on { opacity: 1; }
+#flux canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#flux::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
+:root[data-flux] {
+  --va: calc(.22 + (100 - var(--clear, 100)) * .0055); --vc: 238, 240, 245;
+  --veil: linear-gradient(90deg, rgba(var(--vc), .46) 0, rgba(var(--vc), .34) 250px, rgba(var(--vc), 0) 58%), linear-gradient(180deg, rgba(var(--vc), .42) 0, rgba(var(--vc), 0) 150px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
+  --smoke: color-mix(in srgb, var(--sk-sheet) 80%, transparent); --pane: color-mix(in srgb, var(--sk-canvas) 62%, transparent);
+  --ctl-bg: color-mix(in srgb, var(--sk-sheet) 66%, transparent); --ctl-hover: color-mix(in srgb, var(--sk-sheet) 94%, transparent);
+  --lit: color-mix(in srgb, var(--accent) 60%, #ffffff);
+  --edge-line: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(18, 22, 40, .07));
+}
+:root[data-flux][data-theme="dark"] {
+  --vc: 7, 7, 11; --va: calc(.20 + (100 - var(--clear, 100)) * .0060);
+  --veil: linear-gradient(90deg, rgba(var(--vc), .62) 0, rgba(var(--vc), .46) 250px, rgba(var(--vc), 0) 60%), linear-gradient(180deg, rgba(var(--vc), .58) 0, rgba(var(--vc), 0) 160px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
+  --smoke: color-mix(in srgb, var(--sk-sheet) 76%, transparent); --pane: color-mix(in srgb, var(--sk-mat) 66%, transparent);
+  --ctl-bg: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 88%, var(--sk-ink)) 62%, transparent); --ctl-hover: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 78%, var(--sk-ink)) 86%, transparent);
+  --lit: color-mix(in srgb, var(--accent) 72%, #ffffff);
+  --edge-line: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .045) 46%, rgba(255, 255, 255, .07));
+}
+html[data-flux]:not(.framed) { background: var(--veil), var(--bd); background-attachment: fixed; }
+html[data-flux] #canvas, html[data-flux] #dock { background: color-mix(in srgb, var(--sk-canvas) 24%, transparent); }
+html[data-flux]:not(.framed) #canvas { background: transparent; }
+/* 內容捲到工具列底下：文獻庫是清單自己淡出（底圖不是單色，蓋一條色帶上去會看到邊）；文章、筆記是紙的顏色蓋在紙的範圍裡（--pl／--pr：紙離兩邊多遠，motion.js 量的），兩旁照樣看得到底圖 */
+html[data-flux] .lib > .topbar::before { display: none; }
+html[data-flux] .lib .main { -webkit-mask-image: linear-gradient(transparent 14px, rgba(0, 0, 0, .10) 34px, #000 calc(var(--bar-h) + 6px)); mask-image: linear-gradient(transparent 14px, rgba(0, 0, 0, .10) 34px, #000 calc(var(--bar-h) + 6px)); }
+#bar::before, .note-page .topbar::before { left: var(--pl, 0px); right: var(--pr, 0px); border-radius: 0; }
+:root[data-skin] #bar::before, :root[data-skin] .note-page .topbar::before, :root[data-skin][data-theme="dark"] #bar::before, :root[data-skin][data-theme="dark"] .note-page .topbar::before { --edge: var(--sheet); }
+html[data-flux] body.pdf-main #bar { --ctl-bg: color-mix(in srgb, var(--sk-sheet) 84%, transparent); }
+/* 放字的兩側面板：底圖在它們後面最亮，墊一層；不用毛玻璃（那麼大一塊，打字時每一格都要重算） */
+html[data-flux] .lib > .detail { background: linear-gradient(90deg, transparent, var(--pane) 46px); }
+html[data-flux] body.side-open.insp-col :is(#inspTabs, #notespanel, #chatpanel, #infopanel) { background: var(--pane); }
+html[data-flux] body.side-open.insp-col:not(.pdf-main) #pageview { background: var(--pane); }
+/* 卡片：煙燻玻璃，後面的流體隱約透出來；邊是上亮下暗的一圈光 */
+html[data-flux] :is(.list.grid .row, .ncard, .jobbox, .lib .detail .jobbox, .ch-empty .chips button, .look-list, .skin-custom) { background: var(--smoke); box-shadow: 0 0 0 .5px var(--line), var(--hi); }
+html[data-flux] .list.grid .row:hover, html[data-flux] .ncard:hover { background: color-mix(in srgb, var(--sk-sheet) 88%, transparent); box-shadow: 0 0 0 .5px var(--rule-2), var(--hi), 0 18px 40px -22px rgba(0, 0, 0, .8); }
+html[data-flux] .list.grid .row.on { background: color-mix(in srgb, var(--sk-sheet) 90%, transparent); box-shadow: 0 0 0 1.5px var(--lit), 0 0 34px -10px color-mix(in srgb, var(--accent) 70%, transparent), 0 18px 40px -22px rgba(0, 0, 0, .8); }
+html[data-flux] #paper, html[data-flux] .note-page .note-main { box-shadow: 0 0 0 .5px var(--line), var(--hi), 0 40px 90px -50px rgba(0, 0, 0, .75); }
+/* 滑鼠經過：邊框上靠近滑鼠的那一段亮起來（common/motion.js 給 --gx／--gy） */
+.lit-edge::after { content: ""; position: absolute; z-index: 2; inset: 0; padding: 1.25px; border-radius: inherit; pointer-events: none; background: radial-gradient(170px circle at var(--gx, -300px) var(--gy, -300px), var(--lit, var(--ink-2)), color-mix(in srgb, var(--lit, var(--ink-2)) 24%, transparent) 46%, transparent 74%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: lit-in .22s ease-out; }
+@keyframes lit-in { from { opacity: 0; } }
+/* 開著的對話框、總覽：同一片玻璃 */
+html[data-flux] .dialog { background: color-mix(in srgb, var(--sk-canvas) 84%, transparent); }
+html[data-flux] .dialog-backdrop.open { background: rgba(var(--vc), .40); -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35); }  /* 只糊這一層，對話框自己透過去就是糊好的 */
+html[data-flux] #ov { background: rgba(var(--vc), .58); }
+/* 設定裡的預覽卡：流體那幾張直接露出底圖 */
+.sk-scope[data-skin^="flux-"].sk-prev { background: var(--sk-bd); }
+.sk-scope[data-skin^="flux-"].sk-prev .sk-paper { background: color-mix(in srgb, var(--sk-sheet) 82%, transparent); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--sk-ink) 16%, transparent), 0 8px 18px -8px rgba(0, 0, 0, .5); }
+
+/* ============ 四、分頁列 ============ */
+.tabs-strip { position: relative; }
+.tab-knob { position: absolute; left: 0; top: calc(50% - 15px); height: 30px; width: 0; border-radius: 9.5px; pointer-events: none; opacity: 0; background: var(--tab-on); box-shadow: var(--hi), var(--lo), 0 0 0 .5px var(--ctl-line), 0 3px 10px -5px rgba(0, 0, 0, .4); }
+.tabs-strip.knobbed .tab-knob { opacity: 1; }
+.tabs-strip.knobbed .tab.on:not(.dragging) { background: transparent; box-shadow: none; }
+.tabs-strip > .tab, .tabs-strip > .tab-new { z-index: 1; }
+body.dragging-tab .tab-knob { opacity: 0; }
+html[data-flux] .tab-knob { background: linear-gradient(180deg, color-mix(in srgb, var(--sk-ink) 17%, transparent), color-mix(in srgb, var(--sk-ink) 9%, transparent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), inset 0 0 0 .5px color-mix(in srgb, var(--sk-ink) 14%, transparent), 0 6px 18px -8px rgba(0, 0, 0, .7); }
+html[data-flux][data-theme="light"] .tab-knob { background: rgba(255, 255, 255, .92); box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px rgba(18, 22, 40, .09), 0 6px 16px -8px rgba(18, 22, 40, .35); }
+/* 換風格那顆：一小滴現在的底圖 */
+.style-dot { width: 15px; height: 15px; border-radius: 50%; background: var(--sk-bd, var(--metal)); background-size: 260%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent), inset 0 1px 2px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(0, 0, 0, .4); transition: transform .34s var(--out); }
+[data-act="style"]:hover .style-dot { transform: rotate(80deg) scale(1.12); }
+#stylepop { width: 392px; padding: 14px; border-radius: 18px; }
+.sp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin-bottom: 8px; }
+.sp-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 42px; border-top: .5px solid var(--rule); font: 500 13px var(--ui); }
+.sp-row:first-of-type { border-top: 0; }
+.sp-foot { display: flex; align-items: center; padding: 9px 1px 0; border-top: .5px solid var(--rule); }
+.sp-foot .grow { flex: 1; }
+.sp-foot .linkish { margin: 0; }
+.sp-foot .linkish.on { color: var(--ink); font-weight: 600; }
+.skin-grid.flux { grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+
+/* ============ 五、會動的小地方（common/motion.js） ============ */
+.dg { display: inline-block; font-style: normal; animation: dg .30s var(--out); }
+.dg.dn { animation-name: dg-dn; }
+@keyframes dg { from { transform: translateY(62%); opacity: 0; filter: blur(2px); } }
+@keyframes dg-dn { from { transform: translateY(-62%); opacity: 0; filter: blur(2px); } }
+.fo { display: inline-block; font-style: normal; white-space: pre; animation: fo .40s var(--out) both; }
+@keyframes fo { from { opacity: 0; filter: blur(7px); transform: translateY(3px); } }
+/* 主要按鈕：滑過去一道光掃過 */
+.btn.accent, .btn.primary { position: relative; overflow: hidden; }
+.btn.accent::after, .btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%) 160% 0 / 260% 100% no-repeat; pointer-events: none; }
+.btn.accent:hover::after, .btn.primary:hover::after { background-position: -60% 0; transition: background-position .72s var(--out); }
+@media (prefers-reduced-motion: reduce) { .dg, .fo, .lit-edge::after { animation: none; } #flux { transition: none; } .btn.accent::after, .btn.primary::after { display: none; } }
+
+/* ============ 六、AI：一顆流體小球 ============
+   問 AI（閱讀頁、筆記頁右下角）、正在想的時候：同一顆。平常不轉，滑過去、AI 在回答時裡面才慢慢翻（26–44px，一格只重畫這麼一小塊） */
+@property --oa { syntax: "<angle>"; inherits: false; initial-value: 20deg; }
+:root { --o1: #14151b; --o2: #8f97b8; --o3: #f4f5fb; --o4: #5a5fa8; }
+[data-skin="flux-silk"] { --o1: #150a4a; --o2: #6a3dff; --o3: #ffc3b0; --o4: #b48cff; } [data-skin="flux-spectrum"] { --o1: #0b0a2a; --o2: #4b47ff; --o3: #ffffff; --o4: #a99cff; }
+[data-skin="flux-aurora"] { --o1: #04202a; --o2: #14c3a2; --o3: #d8fff4; --o4: #4c63ff; } [data-skin="flux-dots"] { --o1: #100e26; --o2: #7e6bff; --o3: #efecff; --o4: #4a3fb0; } [data-skin="flux-ember"] { --o1: #160c5a; --o2: #ff6a35; --o3: #ffe0c8; --o4: #4a35ff; }
+.pv-ai .fab.primary, .nai-pill { isolation: isolate; border-radius: 50%; background: transparent !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform .28s var(--out); }
+.pv-ai .fab.primary::before, .nai-pill::before, .orb { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 33% 25%, rgba(255, 255, 255, .92) 0, rgba(255, 255, 255, .30) 9%, transparent 25%), radial-gradient(circle at 72% 84%, rgba(255, 255, 255, .34), transparent 30%), radial-gradient(circle at 50% 46%, transparent 46%, rgba(5, 5, 12, .62) 98%), conic-gradient(from var(--oa) at 54% 44%, var(--o1), var(--o2) 18%, var(--o3) 27%, var(--o4) 40%, var(--o1) 58%, var(--o2) 74%, var(--o4) 86%, var(--o1));
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .4), 0 12px 26px -10px color-mix(in srgb, var(--o2) 60%, rgba(0, 0, 0, .7)); animation: orb 6.5s linear infinite paused; }
+.pv-ai .fab.primary:hover, .nai-pill:hover { transform: scale(1.07); background: transparent; }
+.pv-ai .fab.primary:active, .nai-pill:active { transform: scale(.95); }
+.pv-ai .fab.primary:hover::before, .nai-pill:hover::before, .fab.primary.busy::before, .orb.busy, .busy > .orb { animation-play-state: running; }
+.fab.primary.busy::before, .orb.busy { animation-duration: 2.6s; }
+.pv-ai .fab.primary svg.i, .nai-pill svg.i, .pv-ai .fab.primary.on svg.i { width: 17px; height: 17px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); }
+.nai-pill { position: relative; }
+.orb { position: relative; z-index: 0; display: inline-block; flex: none; width: 18px; height: 18px; vertical-align: -4px; }
+@keyframes orb { to { --oa: 380deg; } }
+@media (prefers-reduced-motion: reduce) { .pv-ai .fab.primary::before, .nai-pill::before, .orb { animation: none; } }

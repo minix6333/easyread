@@ -270,6 +270,34 @@
   tabsEl.append(strip, tabsEnd);
   const plus = PR.el("button", { class: "tab-new", "data-act": "new", title: PR.t("開一份（⌘T）") }, PR.icon("plus", "sm"));
   strip.append(plus);
+  /* 目前分頁底下那片亮的金屬是同一塊，換分頁時像果凍一樣拉過去：前緣的彈簧硬、後緣的軟，所以會先伸長再收回來。
+     分頁自己的寬度也會動（新開、關掉、變擠），每一格都照當下的位置追，停了就不再算 */
+  const knob = PR.el("i", { class: "tab-knob", "aria-hidden": "true" });
+  strip.append(knob);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let kn = null, knRaf = 0;
+  function moveKnob(now) {
+    const on = strip.querySelector(".tab.on:not(.out)");
+    strip.classList.toggle("knobbed", !!on);
+    if (!on) { kn = null; return; }
+    if (!kn || now || calm.matches || document.visibilityState === "hidden") { const l = on.offsetLeft; kn = { l, r: l + on.offsetWidth, vl: 0, vr: 0 }; paintKnob(); if (now || calm.matches) return; }
+    if (!knRaf) { let last = 0, quiet = 0; const step = (t) => {
+      const el = strip.querySelector(".tab.on:not(.out)");
+      if (!el || !kn) { knRaf = 0; return; }
+      const dt = Math.min(0.032, last ? (t - last) / 1000 : 0.016); last = t;
+      const L = el.offsetLeft, R = L + el.offsetWidth, right = L > kn.l;
+      for (let i = 0; i < 2; i++) {  // 一格算兩步：彈簧硬的時候才不會抖
+        const h = dt / 2, kl = right ? 260 : 620, kr = right ? 620 : 260;
+        kn.vl += ((L - kn.l) * kl - kn.vl * 2 * Math.sqrt(kl) * 0.86) * h; kn.vr += ((R - kn.r) * kr - kn.vr * 2 * Math.sqrt(kr) * 0.86) * h;
+        kn.l += kn.vl * h; kn.r += kn.vr * h;
+      }
+      if (Math.abs(L - kn.l) + Math.abs(R - kn.r) < 0.4 && Math.abs(kn.vl) + Math.abs(kn.vr) < 6) { kn.l = L; kn.r = R; kn.vl = kn.vr = 0; quiet++; } else quiet = 0;
+      paintKnob();
+      knRaf = quiet > 18 ? 0 : requestAnimationFrame(step);
+    }; knRaf = requestAnimationFrame(step); }
+  }
+  function paintKnob() { knob.style.transform = "translateX(" + kn.l.toFixed(2) + "px)"; knob.style.width = Math.max(8, kn.r - kn.l).toFixed(2) + "px"; }
+  addEventListener("resize", () => moveKnob(true));
   function makeTab(t) {
     const el = document.createElement("div");
     el.dataset.tab = t.id;
@@ -279,6 +307,7 @@
     return el;
   }
   const NOTE_ICON = (d) => (d && d.icon && PR.hasIcon(d.icon) ? d.icon : "notebook");
+  let lastTab = null;
   function renderTabs() {
     const shown = new Set(st.panes.map((p) => p.tab)), cur = M.focused(st).tab, many = st.panes.length > 1;
     const have = new Map(PR.$$(".tab[data-tab]:not(.out)", strip).map((el) => [el.dataset.tab, el]));
@@ -317,10 +346,13 @@
     const end = (many ? '<button class="btn icon" data-act="closepane" title="' + PR.t("收起這一格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
       '<button class="btn icon" data-act="split" title="' + PR.t("並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
       (PR.overview ? '<button class="btn icon" data-act="overview" title="' + PR.t("所有分頁（⌘⇧A）") + '">' + PR.icon("layers", "sm") + (far.length ? '<i class="far-dot"></i>' : "") + "</button>" : "") +
-      (PR.dock ? PR.dock.button() : "");
+      (PR.stylePicker ? '<button class="btn icon" data-act="style" title="' + PR.t("換風格") + '"><i class="style-dot"></i></button>' : "") + (PR.dock ? PR.dock.button() : "");
     if (tabsEnd._html !== end) { tabsEnd._html = end; tabsEnd.innerHTML = end; }
     const on = strip.querySelector(".tab.on");
     if (on && strip.scrollWidth > strip.clientWidth + 2) on.scrollIntoView({ block: "nearest", inline: "nearest" });  // 分頁多到要捲：目前這個一定看得到
+    moveKnob(tabsEl.classList.contains("booting"));
+    if (PR.flux) PR.flux.busy(Array.from(busy.values()).includes("ai"));  // AI 在回答：底下那片慢慢地流
+    if (PR.flux && cur !== lastTab) { if (lastTab) PR.flux.kick(0.6); lastTab = cur; }
     document.title = (cur === LIB ? "" : tabTitle(st.tabs.find((t) => t.id === cur) || {}) + " · ") + "FOLI";
   }
   /* 分頁的預覽卡：封面、全名、讀到第幾頁、幾則筆記（tips.js 滑過去時來要） */
@@ -550,6 +582,7 @@
     if (act && act.dataset.act === "new") { if (PR.palette) PR.palette.toggle(); return; }
     if (act && act.dataset.act === "overview") { if (PR.overview) PR.overview.toggle(); return; }
     if (act && act.dataset.act === "split") { if (M.split(st)) { render(); focusFrame(M.focused(st).tab); } return; }
+    if (act && act.dataset.act === "style") { PR.stylePicker(act, () => { goHome(""); let n = 0; const t = setInterval(() => { const w = libWin(); if (w && w.PR && w.PR.openSettings) { clearInterval(t); w.PR.openSettings("look"); } else if (++n > 40) clearInterval(t); }, 80); }); return; }
     if (act && act.dataset.act === "dock") { PR.dock.toggle(); return; }
     if (act && act.dataset.act === "closepane") { M.closePane(st, st.focus); render(); focusFrame(M.focused(st).tab); return; }
     const tab = e.target.closest(".tab[data-tab]");
@@ -728,6 +761,19 @@
     changed: () => tellLibrary(),  // 筆記的清單變了（外殼自己建了一份）：文獻庫那一格跟上
   };
   window.easyreadShell = PR.shell;
+
+  /* ---------- 底下那片流體（common/flux.js） ---------- */
+  if (PR.flux) {
+    const root = document.documentElement;
+    PR.flux.mount(document.body);
+    const sync = (first) => { const k = PR.look(); PR.flux.mode(k.flow); PR.flux.set(root.dataset.flux || "", root.dataset.theme === "dark", { instant: first === true || !PR.vtFree() }); };
+    sync(true);
+    new MutationObserver(() => sync()).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-flux"] });  // 換主題、換深淺：不管是哪一格改的，最後都落在 <html> 上
+    addEventListener("storage", (e) => { if (e.key === "easyread-prefs") PR.flux.mode(PR.look().flow); });
+    const setLook = PR.setLook;
+    PR.setLook = function (key) { setLook.apply(PR, arguments); if (key === "flow") sync(); };
+    tabsEl.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") PR.flux.point(e.clientX / innerWidth, e.clientY / innerHeight, 0.12); }, { passive: true });
+  }
 
   /* ---------- 開場 ---------- */
   tabsEl.classList.add("booting");  // 上次留下來的分頁一開場就在那裡，不用一顆一顆長出來

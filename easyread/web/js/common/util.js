@@ -155,6 +155,7 @@ window.PR = window.PR || {};
     try {
       const p = await PR.api("/api/prefs");
       if (p.reader) {
+        if (PR.adoptLook && PR.adoptLook(p.reader)) PR.savePrefs("reader", { lookV: 1, skin: p.reader.skin || "", accent: p.reader.accent || "violet" });
         PR.ls.set("easyread-prefs", Object.assign(PR.ls.get("easyread-prefs", {}), p.reader));
         // 伺服器存的和這台瀏覽器快取的不一樣時（換了瀏覽器、清過快取）：主題、外觀馬上跟上，記憶裡的那份也對過去
         PR.pullShared && PR.pullShared();
@@ -254,6 +255,8 @@ window.PR = window.PR || {};
   PR.BACKDROPS = [["auto", PR.t("跟著主題")], ["none", PR.t("無")], ["mist", PR.t("霧")], ["dawn", PR.t("晨")], ["sea", PR.t("海")], ["forest", PR.t("林")], ["dusk", PR.t("暮")]];
   /* 主題（2.1.0-tw.12）：一組配色（紙、字、材質、畫布、強調色、背景，淺深各一份），顏色寫在 css/themes.css。"" 是原色（不加 data-skin）；
      custom 是自己調的：色調（h）、濃淡（c，0–100）、強調色的色相（a），PR.customSkin 算成 CSS 變數 */
+  /* 流體的六款（3.0）：配色在 css/flux.css，底圖是外殼最底下那張會流動的 WebGL（common/flux.js）；data-flux 是場景的名字 */
+  PR.FLUX = [["flux-metal", PR.t("液態鉻")], ["flux-silk", PR.t("極紫")], ["flux-spectrum", PR.t("光譜")], ["flux-aurora", PR.t("極光")], ["flux-dots", PR.t("點陣")], ["flux-ember", PR.t("餘燼")]];
   PR.SKINS = [["", PR.t("原色")], ["mist", PR.t("霧藍")], ["paper", PR.t("紙本")], ["sage", PR.t("鼠尾草")], ["sea", PR.t("海鹽")], ["lavender", PR.t("薰衣草")],
     ["rose", PR.t("玫瑰")], ["honey", PR.t("蜂蜜")], ["latte", PR.t("拿鐵")], ["night", PR.t("夜空")], ["ink", PR.t("墨")], ["custom", PR.t("自訂")]];
   const num = (v, d, lo, hi) => { const n = Number(v); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
@@ -271,8 +274,18 @@ window.PR = window.PR || {};
     };
     return Object.keys(v).map((key) => "--skc-" + key + ":" + v[key]).join(";");
   };
+  /* 3.0 的新外觀：還沒換過的（沒有 lookV）第一次打開就是液態鉻；自己挑過別的主題的照舊。只補一次，之後選什麼就是什麼 */
+  PR.adoptLook = function (p) {
+    if (!p || p.lookV) return false;
+    p.lookV = 1;
+    if (!p.skin) { p.skin = "flux-metal"; p.accent = "violet"; if (p.backdrop !== "image" && p.backdrop !== "none") p.backdrop = "auto"; }
+    return true;
+  };
+  (function () { const p = PR.ls.get("easyread-prefs", {}) || {}; if (PR.adoptLook(p)) PR.ls.set("easyread-prefs", p); })();
   const LOOK = {
-    skin: (v) => (PR.SKINS.some(([k]) => k === v) ? v : ""),
+    skin: (v) => (PR.SKINS.some(([k]) => k === v) || PR.FLUX.some(([k]) => k === v) ? v : ""),
+    uifont: (v) => (v === "system" ? "system" : "tech"),                          // 介面和內文的字：Geist＋Plex（fonts.css），或系統的
+    flow: (v) => (v === "live" || v === "still" ? v : "react"),                   // 流體怎麼動：有動作才流、一直流、不動
     skinCustom: (v) => ({ h: num((v || {}).h, 250, 0, 360), c: num((v || {}).c, 45, 0, 100), a: num((v || {}).a, 265, 0, 360) }),
     accent: (v) => (PR.ACCENTS.some(([k]) => k === v) ? v : "violet"),
     paper: (v) => (PR.PAPERS.some(([k]) => k === v) ? v : "white"),
@@ -294,7 +307,9 @@ window.PR = window.PR || {};
     else Array.from(d.style).filter((n) => n.startsWith("--skc-")).forEach((n) => d.style.removeProperty(n));
     if (k.accent === "violet") delete d.dataset.accent; else d.dataset.accent = k.accent;
     if (k.paper === "white") delete d.dataset.paper; else d.dataset.paper = k.paper;
+    if (k.uifont === "system") d.dataset.type = "system"; else delete d.dataset.type;
     if (k.backdrop === "none") delete d.dataset.backdrop; else d.dataset.backdrop = k.backdrop;
+    if (/^flux-/.test(k.skin) && k.backdrop === "auto") d.dataset.flux = k.skin.slice(5); else delete d.dataset.flux;  // 自己另外挑了背景：只用配色，不用流體
     for (const [name, file] of [["--bd", "backdrop.jpg"], ["--bd-s", "backdrop-s.jpg"]]) {
       if (k.backdrop === "image") d.style.setProperty(name, 'url("/' + file + "?v=" + k.backdropV + '") center / cover no-repeat');
       else d.style.removeProperty(name);
@@ -444,7 +459,7 @@ window.PR = window.PR || {};
      - 系統外觀變了：主題是「跟隨系統」才重算，一樣不寫；明確選了淺色／深色的不理它；
      - 閱讀頁重新套用設定（applyPrefs）之前先 PR.pullShared()，記憶裡過期的值套不回去。
      scripts/theme_loop_check.cjs 會開外殼＋兩份文件實際換一遍，數有沒有在閃。 */
-  PR.SHARED_PREFS = ["theme", "skin", "skinCustom", "skinVars", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
+  PR.SHARED_PREFS = ["lookV", "uifont", "flow", "theme", "skin", "skinCustom", "skinVars", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
   PR.sharedPrefs = function () {
     const s = PR.ls.get("easyread-prefs", {}) || {}, o = {};
     for (const k of PR.SHARED_PREFS) if (s[k] !== undefined) o[k] = s[k];

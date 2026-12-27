@@ -286,7 +286,7 @@
      （1）手在動的時候只改捲動區自己的 --pv-zoom（只有 PDF 那幾頁重排）和縮放的數字，游標底下那一點不動；
      （2）手停 220 毫秒才收尾：存偏好、重算筆記欄放不放得下、換清晰度合適的圖。 */
   let zoomT = null;
-  const zoomLabel = (z) => PR.$$(".pv-zoom-lbl").forEach((b) => (b.textContent = Math.round(z * 100) + "%"));
+  const zoomLabel = (z) => PR.$$(".pv-zoom-lbl").forEach((b) => (PR.roll ? PR.roll(b, Math.round(z * 100) + "%") : (b.textContent = Math.round(z * 100) + "%")));
   PR.setPdfZoom = function (z, at) {
     z = Math.round(Math.max(0.5, Math.min(4, z)) * 100) / 100;
     const z0 = (PR.prefs || {}).pdfZoom || 1;

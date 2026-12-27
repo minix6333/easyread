@@ -1,0 +1,31 @@
+/* 每一頁最先跑的一小段（放在 <head> 裡、樣式之後）：把外觀掛上 <html>，第一次畫出來就是對的顏色，不會先閃一下別的。
+   只讀 localStorage；之後真正的套用在 common/util.js（PR.applyLook）。四頁共用這一支——以前是同一段複製四份，改一處要改四處。 */
+(function (d) {
+  try {
+    var p = JSON.parse(localStorage.getItem("easyread-prefs") || localStorage.getItem("coread-prefs") || "{}"), s = d.dataset;
+    s.theme = p.theme === "dark" || (p.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    var skin = p.lookV ? p.skin : p.skin || "flux-metal", accent = p.lookV || p.skin ? p.accent : "";  // 還沒換過 3.0 外觀的：預設是液態鉻（util.js 的 PR.adoptLook）
+    if (accent && accent !== "violet") s.accent = accent;
+    if (p.clear != null) d.style.setProperty("--clear", p.clear);
+    if (p.paper && p.paper !== "white") s.paper = p.paper;
+    if (p.tint) d.style.setProperty("--tint", p.tint);
+    if (p.hl) d.style.setProperty("--hl-k", p.hl / 100);
+    if (p.uifont === "system") s.type = "system";
+    if (skin) { s.skin = skin; if (skin === "custom" && p.skinVars) d.style.cssText += ";" + p.skinVars; }
+    var b = p.backdrop || "auto";
+    if (b === "image" && location.protocol === "file:") b = "auto";
+    if (b !== "none") {
+      s.backdrop = b;
+      if (b === "auto" && /^flux-/.test(skin || "")) s.flux = skin.slice(5);
+      if (b === "image") {
+        var u = "?v=" + (p.backdropV || 0);
+        d.style.setProperty("--bd", 'url("/backdrop.jpg' + u + '") center / cover no-repeat');
+        d.style.setProperty("--bd-s", 'url("/backdrop-s.jpg' + u + '") center / cover no-repeat');
+      }
+    }
+  } catch (e) { /* 讀不到偏好：用樣式表的預設 */ }
+  if (/Electron/i.test(navigator.userAgent) && /Mac/i.test(navigator.userAgent)) d.classList.add("desktop");
+  try { if (window.parent !== window) d.classList.add("framed"); } catch (e) { /* 別的網站框的 */ }
+  if (/[?&]chat=1(&|$)/.test(location.search)) d.classList.add("chat-only");    // 問 AI 的獨立視窗
+  if (/[?&]notes=1(&|$)/.test(location.search)) d.classList.add("notes-only");  // 筆記的獨立視窗
+})(document.documentElement);

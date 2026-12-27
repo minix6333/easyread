@@ -67,6 +67,23 @@
     dragAt = Date.now();
     post({ type: "drag-link" });
   }, true);
+  /* 底下那片流體在外殼（flux.js）：這裡打字、捲動就請它停一下（別跟文件搶）；滑鼠在文獻庫上移動，附近的流體被輕輕推開。
+     同源，直接叫，不用繞一圈訊息 */
+  const flux = () => { try { return window.parent.PR && window.parent.PR.flux; } catch (e) { return null; } };
+  const hold = () => { const f = flux(); if (f && f.on) f.hold(700); };
+  document.addEventListener("wheel", hold, { passive: true, capture: true });
+  document.addEventListener("keydown", hold, true);
+  document.addEventListener("scroll", hold, { passive: true, capture: true });
+  if (/^\/library/.test(location.pathname)) {
+    let at = 0;
+    document.addEventListener("pointermove", (e) => {
+      const now = performance.now(), f = flux();
+      if (now - at < 70 || !f || !f.on || e.pointerType === "touch") return;
+      at = now;
+      const r = window.frameElement ? window.frameElement.getBoundingClientRect() : { left: 0, top: 0 };
+      f.point((r.left + e.clientX) / window.parent.innerWidth, (r.top + e.clientY) / window.parent.innerHeight, 0.13);
+    }, { passive: true });
+  }
   document.addEventListener("mousedown", () => post({ type: "focus" }), true);
   window.addEventListener("focus", () => post({ type: "focus" }));
   document.addEventListener("keydown", (e) => {
