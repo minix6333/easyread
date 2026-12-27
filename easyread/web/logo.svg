@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- FOLI 的標誌（分頁圖示、瀏覽器用）：石墨黑方塊、白色折紙。App 裡的標誌是 js/common/util.js 的 PR.logo()，同樣的形狀、顏色用 CSS 變數。 -->
-  <rect x="0" y="0" width="64" height="64" rx="14" fill="#1f1f24"/>
-  <g transform="translate(32 32) scale(1.5) translate(-33.7 -32.9)">
-    <path d="M20.4 24.4 C20.4 22.3 22.1 20.6 24.2 20.6 L28.4 20.6 L28.4 47.6 C25 47.6 20.4 46.8 20.4 43.2 Z" fill="#ffffff"/>
-    <path d="M28.4 33.2 C31.6 31.9 35.8 31.3 40.2 31.3 L43.6 31.3 L43.6 37.6 C43.6 41 41.4 43 38 44 C34.4 45.1 31 45.7 28.4 47.6 Z" fill="#ffffff" fill-opacity=".55"/>
-    <path d="M28.4 20.6 L44.2 18.2 C45.8 17.9 47 19 47 20.6 L47 27.2 C47 30.6 44.9 32.4 41.2 32.8 C36.5 33.3 31.6 33 28.4 35.3 Z" fill="#ffffff" fill-opacity=".85"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9ebee"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7079"/><stop offset=".4" stop-color="#26282d"/><stop offset=".5" stop-color="#0c0d10"/><stop offset=".78" stop-color="#1c1e22"/><stop offset="1" stop-color="#3b3f47"/></linearGradient></defs><rect width="160" height="160" rx="36" fill="url(#t)"/><rect x=".5" y=".5" width="159" height="159" rx="35.5" fill="none" stroke="#000" stroke-opacity=".08"/><path transform="translate(30 30)" fill="url(#m)" d="M14.5 0H42.3A2.2 2.2 0 0 1 44.5 2.2V95A5 5 0 0 1 39.5 100H14.5A11.5 11.5 0 0 1 3 88.5V11.5A11.5 11.5 0 0 1 14.5 0ZM55.7 0H84A13 13 0 0 1 97 13V15.5A29 29 0 0 1 68 44.5H55.7A2.2 2.2 0 0 1 53.5 42.3V2.2A2.2 2.2 0 0 1 55.7 0ZM55.7 55H84.8A2.2 2.2 0 0 1 87 57.2V63A25.5 25.5 0 0 1 61.5 88.5H55.7A2.2 2.2 0 0 1 53.5 86.3V57.2A2.2 2.2 0 0 1 55.7 55Z"/></svg>

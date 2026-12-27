@@ -142,5 +142,11 @@ async function tile(size, tileFrac) {  // tileFrac：方塊佔畫布多少（mac
   // 平面版：同樣三塊的外框，給很小的地方當遮罩（css/foli.css 的 .foli-mark.flat）
   const path1 = ([x, y, w, h, r]) => { const [a, b, c, d] = r, k = (n) => +(n * 100).toFixed(2); return `M${k(x + a)} ${k(y)}H${k(x + w - b)}A${k(b)} ${k(b)} 0 0 1 ${k(x + w)} ${k(y + b)}V${k(y + h - c)}A${k(c)} ${k(c)} 0 0 1 ${k(x + w - c)} ${k(y + h)}H${k(x + d)}A${k(d)} ${k(d)} 0 0 1 ${k(x)} ${k(y + h - d)}V${k(y + a)}A${k(a)} ${k(a)} 0 0 1 ${k(x + a)} ${k(y)}Z`; };
   fs.writeFileSync(path.join(W, "logo-glyph.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="${PIECES.map(path1).join("")}"/></svg>\n`);
-  console.log("logo: logo-glyph.svg, icon.png, icon.ico, favicon.png, logo-mark.webp, logo-mark-dark.webp");
+  // 向量的：同一個形狀、一道金屬漸層，放在白色方塊上（說明文件、只收 SVG 的地方）
+  const flat = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9ebee"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7079"/><stop offset=".4" stop-color="#26282d"/><stop offset=".5" stop-color="#0c0d10"/><stop offset=".78" stop-color="#1c1e22"/><stop offset="1" stop-color="#3b3f47"/></linearGradient></defs><rect width="160" height="160" rx="36" fill="url(#t)"/><rect x=".5" y=".5" width="159" height="159" rx="35.5" fill="none" stroke="#000" stroke-opacity=".08"/><path transform="translate(30 30)" fill="url(#m)" d="${PIECES.map(path1).join("")}"/></svg>\n`;
+  fs.writeFileSync(path.join(W, "logo.svg"), flat); fs.writeFileSync(path.join(A, "icon.svg"), flat);
+  // 啟動畫面用的（electron/startup-feedback.cjs 直接塞進頁面裡，所以小一點）
+  fs.writeFileSync(path.join(A, "mark.webp"), await sharp(await mark(224, 0)).webp({ quality: 88 }).toBuffer());
+  fs.writeFileSync(path.join(A, "mark-dark.webp"), await sharp(await mark(224, 1)).webp({ quality: 88 }).toBuffer());
+  console.log("logo: icon.png, icon.ico, icon.svg, mark.webp, mark-dark.webp（electron/assets）；favicon.png, icon.ico, logo.svg, logo-glyph.svg, logo-mark.webp, logo-mark-dark.webp（web）");
 })().catch((e) => { console.error(e); process.exit(1); });

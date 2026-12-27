@@ -34,18 +34,23 @@ async function fastShellPath(file, ask, fsx) {
   return cached || await fresh;
 }
 
+/* 啟動畫面：後端起來之前看到的那一秒。標誌放在和 App 一樣的底色上，一道反光慢慢掃過去（代表在動）；
+   超過一秒多還沒好才說一句話——平常一閃就過，字來不及讀只是亂。圖直接塞在頁面裡（後端還沒起來，沒有地方可以載）。 */
+const markOf = (name) => { try { return "data:image/webp;base64," + fs.readFileSync(path.join(__dirname, "assets", name)).toString("base64"); } catch (_) { return ""; } };
 function loadingUrl(zh) {
-  const title = zh ? "正在開啟 FOLI" : "Opening FOLI";
-  const hint = zh ? "正在準備文獻庫，請稍候…" : "Preparing your library. Please wait…";
+  const title = zh ? "正在開啟 FOLI" : "Opening FOLI", light = markOf("mark.webp"), dark = markOf("mark-dark.webp") || light;
   const html = `<!doctype html><html lang="${zh ? "zh-TW" : "en"}"><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>FOLI</title><style>
-:root{color-scheme:light dark}body{margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#ffffff;color:#1d1d1f;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",system-ui,sans-serif}
-h1{font-size:22px;font-weight:600;margin:12px 0 6px;letter-spacing:-.02em}p{margin:0;color:#6e6e73}.logo{width:72px;height:72px;margin:0 auto;display:block;border-radius:17px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
-.loader{width:22px;height:22px;border:2.5px solid rgba(60,60,67,.14);border-top-color:#5e5bd1;border-radius:50%;margin:20px auto 0;animation:spin .9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){body{background:#151517;color:#ededf0}p{color:#a1a1a9}.lg-tile{fill:#ececf0}.lg-s{fill:#1a1a1e}.lg-a{fill:rgba(26,26,30,.82)}.lg-b{fill:rgba(26,26,30,.5)}.loader{border-color:rgba(84,84,88,.6);border-top-color:#8d89f3}}
-@media(prefers-reduced-motion:reduce){.loader{animation:none}}.lg-tile{fill:#1f1f24}.lg-s{fill:#fff}.lg-a{fill:rgba(255,255,255,.85)}.lg-b{fill:rgba(255,255,255,.55)}
-</style><main role="status" aria-live="polite"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lg-tile" width="64" height="64" rx="14"/><g transform="translate(32 32) scale(1.5) translate(-33.7 -32.9)"><path class="lg-s" d="M20.4 24.4 C20.4 22.3 22.1 20.6 24.2 20.6 L28.4 20.6 L28.4 47.6 C25 47.6 20.4 46.8 20.4 43.2 Z"/><path class="lg-b" d="M28.4 33.2 C31.6 31.9 35.8 31.3 40.2 31.3 L43.6 31.3 L43.6 37.6 C43.6 41 41.4 43 38 44 C34.4 45.1 31 45.7 28.4 47.6 Z"/><path class="lg-a" d="M28.4 20.6 L44.2 18.2 C45.8 17.9 47 19 47 20.6 L47 27.2 C47 30.6 44.9 32.4 41.2 32.8 C36.5 33.3 31.6 33 28.4 35.3 Z"/></g></svg><h1>${title}</h1><p>${hint}</p><div class="loader" aria-hidden="true"></div></main></html>`;
+:root{color-scheme:light dark;--m:url("${light}");--sh:rgba(255,255,255,.95);--ds:rgba(18,22,32,.24)}
+body{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;gap:22px;background:linear-gradient(178deg,#eff1f4 0%,#e1e4e9 46%,#d1d5dc 100%);color:#5b5f68;font:500 13px -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Segoe UI","Microsoft JhengHei",system-ui,sans-serif}
+.logo{position:relative;width:104px;height:104px;background:var(--m) center/contain no-repeat;filter:drop-shadow(0 18px 22px var(--ds));animation:rise .7s cubic-bezier(.22,1,.36,1)}
+.logo::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 42%,var(--sh) 50%,transparent 58%) 130% 0/280% 100% no-repeat;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;mix-blend-mode:screen;animation:sheen 2.1s .25s cubic-bezier(.5,0,.2,1) infinite}
+p{margin:0;opacity:0;animation:say .5s 1.4s ease-out forwards}
+@keyframes sheen{0%{background-position:130% 0}62%,100%{background-position:-30% 0}}@keyframes rise{from{opacity:0;transform:scale(.94)}}@keyframes say{to{opacity:1}}
+@media(prefers-color-scheme:dark){:root{--m:url("${dark}");--ds:rgba(0,0,0,.6)}body{background:linear-gradient(180deg,#25272c 0%,#18191d 40%,#0f1013 100%);color:#8b8f99}}
+@media(prefers-reduced-motion:reduce){.logo,.logo::after{animation:none}}
+</style><main role="status" aria-live="polite" style="display:contents"><div class="logo" aria-hidden="true"></div><p>${title}…</p></main></html>`;
   return "data:text/html;charset=utf-8," + encodeURIComponent(html);
 }
 
