@@ -516,7 +516,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/version":
             return self._json(200, open_link.version())
         if path.startswith("/web/"):
-            return self._file(_safe(WEB, path[5:]), cache="long" if path.startswith("/web/vendor/") else False)
+            return self._file(_safe(WEB, path[5:]), cache="long" if path.startswith(("/web/vendor/", "/web/fonts/")) else path.startswith("/web/flux/"))  # 字型的網址帶內容指紋（build_fonts.py），重做過就是新的網址
         if path == "/api/presence" and wsock.is_upgrade(self.headers):
             return self._presence()
         location = library_api.get(app, path)

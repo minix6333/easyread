@@ -10,8 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from . import paths
-from . import i18n
+from . import derive, i18n, paths
 from .config import WEB
 from .store import Workspace
 
@@ -50,7 +49,10 @@ def build(ws: Workspace, out: Path | None = None, assets: Path | None = None, ex
     rels = [p["img"] for p in paper.get("meta", {}).get("pages", [])] + [b["src"] for b in paper.get("blocks", []) if b.get("src")]
     for rel in rels:
         src = ws.root / rel
-        if not src.exists():
+        if not src.exists():  # 文獻庫在雲端硬碟：頁面圖是本機快取（paths.derived），不在文件的資料夾裡；快取沒有就現做
+            m = re.search(r"page-(\d+)\.", rel)
+            src = derive.page_image(ws.root, int(m.group(1))) if m else None
+        if not src or not src.exists():
             continue
         if assets:
             dst = assets / rel.replace("/", "-")

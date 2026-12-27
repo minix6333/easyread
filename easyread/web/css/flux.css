@@ -71,7 +71,7 @@ html:not([data-type="system"]) :is(.paper-head h1, .note-title, .bk-h1, .detail 
 #flux::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
 :root[data-flux] {
   --va: calc(.22 + (100 - var(--clear, 100)) * .0055); --vc: 238, 240, 245;
-  --veil: linear-gradient(90deg, rgba(var(--vc), .46) 0, rgba(var(--vc), .34) 250px, rgba(var(--vc), 0) 58%), linear-gradient(180deg, rgba(var(--vc), .42) 0, rgba(var(--vc), 0) 150px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
+  --veil: linear-gradient(90deg, rgba(var(--vc), .46) 0, rgba(var(--vc), .34) 250px, rgba(var(--vc), 0) calc(280px + 34%)), linear-gradient(180deg, rgba(var(--vc), .42) 0, rgba(var(--vc), 0) 150px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
   --smoke: color-mix(in srgb, var(--sk-sheet) 80%, transparent); --pane: color-mix(in srgb, var(--sk-canvas) 62%, transparent);
   --ctl-bg: color-mix(in srgb, var(--sk-sheet) 66%, transparent); --ctl-hover: color-mix(in srgb, var(--sk-sheet) 94%, transparent);
   --lit: color-mix(in srgb, var(--accent) 60%, #ffffff);
@@ -79,12 +79,19 @@ html:not([data-type="system"]) :is(.paper-head h1, .note-title, .bk-h1, .detail 
 }
 :root[data-flux][data-theme="dark"] {
   --vc: 7, 7, 11; --va: calc(.20 + (100 - var(--clear, 100)) * .0060);
-  --veil: linear-gradient(90deg, rgba(var(--vc), .62) 0, rgba(var(--vc), .46) 250px, rgba(var(--vc), 0) 60%), linear-gradient(180deg, rgba(var(--vc), .58) 0, rgba(var(--vc), 0) 160px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
+  --veil: linear-gradient(90deg, rgba(var(--vc), .62) 0, rgba(var(--vc), .46) 250px, rgba(var(--vc), 0) calc(280px + 34%)), linear-gradient(180deg, rgba(var(--vc), .58) 0, rgba(var(--vc), 0) 160px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
   --smoke: color-mix(in srgb, var(--sk-sheet) 76%, transparent); --pane: color-mix(in srgb, var(--sk-mat) 66%, transparent);
   --ctl-bg: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 88%, var(--sk-ink)) 62%, transparent); --ctl-hover: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 78%, var(--sk-ink)) 86%, transparent);
   --lit: color-mix(in srgb, var(--accent) 72%, #ffffff);
   --edge-line: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .045) 46%, rgba(255, 255, 255, .07));
 }
+/* 次要、淡的字提亮一階：底下不是單色，最淡的那階在亮的地方會看不清楚（scripts/contrast_check.cjs 逐一量過，最淡也有 3 以上） */
+:root[data-flux][data-skin][data-skin][data-skin] { --ink-2: color-mix(in oklab, var(--sk-ink) 78%, var(--sk-sheet)); --ink-3: color-mix(in oklab, var(--sk-ink) 64%, var(--sk-sheet)); }
+:root[data-flux][data-skin][data-skin][data-skin][data-theme="dark"] { --ink-2: color-mix(in oklab, var(--sk-ink) 80%, var(--sk-sheet)); --ink-3: color-mix(in oklab, var(--sk-ink) 64%, var(--sk-sheet)); }
+.np-head .seg > button[data-np] .n, .np-filters > button .n, .seg > button .n { opacity: 1; color: var(--ink-2); }
+.np-filters > button[data-nf].on .n { opacity: 1; color: inherit; }
+.seg > button { opacity: 1; color: var(--ink-2); }
+.seg > button:hover, .seg > button.on { color: var(--ink); }
 html[data-flux]:not(.framed) { background: var(--veil), var(--bd); background-attachment: fixed; }
 html[data-flux] #canvas, html[data-flux] #dock { background: color-mix(in srgb, var(--sk-canvas) 24%, transparent); }
 html[data-flux]:not(.framed) #canvas { background: transparent; }
@@ -110,7 +117,7 @@ html[data-flux] #paper, html[data-flux] .note-page .note-main { box-shadow: 0 0 
 /* 開著的對話框、總覽：同一片玻璃 */
 html[data-flux] .dialog { background: color-mix(in srgb, var(--sk-canvas) 84%, transparent); }
 html[data-flux] .dialog-backdrop.open { background: rgba(var(--vc), .40); -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35); }  /* 只糊這一層，對話框自己透過去就是糊好的 */
-html[data-flux] #ov { background: rgba(var(--vc), .58); }
+html[data-flux] #ov { background: rgba(var(--vc), .80); }
 /* 設定裡的預覽卡：流體那幾張直接露出底圖 */
 .sk-scope[data-skin^="flux-"].sk-prev { background: var(--sk-bd); }
 .sk-scope[data-skin^="flux-"].sk-prev .sk-paper { background: color-mix(in srgb, var(--sk-sheet) 82%, transparent); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--sk-ink) 16%, transparent), 0 8px 18px -8px rgba(0, 0, 0, .5); }
@@ -127,7 +134,7 @@ html[data-flux][data-theme="light"] .tab-knob { background: rgba(255, 255, 255, 
 /* 換風格那顆：一小滴現在的底圖 */
 .style-dot { width: 15px; height: 15px; border-radius: 50%; background: var(--sk-bd, var(--metal)); background-size: 260%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent), inset 0 1px 2px rgba(255, 255, 255, .5), 0 0 0 .5px rgba(0, 0, 0, .4); transition: transform .34s var(--out); }
 [data-act="style"]:hover .style-dot { transform: rotate(80deg) scale(1.12); }
-#stylepop { width: 392px; padding: 14px; border-radius: 18px; }
+#stylepop { width: min(392px, calc(100vw - 16px)); padding: 14px; border-radius: 18px; }
 .sp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin-bottom: 8px; }
 .sp-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 42px; border-top: .5px solid var(--rule); font: 500 13px var(--ui); }
 .sp-row:first-of-type { border-top: 0; }
@@ -169,3 +176,25 @@ html[data-flux][data-theme="light"] .tab-knob { background: rgba(255, 255, 255, 
 .orb { position: relative; z-index: 0; display: inline-block; flex: none; width: 18px; height: 18px; vertical-align: -4px; }
 @keyframes orb { to { --oa: 380deg; } }
 @media (prefers-reduced-motion: reduce) { .pv-ai .fab.primary::before, .nai-pill::before, .orb { animation: none; } }
+
+/* ============ 七、補齊的小地方 ============ */
+/* 清單檢視：小圖改用和卡片同一張橫的封面，深色也不反相（投影片反相之後只剩一塊黑） */
+.list:not(.grid) > .row { grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; }
+.list:not(.grid) > .row .thumb { width: 88px; height: 55px; border-radius: 8px; background-color: #fff; background-image: var(--c, var(--t, none)); }
+:root[data-theme="dark"] .list:not(.grid) > .row .thumb { filter: brightness(.9); }
+.list:not(.grid) > .row + .row::before { left: 118px; }
+@media (max-width: 640px) { .list:not(.grid) > .row { grid-template-columns: 64px minmax(0, 1fr) auto; } .list:not(.grid) > .row .thumb { width: 64px; height: 40px; } .list:not(.grid) > .row + .row::before { left: 88px; } }
+/* AI：頭像和「正在想」都是那顆流體小球 */
+.cm.ai .who { gap: 8px; }
+.cm.ai .who .orb { width: 18px; height: 18px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35); }
+.thinking { align-items: center; }
+.cm.ai .who .spin, .cm.ai .thinking > .orb { display: none; }  /* 對話裡：名字旁邊那顆就在轉，不用再多一個轉圈和一顆球 */
+.cm.ai .thinking { padding: 2px 0 6px 26px; }
+.cm.ai .thinking .wait-hint, .cm.ai .thinking .wait-status { margin-left: 0; }
+.thinking i.orb { width: 22px; height: 22px; background: radial-gradient(circle at 33% 25%, rgba(255, 255, 255, .92) 0, rgba(255, 255, 255, .30) 9%, transparent 25%), radial-gradient(circle at 50% 46%, transparent 46%, rgba(5, 5, 12, .62) 98%), conic-gradient(from var(--oa) at 54% 44%, var(--o1), var(--o2) 18%, var(--o3) 27%, var(--o4) 40%, var(--o1) 58%, var(--o2) 74%, var(--o4) 86%, var(--o1)); animation: orb 2.4s linear infinite; }
+/* 顏色的圓點：窄的便利貼裡縮小、不擠扁 */
+.card .dots, .pv-sticky .dots { flex-wrap: nowrap; gap: clamp(2px, 1.2cqi, 6px); min-width: 0; }
+.card .dots:not(.pen-underline) > button, .pv-sticky .dots:not(.pen-underline) > button { flex: 0 1 auto; aspect-ratio: 1; height: auto; min-width: 11px; }
+
+/* 很窄（分割視窗的一格、手機寬）：文獻庫的標題列一律一排，放不下的是標題自己縮 */
+@media (max-width: 640px) { .list-head { flex-wrap: nowrap; } .list-head h1 { flex: 0 1 auto; min-width: 0; width: auto; } .list-head .grow { flex: 1 1 0; min-width: 0; } .topbar > .search { flex: 0 1 112px; } }

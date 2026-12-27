@@ -8,6 +8,7 @@
     python -m venv v && v/bin/pip install fonttools brotli
     v/bin/python scripts/build_fonts.py <那個資料夾>
 """
+import hashlib
 import json
 import re
 import shutil
@@ -108,7 +109,8 @@ def main() -> int:
         for name, n, size in pool.map(cut, jobs):
             total += size
             print(name, n, size // 1024, "KB", flush=True)
-    CSS.write_text("\n".join(css) + "\n", encoding="utf-8")
+    stamp = lambda m: f"url(/web/fonts/{m[1]}?v={hashlib.sha256((OUT / m[1]).read_bytes()).hexdigest()[:8]})"  # 內容指紋：瀏覽器可以一直留著，重做過網址就不一樣
+    CSS.write_text(re.sub(r"url\(/web/fonts/([^)]+)\)", stamp, "\n".join(css)) + "\n", encoding="utf-8")
     shutil.copyfile(next(p for p in src.rglob("LICENSE.txt") if "geist" in p.as_posix()), OUT / "Geist-LICENSE.txt")
     shutil.copyfile(next(p for p in src.rglob("LICENSE.txt") if "ibm-plex-sans-tc" in p.as_posix()), OUT / "IBM-Plex-LICENSE.txt")
     print("total", total // 1024, "KB; css", CSS.stat().st_size // 1024, "KB")

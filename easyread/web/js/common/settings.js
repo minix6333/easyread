@@ -92,6 +92,7 @@
     // 主題不在這裡存：「外觀」那一頁點了就已經換好、存好了（PR.setTheme）。以前這裡會把開對話框時記下的主題再寫一次——可能已經是舊的
     if (st.type) {  // 排版：阅读页里立刻生效；文献库页只存起来
       PR.ls.set("easyread-prefs", Object.assign(PR.ls.get("easyread-prefs", {}), st.type));
+      if (PR.setNoteView && st.type.noteView && st.type.noteView !== PR.noteView()) PR.setNoteView(st.type.noteView);  // 頁面筆記的顯示方式：標籤／卡片／圓點，整頁重排
       if (PR.resetAllType) PR.resetAllType(st.type); else PR.savePrefs("reader", st.type);
     }
     if (st.target && st.target !== PR.target) {  // 译文语言存在 config.json，按钮文字跟着变，所以也刷新一下

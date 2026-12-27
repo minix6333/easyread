@@ -2192,5 +2192,18 @@
  "開著的分頁": "Open tabs",
  "頁面筆記": "Page notes",
  "點頁面上要寫字的地方　Esc 取消": "Click where you want to write · Esc to cancel",
- "（第 {p} 頁）": " (page {p})"
+ "（第 {p} 頁）": " (page {p})",
+ "一直流": "Always",
+ "光譜": "Spectrum",
+ "換風格": "Change style",
+ "換風格：{name}": "Style: {name}",
+ "更多主題…": "More themes…",
+ "有動作才流": "On activity",
+ "極紫": "Ultraviolet",
+ "流動": "Motion",
+ "流體": "Fluid",
+ "液態鉻": "Liquid Chrome",
+ "靜態": "Static",
+ "靜止": "Still",
+ "餘燼": "Ember"
 }

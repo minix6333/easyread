@@ -11,7 +11,7 @@
    FoliFlux.paint(canvas, 場景, 深色, 時間, 倍率) 畫一張靜止的（預覽卡、scripts/build_flux.cjs 做後備圖）。 */
 (function (root) {
   "use strict";
-  const HEAD = `#version 300 es
+  const HEAD = /* i18n-ok 著色器 */ `#version 300 es
 precision highp float;
 uniform vec2 uR; uniform float uT; uniform vec2 uP; uniform float uK; uniform float uD; uniform float uS;
 out vec4 o;
@@ -23,7 +23,7 @@ float rnd(vec2 p){ uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); uint n 
 vec3 mix3(vec3 a, vec3 b, vec3 c, float x){ return x < .5 ? mix(a, b, x * 2.) : mix(b, c, x * 2. - 1.); }
 vec3 spec(float x){ return .5 + .5 * cos(6.2831853 * (x + vec3(.0, .33, .62))); }  // 薄膜干涉那種虹彩
 `;
-  const TAIL = `
+  const TAIL = /* i18n-ok 著色器 */ `
 void main(){
   vec2 uv = gl_FragCoord.xy / uR, p = (gl_FragCoord.xy - .5 * uR) / uR.y * uS;
   vec2 m = (uP - .5) * vec2(uR.x / uR.y, 1.) * uS, d = p - m; float w = exp(-dot(d, d) * 5.);
@@ -34,7 +34,7 @@ void main(){
 }`;
   const SCENES = {
     /* 液態鉻：和標誌同一種材質。黑鉻的面、攝影棚的燈條，邊緣把光拆成一點點虹彩 */
-    metal: `
+    metal: /* i18n-ok */ `
 float hgt(vec2 p, float t){ vec2 q = p * .80 + vec2(.35, .12);
   for (int i = 1; i <= 4; i++) { float f = float(i); q.x += .70 / f * sin(f * 1.16 * q.y + t * .30 + f * 1.9); q.y += .60 / f * cos(f * 1.06 * q.x - t * .24 + f * 2.7); }
   return sin(q.x * 1.20) * .56 + sin(q.y * 1.40 + .6) * .44; }
@@ -48,7 +48,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
   vec3 lt = vec3(.900, .908, .930) + L * vec3(.108, .104, .092) - (1. - smoothstep(.0, .42, L)) * vec3(.120, .114, .098) * (.25 + .75 * ed) + (rain - .5) * ed * .060;
   return mix(min(lt, .995), dk, uD); }`,
     /* 極紫：一匹在暗處翻動的絲，顆粒很細，折起來的地方透出紫光，最薄的邊是暖的 */
-    silk: `
+    silk: /* i18n-ok */ `
 vec3 scene(vec2 p, vec2 uv, float t){
   vec2 q = p * vec2(.92, 1.12) + vec2(.35, -.12); float e = 0.;
   for (int i = 1; i <= 4; i++) { float f = float(i); q.x += .58 / f * sin(f * 1.38 * q.y + t * .34 + f * 1.7); q.y += .50 / f * cos(f * 1.18 * q.x - t * .27 + f * 2.3); e += .5 / f * sin(q.x * 1.6 + f); }
@@ -59,7 +59,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
   vec3 lt = mix(vec3(.972, .968, .990), vec3(.815, .775, .985), smoothstep(.1, .8, v) * (.25 + .6 * w)); lt = mix(lt, vec3(.655, .565, .975), k * .50); lt = mix(lt, vec3(1., .885, .845), rim * .62); lt += (grain - .5) * .030;
   return mix(lt, dk, uD); }`,
     /* 光譜：幾條白熱的光在黑裡慢慢彎，紅綠藍各錯開一點 */
-    spectrum: `
+    spectrum: /* i18n-ok */ `
 float fld(vec2 p, float t){ vec2 q = vec2(fn(p * .62 + 3.1, t * .40), fn(p * .62 + 7.7, t * .46)); return fn(p * .46 + 1.15 * q, t * .30) * 1.5 + p.y * .52 + p.x * .20; }
 vec3 scene(vec2 p, vec2 uv, float t){
   vec3 f = vec3(fld(p + vec2(.026, .020), t), fld(p, t), fld(p - vec2(.030, .023), t)), z = abs(fract(f * 1.12 + .40) * 2. - 1.), I = smoothstep(.10, 1., z); I *= I * I;
@@ -68,7 +68,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
   vec3 rain = spec(f.g * .62 + .62), lt = vec3(.958, .962, .976) - vec3(.085, .105, .045) * low * low + (rain - .5) * vec3(.15, .12, .15) * I.g + hot * .045;
   return mix(lt, dk, uD); }`,
     /* 極光：深海色的底，幾道簾子從下往上散開 */
-    aurora: `
+    aurora: /* i18n-ok */ `
 vec3 scene(vec2 p, vec2 uv, float t){
   vec3 dk = mix(vec3(.012, .024, .040), vec3(.020, .030, .062), uv.y), lt = mix(vec3(.925, .950, .968), vec3(.960, .966, .982), uv.y);
   for (int i = 0; i < 4; i++) { float f = float(i), c = fn(vec2(p.x * (.62 + f * .13) + f * 3.7, f * 1.9 + t * .05), t * .34 + f), b = -.36 + f * .15 + c * .62, d = p.y - b + .10 * fn(vec2(p.x * 2.1, p.y * .8) + f, t * .5);
@@ -76,7 +76,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
     vec3 h = mix3(vec3(.05, .72, .62), vec3(.16, .40, .98), vec3(.56, .30, .98), clamp(f / 3. + d * .55, 0., 1.)); dk += h * s * ray * .26; lt = mix(lt, mix(h, vec3(1.), .58), s * ray * .34); }
   return mix(lt, dk, uD); }`,
     /* 點陣：一張點組成的網，跟著看不見的浪起伏 */
-    dots: `
+    dots: /* i18n-ok */ `
 vec3 scene(vec2 p, vec2 uv, float t){
   float g = .047; vec2 q = p; q.y += .10 * fn(p * 1.15 + vec2(0., 2.), t * .6); vec2 id = floor(q / g), c = (id + .5) * g, f = (q - c) / g;
   float z = .5 + .62 * fn(c * .85 + vec2(t * .05, 0.), t * .62) + .42 * fn(c * 1.9 + 4., t * .8); z = clamp(z, 0., 1.); float rad = mix(.055, .30, z * z), aa = 1.6 / (uR.y * g / uS), a = smoothstep(rad + aa, rad - aa, length(f));
@@ -85,7 +85,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
   vec3 lt = vec3(.955, .960, .974) - (vec3(1.) - mix3(vec3(.80, .81, .86), vec3(.52, .47, .92), vec3(.20, .16, .50), z)) * a * (.18 + .72 * z * z);
   return mix(lt, dk, uD); }`,
     /* 餘燼：靛藍和火光慢慢混在一起，灑成很細的點 */
-    ember: `
+    ember: /* i18n-ok */ `
 vec3 scene(vec2 p, vec2 uv, float t){
   vec2 q = p + .42 * vec2(fn(p * .7 + 1.1, t * .42), fn(p * .7 + 6.4, t * .48));
   float a = exp(-dot(q - vec2(-.95, .42), q - vec2(-.95, .42)) * .95), b = exp(-dot(q - vec2(.98, -.46), q - vec2(.98, -.46)) * 1.25), c = exp(-dot(q - vec2(.52, .62), q - vec2(.52, .62)) * 1.5), n = fn(q * 1.3, t * .5);
@@ -169,14 +169,14 @@ vec3 scene(vec2 p, vec2 uv, float t){
     raf = 0;
     if (!cur || dead || !name) return;
     const speed = base() + energy;
-    if (speed < 0.004 || !shown || !front || mode === "still" || still()) { last = 0; return; }  // 停了：不再排下一格，一點都不花
-    if (now < heldUntil) { last = 0; raf = requestAnimationFrame(tick); return; }
+    if (speed < 0.02 || !shown || !front || mode === "still" || still()) { last = 0; energy = 0; return; }  // 停了：不再排下一格，一點都不花
+    if (now < heldUntil) { last = 0; energy *= 0.94; raf = requestAnimationFrame(tick); return; }  // 停住的時候力道一起消掉：手一停不會又突然流起來
     const gap = energy > 0.35 ? 15 : 27;  // 流得慢的時候三十幾格就夠
     if (last && now - last < gap) { raf = requestAnimationFrame(tick); return; }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     t += dt * speed * 1.6;
-    energy *= Math.exp(-dt / 1.25);
+    energy *= Math.exp(-dt / 0.95);
     P.x += (P.tx - P.x) * Math.min(1, dt * 3.2); P.y += (P.ty - P.y) * Math.min(1, dt * 3.2);
     draw();
     raf = requestAnimationFrame(tick);
@@ -225,6 +225,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
     kick(power) { if (mode === "still") return; energy = Math.min(1, Math.max(energy, power == null ? 0.6 : power)); wake(); },
     /* 滑鼠在外殼座標的哪裡（0–1，y 從上往下）：附近的流體被輕輕推開 */
     point(x, y, power) { P.tx = x; P.ty = 1 - y; if (power) this.kick(power); else if (energy > 0.01) wake(); },
+    at(time) { t = time; draw(); },  // 直接跳到某一刻（scripts/contrast_check.cjs 量不同時候的對比）
     hold(ms) { heldUntil = performance.now() + (ms || 700); },
     busy(on) { if (busy !== !!on) { busy = !!on; wake(); } },
     mode(m) { if (m && m !== mode) { mode = m; if (m === "live") wake(); } return mode; },

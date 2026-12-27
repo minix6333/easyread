@@ -63,11 +63,11 @@
     const l = PR.liveAnswers[id];
     if (!l) return "";
     const acts = '<span class="acts on">' + (l.error ? act("ask", "redo", PR.t("再試一次")) + act("dismiss", "x", PR.t("关闭")) : act("stop", "stop", PR.t("停止"))) + "</span>";
-    const body = '<div class="body">' + (l.error ? PR.esc(l.error) : l.text ? PR.mdBlocks(l.text, { live: true }) : '<p class="thinking"><i></i><i></i><i></i>' + (PR.waitStatus ? PR.waitStatus.html(id) : "") + (PR.waitHint ? PR.waitHint() : "") + "</p>") + "</div>";
+    const body = '<div class="body">' + (l.error ? PR.esc(l.error) : l.text ? PR.mdBlocks(l.text, { live: true }) : '<p class="thinking"><i class="orb busy"></i>' + (PR.waitStatus ? PR.waitStatus.html(id) : "") + (PR.waitHint ? PR.waitHint() : "") + "</p>") + "</div>";
     if (qa) return '<div class="reply live qa-a' + (l.error ? " err" : "") + '">' + body + '<div class="rft"><span class="who">' + PR.esc(l.model || "AI") + "</span>" + (l.error ? "" : '<span class="spin"></span>') + '<span class="grow"></span>' + acts + "</div></div>";
     return '<div class="reply live' + (l.error ? " err" : "") + '"><div class="rhd"><span class="ic ai">' + PR.icon("sparkle", "sm") + '</span><span class="who">' + PR.esc(l.model || "AI") + "</span>" + (l.error ? "" : '<span class="spin"></span>') +
       '<span class="grow"></span><span class="acts on">' + (l.error ? act("ask", "redo", PR.t("再試一次")) + act("dismiss", "x", PR.t("关闭")) : act("stop", "stop", PR.t("停止"))) + "</span></div>" +
-      '<div class="body">' + (l.error ? PR.esc(l.error) : l.text ? PR.mdBlocks(l.text, { live: true }) : '<p class="thinking"><i></i><i></i><i></i>' + (PR.waitStatus ? PR.waitStatus.html(id) : "") + (PR.waitHint ? PR.waitHint() : "") + "</p>") + "</div></div>";
+      '<div class="body">' + (l.error ? PR.esc(l.error) : l.text ? PR.mdBlocks(l.text, { live: true }) : '<p class="thinking"><i class="orb busy"></i>' + (PR.waitStatus ? PR.waitStatus.html(id) : "") + (PR.waitHint ? PR.waitHint() : "") + "</p>") + "</div></div>";
   }
   const pageOf = (d) => (d.side === "pdf" && d.page) || (PR.blockById[d.anchor] || {}).page || 0;
 

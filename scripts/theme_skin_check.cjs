@@ -1,6 +1,6 @@
 // 主題（設定 → 外觀 → 主題）：選一個主題，所有開著的頁面一起換（另一個視窗的閱讀頁靠 storage 事件跟上）、存到伺服器；
 // 強調色回到主題自己的、背景跟著主題；自訂主題的滑桿拉了就換；重新整理後一開頭就是那個顏色（不先閃別的顏色）；
-// 換主題是整個畫面淡入淡出（View Transitions），拉滑桿不是；「恢復預設外觀」回到原色。跑完把開發用的外觀改回去（原色、背景霧）。
+// 換主題是整個畫面淡入淡出（View Transitions），拉滑桿不是；「恢復預設外觀」回到液態鉻。跑完把開發用的外觀改回去（原色、背景霧）。
 //   node_modules/.bin/electron scripts/theme_skin_check.cjs [--base URL] <paper id>
 const { app, BrowserWindow } = require("electron");
 const argv = process.argv.slice(2);
@@ -34,7 +34,7 @@ app.whenReady().then(async () => {
   await L('window.__vt = 0; var o = document.startViewTransition; if (o) document.startViewTransition = function (f) { window.__vt++; return o.call(document, f); }; PR.openSettings("look"); 1');
   await sleep(700);
   const cards = await L('JSON.stringify(Array.from(document.querySelectorAll(".skin-card")).map(function (b) { return b.dataset.skinPick + (b.classList.contains("on") ? "*" : ""); }))').then(JSON.parse);
-  check("外觀裡有主題畫廊：原色（選著）＋十個主題＋自訂", cards.length === 12 && cards[0] === "*" && cards.includes("paper") && cards[cards.length - 1] === "custom", cards);
+  check("外觀裡有主題畫廊：流體六款、原色（選著）＋十個主題＋自訂", cards.length === 18 && cards.slice(0, 6).every((x) => x.startsWith("flux-")) && cards[6] === "*" && cards.includes("paper") && cards[cards.length - 1] === "custom", cards);
   await L('document.querySelector(\'.skin-card[data-skin-pick="paper"]\').click(); 1');
   await sleep(1200);
   const a = await look(lib), b = await look(rd);
@@ -70,7 +70,7 @@ app.whenReady().then(async () => {
   await L('document.querySelector("[data-look-reset]").click(); 1');
   await sleep(1000);
   const r1 = await look(lib), r2 = await look(rd);
-  check("恢復預設外觀：回到原色（兩個視窗都是）", !r1.skin && !r2.skin && !r1.skc, { r1, r2 });
+  check("恢復預設外觀：回到液態鉻（兩個視窗都是）", r1.skin === "flux-metal" && r2.skin === "flux-metal" && !r1.skc, { r1, r2 });
   await restore();
   restore = null;
   const end = await L('fetch("/api/prefs").then(function (r) { return r.json(); }).then(function (p) { return JSON.stringify(p.reader || {}); })').then(JSON.parse);

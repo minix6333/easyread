@@ -88,7 +88,8 @@ app.whenReady().then(async () => {
   check("點紙外面關掉", !(await js("!!document.querySelector('#qar')")), {});
   step = "cleanup";
   await js("(() => { const S = PR.state; delete S.reader.notes.__qa; delete S.reader.notes.__qb; S.discussion.entries = S.discussion.entries.filter((e) => e.id !== '__qa_r'); PR.renderNotesPanel(); return 1; })()");
-  check("只是看：一次都沒有存", (await js("window.__commits.length")) === 0, await js("window.__commits"));
+  const saved = await js("window.__commits.filter((c) => c.op !== 'progress')");  // 閱讀進度（停在第幾頁）本來就會記，不算
+  check("只是看：筆記一次都沒有存", saved.length === 0, saved);
   check("整個過程主控台沒有錯誤", errors.length === 0, errors.slice(0, 5));
   console.log(bad ? bad + " 項沒過" : "全部通過");
   app.exit(bad ? 1 : 0);

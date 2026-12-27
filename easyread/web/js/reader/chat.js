@@ -339,10 +339,10 @@
           .map((r) => '<button class="cm-ctx" data-c="go" data-anchor="' + PR.esc(PR.blockById[r.anchor] ? r.anchor : "") + '" data-page="' + (r.page || "") + '">' + PR.icon("link", "sm") + "<span>" + PR.esc(ctxLabel(r)) + "</span></button>").join("")) + "</div>";
     }
     const live = st.streaming && st.streaming.msg === m;
-    return '<div class="cm ai' + (m.error ? " err" : "") + (m.mark ? " marked" : "") + '" data-id="' + PR.esc(m.id || "") + '" data-beside><div class="who"><span class="av">' + PR.icon("bot", "sm") + "</span>" + PR.esc(m.model || "AI") +
+    return '<div class="cm ai' + (m.error ? " err" : "") + (m.mark ? " marked" : "") + '" data-id="' + PR.esc(m.id || "") + '" data-beside><div class="who"><i class="orb' + (live ? " busy" : "") + '"></i>' + PR.esc(m.model || "AI") +
       (m.mark ? '<span class="cm-mark" title="' + PR.t("有書籤") + '">' + PR.icon("markon", "sm") + "</span>" : "") +
       (m.answer_style === "ste100" ? '<span class="cm-style" title="' + PR.t("简明回答") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("brief") ? "brief" : "list", "sm") + "</span>" : "") + (live ? ' <span class="spin"></span>' : "") + "</div>" +
-      '<div class="body">' + (m.error ? PR.esc(m.error) : m.content ? PR.mdBlocks(m.content, live ? { live: true } : null) : '<p class="thinking"><i></i><i></i><i></i>' + (live ? PR.waitStatus.html("chat") : "") + (st.streaming && st.streaming.live ? "" : PR.waitHint(st.model)) + "</p>") + "</div>" +
+      '<div class="body">' + (m.error ? PR.esc(m.error) : m.content ? PR.mdBlocks(m.content, live ? { live: true } : null) : '<p class="thinking"><i class="orb busy"></i>' + (live ? PR.waitStatus.html("chat") : "") + (st.streaming && st.streaming.live ? "" : PR.waitHint(st.model)) + "</p>") + "</div>" +
       (live ? '<div class="web-live" hidden></div>' : "") + '<div class="src-slot">' + PR.sourcesHtml(m.sources, live ? { live: true } : null) + "</div>" +
       // 回答底下一排圖示：複製、加入筆記、放到頁邊（字在滑鼠提示裡）
       (!live && !m.error && m.id ? '<div class="acts"><button data-c="copy" title="' + PR.t("复制") + '" aria-label="' + PR.t("复制") + '">' + PR.icon("copy", "sm") + '</button><button data-c="tonote" title="' + PR.t("加入筆記：加進論文筆記的某個分類，或這一頁的筆記") + '" aria-label="' + PR.t("加入筆記") + '">' + PR.icon("notebook", "sm") + "</button>" + (PR.canChat() ? '<button data-c="pin" title="' + PR.t("放到页边：作为 AI 讨论放到这段旁边") + '" aria-label="' + PR.t("放到页边") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("sticky") ? "sticky" : "note", "sm") + "</button>" : "") +
@@ -443,7 +443,7 @@
     const node = st.streaming && PR.$("#chatList .cm.ai:last-child .body");
     if (!node) return;
     const text = st.streaming.msg.content;
-    if (!text) { if (!node.querySelector(".thinking")) node.innerHTML = '<p class="thinking"><i></i><i></i><i></i>' + PR.waitStatus.html("chat") + "</p>"; return; }
+    if (!text) { if (!node.querySelector(".thinking")) node.innerHTML = '<p class="thinking"><i class="orb busy"></i>' + PR.waitStatus.html("chat") + "</p>"; return; }
     if (live.msg !== st.streaming.msg || live.at > text.length) Object.assign(live, { msg: st.streaming.msg, at: 0, html: "" });
     let sealed = node.firstElementChild, tail = node.lastElementChild;
     if (!sealed || !sealed.classList.contains("md-sealed")) {

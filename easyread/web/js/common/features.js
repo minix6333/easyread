@@ -5,7 +5,7 @@
   "use strict";
 
   /* 阅读页排版的默认值（Aa 面板和设置 → 阅读共用；主题单独存） */
-  PR.TYPE_DEFAULTS = { fs: 21, measure: 35, lh: 1.9, font: "sans", margin: true };  // 只管排版；显示方式（mode / lead）不在这里，恢复默认不碰它
+  PR.TYPE_DEFAULTS = { fs: 21, measure: 35, lh: 1.9, font: "sans" };  // 只管排版；显示方式（mode / lead）不在这里，恢复默认不碰它
 
   /* [id, 名字, 默认开关, 说明] */
   PR.FEATURES = [
