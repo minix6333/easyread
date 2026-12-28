@@ -476,7 +476,9 @@ window.PR = window.PR || {};
     opts = opts || {};
     const headers = Object.assign({}, opts.headers || {});
     let body = opts.body;
-    if (body != null && !(body instanceof Blob) && !(body instanceof ArrayBuffer)) { body = JSON.stringify(body); headers["Content-Type"] = "application/json"; }
+    // 檔案可能是別一格（外殼、別的 iframe）建的：instanceof 只認自己這一格的 Blob，要看它是什麼種類（不然會被當成一般物件轉成 {}）
+    const raw = /^\[object (Blob|File|ArrayBuffer)\]$/.test(Object.prototype.toString.call(body));
+    if (body != null && !raw) { body = JSON.stringify(body); headers["Content-Type"] = "application/json"; }
     if (opts.method && opts.method !== "GET") headers["X-Token"] = PR.token || "";
     const r = await fetch(path, { method: opts.method || "GET", headers, body, cache: "no-store" });
     const data = await r.json().catch(() => ({}));

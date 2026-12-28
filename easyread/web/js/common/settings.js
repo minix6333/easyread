@@ -60,7 +60,7 @@
       const box = document.createElement("div");
       try { box.innerHTML = PR.settingsTabs[k].render(st); } catch (e) { continue; }
       const seen = new Set();
-      box.querySelectorAll("b, h4, .set-h, .field > span, .imp-lbl, .sk-name, .keys-list .kl, label > span").forEach((el) => {
+      box.querySelectorAll("b, h4, .set-h, .field > span, .imp-lbl, .sk-name, .look-row > span, .keys-list > span, .lk-g em, .scn em, .sc-n, .tu > span, label > span").forEach((el) => {
         const s = el.textContent.replace(/\s+/g, " ").trim();
         if (!s || s.length > 40 || seen.has(s) || !words.every((w) => (s + " " + label).toLowerCase().includes(w))) return;
         seen.add(s); out.push([k, label, s]);
@@ -80,7 +80,7 @@
     if (!b) return;
     e.stopImmediatePropagation();
     sync(); st.tab = b.dataset.goset; st.recording = null; st.editing = null; render();
-    const el = Array.from(dlg().querySelectorAll(".set-body b, .set-body h4, .set-body .set-h, .set-body span")).find((x) => x.textContent.replace(/\s+/g, " ").trim() === b.dataset.s), row = el && (el.closest(".switch-row, .field, .set-row, .mc, .cloud-card, .ai-app") || el);
+    const el = Array.from(dlg().querySelectorAll(".set-body b, .set-body h4, .set-body .set-h, .set-body span, .set-body em")).find((x) => x.textContent.replace(/\s+/g, " ").trim() === b.dataset.s), row = el && (el.closest(".switch-row, .field, .set-row, .mc, .cloud-card, .ai-app, .look-row, .lk-g button, .scn, .sc, .tu, .lk-s") || el);
     if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("set-hit"); setTimeout(() => row.classList.remove("set-hit"), 1600); }
   }, true);
 

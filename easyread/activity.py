@@ -69,6 +69,25 @@ def _merged(root: Path) -> dict[str, dict]:
     return out
 
 
+def _pages(ws):
+    """一則筆記在第幾頁：直接寫著頁碼的用它；記在段落上的（有譯文的論文）從版面資料、段落反查；「page:12」就是第 12 頁。"""
+    layout, blocks = ws.load("layout") or {}, {}
+    if isinstance(ws.load("paper"), dict):
+        blocks = {b.get("id"): b.get("page") for b in (ws.load("paper").get("blocks") or []) if isinstance(b, dict)}
+
+    def of(n: dict) -> int:
+        a = n.get("anchor")
+        got = n.get("page") or (a.get("page") if isinstance(a, dict) else None)
+        if not got and isinstance(a, str):
+            got = a[5:] if a.startswith("page:") else (layout.get(a) or {}).get("page") if isinstance(layout.get(a), dict) else None
+            got = got or blocks.get(a)
+        try:
+            return int(got or 0)
+        except (TypeError, ValueError):
+            return 0
+    return of
+
+
 def _marks(ws) -> dict:
     """這份文件的筆記整理成：每天留了幾筆、還沒做的待辦、畫過的線（抽句子用）。檔案沒變就用上次的。"""
     f = ws.reader_path
@@ -81,13 +100,14 @@ def _marks(ws) -> dict:
         return hit[1]
     notes = [n for n in ((ws.load("reader") or {}).get("notes") or {}).values() if isinstance(n, dict) and not n.get("deleted")]
     out: dict = {"days": {}, "todos": [], "quotes": []}
+    where = _pages(ws)
     for n in notes:
         day = str(n.get("created") or "")[:10]
         if re.fullmatch(r"20\d\d-\d\d-\d\d", day):
             out["days"][day] = out["days"].get(day, 0) + 1
         ui = n.get("ui") if isinstance(n.get("ui"), dict) else {}
         body, quote = str(n.get("body") or "").strip(), str(n.get("quote") or "").strip()
-        page = n.get("page") or (n.get("anchor") or {}).get("page") if isinstance(n.get("anchor"), dict) else n.get("page")
+        page = where(n) or None
         if ui.get("tag") == "todo" and not ui.get("done") and body:
             due = re.search(r"@(20\d\d-\d\d-\d\d)(?!\d)", body)
             out["todos"].append({"id": n.get("id"), "page": page, "text": notes_plain(re.sub(r"\s*@20\d\d-\d\d-\d\d(?!\d)", "", body.split("\n")[0]))[:160], "due": due.group(1) if due else ""})
@@ -104,13 +124,9 @@ def glance(root: Path, ws, days: int = 28, today: date | None = None) -> dict:
     keys = [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
     notes = [n for n in ((ws.load("reader") or {}).get("notes") or {}).values() if isinstance(n, dict) and not n.get("deleted")]
     pages: dict[int, list] = {}
-    recent = []
+    recent, where = [], _pages(ws)
     for n in notes:
-        anchor = n.get("anchor") if isinstance(n.get("anchor"), dict) else {}
-        try:
-            page = int(n.get("page") or anchor.get("page") or 0)
-        except (TypeError, ValueError):
-            page = 0
+        page = where(n)
         if page:
             c = pages.setdefault(page, [0, ""])
             c[0] += 1

@@ -49,6 +49,19 @@ class Activity(unittest.TestCase):
         self.assertEqual(h["days"], {"2026-12-01": {"sec": 0, "words": 0, "acts": 4}})
         self.assertEqual((h["streak"], h["best"], h["active"]), (0, 1, 1))
 
+    def test_glance_finds_the_page_of_notes_kept_on_paragraphs(self):
+        d = self.root / "cccc1111dddd"
+        d.mkdir()
+        (d / "paper.json").write_text(json.dumps({"meta": {"page_count": 9}, "blocks": [{"id": "p4-1", "type": "para", "page": 4}]}), encoding="utf-8")
+        mk = lambda i, **k: {"id": i, "kind": "note", "created": "2026-12-01T10:00:00+08:00", "body": "寫的", "color": "pink", **k}
+        (d / "reader.json").write_text(json.dumps({"notes": {n["id"]: n for n in [mk("a", anchor="p4-1"), mk("b", anchor="p4-1"), mk("c", page=7), mk("d", anchor="page:2"), mk("e", anchor="gone"), mk("f", page=3, deleted=True)]}}), encoding="utf-8")
+        lib = easyread.library.Library(self.root)
+        self.ping("mac", 120, "cccc1111dddd", 0, "2026-12-29")
+        g = activity.glance(self.root, lib.ws("cccc1111dddd"), today=date(2026, 12, 29))
+        self.assertEqual({k: v[0] for k, v in g["pages"].items()}, {"2": 1, "4": 2, "7": 1})   # 記在段落上的也找得到；找不到的不硬猜
+        self.assertEqual((g["total_sec"], g["days"][-1], len(g["days"])), (120, 120, 28))
+        self.assertEqual(len(g["recent"]), 5)
+
 
 if __name__ == "__main__":
     unittest.main()
