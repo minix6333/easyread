@@ -79,6 +79,7 @@
     const d = data[kind] = Object.assign({}, data[kind]);
     if (part.pages) { const by = new Map((d.pages || []).map((x) => [x.p, x])); part.pages.forEach((x) => by.set(x.p, Object.assign({ fresh: true }, x))); d.pages = [...by.values()].sort((a, b) => a.p - b.p); }
     if (part.items) { const by = new Map((d.items || []).map((x) => [x.id, x])); part.items.forEach((x) => by.set(x.id, x)); d.items = [...by.values()].sort((a, b) => a.p - b.p); }
+    if (part.gists) d.items = Object.assign({}, d.items, part.gists);
     if (part.one != null) Object.assign(d, { one: part.one, pre: part.pre, parts: part.parts });
   }
 
@@ -218,6 +219,7 @@
   /* ================= 二、頁面上的 AI 重點 ================= */
   let on = false, bar = null, byPage = new Map(), cur = null;
   const shown = (x) => x.w > 3 - st.w && !st.off.includes(x.k);  // st.w：1 只看最關鍵、2 重要的、3 全部
+  PR.skimShown = shown;
   function index() { byPage = new Map(); for (const x of (((data || {}).skim || {}).items || [])) byPage.set(x.p, (byPage.get(x.p) || []).concat(x)); }
   PR.keySentences = (p) => byPage.get(p) || [];
   PR.skimOn = () => on;
@@ -250,6 +252,7 @@
     if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
   }
   function drawSkim() {
+    PR.emit("skim");  // 文章裡的那一份（article-plus.js）
     if (!on) { PR.$$(".pv-skim").forEach((b) => b.remove()); return; }
     const p = PR.pdfPage(), near = [];
     for (let i = -3; i <= 4; i++) if (pages()[p + i - 1]) near.push(p + i);
@@ -262,7 +265,7 @@
   const flat = () => [...byPage.keys()].sort((a, b) => a - b).flatMap((p) => byPage.get(p).filter(shown));
   async function jumpSkim(x) {
     cur = x.id;
-    if (!pdf()) return go(x.p);
+    if (!pdf()) { const el = document.querySelector('#paper [data-fk="' + x.id + '"]'); if (!el) return go(x.p); if (PR.unseen) PR.unseen(el.closest(".blk")); el.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
     const chars = await PR.charsFor(x.p), idx = x.rects || PR.quoteAt(chars, x.q);
     if (!x.rects) x.rects = idx ? PR.lineBoxes(chars, idx) : [];
     PR.pdfGoto(x.p, x.rects[0] ? x.rects[0][1] : null);
@@ -270,7 +273,7 @@
   }
   function drawBar() {
     if (!on) { if (bar) { const b = bar; bar = null; b.classList.remove("open"); setTimeout(() => b.remove(), 240); } return; }
-    if (!bar) { bar = PR.el("div", { class: "sk-bar" }); PR.$("#pageview").append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
+    if (!bar) { bar = PR.el("div", { class: "sk-bar" }); (pdf() ? PR.$("#pageview") : body).append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
     const all = ((data.skim || {}).items || []), n = {};
     all.forEach((x) => { if (x.w > 3 - st.w) n[x.k] = (n[x.k] || 0) + 1; });
     bar.innerHTML = Object.entries(FACET).filter(([k]) => all.some((x) => x.k === k)).map(([k, name]) => '<button class="sk-f f-' + k + (st.off.includes(k) ? " off" : "") + '" data-skf="' + k + '" title="' + PR.esc(PR.t("點一下：顯示或不顯示；點兩下：只看這一種")) + '"><i></i>' + name + "<em>" + (n[k] || 0) + "</em></button>").join("") + "<s></s>" +
@@ -281,7 +284,7 @@
     const xs = flat();
     if (!xs.length) return;
     let i = xs.findIndex((x) => x.id === cur);
-    if (i < 0) { const p = PR.pdfPage(); i = d > 0 ? xs.findIndex((x) => x.p >= p) - 1 : xs.findIndex((x) => x.p >= p); if (i < -1) i = xs.length - 2; }
+    if (i < 0) { let p = PR.pdfPage(); if (!pdf()) p = nowPage(); i = d > 0 ? xs.findIndex((x) => x.p >= p) - 1 : xs.findIndex((x) => x.p >= p); if (i < -1) i = xs.length - 2; }
     jumpSkim(xs[(i + d + xs.length) % xs.length]);
   }
   let fT = 0;

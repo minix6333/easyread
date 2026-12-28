@@ -94,6 +94,17 @@ class Insight(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.go("map", op="grow", path=["主題", "沒有這個"])
 
+    def test_gist(self):
+        blocks = [{"id": "h", "type": "heading", "zh": "標題"}] + [{"id": f"p{i}", "type": "para", "zh": "這一段很長" * 20} for i in range(40)] + [{"id": "s", "type": "para", "zh": "短"}]
+        self.ws.load = lambda name: {"meta": {"title_en": "T", "target": "zh-TW"}, "blocks": blocks} if name == "paper" else {}
+        self.answer = lambda t: json.dumps({k: "一句話" for k in __import__("re").findall(r"\[(\w+)\] ", t) if k != "p3"} | {"沒有": "x"})
+        ev = self.go("gist")
+        self.assertEqual(ev[0]["total"], 2)
+        self.assertEqual(len(ev[-1]["data"]["items"]), 39)
+        self.asked.clear()
+        self.assertEqual(self.go("gist")[0]["total"], 1)  # 接著做：只剩沒寫到的 p3
+        self.assertIn("[p3]", self.asked[0])
+
     def test_failure_is_reported(self):
         self.answer = lambda t: "我沒辦法回答"
         with self.assertRaises(ValueError):

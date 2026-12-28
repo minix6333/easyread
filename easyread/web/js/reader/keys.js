@@ -31,6 +31,7 @@
       write: () => PR.toggleTextMode && PR.toggleTextMode(),
       toolkit: () => PR.toggleToolkit && PR.toggleToolkit(), present: () => PR.present && PR.present(), wall: () => PR.wall && PR.wall(),
       guide: () => PR.openGuide && PR.openGuide(), skim: () => PR.toggleSkim && PR.toggleSkim(), mind: () => PR.openMind && PR.openMind(),
+      gist: () => { if (PR.toggleGist && !(PR.pdfMain && PR.pdfMain())) PR.toggleGist(); },
       speak: () => PR.toggleSpeak && PR.toggleSpeak(), ruler: () => PR.toggleRuler && PR.toggleRuler(), zen: () => PR.toggleZen && PR.toggleZen(),
     }[id];
     if (g) { g(); return true; }

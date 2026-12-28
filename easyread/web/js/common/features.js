@@ -26,6 +26,7 @@
     ["region", PR.t("框選（問 AI、寫筆記）"), "s", PR.t("面板"), "pages"], ["write", PR.t("在頁面上寫字"), "w", PR.t("面板"), "pages"], ["ink", PR.t("在頁面上畫（按住：只畫這一下）"), "d", PR.t("面板"), "pages"],
     ["toolkit", PR.t("工具盤"), "x", PR.t("工具")], ["present", PR.t("放映"), "v", PR.t("工具")], ["wall", PR.t("頁面牆"), "g", PR.t("工具")],
     ["guide", PR.t("AI 逐頁導讀"), "i", PR.t("工具")], ["skim", PR.t("AI 畫重點"), "h", PR.t("工具")], ["mind", PR.t("心智圖"), "u", PR.t("工具")],
+    ["gist", PR.t("精簡檢視（文章）"), "/", PR.t("工具")],
     ["speak", PR.t("朗讀"), "r", PR.t("工具")], ["ruler", PR.t("閱讀尺"), "f", PR.t("工具")], ["zen", PR.t("沉浸閱讀"), "z", PR.t("工具")],
     ["note", PR.t("给当前段写笔记"), "n", PR.t("当前段")], ["question", PR.t("给当前段提问"), "q", PR.t("当前段")],
     ["en", PR.t("展开这段英文"), "y", PR.t("当前段"), "en"], ["edit", PR.t("改译文"), "e", PR.t("当前段"), "edit"],

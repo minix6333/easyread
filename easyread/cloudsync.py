@@ -385,7 +385,7 @@ def merge_paper(src: Path, dst: Path) -> None:
     _merge_list(src / "cards.json", dst / "cards.json", "cards")  # 複習卡（cards.py）
     if (src / "lexicon.json").is_file() and not (dst / "lexicon.json").exists():  # 術語與符號表（lexicon.py）：整份，沒有才補
         shutil.copy2(src / "lexicon.json", dst / "lexicon.json")
-    for name in ("guide.json", "skim.json", "map.json"):  # AI 的導讀、重點句、心智圖（insight.py）：一樣，沒有才補
+    for name in ("guide.json", "skim.json", "map.json", "gist.json"):  # AI 的導讀、重點句、心智圖（insight.py）：一樣，沒有才補
         if (src / name).is_file() and not (dst / name).exists():
             shutil.copy2(src / name, dst / name)
 

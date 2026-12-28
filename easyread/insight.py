@@ -3,6 +3,7 @@
   "pages": [{"p", "t": 小標題, "s": 這頁在講什麼, "w": 和前後怎麼接, "k": 種類, "q": 讀完答得出來的問題, "m": 記住這句}]}
 - skim.json 重點句：{"items": [{"id", "p", "k": 種類, "q": 原文一字不差的那一句, "w": 重要程度 1–3}]}——
   只看這些句子就抓得到整份在講什麼（Semantic Reader 的 Scim 那種用法）。句子一定要在那一頁真的找得到，找不到的丟掉，不會畫錯地方。
+- gist.json 每段一句話（文章模式的「精簡檢視」）：{"items": {"段落 id": "這一段在說什麼"}}
 - map.json 心智圖：{"root": {"t", "s", "p", "c": [同樣的…]}}；某一支可以再請 AI 往下展開（grow）。
 
 長的文件切成幾段同時做（一次三段），做好一段就先給頁面看一段；中途停下來，做好的那幾頁留著，下次接著做沒做完的。
@@ -23,7 +24,7 @@ from .log import log
 from .prompts import localize
 from .store import Workspace, dir_lock, now_iso, read_json, write_json_atomic
 
-KINDS = ("guide", "skim", "map")
+KINDS = ("guide", "skim", "map", "gist")
 WORKERS = 3
 CHUNK_CHARS, CHUNK_PAGES = 26000, 24
 PAGE_KINDS = ("idea", "def", "method", "example", "result", "figure", "exercise", "admin")
@@ -102,6 +103,70 @@ GROW = (
     "它底下已經有的：{have}。請再給 3 到 6 個它底下的節點（不要和已有的重複，也不要跑到別支去；{lang}），一樣每個有 t、s、p。\n"  # i18n-ok 提示詞
     '只輸出一個 JSON 陣列：[{{"t": "…", "s": "…", "p": 3}}]\n\n'  # i18n-ok 提示詞
 )
+
+
+GIST = (
+    "下面是{noun}《{title}》的段落，每段前面有編號。請替每一段寫一句話，讓讀者只看這些句子就跟得上整份在說什麼。\n"  # i18n-ok 提示詞
+    "- {lang}，每句 12 到 34 個字，直接講內容（這段主張什麼、做了什麼、得到什麼），不要「本段介紹」「作者指出」這種開頭\n"  # i18n-ok 提示詞
+    "- 前後句連起來讀要通順；數字、名稱照原文；行內公式寫 $TeX$\n"  # i18n-ok 提示詞
+    '只輸出一個 JSON 物件，key 是編號：{{"p1-2": "…", "p1-3": "…"}}\n\n'  # i18n-ok 提示詞
+)
+
+
+def _paras(ws: Workspace) -> list[tuple[str, str]]:
+    """文章裡要寫一句話的段落：[(id, 文字)]。太短的（一句話而已）不用。"""
+    out = []
+    for b in (ws.load("paper") or {}).get("blocks") or []:
+        if b.get("type") == "para":
+            t = str(b.get("zh") or b.get("en") or "")
+        elif b.get("type") == "list":
+            t = " / ".join(str(i.get("zh") or i.get("en") or "") for i in (b.get("items") or []) if isinstance(i, dict))
+        else:
+            continue
+        if b.get("id") and len(t.strip()) > (60 if re.search(r"[\u3400-\u9fff]", t) else 160):
+            out.append((str(b["id"]), t.strip()))
+    return out
+
+
+def _run_gist(ws, body, ecfg, label, fill, fix, cancel, send):
+    paras, old = _paras(ws), {} if body.get("redo") else load(ws, "gist")
+    if not paras:
+        raise ValueError(tr("這份還沒有整理成文章，沒有段落可以寫"))
+    items = dict(old.get("items") or {})
+    want, groups, used = [p for p in paras if p[0] not in items], [], 0
+    for pid, t in want:
+        if not groups or used + len(t) > 14000 or len(groups[-1]) >= 30:
+            groups.append([])
+            used = 0
+        groups[-1].append((pid, t))
+        used += len(t)
+    data = {"v": 1, "at": now_iso(), "model": label, "items": items}
+    send({"total": len(groups), "model": label, "data": data})
+
+    def one(g):
+        ask = GIST.format(**fill) + "\n\n".join(f"[{pid}] {t[:2400]}" for pid, t in g)
+        got = aijson.first(_ask(ws, ecfg, ask, cancel), "{") or {}
+        ids = {pid for pid, _ in g}
+        return {k: fix(_s(v, 160)) for k, v in got.items() if k in ids and _s(v, 5)} if isinstance(got, dict) else {}
+
+    errors, done = [], 0
+    with ThreadPoolExecutor(WORKERS, thread_name_prefix="insight") as pool:
+        for f in as_completed([pool.submit(one, g) for g in groups]):
+            done += 1
+            try:
+                got = f.result()
+            except Exception as e:  # noqa: BLE001
+                errors.append(str(e))
+                send({"n": done, "failed": True})
+                continue
+            if cancel.is_set():
+                return None
+            items.update(got)
+            _save(ws, "gist", data)
+            send({"n": done, "part": {"gists": got}})
+    if not items:
+        raise ValueError(errors[0] if errors else tr("AI 沒有照格式回答，再試一次或換一個模型"))
+    return send({"done": True, "data": data, **({"error": errors[0], "partial": True} if errors else {})})
 
 
 def chunks(texts: list[str], want: list[int]) -> list[list[int]]:
@@ -190,7 +255,7 @@ def parse_skim(text: str, texts: list[str], nums: list[int]) -> list[dict]:
         if len(n) < 6 or n in seen:
             continue
         spot = next((x for x in (p, p + 1, p - 1, *nums) if has(x, n)), 0)  # 頁碼差一頁很常見：前後找找
-        if not spot:
+        if not spot or (len(n) < 90 and sum(has(x, n) for x in range(1, min(len(texts), 40) + 1)) > 2):  # 找不到，或每頁都有的頁首頁尾
             continue
         seen.add(n)
         try:
@@ -258,6 +323,8 @@ def run(ws: Workspace, kind: str, body: dict, cancel, send) -> None:
         raise ValueError(tr("這份文件抽不出文字，AI 沒辦法讀"))
     fill = {"noun": noun, "lang": lang, "title": title}
     label = chat_models.label(m)
+    if kind == "gist":
+        return _run_gist(ws, body, ecfg, label, fill, fix, cancel, send)
     if kind == "map":
         return _run_map(ws, body, ecfg, label, fill, texts, fix, cancel, send)
     old = {} if body.get("redo") else load(ws, kind)
