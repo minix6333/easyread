@@ -26,7 +26,7 @@
   function swapSide(name) {
     body.classList.add("side-swap");  // 兩個面板都不滑（一個出去一個進來會疊在一起）
     applySide(name);
-    const el = PR.$(name === "notes" ? "#notespanel" : name === "chat" ? "#chatpanel" : name === "info" ? "#infopanel" : "#pageview");
+    const el = PR.$(name === "notes" ? "#notespanel" : name === "chat" ? "#chatpanel" : name === "info" ? "#infopanel" : name === "guide" ? "#guidepanel" : "#pageview");
     if (el && el.animate && typeof matchMedia === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
     const off = () => body.classList.remove("side-swap");
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(off)); else off();
@@ -88,6 +88,9 @@
     body.classList.toggle("np-open", name === "notes");
     body.classList.toggle("ch-open", name === "chat");
     body.classList.toggle("in-open", name === "info");  // 資訊（info.js）
+    body.classList.toggle("gd-open", name === "guide");  // 導讀（insight.js）
+    const f = document.activeElement;  // 面板收起來，焦點還留在裡面的輸入框：鍵盤快捷鍵會沒反應（打進看不見的框裡）
+    if (f && f.closest && f.closest(".side-panel:not(#pageview)") && !f.closest({ notes: "#notespanel", chat: "#chatpanel", info: "#infopanel", guide: "#guidepanel" }[name] || "#_")) f.blur();
     PR.$('[data-act="chat"]').classList.toggle("on", name === "chat");
     PR.$('[data-act="pages"]').classList.toggle("on", name === "pages");
     PR.$('[data-act="notes"]').classList.toggle("on", name === "notes");

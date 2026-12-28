@@ -1,0 +1,100 @@
+/* 工具盤：閱讀頁所有的工具一個地方找得到，像手機的控制中心。右上角那顆，或按 X。
+   一塊一塊的磚：開著的亮起來；滑過去看得到快捷鍵；最常用的四個放大。底下兩條滑桿調頁面亮度和暖度。
+   方向鍵走、Enter 開；直接按那個工具的快捷鍵也行（盤子會自己收起來）。 */
+(function (PR) {
+  "use strict";
+  if (!PR.$ || !PR.$(".pv-scroll")) return;
+  const server = () => PR.store.mode === "server";
+  const pdf = () => PR.pdfMain && PR.pdfMain();
+  /* id, 圖示, 名字, 做什麼, 開著嗎, 有沒有, 大磚 */
+  const TOOLS = () => [
+    ["present", "present", PR.t("放映"), () => PR.present(), null, () => PR.present, 1],
+    ["wall", "wall", PR.t("頁面牆"), () => PR.wall(), null, () => PR.wall, 1],
+    ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
+    ["ink", "pen", PR.t("畫筆"), () => PR.toggleInk(), () => PR.inkMode && PR.inkMode(), () => PR.toggleInk && pdf(), 1],
+    ["skim", "highlighter", PR.t("AI 畫重點"), () => PR.toggleSkim(), () => PR.skimOn && PR.skimOn(), () => PR.toggleSkim && server() && pdf()],
+    ["mind", "mind", PR.t("心智圖"), () => PR.openMind(), null, () => PR.openMind && server()],
+    ["gallery", "gallery", PR.t("圖表集"), () => PR.openGallery(), null, () => PR.openGallery],
+    ["record", "mic", PR.t("錄音"), () => PR.toggleRecord(), () => PR.recording && PR.recording(), () => PR.toggleRecord && server()],
+    ["speak", "speak", PR.t("朗讀"), () => PR.toggleSpeak(), () => PR.speaking && PR.speaking(), () => PR.toggleSpeak],
+    ["ruler", "rulerline", PR.t("閱讀尺"), () => PR.toggleRuler(), () => PR.rulerOn && PR.rulerOn(), () => PR.toggleRuler],
+    ["roll", "down", PR.t("自動捲動"), () => PR.toggleRoll(), () => PR.rollOn && PR.rollOn(), () => PR.toggleRoll],
+    ["zen", "expand", PR.t("沉浸"), () => PR.toggleZen(), () => PR.zenOn && PR.zenOn(), () => PR.toggleZen],
+    ["write", "textT", PR.t("寫在頁面上"), () => PR.toggleTextMode(), () => PR.textMode && PR.textMode(), () => PR.toggleTextMode && pdf()],
+    ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
+    ["quiz", "l-brain", PR.t("考考我"), () => { PR.toggleChat(true); setTimeout(() => { const b = PR.$('#chatpanel [data-c="quiz"]'); if (b) b.click(); else PR.chatQuiz && PR.chatQuiz(); }, 350); }, null, () => PR.canChat && PR.canChat() && PR.feature("chat")],
+    ["export", "exportfile", PR.t("帶走"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
+  ].filter((t) => t[5]());
+  let box = null, at = -1;
+  const key = (id) => { const k = PR.keyOf(id); return k ? "<kbd>" + k + "</kbd>" : ""; };
+  function tiles() {
+    return TOOLS().map(([id, icon, name, , onNow, , big], i) => '<button class="tk-t' + (big ? " big" : "") + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" style="--i:' + i + '"><span class="ic">' + PR.icon(icon) + "</span><span class=\"nm\">" + name + "</span>" + key(id) + "</button>").join("");
+  }
+  function slider(k, icon, title, v, min) {
+    return '<label class="tk-s" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + '<input type="range" class="look-range" data-tks="' + k + '" min="' + min + '" max="100" value="' + v + '" style="--p:' + Math.round((v - min) / (100 - min) * 100) + '%"></label>';
+  }
+  function draw() {
+    const L = PR.pageLight ? PR.pageLight() : null;
+    box.innerHTML = '<div class="tk-grid">' + tiles() + "</div>" + (L && pdf() ? '<div class="tk-sl">' + slider("light", "l-sun", PR.t("頁面亮度"), L.light, 35) + slider("warm", "l-flame", PR.t("頁面暖度（晚上讀眼睛比較舒服）"), L.warm, 0) + "</div>" : "");
+  }
+  PR.toolkitOpen = () => !!box;
+  PR.toggleToolkit = function (on) {
+    on = on == null ? !box : !!on;
+    if (on === !!box) return;
+    const b = PR.$('[data-act="tools"]');
+    if (b) b.classList.toggle("on", on);
+    if (!on) { const p = box; box = null; p.classList.remove("open"); setTimeout(() => p.remove(), 220); return; }
+    PR.closeMenu && PR.closeMenu(); PR.hidePopover && PR.hidePopover(); PR.$("#settings").classList.remove("open");
+    box = PR.el("div", { id: "toolkit", role: "menu", "aria-label": PR.t("工具盤") });
+    at = -1;
+    draw();
+    document.body.append(box);
+    const r = b && b.offsetParent ? b.getBoundingClientRect() : { left: innerWidth - 60, right: innerWidth - 20, bottom: 50, width: 40 };
+    const w = box.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, r.right - w + 6));
+    Object.assign(box.style, { left: x + "px", top: r.bottom + 8 + "px" });
+    box.style.transformOrigin = r.left + r.width / 2 - x + "px -14px";
+    requestAnimationFrame(() => box && box.classList.add("open"));
+  };
+  const btn = PR.$('[data-act="tools"]');
+  if (btn) btn.innerHTML = PR.icon("tools");
+  function run(id, el) {
+    const t = TOOLS().find((x) => x[0] === id);
+    if (!t) return;
+    if (id === "export") return t[3](el);
+    PR.toggleToolkit(false);
+    t[3]();
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-act="tools"]')) { e.stopPropagation(); return PR.toggleToolkit(); }
+    if (!box) return;
+    const t = e.target.closest("[data-tk]");
+    if (t && box.contains(t)) { e.stopPropagation(); return run(t.dataset.tk, t); }
+    if (!e.target.closest("#toolkit, #ctxmenu")) PR.toggleToolkit(false);
+  }, true);
+  document.addEventListener("input", (e) => {
+    const s = e.target.dataset && e.target.dataset.tks;
+    if (!s) return;
+    PR.setPageLight({ [s]: +e.target.value });
+    e.target.style.setProperty("--p", Math.round((e.target.value - e.target.min) / (100 - e.target.min) * 100) + "%");
+  });
+  document.addEventListener("dblclick", (e) => { const s = e.target.dataset && e.target.dataset.tks; if (s) { PR.setPageLight({ [s]: s === "light" ? 100 : 0 }); draw(); } });  // 點兩下：回到原本
+  document.addEventListener("keydown", (e) => {
+    if (!box || e.metaKey || e.ctrlKey || e.altKey) return;
+    const all = PR.$$(".tk-t", box), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+    if (e.key === "Escape") PR.toggleToolkit(false);
+    else if (d && !e.target.matches('input[type="range"]')) {
+      if (at < 0) at = 0;
+      else if (Math.abs(d) === 1) at = (at + d + all.length) % all.length;
+      else {  // 上下：找正上／正下方最近的那一塊（大磚、小磚的欄數不一樣）
+        const r = all[at].getBoundingClientRect(), cx = r.left + r.width / 2, rows = all.map((b, i) => [b.getBoundingClientRect(), i]).filter(([q]) => (d > 0 ? q.top > r.bottom - 4 : q.bottom < r.top + 4));
+        if (rows.length) at = rows.sort((p, q) => Math.abs(p[0].top - r.top) - Math.abs(q[0].top - r.top) || Math.abs(p[0].left + p[0].width / 2 - cx) - Math.abs(q[0].left + q[0].width / 2 - cx))[0][1];
+      }
+      all.forEach((b, i) => b.classList.toggle("at", i === at)); all[at].focus({ preventScroll: true });
+    }
+    else if (e.key === "Enter" && at >= 0) run(all[at].dataset.tk, all[at]);
+    else { if (PR.keyAction(e.key.toLowerCase()) && e.key.toLowerCase() !== (PR.keymap.toolkit || "")) PR.toggleToolkit(false); return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  PR.on("tools", () => { if (box) draw(); });
+})(window.PR);

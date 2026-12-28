@@ -108,6 +108,14 @@
     });
   };
 
+  /* 頁面牆挑了幾頁來問：一頁一個標籤（最多 12 頁，後台每頁都附原文） */
+  PR.chatPages = function (list) {
+    const want = (list || []).slice(0, 12);
+    if (PR.chatLink && PR.chatLink.forward("pages", want)) return;
+    if (PR.side !== "chat") { PR.openSide("chat"); autoContext(); }
+    load().then(() => { st.refs = []; want.forEach((p) => addRef("", "", p)); render(); focusInput(); if ((list || []).length > want.length) PR.toast(PR.t("一次最多問 {n} 頁，先帶前面的", { n: want.length })); });
+  };
+
   /* ---------- 圖片 ---------- */
   function addImage(src) {
     if (!src || st.images.includes(src)) return;

@@ -13,6 +13,7 @@
       ["pages", PR.t("原頁"), body.classList.contains("pv-open"), !pdf() && (PR.feature ? PR.feature("pages") !== false : true), "pdf"],
       ["notes", PR.t("筆記"), body.classList.contains("np-open"), true, PR.hasIcon("notepen") ? "notepen" : "note"],
       ["chat", PR.t("問 AI"), body.classList.contains("ch-open"), PR.feature ? PR.feature("chat") !== false : true, "sparkle"],
+      ["guide", PR.t("AI 導讀"), body.classList.contains("gd-open"), !!PR.openGuide && PR.store.mode === "server", "guide"],
       ["info", PR.t("資訊"), body.classList.contains("in-open"), !!PR.toggleInfo, "info"],
     ];
     strip.innerHTML = tabs.filter((t) => t[3]).map(([k, label, on, , icon]) => '<button role="tab" data-insp="' + k + '" title="' + PR.esc(label) + '" aria-label="' + PR.esc(label) + '"' + (on ? ' class="on" aria-selected="true"' : "") + ">" + PR.icon(icon, "sm") + "</button>").join("") +
@@ -32,6 +33,7 @@
     else if (k === "notes") PR.toggleNotesPanel(true);
     else if (k === "chat") PR.toggleChat(true);
     else if (k === "info") PR.toggleInfo(true);
+    else if (k === "guide") PR.toggleGuide(true);
   });
   PR.lastSide = PR.ls.get("easyread-insp-last", "chat");
   PR.toggleInspector = function (force) {
@@ -41,10 +43,11 @@
       else if (PR.side === "chat") PR.toggleChat(false);
       else if (PR.side === "pages") PR.togglePages(false);
       else if (PR.side === "info") PR.toggleInfo(false);
+      else if (PR.side === "guide") PR.toggleGuide(false);
       return;
     }
-    const k = PR.lastSide === "notes" ? "notes" : PR.lastSide === "info" && PR.toggleInfo ? "info" : PR.lastSide === "pages" && !pdf() ? "pages" : "chat";
-    if (k === "notes") PR.toggleNotesPanel(true); else if (k === "pages") PR.togglePages(true); else if (k === "info") PR.toggleInfo(true); else PR.toggleChat(true);
+    const k = PR.lastSide === "notes" ? "notes" : PR.lastSide === "info" && PR.toggleInfo ? "info" : PR.lastSide === "guide" && PR.openGuide ? "guide" : PR.lastSide === "pages" && !pdf() ? "pages" : "chat";
+    if (k === "notes") PR.toggleNotesPanel(true); else if (k === "pages") PR.togglePages(true); else if (k === "info") PR.toggleInfo(true); else if (k === "guide") PR.toggleGuide(true); else PR.toggleChat(true);
   };
   /* 「一整欄」模式：視窗夠寬（≥1180）內容本來就會讓位；PDF 優先時 PDF 那一格也會縮（>760 就行）。
      其他情況面板是蓋在內容上的（craft.css 的 body:not(.insp-col)）。 */

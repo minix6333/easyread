@@ -7,6 +7,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
    × 蓋在字尾上、不佔位置，滑過去標題不會跳。 */
 #tabs { position: fixed; inset: 0 0 auto 0; height: var(--tabs-h); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 0 10px; user-select: none; }
 html.desktop #tabs { padding-left: 84px; -webkit-app-region: drag; }
+/* 沉浸閱讀（reader/focusread.js）：分頁列收上去，那一格佔滿整個視窗 */
+#tabs { transition: translate .34s cubic-bezier(.22, 1, .36, 1), opacity .24s; }
+html.zen #tabs { translate: 0 -100%; opacity: 0; pointer-events: none; }
 html.desktop #tabs .tab, html.desktop #tabs button { -webkit-app-region: no-drag; }
 .tabs-strip { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabs-strip::-webkit-scrollbar { display: none; }

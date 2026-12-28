@@ -478,16 +478,16 @@ html.chat-only #inspTabs, html.notes-only #inspTabs { display: none !important; 
 .np-head { padding: 0 14px 0 16px; }
 .ch-head { padding: 0 10px 0 14px; }
 body.side-open .np-head [data-np-act="close"], body.side-open .ch-head [data-c="close"] { display: none !important; }
-#notespanel, #chatpanel, #infopanel { background: transparent; }
+#notespanel, #chatpanel, #infopanel, #guidepanel { background: transparent; }
 body.in-open #infopanel { transform: none; }
 .panel-grip::after { background: transparent; }
 /* 「一整欄」模式（body.insp-col，inspector.js 判斷：視窗夠寬，或 PDF 優先——PDF 會讓出位置）：
    檢閱器從視窗頂到底，頂欄和畫布只到它的左緣（像 Craft）。其餘情況面板是蓋在內容上的一塊厚玻璃。 */
 body.side-open.insp-col { --insp-now: var(--side-w-live, var(--side-w)); }
-body.insp-col #notespanel, body.insp-col #chatpanel, body.insp-col #infopanel { width: var(--side-w-live, var(--side-w)); }
+body.insp-col #notespanel, body.insp-col #chatpanel, body.insp-col #infopanel, body.insp-col #guidepanel { width: var(--side-w-live, var(--side-w)); }
 body.insp-col #inspTabs { top: 0; width: var(--insp-now); height: var(--bar-h); padding: 0 12px 0 18px; }
 body.insp-col #inspTabs::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 6px; border-top: .5px solid var(--line); }
-body.side-open.insp-col #notespanel, body.side-open.insp-col #chatpanel, body.side-open.insp-col #infopanel, body.side-open.insp-col:not(.pdf-main) #pageview { top: calc(var(--bar-h) - 4px); }
+body.side-open.insp-col #notespanel, body.side-open.insp-col #chatpanel, body.side-open.insp-col #infopanel, body.side-open.insp-col #guidepanel, body.side-open.insp-col:not(.pdf-main) #pageview { top: calc(var(--bar-h) - 4px); }
 body.side-open.insp-col .panel-grip { top: 0; }
 body.side-open.insp-col #canvas { right: var(--insp-now); }
 body.side-open.insp-col .topbar { right: var(--insp-now); padding-right: 12px; }
@@ -500,11 +500,11 @@ body.pv-tiny #pageview > .pv-head .pv-r { display: none; }
 body.pv-narrow .jump-back { bottom: 64px; }
 body.side-open.insp-col #settings.menu { right: calc(var(--insp-now) + 14px); }
 body:not(.insp-col) #inspTabs { top: var(--bar-h); width: min(600px, 100vw); height: var(--insp-h); padding: 0 8px 0 14px; background: var(--lg-tint-2); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); border-radius: var(--r-canvas) 0 0 0; }
-body.side-open:not(.insp-col) #notespanel, body.side-open:not(.insp-col) #chatpanel, body.side-open:not(.insp-col) #infopanel, body.side-open:not(.insp-col):not(.pdf-main) #pageview { top: calc(var(--bar-h) + var(--insp-h)); background: var(--lg-tint-2); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: -18px 0 40px -24px rgba(0, 0, 0, .4); }
+body.side-open:not(.insp-col) #notespanel, body.side-open:not(.insp-col) #chatpanel, body.side-open:not(.insp-col) #infopanel, body.side-open:not(.insp-col) #guidepanel, body.side-open:not(.insp-col):not(.pdf-main) #pageview { top: calc(var(--bar-h) + var(--insp-h)); background: var(--lg-tint-2); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: -18px 0 40px -24px rgba(0, 0, 0, .4); }
 body.side-open:not(.insp-col):not(.pdf-main) #pageview { width: min(600px, 100vw); }
 body.side-open:not(.insp-col) .panel-grip { top: var(--bar-h); }
 /* 蓋在內容上的時候，分頁列和面板一樣寬（min(600px, 100vw)）；以前 760 以下分頁列是整個視窗寬，600–760 之間會比面板多凸出一截 */
-@media (max-width: 1179px) { #infopanel { width: min(600px, 100vw); } }
+@media (max-width: 1179px) { #infopanel, #guidepanel { width: min(600px, 100vw); } }
 @media (max-width: 600px) { body:not(.insp-col) #inspTabs { border-radius: 0; } }
 /* ============ 右側面板的「資訊」（info.js）：屬性一列一列、操作一排一排，像 Craft 檢閱器的「資訊」 ============ */
 #infopanel { overflow-y: auto; }

@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, answer_styles, backdrop, cards, cloudsync, covers, derive, figures, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, kinds, langs, libask, lexicon, matrix, notehelp, notes, open_link, quick, paperdata, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, answer_styles, backdrop, cards, cloudsync, covers, derive, docmap, figures, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -211,7 +211,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Disposition", f"attachment; filename=\"export.html\"; filename*=UTF-8''{quote(filename)}")
+        self.send_header("Content-Disposition", f"attachment; filename=\"export\"; filename*=UTF-8''{quote(filename)}")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
@@ -614,6 +614,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"cards": cards.items(ws)})
             if action == "lexicon":  # 術語與符號表（lexicon.py）
                 return self._json(200, lexicon.load(ws))
+            if action == "insight":  # AI 做的逐頁導讀、重點句、心智圖（insight.py）：有什麼就回什麼
+                return self._json(200, {k: insight.load(ws, k) for k in insight.KINDS})
+            if action == "pagetexts":  # 每一頁抽出來的字（頁面牆找內文；docmap.py）
+                if app.location.status == "idle":
+                    derive.extract(ws.root)
+                return self._json(200, {"pages": [t[:8000] for t in docmap.page_texts(ws)]})
+            if action == "pages.pdf":  # 挑幾頁另存成一份 PDF：?p=1-3,8（pdfout.py）
+                data, name = pdfout.pages(ws, (parse_qs(url.query).get("p") or [""])[0])
+                return self._download(data, name, "application/pdf")
+            if action == "annotated.pdf":  # 標註、手繪、筆記都寫進去的 PDF（margin=1：筆記印在旁邊那一欄）
+                data, name, _done = pdfout.annotated(ws, margin=(parse_qs(url.query).get("margin") or [""])[0] == "1")
+                return self._download(data, name, "application/pdf")
             if action == "links":  # PDF 自己帶的連結：引用、圖表、公式的跳轉和外部網址（peek.py），閱讀頁的預覽用
                 if app.location.status == "idle":
                     derive.extract(ws.root)
@@ -849,6 +861,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif sub == "delete":
                     chat_store.delete(ws, tid)
                 return self._json(200, {"threads": chat_store.threads(ws)})
+            if action == "insight" and len(parts) > 5:  # 請 AI 做導讀／重點句／心智圖：一段一段送回來
+                return insight.handle(self, ws, parts[5], body)
             if action == "lexicon":  # 請 AI 整理術語與符號（build），或拿掉一條（delete, t）
                 if body.get("action") == "delete":
                     return self._json(200, lexicon.delete(ws, str(body.get("t") or "")))

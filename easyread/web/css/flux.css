@@ -103,7 +103,7 @@ html[data-flux] .lib .main { -webkit-mask-image: linear-gradient(transparent 14p
 html[data-flux] body.pdf-main #bar { --ctl-bg: color-mix(in srgb, var(--sk-sheet) 84%, transparent); }
 /* 放字的兩側面板：底圖在它們後面最亮，墊一層；不用毛玻璃（那麼大一塊，打字時每一格都要重算） */
 html[data-flux] .lib > .detail { background: linear-gradient(90deg, transparent, var(--pane) 46px); }
-html[data-flux] body.side-open.insp-col :is(#inspTabs, #notespanel, #chatpanel, #infopanel) { background: var(--pane); }
+html[data-flux] body.side-open.insp-col :is(#inspTabs, #notespanel, #chatpanel, #infopanel, #guidepanel) { background: var(--pane); }
 html[data-flux] body.side-open.insp-col:not(.pdf-main) #pageview { background: var(--pane); }
 /* 卡片：煙燻玻璃，後面的流體隱約透出來；邊是上亮下暗的一圈光 */
 html[data-flux] :is(.list.grid .row, .ncard, .jobbox, .lib .detail .jobbox, .ch-empty .chips button, .look-list, .skin-custom) { background: var(--smoke); box-shadow: 0 0 0 .5px var(--line), var(--hi); }

@@ -29,6 +29,9 @@
       layout: () => PR.setLayout && PR.setLayout(PR.pdfMain && PR.pdfMain() ? "article" : "pdf"),
       region: () => PR.toggleRegion && PR.toggleRegion(),
       write: () => PR.toggleTextMode && PR.toggleTextMode(),
+      toolkit: () => PR.toggleToolkit && PR.toggleToolkit(), present: () => PR.present && PR.present(), wall: () => PR.wall && PR.wall(),
+      guide: () => PR.openGuide && PR.openGuide(), skim: () => PR.toggleSkim && PR.toggleSkim(), mind: () => PR.openMind && PR.openMind(),
+      speak: () => PR.toggleSpeak && PR.toggleSpeak(), ruler: () => PR.toggleRuler && PR.toggleRuler(), zen: () => PR.toggleZen && PR.toggleZen(),
     }[id];
     if (g) { g(); return true; }
     return PR.blockAction(id);

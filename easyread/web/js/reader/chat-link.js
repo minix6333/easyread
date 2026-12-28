@@ -61,7 +61,7 @@
     forward(kind, opts) {
       if (only || !popped) return false;
       if (pop && pop.closed) { undock(false); return false; }
-      if (kind === "ask") post({ type: "ask", opts });
+      if (kind === "ask" || kind === "pages") post({ type: kind, opts });
       try { pop && pop.focus(); } catch (e) { /* 視窗焦點要不到就算了 */ }
       return true;
     },
@@ -136,6 +136,7 @@
       if (m.type === "context") PR.chatSetAuto && PR.chatSetAuto(m.auto || null);
       else if (m.type === "selection") PR.chatSel && PR.chatSel.set(m.sel || null);
       else if (m.type === "ask") { PR.chatAsk && PR.chatAsk(m.opts || {}); window.focus(); }
+      else if (m.type === "pages") { PR.chatPages && PR.chatPages(m.opts || []); window.focus(); }
       else if (m.type === "reload") PR.chatReload && PR.chatReload();
       else if (m.type === "reader-closed") window.close();
       else if (m.type === "ping") post({ type: "pong" });
