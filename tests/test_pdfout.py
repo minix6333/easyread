@@ -86,13 +86,16 @@ class PdfOut(unittest.TestCase):
             "t1": {"id": "t1", "page": 3, "kind": "note", "color": "pink", "at": [.2, .2], "ui": {"form": "text", "fs": 2, "w": .3}, "body": "寫在頁面上的字 with English words"},
             "x1": {"id": "x1", "page": 1, "kind": "note", "body": "刪掉的", "deleted": True, "rects": [[0, 0, 1, 1]]},
             "z1": {"id": "z1", "kind": "note", "body": "只對著譯文"},
+            "z2": {"id": "z2", "kind": "highlight", "anchor": "p1-2", "quote": "譯文裡的一句"},
         }
+        layout = {"p1-2": {"page": 2, "box": [.1, .6, .5, .7]}}
         ws = FakeWs(self.root, notes, {"3": {"body": "這一頁的筆記"}}, [{"reply_to": "q1", "body": "因為 $x$"}])
+        ws.data["layout"] = layout
         data, name, done = pdfout.annotated(ws)
         pages = PdfReader(io.BytesIO(data)).pages
         kinds = [[str(a.get_object()["/Subtype"]) for a in p.get("/Annots", [])] for p in pages]
         self.assertEqual(sorted(kinds[0]), ["/Highlight", "/Highlight", "/Text", "/Text", "/Underline"])
-        self.assertEqual(sorted(kinds[1]), ["/Ink", "/Ink", "/Square", "/Text"])
+        self.assertEqual(sorted(kinds[1]), ["/Ink", "/Ink", "/Square", "/Text", "/Text"])
         self.assertEqual(sorted(kinds[2]), ["/FreeText", "/Text"])
         self.assertNotIn("/Annots", pages[3])
         self.assertEqual(done["skipped"], 1)

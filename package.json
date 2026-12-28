@@ -91,7 +91,10 @@
       ],
       "category": "publications",
       "identity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "上課錄音：錄下老師講的話，之後點任何一頁就能聽那時候在講什麼。聲音只存在你自己的文獻庫。"
+      }
     },
     "linux": {
       "icon": "electron/assets/icon.png",

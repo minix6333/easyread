@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, answer_styles, backdrop, cards, cloudsync, covers, derive, docmap, figures, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -616,6 +616,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, lexicon.load(ws))
             if action == "insight":  # AI 做的逐頁導讀、重點句、心智圖（insight.py）：有什麼就回什麼
                 return self._json(200, {k: insight.load(ws, k) for k in insight.KINDS})
+            if action == "gallery":  # 整份的圖和表（圖表集；gallery.py）
+                return self._json(200, {"items": gallery.items(ws)})
+            if action == "audio":  # 上課錄音的清單（audio.py）；上次沒收好的先收好
+                audio.recover(ws)
+                return self._json(200, {"items": audio.listing(ws)})
             if action == "pagetexts":  # 每一頁抽出來的字（頁面牆找內文；docmap.py）
                 if app.location.status == "idle":
                     derive.extract(ws.root)
@@ -660,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file(_derived_file(ws.root, rel), cache=True)
             if ws and (rel.split("/", 1)[0] in ("figures", clips.DIR, supp.DIR) or rel == "source.pdf"):
                 return self._file(_safe(ws.root, rel), cache=rel != "source.pdf")
+            if ws and rel.startswith("audio/"):  # 錄音（頁面整段抓下來放，拖時間軸才順）
+                return self._file(audio.file(ws, rel.split("/", 1)[1]), cache=True)
             if ws and rel.startswith("extract/") and rel.endswith((".chars.json", ".txt")):  # PDF 文字層用的字元座標
                 if app.location.status == "idle":
                     derive.extract(ws.root)
@@ -828,6 +835,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, {"src": clips.save_upload(ws.root, raw)})
                 spec = json.loads(raw or b"{}")
                 return self._json(200, {"src": clips.region(ws.root, spec.get("page"), spec.get("rect"))})
+            if action == "audio" and "at" in q:  # 錄音的一小段（?id=&at=前面已經有幾個位元組）
+                return self._json(200, audio.append(ws, q.get("id", ""), int(q["at"]), self._body()))
             if action == "supp":  # 補充資料：請求體是 PDF（?name=檔名）就加一份；JSON {remove: 檔名} 是拿掉（supp.py）
                 raw = self._body()
                 if "name" in q:
@@ -861,6 +870,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif sub == "delete":
                     chat_store.delete(ws, tid)
                 return self._json(200, {"threads": chat_store.threads(ws)})
+            if action == "audio":  # 錄音：記時間點、收好、改名、刪掉
+                return self._json(200, audio.change(ws, body))
             if action == "insight" and len(parts) > 5:  # 請 AI 做導讀／重點句／心智圖：一段一段送回來
                 return insight.handle(self, ws, parts[5], body)
             if action == "lexicon":  # 請 AI 整理術語與符號（build），或拿掉一條（delete, t）

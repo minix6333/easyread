@@ -374,7 +374,7 @@ def merge_paper(src: Path, dst: Path) -> None:
         for j in (src / "sync").glob("*.jsonl"):
             _union_lines(j, dst / "sync" / j.name)
     _legacy_reader(src, dst)
-    for name in ("clips", "figures"):
+    for name in ("clips", "figures", "audio"):
         if (src / name).is_dir():
             (dst / name).mkdir(exist_ok=True)
             for f in (src / name).iterdir():
@@ -385,6 +385,9 @@ def merge_paper(src: Path, dst: Path) -> None:
     _merge_list(src / "cards.json", dst / "cards.json", "cards")  # 複習卡（cards.py）
     if (src / "lexicon.json").is_file() and not (dst / "lexicon.json").exists():  # 術語與符號表（lexicon.py）：整份，沒有才補
         shutil.copy2(src / "lexicon.json", dst / "lexicon.json")
+    for name in ("guide.json", "skim.json", "map.json"):  # AI 的導讀、重點句、心智圖（insight.py）：一樣，沒有才補
+        if (src / name).is_file() and not (dst / name).exists():
+            shutil.copy2(src / name, dst / name)
 
 
 def absorb(current: Path, stray: Path) -> dict:

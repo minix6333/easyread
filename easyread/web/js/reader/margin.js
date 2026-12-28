@@ -555,6 +555,7 @@
         fn: () => { if (isQ && answered && PR.qaToNote) return PR.qaToNote(nid); PR.saveNote(Object.assign({}, n, { kind: isQ ? "note" : "question" })); repaint(); } } : null,  // 回答過的提問：問答合成一張筆記（noteadd.js）
       PR.noteRefMenu ? { label: PR.t("加進總結…"), icon: "notebook", fn: () => setTimeout(() => PR.noteRefMenu(at, nid), 0) } : null,
       PR.cardsFromNote && PR.canChat && PR.canChat() ? { label: PR.t("做成複習卡"), icon: "l-brain", fn: () => PR.cardsFromNote(n) } : null,
+      PR.recOfNote && PR.recOfNote(n) ? { label: PR.t("聽寫這則時講的"), icon: "volume", fn: () => { const [rid, t] = PR.recOfNote(n); PR.playRec(rid, t); } } : null,
       PR.linkFrom ? { label: PR.t("建立關聯"), icon: "link", fn: () => PR.linkFrom(nid) } : null,
       "-",
       { label: PR.t("删除"), icon: "trash", danger: true, fn: () => deleteNote(n, inSticky) },

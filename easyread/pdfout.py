@@ -476,7 +476,7 @@ def _margin(out: _Out, page, geo: _Geo, items: list[dict]):
         else:
             B = geo.B - side
         box.lower_left, box.upper_right = (f(L), f(B)), (f(R), f(T))
-    fs = 8.6
+    fs = max(8.6, min(15.0, geo.w * .0158))  # 投影片的頁面大，字跟著大
     while True:
         px, gap, blocks, need = max(6, round(fs * SCALE)), fs * .9, [], 0.0
         for it in items:
@@ -533,7 +533,11 @@ def annotated(ws: Workspace, margin: bool = False, answers: bool = True) -> tupl
     out, (notes, page_notes, said) = _Out(writer), _notes(ws)
     done = {"marks": 0, "ink": 0, "notes": 0, "skipped": 0}
     by_page: dict[int, list[dict]] = {}
+    layout = ws.load("layout") or {}
     for n in notes:
+        loc = layout.get(n.get("anchor")) if not (n.get("rects") or n.get("region") or n.get("ink") or n.get("at")) else None
+        if isinstance(loc, dict) and loc.get("page") and len(loc.get("box") or []) == 4:  # 寫在文章（譯文）那一段上的：放到原 PDF 同一段的旁邊
+            n = {**n, "page": loc["page"], "spot": [loc["box"][2], loc["box"][1]], "body": n.get("body") or ("「" + n["quote"] + "」" if n.get("quote") else "")}
         by_page.setdefault(int(n.get("page") or 0), []).append(n)
     done["skipped"] = len([n for n in by_page.get(0, []) if (n.get("body") or n.get("quote"))])
     for no, page in enumerate(writer.pages, 1):
@@ -593,6 +597,8 @@ def annotated(ws: Workspace, margin: bool = False, answers: bool = True) -> tupl
 def _spot(n: dict) -> tuple[float, float]:
     """這則筆記貼在頁面的哪裡（右緣、上緣）。"""
     try:
+        if n.get("spot"):
+            return float(n["spot"][0]), float(n["spot"][1])
         if n.get("rects"):
             r = n["rects"][-1]
             return float(r[2]), float(n["rects"][0][1])
