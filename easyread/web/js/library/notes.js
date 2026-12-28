@@ -161,13 +161,11 @@
     return '<a class="srow note" href="/note/' + PR.esc(n.id) + '" data-note="' + PR.esc(n.id) + '" draggable="true" title="' + PR.esc(n.preview || "") + '">' + PR.tintIcon(n.icon, n.color, has("notes") ? "notes" : "notebook") +
       '<span class="t">' + PR.esc(titleOf(n)) + "</span>" + (n.star ? '<span class="st">' + PR.icon("star", "sm") + "</span>" : "") + more + "</a>";
   }
-  L.sideNotesHtml = function () {
+  L.sideNotesHtml = function (sec) {
     const notes = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated)));
     const SHORT = 6, shown = notes.slice(0, ui.open ? 40 : SHORT);
-    return "<h3>" + PR.t("筆記") + '<button class="h-add" data-newnote title="' + PR.t("新筆記") + '">' + PR.icon("plus", "sm") + '</button></h3><div class="sgroup" data-notes-zone>' +
-      '<div class="srow' + (L.view === "notes" && !L.tag ? " on" : "") + '" data-view="notes">' + PR.icon(has("notes") ? "notes" : "notebook", "sm") + '<span class="t">' + PR.t("全部筆記") + '</span><span class="n">' + L.notes.length + "</span></div>" +
-      shown.map(sideRow).join("") +
-      (notes.length > SHORT ? '<button class="srow toggle-more" data-notes-more>' + (ui.open ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(notes.length, 40) - SHORT })) + "</button>" : "") + "</div>";
+    return sec("notes", PR.t("筆記"), shown.map(sideRow).join("") +
+      (notes.length > SHORT ? '<button class="srow toggle-more" data-notes-more>' + (ui.open ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(notes.length, 40) - SHORT })) + "</button>" : ""), '<button class="h-add" data-newnote title="' + PR.t("新筆記") + '">' + PR.icon("plus", "sm") + "</button>");
   };
 
   /* ---------- 主畫面的筆記卡片 ---------- */
@@ -180,14 +178,15 @@
       '<div class="nc-page">' + band + '<div class="nc-t">' + PR.tintIcon(n.icon, n.color, has("notes") ? "notes" : "notebook", "nc-ic") + "<span>" + PR.esc(titleOf(n)) + "</span></div>" + cover +
       (n.preview ? '<div class="nc-pv">' + PR.esc(n.preview) + "</div>" : cover ? "" : '<div class="nc-pv empty">' + PR.t("空白的筆記") + "</div>") + "</div>" +
       '<div class="nc-foot">' + (n.star ? '<span class="st">' + PR.icon("star", "sm") + "</span>" : "") + '<span class="nc-time" title="' + PR.esc(n.updated || "") + '">' + PR.esc(PR.relTime(n.updated)) + "</span>" +
+      (n.pages > 1 ? '<span class="nc-i" title="' + PR.t("{n} 頁", { n: n.pages }) + '">' + PR.icon("pages", "sm") + n.pages + "</span>" : "") + ((n.todo || [0, 0])[1] ? '<span class="nc-i">' + PR.icon("check2", "sm") + n.todo[0] + "/" + n.todo[1] + "</span>" : "") +
       (n.folder && L.tag !== n.folder ? '<span class="chip cat">' + L.catIcon(n.folder) + PR.esc(n.folder) + "</span>" : "") + '<span class="grow"></span>' + more + "</div></a>";
   }
   /* 現在這個畫面該列出哪些筆記（照搜尋字、排序）：「全部筆記」是全部；點了分類是那個分類裡的；其他畫面不列 */
   L.notesShown = function () {
     if (L.view !== "notes" && !L.tag) return [];
     const q = L.q.trim().toLowerCase();
-    let list = L.notes.filter((n) => (L.tag ? n.folder === L.tag : true));
-    if (q) list = list.filter((n) => [n.title, n.preview, n.folder].join(" ").toLowerCase().includes(q));
+    let list = L.notes.filter((n) => (L.tag ? n.folder === L.tag : !L.noteTag || (n.tags || []).some((x) => x.toLowerCase() === L.noteTag)));
+    if (q) list = list.filter((n) => [n.title, n.preview, n.folder, (n.tags || []).join(" ")].join(" ").toLowerCase().includes(q));
     const key = L.sort === "title" ? (n) => titleOf(n) : L.sort === "added" || L.sort === "year" ? (n) => n.created : (n) => n.updated;
     list.sort((a, b) => (L.sort === "title" ? String(key(a)).localeCompare(String(key(b)), "zh") : (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(key(b)).localeCompare(String(key(a)))));
     return list;

@@ -38,7 +38,7 @@ app.whenReady().then(async () => {
 
   step = "open shell";
   await win.loadURL(base + "/library").catch(() => {});
-  await wc.executeJavaScript('localStorage.removeItem("easyread-shell"); localStorage.removeItem("easyread-note-ui"); 1');  // 外殼從只有文獻庫開始；筆記頁的目錄、面板從關著開始
+  await wc.executeJavaScript('localStorage.removeItem("easyread-shell"); localStorage.removeItem("easyread-note-ui"); localStorage.setItem("foli-side-fold", "{}"); 1');  // 外殼從只有文獻庫開始；筆記頁的目錄、面板從關著開始
   await win.loadURL(base + "/").catch(() => {});
   let lib = await waitFrame(/\/library/, "window.PR && PR.lib && PR.token && PR.lib.loadNotes", "the library frame");  // 後面重新載入外殼之後要換成新的那一格
   const before = await lib.executeJavaScript("PR.lib.notes.length");

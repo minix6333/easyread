@@ -65,7 +65,7 @@
   function count() {
     const w = total();
     if (base == null) base = w;
-    if (w > base) { const log = PR.ls.get("foli-wordlog", {}) || {}, d = new Date(), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); log[k] = (log[k] || 0) + w - base; const ks = Object.keys(log).sort(); if (ks.length > 400) delete log[ks[0]]; PR.ls.set("foli-wordlog", log); }
+    if (w > base) { const log = PR.ls.get("foli-wordlog", {}) || {}, d = new Date(), k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); log[k] = (log[k] || 0) + w - base; const ks = Object.keys(log).sort(); if (ks.length > 400) delete log[ks[0]]; PR.ls.set("foli-wordlog", log); if (PR.addWords) PR.addWords(w - base); }
     base = w;
     const g = goals()[N.id];
     ring.hidden = !g;
@@ -82,6 +82,15 @@
     PR.ls.set("foli-goals", g); done = n > 0 && total() >= n; count();
   };
   ring.addEventListener("click", () => N.askGoal(ring));
+
+  /* 主頁勾掉這份筆記的第 i 個待辦（這份正開著：由編輯器改，才不會被下一次自動存檔蓋回去） */
+  N.tick = function (i, text) {
+    const v = PR.notePages.value(), re = /^(\s*[-*+]\s+\[)([ xX])(\]\s+)(.*)$/gm, plain = (s) => s.replace(/\s*@20\d\d-\d\d-\d\d(?!\d)/g, "").replace(/\*\*|==|~~|\+\+|`|\*/g, "").trim(), all = Array.from(v.matchAll(re)), hit = all[i] && all[i][2] === " " ? all[i] : all.find((m) => m[2] === " " && plain(m[4]).slice(0, 40) === String(text).slice(0, 40));
+    if (!hit) return false;
+    const at = hit.index + hit[1].length;
+    PR.notePages.load(v.slice(0, at) + "x" + v.slice(at + 1));
+    return true;
+  };
 
   /* ---------- 我的範本 ---------- */
   N.saveTemplate = async function () {

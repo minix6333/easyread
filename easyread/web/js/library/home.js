@@ -1,0 +1,218 @@
+/* 主頁「今天」：一打開看到的那一面。一塊一塊的磚（繼續讀、要做的、複習、目標、筆記、以前畫過的一句、熱圖、分類、剛加進來的），
+   按右上角「排版面」可以拖著換位置、改寬窄、收起來（存在偏好 library.home，跟著帳號走）。
+   最上面那個框什麼都能丟：打字按 Enter 記進「隨手記」、「[] 」開頭是待辦、貼 arXiv 或 PDF 的網址就匯入。
+   資料：文件和筆記用文獻庫本來就有的 L.items、L.notes；時間、連續天數、文件上的待辦、抽一句是 /api/home（activity.py）。 */
+(function (PR) {
+  "use strict";
+  const L = PR.lib, t = PR.t, esc = PR.esc, ic = (n) => PR.icon(n, "sm"), $ = PR.$;
+  let H = null, cards = null, edit = false, loading = 0;
+  /* 外殼裡開著的那一份（分頁）的 window；沒開著回 null */
+  PR.openFrame = (url) => { try { const s = PR.framed && window.parent.easyreadShell; return s && s.frameOf ? s.frameOf(url) : null; } catch (e) { return null; } };
+  const goal = () => PR.ls.get("foli-goal-min", 30), pad = (n) => String(n).padStart(2, "0"), dkey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const byId = (id) => L.byId(id), noteOf = (id) => L.notes.find((n) => n.id === id), short = (i) => PR.titles(i).short || PR.titles(i).main;
+  const mins = (s) => (s >= 3600 ? (s / 3600).toFixed(s >= 36000 ? 0 : 1).replace(/\.0$/, "") + " " + t("小時") : Math.round(s / 60) + " " + t("分鐘"));
+
+  /* ---------- 版面 ---------- */
+  const ORDER = ["cont", "goal", "todo", "review", "quote", "notes", "heat", "week", "cats", "added"], WIDTH = { cont: 8, goal: 4, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
+  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的") });
+  const conf = () => { const c = L.side.home || {}; return { order: (c.order || []).filter((k) => ORDER.includes(k)).concat(ORDER.filter((k) => !(c.order || []).includes(k))), hide: c.hide || ["added"], w: Object.assign({}, WIDTH, c.w || {}) }; };
+  const saveConf = (c) => { L.side.home = c; PR.ls.set("easyread-lib-side", L.side); PR.savePrefs("library", { home: c }); };
+
+  /* ---------- 一塊一塊 ---------- */
+  /* 封面：一張浮在底色上的紙（底色照分類的顏色，沒有就照名字分一個），後面露出下一頁的邊 */
+  const HUES = ["blue", "purple", "teal", "orange", "pink", "green", "red", "yellow"];
+  L.hueOf = function (i) { for (const c of i.tags || []) { const s = (L.catStyle[c] || {}).color; if (s) return s; } let h = 0; for (const ch of i.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
+  L.coverHtml = (i, cls) => '<div class="cv ' + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
+  const page = (i) => Math.max(1, Math.round((i.progress || 0) * (i.pages || 1)));
+  function wCont() {
+    const list = L.items.filter((i) => i.last_opened && i.status !== "done" && (i.progress || 0) < 0.985).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 5);
+    if (!list.length) return L.items.length ? none("book", t("打開一份文件，這裡會記得你讀到哪")) : none("plus", t("把 PDF 拖進來開始"));
+    const [a, ...rest] = list, left = Math.max(0, (a.pages || 0) - page(a));
+    return '<div class="hc"><a class="hc-a" href="/read/' + a.id + '" data-paper="' + a.id + '">' + L.coverHtml(a, "big") + '<div class="hc-t"><em>' + esc(PR.kindName ? PR.kindName(a.kind || "paper") : "") + (a.tags && a.tags[0] ? " · " + esc(a.tags[0]) : "") + "</em><b>" + esc(PR.titles(a).main) + "</b><small>" + esc([a.authors && a.authors.split(",").slice(0, 2).join(","), a.year].filter(Boolean).join(" · ")) + '</small><div class="hc-p"><i style="width:' + Math.max(2, Math.round(a.progress * 100)) + '%"></i></div><span>' + (a.pages ? page(a) + " / " + a.pages + (left ? " · " + t("還有 {n} 頁", { n: left }) : "") : "") + "<time>" + esc(PR.relTime(a.last_opened)) + "</time></span></div></a>" +
+      (rest.length ? '<div class="hc-r">' + rest.map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "sm") + "<div><b>" + esc(short(i)) + '</b><span><i class="mini"><i style="width:' + Math.max(3, Math.round(i.progress * 100)) + '%"></i></i>' + Math.round(i.progress * 100) + "%</span></div></a>").join("") + "</div>" : "") + "</div>";
+  }
+  function wGoal() {
+    const today = (H && H.days[H.today]) || { sec: 0, words: 0 }, m = Math.round(today.sec / 60), g = goal(), p = Math.min(1, m / g), now = new Date(), wd = (now.getDay() + 6) % 7;
+    const dots = Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - wd + k), v = H && H.days[dkey(d)], ok = v && (v.sec >= g * 60 ? 2 : v.sec >= 60 || v.acts ? 1 : 0); return '<i class="' + (k > wd ? "fut" : ok === 2 ? "full" : ok ? "some" : "") + (k === wd ? " now" : "") + '"><b>' + t("一二三四五六日")[k] + "</b></i>"; }).join("");
+    return '<button type="button" class="hg" data-h="goal"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="' + (p * 100).toFixed(1) + ' 100"/></svg><span class="hg-n"><b>' + m + "</b><small>/ " + g + " " + t("分鐘") + '</small></span></button><div class="hg-r"><div class="hg-s">' + ic("fire") + "<b>" + ((H && H.streak) || 0) + "</b><span>" + t("連續天數") + "</span></div><small>" + t("最長 {n} 天", { n: (H && H.best) || 0 }) + '</small></div><div class="hg-w">' + dots + "</div>";
+  }
+  const dueRank = (d, now) => (!d ? 3 : d < now ? 0 : d === now ? 1 : 2);
+  L.allTodos = function () {
+    const out = [];
+    for (const n of L.notes) for (const x of n.todos || []) out.push({ k: "n:" + n.id + ":" + x.i, text: x.text, due: x.due, i: x.i, note: n.id, from: n.title || t("未命名筆記"), url: "/note/" + n.id, icon: n.icon, color: n.color });
+    for (const x of (H && H.todos) || []) { const p = byId(x.paper); if (p) out.push({ k: "p:" + x.paper + ":" + x.id, text: x.text, due: x.due, paper: x.paper, nid: x.id, from: short(p) + (x.page ? " · p." + x.page : ""), url: "/read/" + x.paper + (x.page ? "#page=" + x.page : "") }); }
+    const now = dkey(new Date());
+    return out.sort((a, b) => dueRank(a.due, now) - dueRank(b.due, now) || String(a.due || "9").localeCompare(String(b.due || "9")));
+  };
+  const gone = new Set();
+  L.todoRow = (x) => '<div class="td" data-k="' + esc(x.k) + '"><button type="button" class="td-c" data-h="tick" title="' + t("做完了") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b><small>" + esc(x.from) + "</small></a>" + (x.due ? PR.dueHtml(x.due) : "") + "</div>";
+  function wTodo() {
+    const all = L.allTodos().filter((x) => !gone.has(x.k)), show = all.slice(0, 6);
+    return (show.length ? '<div class="tds">' + show.map(L.todoRow).join("") + "</div>" : none("checks", t("都做完了"))) + (all.length > show.length ? '<button type="button" class="hm-more" data-h="todos">' + t("還有 {n} 件", { n: all.length - show.length }) + ic("next") + "</button>" : "");
+  }
+  function wReview() {
+    if (!cards || !cards.cards) return none("l-brain", t("在文件或筆記裡做複習卡，到期時會出現在這裡"));
+    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期了") : t("今天沒有到期的")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>";
+  }
+  function wNotes() {
+    const list = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated))).slice(0, 7);
+    return '<div class="hn"><button type="button" class="hn-new" data-newnote>' + PR.icon("plus") + "<span>" + t("新筆記") + '</span></button>' + list.map((n) => L.noteTile(n)).join("") + "</div>";
+  }
+  L.noteTile = function (n) {
+    const b = PR.bannerAttrs ? PR.bannerAttrs(n.banner, (s) => "/n/" + n.id + "/" + s) : null, td = n.todo || [0, 0];
+    return '<a class="nt1" href="/note/' + n.id + '" data-note="' + n.id + '" draggable="true"' + (n.color ? ' data-c="' + esc(n.color) + '"' : "") + ">" + (b ? '<div class="nt1-b ' + b.cls + '"' + (b.style ? ' style="' + b.style + '"' : "") + "></div>" : n.cover ? '<div class="nt1-b img" style="background-image:url(&quot;/n/' + n.id + "/" + esc(n.cover) + '&quot;)"></div>' : "") + '<b>' + PR.tintIcon(n.icon, n.color, "notes") + "<span>" + esc(n.title || t("未命名筆記")) + "</span></b><p>" + esc(n.preview || "") + "</p><small>" + esc(PR.relTime(n.updated)) + (n.pages > 1 ? "<i>" + ic("pages") + n.pages + "</i>" : "") + (td[1] ? "<i>" + ic("check2") + td[0] + "/" + td[1] + "</i>" : "") + "</small></a>";
+  };
+  let qi = 0;
+  function wQuote() {
+    const q = (H && H.quotes) || [], x = q.length ? q[qi % q.length] : null, p = x && byId(x.paper);
+    if (!p) return none("quote", t("在文件裡畫的線，過一陣子會回來這裡"));
+    return '<a class="hq" href="/read/' + x.paper + (x.page ? "#page=" + x.page : "") + '" data-paper="' + x.paper + '"><p>' + esc(x.quote.length > 190 ? x.quote.slice(0, 188) + "…" : x.quote) + "</p>" + (x.body ? "<em>" + esc(x.body.slice(0, 80)) + "</em>" : "") + "<small>" + esc(short(p)) + (x.page ? " · p." + x.page : "") + "</small></a>" + (q.length > 1 ? '<button type="button" class="hm-ib" data-h="quote" title="' + t("換一句") + '">' + ic("shuffle") + "</button>" : "");
+  }
+  const heatOf = (v) => (v ? v.sec / 60 + v.acts * 2 + v.words / 40 : 0);
+  function wHeat() {
+    const now = new Date(), weeks = 27, d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - (weeks - 1) * 7), days = (H && H.days) || {}, all = Object.values(days).map(heatOf).filter(Boolean).sort((a, b) => a - b), at = (q) => all[Math.min(all.length - 1, Math.floor(all.length * q))] || 1, cut = [0, at(0.25), at(0.5), at(0.75)];
+    let cells = "", months = "", lastM = -1;
+    for (let w = 0; w < weeks; w++) for (let d = 0; d < 7; d++) {
+      const x = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + w * 7 + d); if (x > now) continue;
+      const k = dkey(x), v = days[k], h = heatOf(v), lv = !h ? 0 : h <= cut[1] ? 1 : h <= cut[2] ? 2 : h <= cut[3] ? 3 : 4;
+      if (d === 0 && x.getMonth() !== lastM) { lastM = x.getMonth(); if (w < weeks - 1 && new Date(x.getFullYear(), x.getMonth(), x.getDate() + 14).getMonth() === lastM) months += '<span style="grid-column:' + (w + 1) + '">' + t("{n} 月", { n: lastM + 1 }) + "</span>"; }
+      cells += '<i class="l' + lv + '" style="grid-column:' + (w + 1) + ";grid-row:" + (d + 1) + ";--w:" + w + '" data-tip="' + esc((x.getMonth() + 1) + "/" + x.getDate() + (v ? (v.sec >= 60 ? " · " + mins(v.sec) : "") + (v.words ? " · " + t("{n} 字", { n: v.words }) : "") + (v.acts ? " · " + t("{n} 筆筆記", { n: v.acts }) : "") : "")) + '"></i>';
+    }
+    return '<div class="hh"><div class="hh-m" style="--n:' + weeks + '">' + months + '</div><div class="hh-g" style="--n:' + weeks + '">' + cells + '</div></div><div class="hh-f"><span><b>' + ((H && H.active) || 0) + "</b>" + t("天") + "</span>" + (H && H.total_sec >= 60 ? "<span><b>" + mins(H.total_sec).split(" ")[0] + "</b>" + mins(H.total_sec).split(" ")[1] + "</span>" : "") + "<span><b>" + L.items.filter((i) => i.status === "done").length + "</b>" + t("份讀完") + "</span><span><b>" + L.items.reduce((n, i) => n + i.notes + i.highlights, 0) + "</b>" + t("筆筆記") + '</span><span class="grow"></span><em>' + [0, 1, 2, 3, 4].map((k) => '<i class="l' + k + '"></i>').join("") + "</em></div>";
+  }
+  function wWeek() {
+    const now = new Date(), g = goal(), ds = Array.from({ length: 14 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + k), v = (H && H.days[dkey(d)]) || { sec: 0, words: 0 }; return { d, m: v.sec / 60, w: v.words }; }), max = Math.max(g * 1.15, ...ds.map((x) => x.m)), sum = ds.reduce((a, x) => a + x.m, 0);
+    return '<div class="hw"><b>' + mins(sum * 60).split(" ")[0] + "<small>" + mins(sum * 60).split(" ")[1] + '</small></b><div class="hw-b"><u style="bottom:calc(20px + (100% - 20px) * ' + (g / max).toFixed(4) + ')"></u>' + ds.map((x, k) => '<span class="' + (k === 13 ? "now" : "") + '" data-tip="' + (x.d.getMonth() + 1) + "/" + x.d.getDate() + " · " + Math.round(x.m) + " " + t("分鐘") + '"><i style="height:' + (x.m ? Math.max(3, x.m / max * 100) : 0).toFixed(1) + '%"></i><em>' + (k % 2 ? "" : x.d.getDate()) + "</em></span>").join("") + "</div></div>";
+  }
+  function wCats() {
+    const cats = L.cats().filter((c) => !L.side.hidden.includes("c:" + c));
+    if (!cats.length) return none("folder", t("把文件拖到左邊建立分類"));
+    return '<div class="hs1">' + cats.map((c) => { const its = L.items.filter((i) => (i.tags || []).includes(c)), ns = L.notes.filter((n) => n.folder === c).length, st = L.catStyle[c] || {}, done = its.filter((i) => i.status === "done").length, pr = its.length ? its.reduce((a, i) => a + (i.status === "done" ? 1 : i.progress || 0), 0) / its.length : 0;
+      return '<button type="button" class="ct" data-h="cat" data-cat1="' + esc(c) + '" data-c="' + (st.color || "blue") + '"><span class="ct-f">' + its.slice().sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 3).reverse().map((i) => (i.thumb ? '<img alt="" loading="lazy" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=500&v=2") + '">' : "<i></i>")).join("") + "</span><b>" + L.catIcon(c) + "<span>" + esc(c) + "</span></b><small>" + t("{n} 份", { n: its.length + ns }) + (done ? " · " + t("讀完 {n}", { n: done }) : "") + '</small><i class="ct-p"><i style="width:' + Math.round(pr * 100) + '%"></i></i></button>'; }).join("") + "</div>";
+  }
+  function wAdded() {
+    return '<div class="ha">' + L.items.slice().sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 5).map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "xs") + "<b>" + esc(PR.titles(i).main) + "</b><time>" + esc(PR.relTime(i.added)) + "</time></a>").join("") + "</div>";
+  }
+  const none = (icon, s) => '<div class="hm-0">' + PR.icon(icon) + "<span>" + s + "</span></div>";
+  const W = { cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
+
+  /* ---------- 畫 ---------- */
+  L.renderHome = function (el) {
+    if (!el.querySelector(".hm")) {
+      const d = new Date();
+      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button></header><div class="hm-g"></div><footer class="hm-off"></footer></div>';
+      wire(el);
+      if (!H) load();
+    }
+    const c = conf(), g = el.querySelector(".hm-g"), names = NAME();
+    el.querySelector(".hm").classList.toggle("editing", edit);
+    el.querySelector(".hm-e").classList.toggle("on", edit);
+    const have = new Map(Array.from(g.children).map((s) => [s.dataset.k, s]));
+    let ref = g.firstElementChild;
+    for (const k of c.order) {
+      if (c.hide.includes(k)) continue;
+      let s = have.get(k);
+      const h = W[k]();
+      if (!s) { s = PR.el("section", { class: "hm-w w-" + k, "data-k": k }, '<div class="hm-t"><b>' + names[k] + '</b><span class="hm-ed"><button type="button" data-w="-1">' + ic("minus") + '</button><button type="button" data-w="1">' + ic("plus") + '</button><button type="button" data-w="0" title="' + t("收起來") + '">' + ic("eyeoff") + '</button></span></div><div class="hm-b"></div>'); }
+      s.style.setProperty("--w", c.w[k]);
+      if (s._h !== h) { s._h = h; s.querySelector(".hm-b").innerHTML = h; }
+      have.delete(k);
+      if (s === ref) ref = ref.nextElementSibling; else g.insertBefore(s, ref);
+    }
+    have.forEach((s) => s.remove());
+    el.querySelector(".hm-off").innerHTML = edit && c.hide.length ? c.hide.filter((k) => names[k]).map((k) => '<button type="button" data-on="' + k + '">' + ic("plus") + names[k] + "</button>").join("") : "";
+  };
+  async function load(force) {
+    if (!force && Date.now() - loading < 4000) return;
+    loading = Date.now();
+    const [a, b] = await Promise.all([PR.api("/api/home").catch(() => null), PR.api("/api/cards").catch(() => null)]);
+    if (a) H = a; if (b) cards = b;
+    gone.clear();
+    if (L.view === "today") L.render();
+    PR.renderSide();
+  }
+  L.loadHome = load;
+  L.homeData = () => H;
+  addEventListener("focus", () => { if (L.view === "today" || L.view === "todos" || L.view === "stats") load(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && (L.view === "today" || L.view === "todos" || L.view === "stats")) load(); });
+
+  /* ---------- 操作 ---------- */
+  L.tickTodo = async function (row) {
+    const x = L.allTodos().find((q) => q.k === row.dataset.k); if (!x || row.classList.contains("ok")) return;
+    row.classList.add("ok");
+    let ok = true;
+    try {
+      if (x.note) { const w = PR.openFrame && PR.openFrame("/note/" + x.note), api = w && w.PR && w.PR.note; if (api && api.tick && api.tick(x.i, x.text)) ok = true; else ok = (await PR.api("/api/notes/" + x.note + "/tick", { method: "POST", body: { i: x.i, text: x.text } })).ok; }
+      else { const d = await PR.api("/api/p/" + x.paper + "/tick", { method: "POST", body: { id: x.nid } }); ok = d.ok; }
+    } catch (e) { ok = false; PR.toast(esc(e.message)); }
+    if (!ok) { row.classList.remove("ok"); return; }
+    setTimeout(() => { gone.add(x.k); if (x.note) { const n = noteOf(x.note); if (n) n.todos = (n.todos || []).filter((q) => q.i !== x.i || q.text !== x.text); } else if (H) H.todos = H.todos.filter((q) => q.id !== x.nid); row.style.height = row.offsetHeight + "px"; row.classList.add("bye"); setTimeout(() => { L.render(); PR.renderSide(); }, 260); }, 420);
+  };
+  /* 隨手記：一個月一份筆記，一天一個標題 */
+  async function capture(text) {
+    const s = text.trim(); if (!s) return;
+    if (/^(https?:\/\/\S+|\d{4}\.\d{4,5}(v\d+)?)$/.test(s) && (/arxiv|openreview|\.pdf($|\?)|doi\.org|aclanthology|biorxiv/i.test(s) || /^\d{4}\./.test(s))) { PR.importRef(s); return; }
+    const d = new Date(), name = t("隨手記") + " " + d.getFullYear() + "-" + pad(d.getMonth() + 1), day = "### " + (d.getMonth() + 1) + "/" + d.getDate() + "（" + t("日一二三四五六")[d.getDay()] + "）", todo = /^(?:\[ ?\]|【】|「」)\s*/.exec(s), line = todo ? "- [ ] " + s.slice(todo[0].length) : "- " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + s;
+    let n = L.notes.find((x) => x.title === name);
+    if (!n) { n = await PR.api("/api/notes", { method: "POST", body: { title: name, icon: "zap", color: "yellow", body: day + "\n\n" + line } }); }
+    else {
+      const w = PR.openFrame && PR.openFrame("/note/" + n.id), api = w && w.PR && w.PR.note, now = api && w.PR.notePages ? w.PR.notePages.value() : (await PR.api("/api/notes/" + n.id)).body || "", tail = now.lastIndexOf(day), md = tail >= 0 ? line : day + "\n\n" + line;
+      if (!(api && api.append && api.append(md))) await PR.api("/api/notes/" + n.id + "/append", { method: "POST", body: { md } });
+    }
+    PR.toast(todo ? t("加進待辦了") : t("記下來了"), { label: t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 3600);
+    await L.loadNotes(true);
+  }
+  L.capture = capture;
+  function wire(el) {
+    const form = el.querySelector(".hm-q"), inp = form.querySelector("input");
+    form.addEventListener("submit", async (e) => { e.preventDefault(); const v = inp.value; if (!v.trim()) return; inp.value = ""; form.classList.remove("sent"); void form.offsetWidth; form.classList.add("sent"); try { await capture(v); } catch (err) { inp.value = v; PR.toast(esc(err.message)); } });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Escape") inp.blur(); e.stopPropagation(); });
+  }
+  const box = $("#list");
+  box.addEventListener("click", async (e) => {
+    if (L.view !== "today" && L.view !== "todos" && L.view !== "stats") return;
+    const b = e.target.closest("[data-h]"), w = e.target.closest("[data-w]"), on = e.target.closest("[data-on]");
+    if (on) { const c = conf(); c.hide = c.hide.filter((k) => k !== on.dataset.on); saveConf(c); return L.render(); }
+    if (w && edit) { const k = w.closest(".hm-w").dataset.k, c = conf(), d = +w.dataset.w, S = [3, 4, 5, 6, 8, 12]; if (!d) c.hide = c.hide.concat(k); else c.w[k] = S[Math.max(0, Math.min(S.length - 1, S.indexOf(c.w[k]) + d))] || 6; saveConf(c); return flip(() => L.render()); }
+    if (edit && !b) { e.preventDefault(); return; }
+    if (!b) return;
+    const k = b.dataset.h;
+    e.preventDefault(); e.stopPropagation();
+    if (k === "edit") { edit = !edit; return L.render(); }
+    if (k === "tick") return L.tickTodo(b.closest(".td"));
+    if (k === "quote") { qi++; return L.render(); }
+    if (k === "todos") return L.goView("todos");
+    if (k === "cat") return L.goCat(b.dataset.cat1);
+    if (k === "goal") return PR.menu(b, [{ head: t("一天想讀多久") }].concat([15, 20, 30, 45, 60, 90, 120].map((m) => ({ label: m + " " + t("分鐘"), checked: goal() === m, fn: () => { PR.ls.set("foli-goal-min", m); L.render(); } }))));
+  });
+  /* 換版面：每一塊從舊位置滑到新位置 */
+  function flip(fn) {
+    const g = $(".hm-g"), at = new Map(Array.from(g.children).map((s) => [s, s.getBoundingClientRect()]));
+    fn();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const s of g.children) { const a = at.get(s), b = s.getBoundingClientRect(); if (!a) { s.animate([{ opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1 }], { duration: 260, easing: "ease-out" }); continue; } if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 1 && !s.classList.contains("drag")) s.animate([{ transform: "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.22,1,.3,1)" }); }
+  }
+  box.addEventListener("pointerdown", (e) => {
+    const s = edit && L.view === "today" && e.button === 0 && !e.target.closest("button, input") && e.target.closest(".hm-w");
+    if (!s) return;
+    e.preventDefault();
+    const g = s.parentElement, main = $(".main"); let r = s.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top, on = false, lastSwap = 0;
+    const mv = (ev) => {
+      if (!on) { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return; on = true; s.classList.add("drag"); }
+      s.style.transform = ""; const b = s.getBoundingClientRect(); s.style.transform = "translate(" + (ev.clientX - ox - b.left) + "px," + (ev.clientY - oy - b.top) + "px)";
+      if (ev.clientY > innerHeight - 70) main.scrollTop += 14; else if (ev.clientY < 110) main.scrollTop -= 14;
+      if (Date.now() - lastSwap < 220) return;
+      const o = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => x.closest && x.closest(".hm-w")).find((x) => x && x !== s); if (!o) return;
+      const q = o.getBoundingClientRect(), after = ev.clientX > q.left + q.width / 2 || ev.clientY > q.top + q.height * 0.7, ref = after ? o.nextElementSibling : o; if (ref === s || (ref && ref.previousElementSibling === s)) return;
+      lastSwap = Date.now(); flip(() => g.insertBefore(s, ref));
+      s.style.transform = ""; const n = s.getBoundingClientRect(); s.style.transform = "translate(" + (ev.clientX - ox - n.left) + "px," + (ev.clientY - oy - n.top) + "px)";
+    };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); if (!on) return; const a = s.getBoundingClientRect(); s.style.transform = ""; s.classList.remove("drag"); const b = s.getBoundingClientRect(); s.animate([{ transform: "translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.22,1,.3,1)" }); const c = conf(), vis = Array.from(g.children).map((x) => x.dataset.k); c.order = vis.concat(c.order.filter((k) => !vis.includes(k))); saveConf(c); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && edit && L.view === "today") { edit = false; L.render(); } });
+  /* 小提示：熱圖的一格、長條的一根 */
+  let tip = null;
+  box.addEventListener("pointermove", (e) => { const x = e.target.closest && e.target.closest("[data-tip]"); if (!x) { if (tip) { tip.remove(); tip = null; } return; } if (!tip) { tip = PR.el("div", { class: "hm-tip" }); document.body.append(tip); } if (tip.textContent !== x.dataset.tip) tip.textContent = x.dataset.tip; const r = x.getBoundingClientRect(); tip.style.transform = "translate(" + Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px," + (r.top - 32) + "px)"; });
+  box.addEventListener("pointerleave", () => { if (tip) { tip.remove(); tip = null; } });
+})(window.PR);

@@ -18,7 +18,7 @@ function page(url = "http://127.0.0.1:8765/", storage = new Map(), state = null,
   let rows = [], items = [], categories = [], prefsResult = null;
   const node = selector => {
     if (!nodes.has(selector)) nodes.set(selector, {
-      value: "", style: {}, dataset: {}, scrollTop: 0, offsetHeight: selector === ".topbar" ? 60 : 0,  // 清單從浮著的頂欄底下捲過去（以前是黏在清單上面的表頭）
+      value: "", style: { setProperty() {} }, dataset: {}, querySelector() { return null; }, scrollTop: 0, offsetHeight: selector === ".topbar" ? 60 : 0,  // 清單從浮著的頂欄底下捲過去（以前是黏在清單上面的表頭）
       classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
       insertAdjacentHTML() {}, setAttribute() {},
       addEventListener(name, fn) { this[name] = fn; },
@@ -50,7 +50,7 @@ function page(url = "http://127.0.0.1:8765/", storage = new Map(), state = null,
   };
   const context = {
     window: { PR, addEventListener(name, fn) { windowEvents.set(name, fn); } },
-    document: { addEventListener(name, fn, capture) { const key = (capture ? "capture:" : "") + name; if (!listeners.has(key)) listeners.set(key, []); listeners.get(key).push(fn); } },
+    document: { body: { dataset: {}, classList: { toggle() {}, add() {}, remove() {} } }, addEventListener(name, fn, capture) { const key = (capture ? "capture:" : "") + name; if (!listeners.has(key)) listeners.set(key, []); listeners.get(key).push(fn); } },
     location, history, URL, URLSearchParams,
     localStorage: { getItem: key => { if (blocked) throw new Error("storage blocked"); return storage.get(key) || null; },
       setItem: (key, value) => { if (blocked) throw new Error("storage blocked"); storage.set(key, value); } },
@@ -64,6 +64,9 @@ function page(url = "http://127.0.0.1:8765/", storage = new Map(), state = null,
     library(value, cats = ["分类"]) {
       items = value; categories = cats;
       vm.runInNewContext(source("library/app.js"), context);
+      PR.lib.coverHtml = () => ""; PR.lib.PAGES = {}; PR.lib.view = "all";
+      vm.runInNewContext(source("library/views.js"), context);
+      PR.lib.V.desc = false;  // 這幾項用標題由小到大排（真的 App 裡方向記在本機，這裡的 ls 是空的）
       PR.lib.VIEWS = [["all", "全部", "", () => true], ["unread", "未读", "", i => i.status === "unread"], ["reading", "在读", "", i => i.status === "reading"]];
       PR.lib.cats = () => categories;
       PR.lib.useServerSide = prefs => { categories = (prefs.library || {}).cats || categories; };

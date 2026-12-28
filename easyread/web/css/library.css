@@ -265,7 +265,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .trash-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .trash-t b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trash-t small { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#trashDlg .actions .grow { flex: 1; }
 
 /* 新版本提示（js/library/update.js） */
 .update-chip { color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }

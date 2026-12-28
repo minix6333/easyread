@@ -1,5 +1,5 @@
 // 開發用：文獻庫主頁的卡片和「快速查看」，還有閱讀頁裡可以點的頁碼：
-//   格狀的卡片是短的（橫的封面＋標題＋一列狀態）、封面用的是伺服器裁的那張、標題折得下來不會被撐破 →
+//   格狀的卡片（浮在底色上的第一頁＋標題＋讀到哪）、標題折得下來不會被撐破 →
 //   選一篇按空白鍵：快速查看開起來（每頁一張圖）→ ↑↓ 換一篇、清單上選的跟著走 → 空白鍵收掉 → Enter 開成閱讀頁 →
 //   筆記的快速查看畫得出內文 → 閱讀頁裡「第 7 頁」這種字點了翻到那一頁。
 //   node_modules/.bin/electron scripts/library_check.cjs [--base http://localhost:8765] <論文 id> <一份筆記 id>
@@ -30,10 +30,10 @@ app.whenReady().then(async () => {
   step = "cards";
   await win.loadURL(base + "/library").catch(() => {});
   await waitFor("window.PR && PR.lib && PR.lib.items && PR.lib.items.length && PR.quickLook", "the library");
-  await wc.executeJavaScript('PR.ls.set("easyread-lib-view", "grid"); if (!document.querySelector("#list").classList.contains("grid")) { const b = document.querySelector("[data-listview=grid], [data-view-mode=grid]"); if (b) b.click(); } PR.lib.view = "all"; PR.lib.tag = null; PR.lib.q = ""; PR.lib.render(); 1');
+  await wc.executeJavaScript('PR.lib.setLayout("grid"); PR.lib.V.f = {}; PR.lib.view = "all"; PR.lib.tag = null; PR.lib.q = ""; PR.lib.render(); 1');
   await sleep(900);
-  const cards = await wc.executeJavaScript('(() => { const list = document.querySelector("#list"); const row = document.querySelector(\'#list .row[data-id="' + pid + '"]\'); if (!row) return { grid: list.className }; const r = row.getBoundingClientRect(), th = row.querySelector(".thumb"), tr = th.getBoundingClientRect(), cs = getComputedStyle(th), t1 = row.querySelector(".t1").getBoundingClientRect(), main = row.querySelector(".row-main").getBoundingClientRect(); return { grid: list.classList.contains("grid"), w: Math.round(r.width), h: Math.round(r.height), cover: /cover\\.webp\\?c=/.test(cs.backgroundImage), ratio: +(tr.width / tr.height).toFixed(2), mainInside: main.right <= r.right + 0.5, titleInside: t1.right <= r.right + 0.5 }; })()');
-  check("格狀的卡片：橫的封面（16:10，伺服器裁的那張）、整張卡片不比寬度高出太多、標題和作者那一塊沒有撐出卡片", cards.grid && cards.cover && Math.abs(cards.ratio - 1.6) < 0.05 && cards.h < cards.w * 1.25 && cards.mainInside && cards.titleInside, cards);
+  const cards = await wc.executeJavaScript('(() => { const row = document.querySelector(\'#list .row.gc[data-id="' + pid + '"]\'); if (!row) return { grid: document.querySelector("#list").className }; const r = row.getBoundingClientRect(), cv = row.querySelector(".cv"), c = cv.getBoundingClientRect(), im = cv.querySelector("img"), t = row.querySelector(".gc-t").getBoundingClientRect(); return { grid: true, w: Math.round(r.width), h: Math.round(r.height), ratio: +(c.width / c.height).toFixed(2), small: !im || im.naturalWidth <= 520, inside: t.right <= r.right + 0.5, prog: !!row.querySelector(".gp") }; })()');
+  check("格狀的卡片：4:3 的封面（一張紙浮在底色上，圖只載 500px 的）、標題沒有撐出卡片、有讀到哪", cards.grid && Math.abs(cards.ratio - 1.33) < 0.04 && cards.small && cards.inside && cards.prog, cards);
   const img = await fetch(base + "/p/" + pid + "/cover.webp").then(async (r) => ({ code: r.status, type: r.headers.get("content-type"), bytes: (await r.arrayBuffer()).byteLength })).catch((e) => ({ err: String(e) }));
   check("封面的圖拿得到（webp）", img.code === 200 && /webp/.test(img.type || "") && img.bytes > 3000, img);
 

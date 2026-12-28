@@ -1,7 +1,7 @@
 /* 文献库：列表、筛选、排序、键盘操作、状态轮询。 */
 (function (PR) {
   "use strict";
-  const L = (PR.lib = { items: [], view: "all", tag: null, q: "", sort: PR.ls.get("easyread-sort", "opened"), selected: null, engine: "claude", picked: new Set(), picking: false });
+  const L = (PR.lib = { items: [], view: PR.ls.get("foli-start", "today") === "today" ? "today" : "all", tag: null, q: "", sort: PR.ls.get("easyread-sort", "opened"), selected: null, engine: "claude", picked: new Set(), picking: false });
   const prefs = PR.ls.get("easyread-prefs", {});
   PR.applyTheme(prefs.theme);
 
@@ -11,12 +11,17 @@
   PR.$("#settingsBtn").innerHTML = PR.icon("gear");
   /* 排序：一顆圖示鈕，底下疊一個看不見的 <select>（點了就是系統的選單） */
   PR.$("#sortBtn").insertAdjacentHTML("afterbegin", PR.icon("sort"));
+  /* 篩選、檢視：各開一個小框（library/views.js） */
+  for (const [id, icon, tip, kind] of [["filterBtn", "filter", PR.t("篩選"), "filter"], ["viewBtn", "sliders", PR.t("檢視、分組、排序"), "view"]]) { const b = PR.$("#" + id); b.innerHTML = PR.icon(icon); b.title = tip; b.onclick = () => L.openViewPop(kind, b); }
   /* 「更多」：批次操作、深淺色、設定（頂欄只留常用的） */
   PR.$("#moreBtn").innerHTML = PR.icon("more");
   PR.$("#moreBtn").onclick = (e) => {
     const dark = document.documentElement.dataset.theme === "dark";
     PR.menu(e.currentTarget, [
-      { label: PR.t("批量操作"), icon: "check", disabled: !L.items.length, fn: () => L.startPick() },
+      { label: PR.t("批量操作"), icon: "check", disabled: !L.items.length, fn: () => { if (L.PAGES[L.view]) L.view = "all"; L.startPick(); } },
+      { label: PR.t("隨便開一份"), icon: "shuffle", disabled: !L.items.length, fn: () => { const l = L.PAGES[L.view] ? L.items : L.filtered(); if (l.length) L.openReader(l[Math.floor(Math.random() * l.length)].id); } },
+      { label: PR.t("關聯圖"), icon: "graph", fn: () => PR.openGraph({}) },
+      { label: PR.t("一打開看到"), icon: "l-home", sub: [["today", PR.t("今天")], ["all", PR.t("全部文件")]].map(([k, l]) => ({ label: l, checked: PR.ls.get("foli-start", "today") === k, fn: () => PR.ls.set("foli-start", k) })) },
       "-",
       { label: dark ? PR.t("换成浅色") : PR.t("换成深色"), icon: dark ? "sun" : "moon", fn: () => PR.toggleTheme() },
       { label: PR.t("设置"), icon: "gear", kbd: "⌘,", fn: () => PR.openSettings() },
@@ -24,33 +29,8 @@
   };
   PR.$(".search .si").outerHTML = PR.icon("search", "sm");
   PR.$("#sort").value = L.sort;
-  /* 清單／格子（像 Craft 的檢視切換）：只是換個樣子，列還是同一批 */
-  (function libView() {
-    const seg = PR.$("#libView"); if (!seg) return;
-    const paint = () => {
-      const v = PR.ls.get("easyread-lib-view", "grid");  // 預設格子（像 Craft）
-      PR.$("#list").classList.toggle("grid", v === "grid");
-      PR.$$("button", seg).forEach((b) => b.classList.toggle("on", b.dataset.lv === v));
-    };
-    PR.$$("button", seg).forEach((b) => { b.innerHTML = PR.icon(b.dataset.lv === "grid" ? "grid" : "list", "sm"); b.title = b.dataset.lv === "grid" ? PR.t("格子") : PR.t("清單"); });
-    /* 換檢視：封面從格子裡的大張縮成清單裡的小張、飛到新的位置（View Transitions，ui.js 的 PR.morph），其餘的字淡入淡出 */
-    const names = () => {
-      const out = [], vh = innerHeight, k = seg.querySelector(".seg-knob");
-      if (k) out.push([k, "lv-knob"]);
-      PR.$$("#list > .row").forEach((r) => {
-        const t = r.querySelector(".thumb"), b = t && t.getBoundingClientRect();
-        if (b && b.width && b.bottom > -80 && b.top < vh + 80) out.push([t, "lv-th-" + r.dataset.id, "thumb"]);
-      });
-      return out;
-    };
-    seg.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-lv]");
-      if (!b || b.classList.contains("on")) return;
-      PR.ls.set("easyread-lib-view", b.dataset.lv);
-      if (PR.morph) PR.morph(paint, { type: "lv-" + b.dataset.lv, names }); else paint();
-    });
-    paint();
-  })();
+  /* 清單／格子那兩顆（窄視窗、檢查腳本還在用）：按了換看法，畫面在 library/views.js */
+  PR.$$("#libView button").forEach((b) => { b.innerHTML = PR.icon(b.dataset.lv === "grid" ? "grid" : "list", "sm"); b.addEventListener("click", () => L.setLayout(b.dataset.lv)); });
 
   L.byId = (id) => L.items.find((i) => i.id === id);
   function readerUrl(id) {
@@ -147,19 +127,13 @@
     const q = L.q.trim().toLowerCase();
     let list = L.items.filter(view[3]);
     if (L.tag) list = list.filter((i) => i.tags.includes(L.tag));
+    if (L.V) list = list.filter((i) => L.V.match(i, L.V.f));  // 篩選（library/views.js）
     if (q) list = list.filter((i) => [i.title_zh, i.title_en, i.authors, i.venue, i.arxiv, i.abstract, (i.tags || []).join(" "), i.year]
       .join(" ").toLowerCase().includes(q));
-    const key = { opened: (i) => i.last_opened || i.added, added: (i) => i.added, year: (i) => String(i.year || ""), title: (i) => PR.titles(i).main };
-    const k = key[L.sort] || key.opened;
-    list.sort((a, b) => (L.sort === "title" ? String(k(a)).localeCompare(String(k(b)), "zh") : String(k(b)).localeCompare(String(k(a)))));
-    return list;
+    return L.sortList(list);
   }
   L.filtered = filtered;
 
-  function statusPill(i) {
-    const m = { unread: PR.t("未读"), reading: PR.t("在读"), done: PR.t("已读") };
-    return '<span class="pill ' + (i.status || "unread") + '">' + (m[i.status] || m.unread) + "</span>";
-  }
   L.jobLine = function (i) {
     const j = i.job;
     if (j && j.state === "confirm") return '<span class="stat">' + PR.t("等你确认") + "</span>";
@@ -176,36 +150,16 @@
     return "";
   };
 
-  function rowHtml(i) {
-    const tt = PR.titles(i), title = tt.main;
-    const sub = "";  // 卡片、清單只放原文標題（譯名在詳細資訊裡）
-    const bits = [i.authors && PR.esc(i.authors.split(",").slice(0, 3).join(",") + (i.authors.split(",").length > 3 ? PR.t(" 等") : "")), i.year, i.venue || i.arxiv].filter(Boolean);
-    const kind = i.kind && i.kind !== "paper" ? '<span class="chip kind">' + PR.esc(PR.kindName(i.kind)) + "</span>" : "";  // 投影片、講義標一下
-    const tags = kind + (i.tags || []).map((t) => '<span class="chip cat">' + (L.catIcon ? L.catIcon(t) : PR.icon("folder", "sm")) + PR.esc(t) + "</span>").join("");
-    // 縮圖有兩張：清單用整頁的小圖（--t），卡片用伺服器裁好的橫的封面（--c，covers.py）；用哪一張由 CSS 決定，沒用到的那張不會去載
-    const kindTag = i.kind && i.kind !== "paper" ? '<span class="cv-kind">' + PR.esc(PR.kindName(i.kind)) + "</span>" : "";
-    // 格子檢視：讀到哪裡是封面底邊一條細線（像書架上的書），下面那一排就只剩狀態和數字；清單檢視還是右邊那條
-    const cvProg = i.progress ? '<i class="cv-prog" style="--p:' + Math.max(2, Math.round(i.progress * 100)) + '%"></i>' : "";
-    const thumb = i.thumb ? '<div class="thumb" style="--t:url(' + i.thumb + ")" + (i.cover ? ";--c:url(" + i.cover + ")" : "") + '">' + kindTag + cvProg + "</div>" : '<div class="thumb blank">' + PR.icon("pdf") + cvProg + "</div>";
-    const notes = i.notes + i.highlights ? '<span class="stat">' + PR.icon("note", "sm") + (i.notes + i.highlights) + (i.open_questions ? " · " + PR.t("{n} 问待答", { n: i.open_questions }) : "") + "</span>" : "";
-    const prog = i.progress ? '<div class="meter" title="' + PR.t("阅读进度 {p}%", { p: Math.round(i.progress * 100) }) + '"><i style="width:' + Math.round(i.progress * 100) + '%"></i></div>' : "";
-    const picked = L.picked.has(i.id);
-    return '<div class="row' + (L.selected === i.id ? " on" : "") + (picked ? " picked" : "") + '" data-id="' + i.id + '" role="option" draggable="true"' + (L.picking ? ' aria-selected="' + picked + '"' : "") + ">" +
-      '<span class="pick" data-pick title="' + PR.t("勾选（批量操作）") + '">' + PR.icon("check", "sm") + "</span>" + thumb +
-      '<div class="row-main"><div class="t1">' + (i.starred ? '<span class="star">' + PR.icon("star") + "</span>" : "") + "<span>" + PR.esc(title) + "</span></div>" + sub +
-      '<div class="t3">' + bits.map((b) => "<span>" + PR.esc(String(b)) + "</span>").join("<span>·</span>") + tags + "</div></div>" +
-      '<div class="side-info">' + statusPill(i) + prog + L.jobLine(i) + notes + "</div></div>";
-  }
-
   /* 清單換了內容但大部分還是同一批（L.moveNext：刪了、多了幾篇、換了排序）：重畫前記下每一張看得到的卡片在哪（照 data-id／data-note），
      重畫後同一張從舊位置滑到新位置、新出現的淡入。換分類、搜尋這種一天幾十次的不動（直接換）。 */
+  const CARDS = "#list .gc, #list .lr, #list .bc, #list > .ncard, #list .nt1";  // 會自己滑來滑去的那幾種
   const rowKey = (el) => (el.dataset.id ? "p" + el.dataset.id : el.dataset.note ? "n" + el.dataset.note : "");
   function rowsBefore() {
     if (!L.moveNext) return null;
     L.moveNext = false;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !document.body.animate) return null;
     const vh = innerHeight, at = new Map();
-    PR.$$("#list > *").forEach((el) => {
+    PR.$$(CARDS).forEach((el) => {
       const k = rowKey(el), b = k && el.getBoundingClientRect();
       if (b && b.width && b.bottom > -120 && b.top < vh + 120) at.set(k, b);
     });
@@ -214,7 +168,7 @@
   function rowsAfter(at) {
     if (!at) return;
     const vh = innerHeight, ease = PR.spring(), dur = PR.dur();
-    PR.$$("#list > *").forEach((el) => {
+    PR.$$(CARDS).forEach((el) => {
       const k = rowKey(el);
       if (!k) return;
       const a = el.getBoundingClientRect(), b = at.get(k);
@@ -233,19 +187,33 @@
     const before = rowsBefore();
     PR.renderSide();
     // 「全部筆記」只列筆記；點了某個分類，那個分類裡的筆記排在論文前面（library/notes.js）
-    const notesView = L.view === "notes" && !L.tag;
+    const notesView = L.view === "notes" && !L.tag, el = PR.$("#list"), special = L.PAGES && !L.tag && L.PAGES[L.view];
+    const was = document.body.dataset.lib;
+    document.body.dataset.lib = L.tag ? "cat" : special || notesView ? L.view : "docs";
+    if (was !== document.body.dataset.lib && L.setInsp && wideLib.matches) { const want = !special && PR.ls.get(INSP_KEY, false) === true; if (L.inspOpen() !== want) L.setInsp(want, { keep: true, instant: true }); }  // 今天、統計這幾面不留右邊那一欄，離開時照原來的
+    if (special && !L.q.trim()) {  // 今天、要做的、統計（library/home.js、pages.js）：自己畫
+      (PR.focusIn || ((x, s) => (x.textContent = s)))(PR.$("#viewTitle"), special.title());
+      PR.$("#count").textContent = "";
+      PR.renderBatch && PR.renderBatch([]);
+      if (el.dataset.kind !== L.view) { el.dataset.kind = L.view; el.innerHTML = ""; el.className = "list pg-" + L.view; }
+      document.body.classList.remove("lib-notes");
+      return special.render(el);
+    }
+    if (el.dataset.kind) { delete el.dataset.kind; el.innerHTML = ""; }
     const list = notesView ? [] : filtered();
     const notes = L.notesShown ? L.notesShown() : [];
     const view = L.VIEWS.find((v) => v[0] === L.view) || L.VIEWS[0];
-    (PR.focusIn || ((el, s) => (el.textContent = s)))(PR.$("#viewTitle"), L.tag ? L.tag : notesView ? PR.t("筆記") : L.view === "all" ? PR.t("全部论文") : view[1]);
+    (PR.focusIn || ((el, s) => (el.textContent = s)))(PR.$("#viewTitle"), L.tag ? L.tag : notesView ? PR.t("筆記") : L.view === "all" || special ? PR.t("全部文件") : view[1]);
     PR.$("#count").textContent = notesView ? PR.t("{n} 份", { n: notes.length }) : PR.t("{n} 篇", { n: list.length }) + (notes.length ? " · " + PR.t("{n} 份筆記", { n: notes.length }) : "");
     PR.renderBatch && PR.renderBatch(list);
-    const el = PR.$("#list");
+    PR.$("#filterBtn").classList.toggle("has", !!L.V && !L.V.empty(L.V.f));
+    el.className = "list " + (notesView || L.tag && !list.length ? "grid" : "v-" + L.V.layout + (L.V.layout === "list" ? "" : L.V.layout === "grid" ? " grid" : ""));
     el.classList.toggle("notes-view", notesView);
     if (document.body) document.body.classList.toggle("lib-notes", notesView);
-    if (notesView) el.innerHTML = notes.length || !L.q.trim() ? L.noteCardsHtml(notes, !L.q.trim()) : emptyState("search", PR.t("沒有符合的筆記"), "");
-    else el.innerHTML = (notes.length ? '<div class="list-sec">' + PR.t("筆記") + "</div>" + L.noteCardsHtml(notes, false) + (list.length ? '<div class="list-sec">' + PR.t("論文") + "</div>" : "") : "") +
-      (list.length ? list.map(rowHtml).join("") : notes.length ? "" : emptyHtml());
+    const hero = L.tag && L.catHeroHtml ? L.catHeroHtml(L.tag, list, notes) : "", chips = L.filterChips ? L.filterChips() : "";
+    if (notesView) el.innerHTML = (L.noteTagsHtml ? L.noteTagsHtml() : "") + (notes.length || !L.q.trim() ? L.noteCardsHtml(notes, !L.q.trim()) : emptyState("search", PR.t("沒有符合的筆記"), ""));
+    else el.innerHTML = hero + chips + (notes.length ? '<div class="hn cat-n">' + notes.slice(0, 24).map((n) => L.noteTile(n)).join("") + "</div>" : "") +
+      (list.length ? L.papersHtml(list) : notes.length ? "" : emptyHtml());
     if (L.selected && !L.byId(L.selected)) L.select(null);
     else PR.renderDetail && PR.renderDetail();
     rowsAfter(before);
@@ -310,8 +278,8 @@
      shrink：內容區變窄（打開側欄、右欄）——卡片的舊位置在新版面會被切掉，所以在舊版面裡滑、滑完才換（hold）。 */
   L.relayout = function (change, opts) {
     opts = opts || {};
-    const list = PR.$("#list"), grid = list.classList.contains("grid");
-    const cards = grid ? PR.$$("#list > *") : [];
+    const list = PR.$("#list"), grid = !!list.querySelector(".gc, .lr, .ncard");
+    const cards = grid ? PR.$$(CARDS) : [];
     const items = cards.concat(PR.$$("#importBtn, .list-head > *"));
     const edges = PR.$$(".main > *").filter((e) => e !== list || !grid);
     return PR.flip(items, change, { hold: opts.shrink ? opts.hold : null, edges, scale: cards, done: opts.done });
@@ -327,7 +295,7 @@
 
   /* ---------- 右邊的詳細資訊欄：使用者自己開關（頂欄最右邊那顆、按 i） ----------
      寬視窗是一欄（記住開著還是關著，預設開著）；窄視窗是從右邊滑出來蓋在內容上的一塊，點外面、按 Esc 收回。 */
-  const INSP_KEY = "easyread-lib-insp";
+  const INSP_KEY = "foli-lib-insp";  // 第三輪起預設收著（以前預設開著、沒選東西時是空的一大塊）
   const wideLib = matchMedia("(min-width: 1100px)");
   L.inspOpen = () => PR.$(".lib").classList.contains("insp-on");
   function syncInspBtn() {
@@ -349,19 +317,19 @@
   (function initInsp() {
     const b = PR.$("#inspBtn");
     if (b) { b.innerHTML = PR.icon("panelright"); b.title = PR.t("詳細資訊（i）"); b.onclick = () => L.toggleInsp(); }
-    const want = wideLib.matches && PR.ls.get(INSP_KEY, true) !== false;
+    const want = wideLib.matches && PR.ls.get(INSP_KEY, false) === true;
     PR.$(".lib").classList.toggle("insp-on", want);
     syncInspBtn();
-    wideLib.addEventListener("change", () => L.setInsp(wideLib.matches && PR.ls.get(INSP_KEY, true) !== false, { keep: true, instant: true }));
+    wideLib.addEventListener("change", () => L.setInsp(wideLib.matches && PR.ls.get(INSP_KEY, false) === true, { keep: true, instant: true }));
   })();
 
   function restoreReturn() {
     const state = PR.libraryNav.restore();
     if (!state) return;
-    L.view = state.view === "notes" || L.VIEWS.some((v) => v[0] === state.view) ? state.view : "all";
+    L.view = state.view === "notes" || L.PAGES[state.view] || L.VIEWS.some((v) => v[0] === state.view) ? state.view : "all";
     L.tag = state.tag && L.cats().includes(state.tag) ? state.tag : null;
     L.q = state.q;
-    L.sort = ["opened", "added", "year", "title"].includes(state.sort) ? state.sort : "opened";
+    L.sort = L.sortKeys[state.sort] ? state.sort : "opened";
     PR.$("#q").value = L.q;
     PR.$("#sort").value = L.sort;
     L.selected = filtered().some((i) => i.id === state.paper) ? state.paper : null;
@@ -404,7 +372,10 @@
     PR.rowMenu && PR.rowMenu(r.dataset.id, { x: e.clientX, y: e.clientY });
   });
   PR.$("#q").addEventListener("input", PR.debounce((e) => { L.q = e.target.value; L.render(); }, 120));
-  PR.$("#sort").addEventListener("change", (e) => { L.sort = e.target.value; PR.ls.set("easyread-sort", L.sort); L.moveNext = true; L.render(); });
+  PR.$("#sort").addEventListener("change", (e) => { L.V.desc = e.target.value !== "title"; L.sort = e.target.value; PR.ls.set("easyread-sort", L.sort); L.moveNext = true; L.render(); });
+  /* 換到別的一面 */
+  L.goView = (k) => { L.view = k; L.tag = null; L.smart = null; if (L.V && !L.V.empty(L.V.f) && L.PAGES[k]) L.V.f = {}; if (L.q) { L.q = ""; PR.$("#q").value = ""; } PR.$(".main").scrollTop = 0; L.render(); L.listIn && L.listIn(); };
+  L.goCat = (c) => { L.tag = c; L.view = "all"; L.smart = null; PR.$(".main").scrollTop = 0; L.render(); L.listIn && L.listIn(); };
 
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, select, [contenteditable]")) {

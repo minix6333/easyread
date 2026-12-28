@@ -67,6 +67,13 @@ window.PR = window.PR || {};
     const d = new Date(iso);
     return isNaN(d) ? "" : PR.t("{m}月{d}日", { m: d.getMonth() + 1, d: d.getDate() });
   };
+  /* 待辦的期限（@2026-12-31）：今天、明天、3 天後、過了 2 天 */
+  PR.dueHtml = function (d) {
+    const a = new Date(d + "T00:00"), n = new Date(), k = Math.round((a - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5), md = a.getMonth() + 1 + "/" + a.getDate();
+    if (isNaN(k)) return "@" + d;
+    const s = k === 0 ? PR.t("今天") : k === 1 ? PR.t("明天") : k === -1 ? PR.t("昨天") : k > 1 && k < 7 ? md + " · " + PR.t("{n} 天後", { n: k }) : k < 0 ? md + " · " + PR.t("過了 {n} 天", { n: -k }) : (a.getFullYear() === n.getFullYear() ? "" : a.getFullYear() + "/") + md;
+    return '<time class="due' + (k < 0 ? " late" : k === 0 ? " now" : k < 3 ? " soon" : "") + '" datetime="' + d + '">' + PR.icon("calendar", "sm") + s + "</time>";
+  };
   PR.relTime = function (iso) {
     if (!iso) return "";
     const s = (Date.now() - new Date(iso)) / 1000;

@@ -18,6 +18,9 @@
 <link rel="stylesheet" href="/web/css/apple.css">
 <link rel="stylesheet" href="/web/css/craft.css">
 <link rel="stylesheet" href="/web/css/foli.css">
+<link rel="stylesheet" href="/web/css/tools.css">
+<link rel="stylesheet" href="/web/css/noteplus.css">
+<link rel="stylesheet" href="/web/css/home.css">
 <link rel="stylesheet" href="/web/css/themes.css">
 <link rel="stylesheet" href="/web/css/flux.css">
 <script src="/web/js/common/prepaint.js"></script>
@@ -33,8 +36,10 @@
       <span class="grow"></span>
       <button class="btn sm line" id="pickBtn" disabled></button>
       <div class="batch-bar" id="batchBar"></div>
-      <div class="seg lib-view" id="libView" role="group" aria-label="檢視"><button data-lv="grid" title="格子"></button><button data-lv="list" title="清單"></button></div>
-      <label class="btn icon sort" id="sortBtn" title="排序">
+      <button class="btn icon lv-btn" id="filterBtn"></button>
+      <button class="btn icon lv-btn" id="viewBtn"></button>
+      <div class="seg lib-view" id="libView" hidden role="group" aria-label="檢視"><button data-lv="grid" title="格子"></button><button data-lv="list" title="清單"></button></div>
+      <label class="btn icon sort" id="sortBtn" title="排序" hidden>
         <select id="sort" aria-label="排序">
           <option value="opened">最近打开</option>
           <option value="added">最近添加</option>
@@ -68,7 +73,6 @@
 
 <div class="dialog-backdrop" id="importDlg"><div class="dialog" role="dialog" aria-label="导入论文"></div></div>
 <div class="dialog-backdrop" id="settingsDlg"><div class="dialog wide" role="dialog" aria-label="设置"></div></div>
-<div class="dialog-backdrop" id="trashDlg"><div class="dialog wide" role="dialog" aria-label="回收站"></div></div>
 <div class="dialog-backdrop" id="textDlg"><div class="dialog wide" role="dialog"></div></div>
 <div class="dialog-backdrop" id="citeExportDlg"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="citeExportTitle"></div></div>
 <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
@@ -93,6 +97,7 @@
 <script src="/web/js/common/theme.js"></script>
 <script src="/web/js/common/lang-toggle.js"></script>
 <script src="/web/js/library/app.js"></script>
+<script src="/web/js/library/views.js"></script>
 <script src="/web/js/common/cite.js"></script>
 <script src="/web/js/common/cite-zotero.js"></script>
 <script src="/web/js/common/page-cap.js"></script>
@@ -101,6 +106,9 @@
 <script src="/web/js/library/matrix.js"></script>
 <script src="/web/js/common/pick.js"></script>
 <script src="/web/js/library/notes.js"></script>
+<script src="/web/js/common/notegraph.js"></script>
+<script src="/web/js/library/home.js"></script>
+<script src="/web/js/library/pages.js"></script>
 <script src="/web/js/library/sidebar.js"></script>
 <script src="/web/js/library/side-toggle.js"></script>
 <script src="/web/js/library/detail.js"></script>

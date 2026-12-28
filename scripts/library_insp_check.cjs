@@ -23,12 +23,15 @@ app.whenReady().then(async () => {
   };
   step = "setup";
   await win.loadURL(base + "/library").catch(() => {});
-  await js('localStorage.removeItem("easyread-lib-insp"); localStorage.setItem("easyread-lib-view", JSON.stringify("grid")); 1');
+  await js('localStorage.removeItem("foli-lib-insp"); localStorage.removeItem("foli-lib-view"); localStorage.setItem("foli-start", JSON.stringify("all")); 1');
   await open();
   const rect = (sel) => js("JSON.stringify((function () { var e = document.querySelector(" + JSON.stringify(sel) + "); if (!e) return null; var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })())").then(JSON.parse);
   const state = () => js('JSON.stringify({ insp: document.querySelector(".lib").classList.contains("insp-on"), sel: PR.lib.selected, path: location.pathname, detail: (document.querySelector("#detail .title-main") || {}).textContent || (document.querySelector("#detail .detail-empty") ? "empty" : ""), btnOn: document.querySelector("#inspBtn").classList.contains("on") })').then(JSON.parse);
   const s0 = await state();
-  check("寬視窗第一次打開：右邊的欄預設開著、沒選的時候是一行空白狀態；頂欄最右邊的開關是亮的", s0.insp && s0.detail === "empty" && s0.btnOn, s0);
+  check("寬視窗第一次打開：右邊的欄預設收著，整面都是文件", !s0.insp && !s0.btnOn, s0);
+  await js('document.querySelector("#inspBtn").click(); 1'); await sleep(700);
+  const s00 = await state();
+  check("打開它：沒選的時候是一行空白狀態；開關是亮的", s00.insp && s00.detail === "empty" && s00.btnOn, s00);
 
   step = "click";
   const id = await js('document.querySelectorAll("#list .row")[1].dataset.id');
@@ -97,7 +100,7 @@ app.whenReady().then(async () => {
   const s7 = await state();
   check("拉回寬視窗：照記住的打開", s7.insp, s7);
   check("整個過程主控台沒有錯誤", errors.length === 0, errors.slice(0, 4));
-  await js('localStorage.removeItem("easyread-lib-insp"); 1');
+  await js('localStorage.removeItem("foli-lib-insp"); localStorage.removeItem("foli-start"); 1');
   console.log(bad ? bad + " 項沒過" : "全部通過");
   win.destroy(); app.exit(bad ? 1 : 0);
 });

@@ -13,10 +13,10 @@
   };
   L.sideReviewHtml = function () {
     if (!info || !info.cards) return "";
-    return '<div class="sgroup side-review"><button class="srow" data-review title="' + PR.esc(PR.t("把到期的複習卡拿出來考自己（{n} 張卡）", { n: info.cards })) + '">' + PR.icon("l-brain", "sm") +
-      '<span class="t">' + PR.t("複習") + '</span><span class="n' + (info.due ? " due" : "") + '">' + (info.due || "") + "</span></button></div>";
+    return '<button class="srow nav" data-review title="' + PR.esc(PR.t("把到期的複習卡拿出來考自己（{n} 張卡）", { n: info.cards })) + '">' + PR.icon("l-brain", "sm") +
+      '<span class="t">' + PR.t("複習") + '</span><span class="n' + (info.due ? " due" : "") + '">' + (info.due || "") + "</span></button>";
   };
-  PR.$("#side").addEventListener("click", async (e) => {
+  document.addEventListener("click", async (e) => {  // 側欄的那一列、「今天」的那一塊都是
     if (!e.target.closest("[data-review]") || busy) return;
     busy = true;
     try {

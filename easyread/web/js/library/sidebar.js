@@ -26,7 +26,7 @@
   const ui = { adding: false, renaming: null, recentOpen: false };
 
   /* ---------- 侧栏设置 ---------- */
-  L.side = Object.assign({ cats: [], hidden: [], pinned: [] }, PR.ls.get("easyread-lib-side", {}));
+  L.side = Object.assign({ cats: [], hidden: [], pinned: [], smart: [] }, PR.ls.get("easyread-lib-side", {}));
   function saveSide() {
     PR.ls.set("easyread-lib-side", L.side);
     PR.savePrefs("library", { cats: L.side.cats, hidden: L.side.hidden, pinned: L.side.pinned });
@@ -141,21 +141,26 @@
       const view = L.VIEWS.find((x) => x[0] === v);
       return view ? viewRow(view, true) : "";
     }).join("");
-    let h = pinned ? '<h3>' + PR.t("置顶") + '</h3><div class="sgroup">' + pinned + "</div>" : "";
-    h += '<h3>' + PR.t("分类") + '<button class="h-add" data-add title="' + PR.t("新建分类") + '">' + PR.icon("plus", "sm") + "</button></h3><div class=\"sgroup\" data-drop-zone>" +
-      BUILTIN.filter(([k]) => k === "all" || (!L.side.hidden.includes(k) && !isPinned("v:" + k))).map((v) => viewRow(v)).join("") +
+    const fold = PR.ls.get("foli-side-fold", { recent: true, notes: true }) || {};  // 收著哪幾段
+    const sec = (k, label, body, add) => '<h3 class="' + (fold[k] ? "shut" : "") + '"><button type="button" class="h-t" data-fold="' + k + '">' + label + PR.icon("chevron", "sm") + "</button>" + (add || "") + "</h3>" + (fold[k] ? "" : '<div class="sgroup"' + (k === "cats" ? " data-drop-zone" : k === "notes" ? " data-notes-zone" : "") + ">" + body + "</div>");
+    const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav' + (L.view === k && !L.tag && !L.smart ? " on" : "") + '" data-view="' + k + '">' + PR.icon(icon, "sm") + '<span class="t">' + label + "</span>" + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
+    const now = new Date(), today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"), td = L.allTodos ? L.allTodos() : [], late = td.filter((x) => x.due && x.due <= today).length;
+    let h = '<div class="sgroup side-nav">' + nav("today", "l-home", PR.t("今天")) + nav("all", "book", PR.t("全部文件"), L.items.length) + nav("notes", "notes", PR.t("全部筆記"), (L.notes || []).length) + nav("todos", "checks", PR.t("要做的"), td.length, late ? "due" : "") + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("stats", "chart", PR.t("統計")) + "</div>";
+    if (pinned) h += sec("pin", PR.t("置顶"), pinned);
+    const smart = L.side.smart || [];
+    h += sec("cats", PR.t("分类"), BUILTIN.filter(([k]) => k !== "all" && !L.side.hidden.includes(k) && !isPinned("v:" + k)).map((v) => viewRow(v)).join("") +
       AUTO.filter(([k, , , fn]) => count(fn) && !L.side.hidden.includes(k)).map((v) => viewRow(v)).join("") +
       cats.filter((c) => !isPinned("c:" + c) && !L.side.hidden.includes("c:" + c)).map((c) => catRow(c)).join("") +
       (ui.adding ? '<div class="srow editing">' + PR.icon("folder", "sm") + '<input class="side-input" data-new placeholder="' + PR.t("分类名，回车") + '" maxlength="30"></div>' : "") +
-      (!ui.adding ? '<button class="srow hint-row" data-add>' + PR.icon("plus", "sm") + '<span class="t">' + PR.t("新建分类") + "</span></button>" : "") + "</div>";
+      (!ui.adding && !cats.length ? '<button class="srow hint-row" data-add>' + PR.icon("plus", "sm") + '<span class="t">' + PR.t("新建分类") + "</span></button>" : ""), '<button class="h-add" data-add title="' + PR.t("新建分类") + '">' + PR.icon("plus", "sm") + "</button>");
+    if (smart.length) h += sec("smart", PR.t("智慧分類"), smart.map((x) => '<div class="srow' + (L.smart === x.id ? " on" : "") + '" data-smart="' + PR.esc(x.id) + '">' + PR.icon("filter", "sm") + '<span class="t">' + PR.esc(x.name) + '</span><span class="n">' + L.items.filter((i) => (!x.tag || (i.tags || []).includes(x.tag)) && L.V.match(i, x.f)).length + "</span>" + more + "</div>").join(""));
     const recent = L.items.filter((i) => i.last_opened && !isPinned("p:" + i.id)).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened)));
     if (recent.length) {
       const shown = recent.slice(0, ui.recentOpen ? RECENT_MAX : RECENT_SHORT);
-      h += '<h3>' + PR.t("最近阅读") + '</h3><div class="sgroup">' + shown.map((i) => paperRow(i)).join("") +
-        (recent.length > RECENT_SHORT ? '<button class="srow toggle-more" data-recent>' + (ui.recentOpen ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(recent.length, RECENT_MAX) - RECENT_SHORT })) + "</button>" : "") + "</div>";
+      h += sec("recent", PR.t("最近阅读"), shown.map((i) => paperRow(i)).join("") +
+        (recent.length > RECENT_SHORT ? '<button class="srow toggle-more" data-recent>' + (ui.recentOpen ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(recent.length, RECENT_MAX) - RECENT_SHORT })) + "</button>" : ""));
     }
-    h += L.sideReviewHtml ? L.sideReviewHtml() : "";  // 複習卡（library/review-entry.js）：有卡才出現
-    h += L.sideNotesHtml();  // 獨立筆記那一段（library/notes.js）
+    h += L.sideNotesHtml(sec);  // 獨立筆記那一段（library/notes.js）
     if (L.trashCount) h += '<div class="sgroup side-trash"><button class="srow" data-trash>' + PR.icon("trash", "sm") + '<span class="t">' + PR.t("回收站") + '</span><span class="n">' + L.trashCount + "</span></button></div>";
     box.innerHTML = h;
     const inp = PR.$(".side-input", box);
@@ -163,7 +168,9 @@
   };
 
   /* ---------- 菜单 ---------- */
+  L.catMenu = (c, at) => rowMenu({ dataset: { cat: c } }, at);
   function rowMenu(row, where) {
+    if (row.dataset.smart) return PR.menu(where, [{ label: PR.t("改名"), icon: "edit", fn: async () => { const x = L.side.smart.find((q) => q.id === row.dataset.smart), n = await PR.promptText({ title: PR.t("改名"), value: x.name, ok: PR.t("好"), at: where, max: 30 }); if (n) { x.name = n; PR.ls.set("easyread-lib-side", L.side); PR.savePrefs("library", { smart: L.side.smart }); PR.renderSide(); } } }, { label: PR.t("删除"), icon: "trash", danger: true, fn: () => L.dropSmart(row.dataset.smart) }]);
     if (row.dataset.view) {
       const k = row.dataset.view, key = "v:" + k;
       const items = [{ label: isPinned(key) ? PR.t("取消置顶") : PR.t("置顶"), icon: "pin", fn: () => L.togglePin(key) }];
@@ -213,15 +220,18 @@
     const row = e.target.closest(".srow");
     if (m && row) { e.preventDefault(); e.stopPropagation(); return rowMenu(row, m); }
     if (e.target.closest("[data-add]")) { ui.adding = true; return L.render(); }
+    const fd = e.target.closest("[data-fold]");
+    if (fd) { const f = PR.ls.get("foli-side-fold", { recent: true, notes: true }) || {}; f[fd.dataset.fold] = !f[fd.dataset.fold]; PR.ls.set("foli-side-fold", f); return PR.renderSide(); }
     if (e.target.closest("[data-recent]")) { ui.recentOpen = !ui.recentOpen; return L.render(); }
     if (!row) return;
-    if (row.dataset.view) { L.view = row.dataset.view; L.tag = null; L.render(); L.listIn && L.listIn(); }
-    else if (row.dataset.cat) { L.tag = L.tag === row.dataset.cat ? null : row.dataset.cat; L.view = "all"; L.render(); L.listIn && L.listIn(); }
+    if (row.dataset.smart) return L.goSmart(row.dataset.smart);
+    if (row.dataset.view) { if (L.smart) { L.smart = null; L.V.f = {}; } L.goView(row.dataset.view); }
+    else if (row.dataset.cat) { if (L.smart) L.V.f = {}; L.goCat(row.dataset.cat); }
     // 论文行是链接，直接打开
   });
   side.addEventListener("contextmenu", (e) => {
-    const row = e.target.closest(".srow[data-view], .srow[data-cat], .srow[data-paper]");
-    if (!row || row.dataset.view === "notes") return;
+    const row = e.target.closest(".srow[data-view], .srow[data-cat], .srow[data-paper], .srow[data-smart]");
+    if (!row || row.classList.contains("nav") || row.dataset.view === "notes") return;
     e.preventDefault();
     rowMenu(row, { x: e.clientX, y: e.clientY });
   });

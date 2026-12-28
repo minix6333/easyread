@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -562,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
                                     "library_status": app.location.status, "other_device": app.location.marker.other_device(),
                                     "engine": cfg.get("engine"), "engine_label": cli_models.engine_label(cfg), "auto_translate": bool(cfg.get("auto_translate")),
                                     "first_run": config.is_first_run(), "version": VERSION, "trash": len(trash.items(lib.root))})
+        if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
+            return self._json(200, activity.home(lib))
         if path == "/api/cards":  # 整個文獻庫的複習卡：每份幾張、幾張到期（cards.py）
             return self._json(200, cards.overview(lib))
         if path == "/api/cards/queue":  # 現在要複習的卡（到期的），ids=只看那幾份
@@ -764,6 +766,10 @@ class Handler(BaseHTTPRequestHandler):
                 cloudsync.beat(lib.root)
             return self._json(200, {"results": results, "copied": sum(len(r["copied"]) for r in results), "merged": sum(len(r["merged"]) for r in results),
                                     **cloudsync.report(lib.root, sync.status())})
+        if path == "/api/activity":  # 閱讀頁、筆記頁每分鐘報一次：看了幾秒、寫了幾個字
+            body = json.loads(self._body() or b"{}")
+            activity.ping(lib.root, body.get("sec") or 0, str(body.get("doc") or ""), body.get("words") or 0, str(body.get("day") or ""))
+            return self._json(200, {"ok": True})
         if path == "/api/notes":  # 新筆記
             body = json.loads(self._body() or b"{}")
             return self._json(200, notes.create(lib.root, str(body.get("title") or ""), str(body.get("body") or ""), body.get("papers"),
@@ -893,6 +899,8 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     preread.start(ws, body.get("model") or None)
                 return self._json(200, preread.status(ws))
+            if action == "tick":  # 主頁上勾掉這份文件上的一個待辦（頁面筆記，分類是「待辦」的）
+                return self._json(200, {"ok": activity.tick(ws, str(body.get("id") or ""), body.get("done") is not False)})
             if action == "chat" and len(parts) > 5:
                 sub, tid = parts[5], body.get("thread", "")
                 if sub == "warm":  # 讀者打開面板、開始打字：先把模型行程拉起來（claude_live / codex_live），不連網、不花額度
