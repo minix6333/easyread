@@ -156,8 +156,8 @@
     e.stopPropagation();
     if (!lex && PR.store.mode === "server") lex = await PR.api("/api/p/" + PR.pid + "/lexicon").then((d) => d.items || [], () => []);
     const syms = PR.symbolsIn(tex, (lex || []).filter((x) => x.k === "symbol")).slice(0, 10), blk = k.closest(".blk"), can = PR.canChat && PR.canChat() && PR.feature("chat");
-    PR.popover(k, '<div class="fx"><div class="fx-big">' + PR.tex(tex, true) + "</div>" + (syms.length ? '<dl class="fx-s">' + syms.map((x) => "<dt>" + PR.tex(x.t, false) + "</dt><dd>" + PR.esc(x.def) + (x.page ? ' <button data-fx="page" data-p="' + x.page + '">p.' + x.page + "</button>" : "") + "</dd>").join("") + "</dl>" : "") +
-      '<div class="fx-do">' + (can ? '<button data-fx="ask">' + PR.icon("sparkle", "sm") + PR.t("解釋這條") + '</button><button data-fx="derive">' + PR.icon("formula", "sm") + PR.t("推導") + "</button>" : "") + '<button data-fx="copy">' + PR.icon("copy", "sm") + "TeX</button></div></div>", { sticky: true });
+    PR.popover(k, '<div class="fxp"><div class="fxp-big">' + PR.tex(tex, true) + "</div>" + (syms.length ? '<dl class="fxp-s">' + syms.map((x) => "<dt>" + PR.tex(x.t, false) + "</dt><dd>" + PR.esc(x.def) + (x.page ? ' <button data-fx="page" data-p="' + x.page + '">p.' + x.page + "</button>" : "") + "</dd>").join("") + "</dl>" : "") +
+      '<div class="fxp-do">' + (can ? '<button data-fx="ask">' + PR.icon("sparkle", "sm") + PR.t("解釋這條") + '</button><button data-fx="derive">' + PR.icon("formula", "sm") + PR.t("推導") + "</button>" : "") + '<button data-fx="copy">' + PR.icon("copy", "sm") + "TeX</button></div></div>", { sticky: true });
     const pop = PR.$("#popover");
     pop.onclick = (ev) => {
       const b = ev.target.closest("[data-fx]");

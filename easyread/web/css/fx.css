@@ -1,0 +1,103 @@
+/* FOLI · 共用的動態和元件細節（第四輪，js/common/fx.js）：圖示的小動作、滑動的亮塊、開關、勾選、下拉選單、拉桿、載入、提示、對話框進出、圓角。
+   每一頁都載入，在 foli.css 之後；顏色一律走變數。只在滑過、按下、換掉的那一刻動。 */
+
+/* ============ 一、圓角：超橢圓（像 iOS 的圖示），大一點的面和按鈕看起來更順 ============ */
+@supports (corner-shape: squircle) {
+  :is(.dialog, .popover, .menu, .btn, .hm-w, .cv, .nt1, .ct, .sk, .spg section, .tb-c, .lb section, .row.bc, .ch1, .note-main, .set-card, .im-f, .bk-callout, .card, .ncard, .hs-w, .bd-tpl button, .po-p, .pal, .srow, .mi, .seg, .seg button, .input, .hm-q, .fc-f, .fc-b, .kb section, .kb-c, .im-audio, .bk-prog, .ch, .ov-pic, .fl, .pc, .iz, .mdl) { corner-shape: squircle; }
+}
+
+/* ============ 二、圖示自己的小動作（滑過那顆鈕時動一次） ============ */
+svg.i { transform-box: fill-box; transform-origin: center; }
+:is(button, a, .mi, .srow, label):hover svg:is(.i-gear, .i-refresh, .i-rotate, .i-l-settings) { animation: ix-turn .62s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+:is(button, a, .mi, .srow):hover svg:is(.i-restore, .i-history, .i-undo2) { animation: ix-back .6s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+:is(button, a, .mi, .srow):hover svg.i-redo2 { animation: ix-turn .6s var(--spring, ease-out); }
+:is(button, a, .mi, .srow):hover svg:is(.i-plus, .i-x) { animation: ix-q .42s var(--spring, cubic-bezier(.3, 1.5, .5, 1)); }
+:is(button, a, .mi, .srow):hover svg:is(.i-trash, .i-bell, .i-l-bell, .i-alert) { animation: ix-wig .5s ease-in-out; transform-origin: 50% 20%; }
+:is(button, a, .mi, .srow):hover svg:is(.i-edit, .i-pen, .i-draw, .i-notepen, .i-highlighter, .i-marker, .i-rename) { animation: ix-write .56s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-star, .i-mark, .i-markadd, .i-markon, .i-l-heart, .i-pin) { animation: ix-pop .5s cubic-bezier(.3, 1.9, .5, 1); }
+:is(button, a, .mi, .srow):hover svg:is(.i-download, .i-exportfile, .i-down, .i-bottom, .i-inbox) { animation: ix-dn .5s ease-in-out; }
+:is(button, a, .mi, .srow, .dropzone):hover svg:is(.i-upload, .i-up, .i-top, .i-arrowUp, .i-imgup) { animation: ix-up .5s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-next, .i-linkout, .i-send, .i-l-rocket) { animation: ix-rt .44s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg.i-back { animation: ix-lt .44s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-sparkle, .i-wand, .i-sparkle1, .i-bulb) { animation: ix-tw .7s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-search, .i-websearch, .i-scope) { animation: ix-look .6s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-sun, .i-globe) { animation: ix-turn .9s var(--spring, ease-out); }
+:is(button, a, .mi, .srow):hover svg.i-moon { animation: ix-rock .6s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-eye, .i-eyeoff) { animation: ix-blink .42s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-copy, .i-duplicate, .i-layers, .i-cards, .i-pages, .i-pages2) { animation: ix-lift .46s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-swap, .i-shuffle, .i-compare, .i-langs) { animation: ix-flip .62s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-play, .i-present, .i-expand, .i-zoomIn, .i-l-home, .i-l-brain) { animation: ix-puff .46s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-mic, .i-speak, .i-volume, .i-chart, .i-stats) { animation: ix-beat .56s ease-in-out; transform-origin: 50% 100%; }
+:is(button, a, .mi, .srow):hover svg:is(.i-more, .i-sliders, .i-filter, .i-sort, .i-sortv) { animation: ix-nudge .4s ease-in-out; }
+:is(button, a, .mi, .srow):hover svg:is(.i-fire, .i-l-flame) { animation: ix-fire .7s ease-in-out; transform-origin: 50% 100%; }
+@keyframes ix-turn { to { rotate: 180deg; } } @keyframes ix-back { to { rotate: -180deg; } } @keyframes ix-q { to { rotate: 90deg; } }
+@keyframes ix-wig { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 7deg; } }
+@keyframes ix-write { 25% { rotate: -10deg; translate: -1px 1px; } 55% { rotate: 7deg; translate: 1.5px -.5px; } }
+@keyframes ix-pop { 40% { scale: 1.3; rotate: -12deg; } } @keyframes ix-dn { 45% { translate: 0 2.5px; } } @keyframes ix-up { 45% { translate: 0 -2.5px; } } @keyframes ix-rt { 45% { translate: 2.5px 0; } } @keyframes ix-lt { 45% { translate: -2.5px 0; } }
+@keyframes ix-tw { 30% { scale: .8; rotate: -14deg; } 65% { scale: 1.18; rotate: 10deg; } } @keyframes ix-look { 30% { translate: -1.5px -1.5px; } 65% { translate: 1.5px 1px; } }
+@keyframes ix-rock { 35% { rotate: -20deg; } 70% { rotate: 10deg; } } @keyframes ix-blink { 45% { scale: 1 .15; } } @keyframes ix-lift { 45% { translate: 1px -2px; scale: 1.06; } } @keyframes ix-flip { 50% { transform: rotateY(180deg); } }
+@keyframes ix-puff { 45% { scale: 1.2; } } @keyframes ix-beat { 25% { scale: 1 .74; } 55% { scale: 1 1.14; } } @keyframes ix-nudge { 45% { scale: 1.16; } } @keyframes ix-fire { 30% { scale: .92 1.14; rotate: -4deg; } 65% { scale: 1.06 .94; rotate: 4deg; } }
+.srow .more svg.i { animation: none !important; }
+
+/* ============ 三、亮塊跟著滑 ============ */
+.has-gl { position: relative; } .gl-h { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; background: var(--row-hover); transition: transform .24s cubic-bezier(.25, 1.1, .35, 1), width .24s cubic-bezier(.25, 1.1, .35, 1), height .2s var(--out), opacity .14s; } .gl-h.on { opacity: 1; } .gl-h.bad { background: color-mix(in srgb, var(--danger) 13%, transparent); }
+.has-gl > :not(.gl-h), .has-gl :is(.mi, .srow, .pal-row) { position: relative; z-index: 1; } .has-gl :is(.mi, .srow, .no-i, .bk-mi, .sn-nav button, .dp-list button, .hs-l button):hover:not(.on):not(.kb-on):not(.cur) { background: none; } .side-in.has-gl .srow .more { z-index: 2; }
+
+/* ============ 四、按下、放開 ============ */
+:is(.btn, .icon-btn, .pg-t, .srow, .chip, .lf-c button, .hm-q button, .ch1-a button, .tst, .hg, .hn-new, .ct, .nt1, .bk-prog, .seg button) { transition-property: background, color, box-shadow, transform, scale, opacity, translate, filter; }
+:is(.btn, .icon-btn, .lf-c button, .ch1-a button, .hn-new, .tk-b):active { scale: .955; transition-duration: .06s; } .btn:not(:active) { transition: background .16s, color .16s, box-shadow .2s, scale .42s var(--spring, cubic-bezier(.3, 1.6, .5, 1)), filter .2s, opacity .2s; }
+.rip { position: absolute; z-index: 1; width: 8px; height: 8px; margin: -4px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 68%); mix-blend-mode: normal; animation: rip .6s ease-out forwards; } @keyframes rip { from { scale: 1; opacity: .7; } to { scale: 34; opacity: 0; } } :is(.btn.primary, .btn.accent, .im-go) { position: relative; overflow: hidden; }
+:focus-visible { outline: 2px solid var(--ring, var(--accent)); outline-offset: 2px; } :is(input, textarea, [contenteditable]):focus-visible { outline: none; }
+.mag button { transform-origin: 50% 100%; transition: scale .09s linear, background .14s, color .14s; } :is(.bd-tools, .ib-row, .gist-bar, .sl-bar, .ps-bar):not(.mag) button { transition: scale .3s var(--spring, ease-out), background .14s, color .14s; }
+
+/* ============ 五、開關、勾選、拉桿、下拉選單 ============ */
+.switch { width: 42px; height: 25px; border-radius: 25px; background: var(--rule-2); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .16); transition: background .26s ease, box-shadow .3s ease; }
+.switch::after { top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 19px; background: linear-gradient(#fff, #eef0f4); box-shadow: 0 1px 1px rgba(0, 0, 0, .12), 0 3px 7px -1px rgba(0, 0, 0, .3); transition: transform .46s var(--spring, cubic-bezier(.3, 1.5, .5, 1)), width .2s ease, background .2s; }
+.switch:checked { background: var(--accent); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12), 0 0 18px -4px var(--accent); } .switch:checked::after { transform: translateX(17px); } .switch:active::after { width: 25px; } .switch:checked:active::after { transform: translateX(11px); } .switch:disabled { opacity: .45; }
+input[type="checkbox"]:not(.switch) { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border-radius: 6px; display: inline-grid; place-items: center; background: var(--surface, transparent); box-shadow: inset 0 0 0 1.6px var(--rule-2); cursor: pointer; transition: background .16s, box-shadow .16s, scale .3s var(--spring, ease-out); } input[type="checkbox"]:not(.switch)::after { content: ""; width: 10px; height: 5.5px; margin-top: -2.5px; border: solid var(--on-accent, #fff); border-width: 0 0 2.2px 2.2px; rotate: -45deg; clip-path: inset(-2px 100% -2px -2px); transition: clip-path .22s ease-out; }
+input[type="checkbox"]:not(.switch):hover { box-shadow: inset 0 0 0 1.6px var(--accent); } input[type="checkbox"]:not(.switch):checked { background: var(--accent); box-shadow: none; } input[type="checkbox"]:not(.switch):checked::after { clip-path: inset(-2px -2px -2px -2px); } input[type="checkbox"]:not(.switch):active { scale: .86; } input[type="checkbox"]:disabled { opacity: .5; }
+input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--rule-2); cursor: pointer; transition: box-shadow .24s var(--spring, ease-out); } input[type="radio"]:checked { box-shadow: inset 0 0 0 5.5px var(--accent); }
+input[type="range"] { appearance: none; -webkit-appearance: none; height: 22px; background: none; cursor: pointer; } input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 34%, var(--rule-2)), var(--rule-2)); } input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: linear-gradient(#fff, #e9ebf0); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 3px 8px -1px rgba(0, 0, 0, .36); transition: scale .24s var(--spring, ease-out), box-shadow .2s; } input[type="range"]:hover::-webkit-slider-thumb { scale: 1.1; } input[type="range"]:active::-webkit-slider-thumb { scale: 1.2; box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 22%, transparent), 0 3px 8px -1px rgba(0, 0, 0, .36); }
+@supports (appearance: base-select) {
+  select:not([multiple]), select:not([multiple])::picker(select) { appearance: base-select; }
+  select:not([multiple]) { align-items: center; gap: 10px; cursor: pointer; } select::picker-icon { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 2px 0 auto; border: solid currentColor; border-width: 0 1.7px 1.7px 0; opacity: .6; rotate: 45deg; transition: rotate .26s var(--spring, ease-out), translate .2s; } select:open::picker-icon { rotate: 225deg; translate: 0 4px; }
+  ::picker(select) { margin-block: 6px; padding: 5px; min-width: anchor-size(width); max-height: min(380px, 60vh); border: 0; border-radius: 15px; color: var(--ink); background: var(--pop-solid, var(--sheet)); box-shadow: var(--hi, 0 0 #0000), var(--pop-shadow, 0 20px 50px -16px rgba(0, 0, 0, .6)), 0 0 0 .5px var(--line, var(--rule-2)); font: 450 13.5px var(--ui); opacity: 0; translate: 0 -7px; scale: .97; transform-origin: 50% 0; transition: opacity .13s, translate .26s var(--spring, ease-out), scale .26s var(--spring, ease-out), overlay .13s allow-discrete, display .13s allow-discrete; } ::picker(select):popover-open { opacity: 1; translate: 0; scale: 1; } @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -7px; scale: .97; } }
+  option { display: flex; align-items: center; gap: 9px; min-height: 33px; padding: 5px 11px 5px 8px; border-radius: 10px; color: var(--ink); background: none; transition: background .12s; } option::checkmark { order: -1; flex: none; width: 14px; content: ""; height: 6px; margin: -4px 1px 0 2px; width: 10px; border: solid var(--accent); border-width: 0 0 2px 2px; rotate: -45deg; } option:not(:checked)::checkmark { visibility: hidden; } option:is(:hover, :focus) { background: var(--row-hover); outline: none; } option:checked { font-weight: 600; } option:disabled { opacity: .4; }
+  optgroup { padding: 8px 11px 4px; font: 600 11.5px var(--ui); color: var(--ink-3); }
+}
+
+/* ============ 六、載入中 ============ */
+.spin { width: 13px; height: 13px; border: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 6%, color-mix(in srgb, currentColor 45%, transparent) 45%, currentColor 94%, transparent 94%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.9px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.9px)); animation: spin .72s linear infinite; } .empty-state .spin { width: 30px; height: 30px; color: var(--accent); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px)); }
+.skl { position: relative; overflow: hidden; border-radius: 14px; background: var(--fill); } .skl::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 22%, color-mix(in srgb, var(--ink) 7%, transparent) 50%, transparent 78%); translate: -100% 0; animation: skl 1.5s ease-in-out infinite; } @keyframes skl { to { translate: 100% 0; } }
+
+/* ============ 七、提示 ============ */
+#toast { overflow: hidden; } #toast.open { animation: to-in .5s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); } @keyframes to-in { from { transform: translate(-50%, 34px) scale(.92); opacity: 0; } } #toast button { position: relative; height: 30px; padding: 0 12px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 14%, transparent); transition: background .14s; } #toast button:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.toast-t { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); opacity: .7; transform-origin: 0 50%; animation: to-t linear forwards; } @keyframes to-t { to { transform: scaleX(0); } } #toast.held .toast-t { animation-play-state: paused; }
+.toast-old { position: fixed; z-index: 739; display: flex; align-items: center; gap: 8px; box-sizing: border-box; padding: 0 8px 0 15px; border-radius: 13px; font: 500 13.5px var(--ui); color: var(--ink); background: var(--pop-solid, var(--sheet)); box-shadow: var(--pop-shadow, 0 14px 34px -14px rgba(0, 0, 0, .5)); pointer-events: none; animation: to-old .4s ease-out forwards; } @keyframes to-old { to { transform: translateY(-26px) scale(.9); opacity: 0; } }
+
+/* ============ 八、對話框、小框的進出 ============ */
+.dialog-backdrop .dialog { opacity: 0; transform: translateY(20px) scale(.965); transition: transform .18s ease-in, opacity .15s ease-in; } .dialog-backdrop.open .dialog { opacity: 1; transform: none; transition: transform .46s var(--spring, cubic-bezier(.25, 1.25, .4, 1)), opacity .2s ease-out; }
+#ctxmenu.open .menu-list > * { animation: mi-in .26s var(--out) backwards; animation-delay: calc(min(sibling-index(), 12) * 11ms); } @keyframes mi-in { from { opacity: 0; translate: 0 -5px; } }
+.hm-g > .hm-w { animation: hm-in .56s var(--spring, cubic-bezier(.22, 1, .3, 1)) backwards; animation-delay: calc(min(sibling-index(), 9) * 38ms); } @keyframes hm-in { from { opacity: 0; translate: 0 22px; scale: .975; } } .hm.ready .hm-w, .hm.editing .hm-w { animation: none; }
+
+@media (prefers-reduced-motion: reduce) { svg.i { animation: none !important; } .gl-h { transition: opacity .1s; } .rip { display: none; } .hm-g > .hm-w, #ctxmenu.open .menu-list > *, #toast.open { animation: none; } }
+@media print { .gl-h, .rip { display: none; } }
+
+/* ============ 九、線條插圖（PR.art）：空白的地方 ============ */
+.art { display: block; width: 200px; height: 142px; overflow: visible; fill: none; stroke: var(--ag); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.art .p { stroke-dasharray: 1.02; stroke-dashoffset: 1.02; animation: art-p .82s cubic-bezier(.5, 0, .2, 1) forwards; animation-delay: var(--d); } @keyframes art-p { to { stroke-dashoffset: 0; } }
+.art .f { stroke: none; fill: var(--pop-solid, var(--sheet)); opacity: 0; animation: art-f .4s ease-out forwards; animation-delay: .1s; } @keyframes art-f { to { opacity: .92; } } .art .g { stroke: none; fill: color-mix(in srgb, var(--ink) 9%, transparent); }
+.art .s { stroke: none; fill: var(--accent); transform-origin: var(--x) var(--y); scale: 0; animation: art-s .7s var(--spring, cubic-bezier(.3, 1.8, .5, 1)) forwards; animation-delay: .75s; } @keyframes art-s { from { scale: 0; rotate: -60deg; } to { scale: 1; rotate: 0deg; } } .art .s ~ .s { animation-delay: .9s; }
+.art .m { animation: art-m 1s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: .28s; transform-box: fill-box; transform-origin: center; } @keyframes art-m { from { translate: 0 7px; } }
+.empty-state .art, .detail-empty .art { margin: 0 auto 10px; } .art.sm { width: 132px; height: 94px; }
+
+/* ============ 十、做完的那一下、飛過去、還沒載好 ============ */
+.bst { position: fixed; z-index: 760; width: 0; height: 0; pointer-events: none; --bh: var(--accent); } .bst::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bh); animation: bst-o .52s ease-out forwards; } @keyframes bst-o { from { scale: .3; opacity: .9; } to { scale: 2; opacity: 0; } }
+.bst b { position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); border-radius: 50%; background: var(--bh); animation: bst .68s cubic-bezier(.1, .7, .3, 1) forwards; animation-delay: var(--w); opacity: 0; } .bst b:nth-child(3n) { background: var(--ink); } .bst b:nth-child(4n) { border-radius: 1px; height: calc(var(--s) * 2.4); } @keyframes bst { from { transform: rotate(var(--a)) translateY(-6px); opacity: 1; } 65% { opacity: 1; } to { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(.2); opacity: 0; } }
+.flyer { position: fixed; left: 0; top: 0; z-index: 755; pointer-events: none; border-radius: 14px; background: var(--sheet) center top / cover no-repeat; box-shadow: 0 0 0 .5px var(--rule-2), 0 24px 44px -18px rgba(0, 0, 0, .65); transform-origin: 0 0; }
+.skls.k-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cw, 220px), 1fr)); gap: 22px 18px; } .skl-card i { display: block; aspect-ratio: 4 / 3; border-radius: 18px; } .skl-card b { display: block; height: 14px; width: 82%; margin-top: 13px; border-radius: 7px; } .skl-card b.s, .skl-row b.s { width: 46%; height: 11px; margin-top: 8px; } .skls.k-row { display: grid; gap: 10px; } .skl-row { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: center; } .skl-row i { width: 46px; height: 46px; border-radius: 13px; } .skl-row b { display: block; height: 13px; width: 70%; border-radius: 7px; } .skls.k-tile { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; } .skl-tile { display: block; height: 190px; border-radius: 22px; } .skls.k-text { display: grid; gap: 13px; } .skl-t { display: block; height: 13px; border-radius: 7px; } .skl-t:nth-child(3n) { width: 62%; } .skl-t:nth-child(4n) { width: 88%; }
+.skls > * { animation: skl-in .4s ease-out backwards; animation-delay: calc(min(sibling-index(), 12) * 34ms); } @keyframes skl-in { from { opacity: 0; } }
+/* 主要的按鈕：滑鼠底下有一點反光跟著走（像金屬） */
+:is(.btn.primary, .btn.accent, .im-go).lit-sp::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(64px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--on-accent, #fff) 34%, transparent), transparent 72%); opacity: .75; }
+input[type="checkbox"]:not(.switch):indeterminate { background: var(--accent); box-shadow: none; } input[type="checkbox"]:not(.switch):indeterminate::after { clip-path: none; width: 9px; height: 0; margin: 0; border-width: 0 0 2.2px; rotate: 0deg; }
+@media (prefers-reduced-motion: reduce) { .art .p, .art .f, .art .s, .art .m { animation: none; stroke-dashoffset: 0; } .art .f { opacity: .92; } .art .s { scale: 1; } .skl::after, .skls > * { animation: none; } }

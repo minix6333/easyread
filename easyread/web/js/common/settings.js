@@ -42,13 +42,47 @@
   function render() {
     const t = PR.settingsTabs[st.tab];
     dlg().querySelector(".dialog").innerHTML =
-      '<div class="set-head"><h2>' + PR.t("设置") + '</h2><div class="set-tabs">' + tabs().map(([k, l]) => '<button data-set-tab="' + k + '" class="' + (st.tab === k ? "on" : "") + '">' + l + "</button>").join("") + "</div>" + (st.tab === "chat" ? saveStatusHtml() : "") + "</div>" +
+      '<aside class="sn"><h2>' + PR.t("设置") + '</h2><label class="sn-q">' + PR.icon("search", "sm") + '<input spellcheck="false" autocomplete="off" placeholder="' + PR.t("找設定") + '"></label><nav class="sn-nav">' +
+      tabs().map(([k, l]) => '<button data-set-tab="' + k + '" class="' + (st.tab === k ? "on" : "") + '">' + PR.icon(TAB_ICON[k] || "gear", "sm") + "<span>" + l + "</span></button>").join("") + '</nav><div class="sn-r"></div>' +
+      '<div class="sn-f"><button class="linkish" id="showLog">' + PR.t("运行日志") + "</button>" + (PR.$("#langBtn") && location.protocol !== "file:" ? '<button class="linkish lang-link" id="setLang">' + (PR.lang === "en" ? "中文介面" : "English") + "</button>" : "") + "</div></aside>" +  // i18n-ok 寫的是要切換到的語言
+      '<section class="sn-m"><header class="set-head"><h3>' + PR.esc((tabs().find(([k]) => k === st.tab) || ["", ""])[1]) + "</h3>" + (st.tab === "chat" ? saveStatusHtml() : "") + '<button class="btn icon sn-x" id="setClose" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button></header>" +
       '<div class="set-body">' + (t ? t.render(st) : "") + "</div>" +
-      '<div class="actions set-foot"><button class="linkish" id="showLog">' + PR.t("运行日志") + '</button>' + (PR.$("#langBtn") && location.protocol !== "file:" ? '<button class="linkish lang-link" id="setLang">' + (PR.lang === "en" ? "中文介面" : "English") + "</button>" : "") + '<span class="grow"></span>' +  // i18n-ok 寫的是要切換到的語言
+      '<div class="actions set-foot"><span class="grow"></span>' +
       // 模型那一頁自己會存、外觀那一頁點了就生效：前者只有「關閉」，後者只有「完成」（順便把別頁還沒存的一起存了）；其他頁是取消／儲存
       (st.tab === "look" ? '<button class="btn" data-look-reset>' + PR.t("恢復預設外觀") + "</button>" : '<button class="btn" id="setCancel">' + (st.tab === "chat" ? PR.t("关闭") : PR.t("取消")) + "</button>") +
-      (st.tab === "chat" ? "" : '<button class="btn primary" id="setSave">' + (st.tab === "look" ? PR.t("完成") : PR.t("保存")) + "</button>") + "</div>";
+      (st.tab === "chat" ? "" : '<button class="btn primary" id="setSave">' + (st.tab === "look" ? PR.t("完成") : PR.t("保存")) + "</button>") + "</div></section>";
   }
+  const TAB_ICON = { chat: "sparkle", apps: "globe", look: "palette", reading: "book", library: "panel", cloud: "cloud", keys: "typewriter" };
+  /* 找設定：把每一頁的標題、欄位名翻一遍，點了跳過去、那一列亮一下 */
+  function hits(q) {
+    const out = [], words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const [k, label] of tabs()) {
+      const box = document.createElement("div");
+      try { box.innerHTML = PR.settingsTabs[k].render(st); } catch (e) { continue; }
+      const seen = new Set();
+      box.querySelectorAll("b, h4, .set-h, .field > span, .imp-lbl, .sk-name, .keys-list .kl, label > span").forEach((el) => {
+        const s = el.textContent.replace(/\s+/g, " ").trim();
+        if (!s || s.length > 40 || seen.has(s) || !words.every((w) => (s + " " + label).toLowerCase().includes(w))) return;
+        seen.add(s); out.push([k, label, s]);
+      });
+    }
+    return out.slice(0, 14);
+  }
+  dlg().addEventListener("input", (e) => {
+    if (!e.target.closest(".sn-q")) return;
+    e.stopPropagation();
+    const q = e.target.value.trim(), nav = dlg().querySelector(".sn-nav"), res = dlg().querySelector(".sn-r");
+    nav.hidden = !!q; res.hidden = !q;
+    res.innerHTML = q ? hits(q).map(([k, l, s]) => '<button type="button" data-goset="' + k + '" data-s="' + PR.esc(s) + '"><b>' + PR.esc(s) + "</b><small>" + l + "</small></button>").join("") || '<p class="hint">' + PR.t("沒有找到") + "</p>" : "";
+  }, true);
+  dlg().addEventListener("click", (e) => {
+    const b = e.target.closest("[data-goset]");
+    if (!b) return;
+    e.stopImmediatePropagation();
+    sync(); st.tab = b.dataset.goset; st.recording = null; st.editing = null; render();
+    const el = Array.from(dlg().querySelectorAll(".set-body b, .set-body h4, .set-body .set-h, .set-body span")).find((x) => x.textContent.replace(/\s+/g, " ").trim() === b.dataset.s), row = el && (el.closest(".switch-row, .field, .set-row, .mc, .cloud-card, .ai-app") || el);
+    if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("set-hit"); setTimeout(() => row.classList.remove("set-hit"), 1600); }
+  }, true);
 
   function saveStatusHtml() {
     return '<span id="modelSaveStatus" class="set-save-status" data-state="' + (st.modelSavePhase || "idle") + '" role="status" aria-live="polite" title="' + PR.esc(st.modelSaveDetail || "") + '">' + PR.esc(st.modelSaveStatus || "") + '</span>';
@@ -119,7 +153,7 @@
   if (td) td.addEventListener("click", (e) => { if (e.target.id === "textDlg" || e.target.closest("[data-close]")) td.classList.remove("open"); });
 
   dlg().addEventListener("click", async (e) => {
-    if (e.target === dlg() || e.target.closest("#setCancel")) { st.recording = null; return dlg().classList.remove("open"); }
+    if (e.target === dlg() || e.target.closest("#setCancel, #setClose")) { st.recording = null; return dlg().classList.remove("open"); }
     const tb = e.target.closest("[data-set-tab]");
     if (tb) {
       sync(); st.tab = tb.dataset.setTab; st.recording = null; st.editing = null; render();

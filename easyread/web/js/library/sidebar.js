@@ -94,6 +94,10 @@
     const it = L.byId(id);
     if (!it) return;
     const has = (it.tags || []).includes(name);
+    if (!has && PR.flyTo) {  // 放進分類：封面飛過去
+      const card = PR.$('.row[data-id="' + id + '"] .cv') || PR.$("#detail .dt-cover"), row = PR.$$("#side .srow[data-cat]").find((x) => x.dataset.cat === name);
+      if (card && row && row.offsetParent) PR.flyTo(card, row, { img: it.cover || it.thumb });
+    }
     patchMany([[id, { tags: has ? it.tags.filter((t) => t !== name) : (it.tags || []).concat(name) }]]);
   };
   L.setHidden = function (view, hide) {

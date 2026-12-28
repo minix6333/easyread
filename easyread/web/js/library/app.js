@@ -88,7 +88,9 @@
   };
   /* 刪掉的那幾列先淡出去（.leaving，craft.css），再把清單重畫：回傳一個淡完才好的 Promise */
   L.fadeOut = function (sel) {
-    const els = PR.$$(sel);
+    const els = PR.$$(sel), bin = PR.$("#side [data-trash]"), side = PR.$("#side"), r = side && side.getBoundingClientRect();
+    const to = bin && bin.offsetParent ? bin : r && r.width > 60 && r.left >= 0 ? { left: r.left + 14, top: r.bottom - 76, width: 40, height: 30 } : null;  // 垃圾桶本來是空的：側欄還沒有那一列，先往左下角飛
+    if (PR.flyTo && to) els.slice(0, 6).forEach((el, k) => setTimeout(() => { const c = el.querySelector(".cv") || el, im = c.querySelector && c.querySelector("img"); PR.flyTo(c, to, { img: im ? im.currentSrc || im.src : (/url\(["']?([^"')]+)/.exec(getComputedStyle(c).backgroundImage) || [])[1] }); }, k * 55));
     els.forEach((el) => el.classList.add("leaving"));
     return new Promise((done) => setTimeout(done, els.length ? 150 : 0));
   };
@@ -220,7 +222,7 @@
   };
   /* 空的時候（搜尋、分類裡沒有東西）：置中一顆淡淡的圖示、一句話；有搜尋字的話多一顆「清除搜尋」 */
   function emptyState(icon, title, hint) {
-    return '<div class="empty-state"><div class="es-ic">' + PR.icon(icon) + '</div><div class="big">' + title + "</div>" + (hint ? '<div class="es-hint">' + hint + "</div>" : "") +
+    return '<div class="empty-state">' + (PR.art ? PR.art({ search: "search", folder: "docs", star: "docs", notes: "notes", notebook: "notes", question: "chat" }[icon] || "docs") : '<div class="es-ic">' + PR.icon(icon) + "</div>") + '<div class="big">' + title + "</div>" + (hint ? '<div class="es-hint">' + hint + "</div>" : "") +
       (L.q.trim() ? '<button class="btn sm" data-clear-q>' + PR.t("清除搜尋") + "</button>" : "") + "</div>";
   }
   document.addEventListener("click", (e) => {

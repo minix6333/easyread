@@ -268,10 +268,7 @@
       } catch (e) { PR.toast(PR.t("刪除失敗：{msg}", { msg: PR.esc(e.message) })); }
     }
   }
-  $("#noteMore").addEventListener("click", (e) => {
-    const n = note(), at = e.currentTarget;
-    if (!n) return;
-    PR.menu(at, [
+  const moreItems = (at) => { const n = note(); return !n ? [] : [
       { label: PR.t("重新命名"), icon: has("rename") ? "rename" : "edit", fn: () => act("rename") },
       { label: PR.t("圖示與顏色…"), icon: has("palette") ? "palette" : "accent", fn: () => act("icon") },
       PR.noteBanner ? (n.banner ? { label: PR.t("換封面…"), icon: "image", fn: () => setTimeout(() => PR.noteBanner(at), 0) }
@@ -303,8 +300,10 @@
       { label: PR.t("存成範本…"), icon: "template", fn: () => N.saveTemplate() },
       "-",
       { label: PR.t("刪除"), icon: "trash", danger: true, fn: () => act("delete") },
-    ]);
-  });
+    ]; };
+  $("#noteMore").addEventListener("click", (e) => { const l = moreItems(e.currentTarget); if (l.length) PR.menu(e.currentTarget, l); });
+  /* ⌘K（palette.js）也列得到這一份的動作：把選單攤平，子選單寫成「匯出 · PDF」 */
+  PR.noteActs = () => { const at = $("#noteMore"), out = []; const walk = (l, pre) => l.filter((x) => x && x !== "-" && !x.head && !x.dots && !x.disabled && !x.danger).forEach((x) => (x.sub ? walk(x.sub, x.label + " · ") : x.label && x.fn && out.push({ title: pre + x.label, icon: x.icon || "notebook", kbd: x.kbd ? PR.kbd(x.kbd) : "", on: !!x.checked, run: x.fn }))); walk(moreItems(at), ""); return out; };
 
   /* ---------- 專注模式（更多選單、⌘⇧F；Esc 離開）----------
      兩欄收起來、頂欄和「問 AI」藏起來（滑鼠移到最上面才出來）、只有正在寫的那一塊是清楚的，其他的淡下去（像 iA Writer）。

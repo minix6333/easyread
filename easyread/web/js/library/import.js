@@ -29,9 +29,9 @@
     const off = L.engine === "none";
     const after = off ? "none" : p.after;
     dlg.querySelector(".dialog").innerHTML =
-      "<h2>" + PR.t("导入论文") + "</h2>" +
-      '<div class="dropzone" id="pick">' + PR.icon("upload") + '<div class="big">' + PR.t("选择 PDF，或拖到这里") + '</div><div class="hint">' + PR.t("可以一次选多个；同一个文件不会重复导入") + "</div></div>" +
-      '<div class="or">' + PR.t("或者") + "</div>" +
+      '<div class="iz-l"><h2>' + PR.t("导入论文") + "</h2>" +
+      '<div class="dropzone iz" id="pick"><span class="iz-p"><i></i><i></i><i></i>' + PR.icon("upload") + '</span><div class="big">' + PR.t("选择 PDF，或拖到这里") + '</div><div class="hint">' + PR.t("可以一次选多个；同一个文件不会重复导入") + "</div></div>" +
+      '</div><div class="iz-r"><button class="btn icon iz-x" id="impClose" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button>" +
       '<label class="field"><span>' + PR.t("链接、arXiv 编号、DOI 或论文标题") + '</span><div class="inline"><input class="input" id="arxivRef" placeholder="' + PR.t("2411.00640 · 10.18653/v1/N19-1423 · 论文网页链接 · 论文标题") + '">' +
       '<button class="btn accent" id="arxivGo">' + PR.t("导入") + "</button></div></label>" +
       '<div class="imp-opts"><span class="imp-lbl">' + PR.t("导入后") + '</span><div class="seg" id="afterSeg">' + AFTER.map(([k, l, tip]) => '<button data-after="' + k + '" title="' + PR.esc(tip) + '" class="' + (after === k ? "on" : "") + '"' + (off && k !== "none" ? " disabled" : "") + ">" + l + "</button>").join("") + "</div>" +
@@ -45,7 +45,7 @@
       '<div class="imp-opts' + (after === "none" ? " dim" : "") + '" id="modelRow"><span class="imp-lbl">' + PR.t("模型") + '</span><select class="input" id="impModel">' +
       '<option value="">' + PR.esc(L.engineLabel || PR.t("未设置")) + "</option></select>" +
       '<button class="linkish" id="impEngine" title="' + PR.t("增删模型在设置 → 模型") + '">' + PR.t("管理模型") + "</button></div>" +
-      '<div class="actions"><button class="btn" id="impClose">' + PR.t("关闭") + "</button></div>";
+      "</div>";
     dlg.classList.add("open");
     setTimeout(() => { const i = PR.$("#arxivRef"); if (ref) i.value = ref; i.focus(); }, 50);
     fillModels(p.model);
@@ -131,22 +131,25 @@
   PR.$("#importBtn").onclick = () => PR.openImport();
   PR.$("#fileInput").addEventListener("change", (e) => { importFiles(Array.from(e.target.files)); e.target.value = ""; });
 
-  async function importFiles(files) {
+  PR.importFiles = (files, quiet) => importFiles(files, quiet);
+  async function importFiles(files, quiet) {
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
     if (!pdfs.length) return PR.toast(PR.t("只支持 PDF 文件"));
     close();
     const o = opts();
-    let last = null;
+    let last = null, count = 0, error = "";
+    const say = quiet ? () => {} : PR.toast;  // 外殼自己會說（拖到別的分頁上匯入時，這一頁看不到）
     for (const [k, f] of pdfs.entries()) {
-      PR.toast(PR.t("正在导入 {i}/{n}：{name}", { i: k + 1, n: pdfs.length, name: PR.esc(f.name) }), null, 60000);
+      say(PR.t("正在导入 {i}/{n}：{name}", { i: k + 1, n: pdfs.length, name: PR.esc(f.name) }), null, 60000);
       try {
         const r = await PR.api("/api/import?translate=" + (o.translate ? 1 : 0) + "&read=" + (o.read ? 1 : 0) + "&model=" + encodeURIComponent(o.model) + "&target=" + encodeURIComponent(o.target) + "&scope=" + encodeURIComponent(o.scope) + "&kind=" + encodeURIComponent(o.kind) + "&tags=" + encodeURIComponent(o.tags.join(",")) + "&name=" + encodeURIComponent(f.name), { method: "POST", body: f });
-        last = r.id;
-        if (!r.new) PR.toast(r.queued ? PR.t("《{name}》已重新加入准备队列", { name: PR.esc(f.name) }) : PR.t("《{name}》已经在库里了", { name: PR.esc(f.name) }));
-      } catch (e) { PR.toast(PR.t("导入失败：{msg}", { msg: PR.esc(e.message) })); }
+        last = r.id; count++;
+        if (!r.new) say(r.queued ? PR.t("《{name}》已重新加入准备队列", { name: PR.esc(f.name) }) : PR.t("《{name}》已经在库里了", { name: PR.esc(f.name) }));
+      } catch (e) { error = e.message; say(PR.t("导入失败：{msg}", { msg: PR.esc(e.message) })); }
     }
     await L.load();
-    if (last) { L.select(last); PR.toast((o.read ? PR.t("已导入 {n} 篇，后台开始整理原文", { n: pdfs.length }) : o.translate ? PR.t("已导入 {n} 篇，后台开始翻译", { n: pdfs.length }) : PR.t("已导入 {n} 篇", { n: pdfs.length })), { label: PR.t("打开"), fn: () => L.openReader(last) }, 6000); }
+    if (quiet) return { last, count, error };
+    if (last) { L.select(last); say((o.read ? PR.t("已导入 {n} 篇，后台开始整理原文", { n: pdfs.length }) : o.translate ? PR.t("已导入 {n} 篇，后台开始翻译", { n: pdfs.length }) : PR.t("已导入 {n} 篇", { n: pdfs.length })), { label: PR.t("打开"), fn: () => L.openReader(last) }, 6000); }
   }
 
   async function importRef(ref) {

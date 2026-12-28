@@ -641,6 +641,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"threads": chat_store.threads(ws), **chat_models.listing(config.load()), "limits": usage.latest()})
             if action == "brief":  # AI 讀過這份了沒（預讀的狀態、補充資料清單；preread.py）
                 return self._json(200, preread.status(ws))
+            if action == "glance":  # 文獻庫右側那一欄：讀了多久、筆記在哪幾頁、最近寫的（activity.py）
+                return self._json(200, activity.glance(lib.root, ws))
             if action == "cards":  # 複習卡（cards.py）
                 return self._json(200, {"cards": cards.items(ws)})
             if action == "lexicon":  # 術語與符號表（lexicon.py）

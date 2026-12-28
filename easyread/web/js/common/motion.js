@@ -7,11 +7,14 @@
   if (typeof document === "undefined" || typeof matchMedia !== "function") return;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const EDGE = ".list.grid .row, .ncard, .dt-cover, .ov-card .ov-pic, .skin-card .sk-prev, .ch-empty .chips button, .mc-cards .mc, .engine-cards button, .cloud-card, .ai-app, .trash-row, .pc, .fl";
-  let lit = null, raf = 0, ev = null;
+  const EDGE = ".gc > .cv, .hm-w, .nt1, .ct, .sk, .spg section, .tb-c, .row.bc, .hc-a .cv, .im-doc, .kb-c, .iz, .mdl, .ncard, .dt-cover, .ov-card .ov-pic, .skin-card .sk-prev, .ch-empty .chips button, .mc-cards .mc, .engine-cards button, .cloud-card, .ai-app, .trash-row, .pc, .fl";
+  const SPEC = ".btn.primary, .btn.accent, .im-go";  // 主要的按鈕：滑鼠底下一點反光跟著走（css/fx.css 的 .lit-sp）
+  let lit = null, sp = null, raf = 0, ev = null;
   function edge() {
     raf = 0;
-    const el = ev.target && ev.target.closest ? ev.target.closest(EDGE) : null;
+    const el = ev.target && ev.target.closest ? ev.target.closest(EDGE) : null, b = ev.target && ev.target.closest ? ev.target.closest(SPEC) : null;
+    if (b !== sp) { if (sp) sp.classList.remove("lit-sp"); sp = b; if (b) b.classList.add("lit-sp"); }
+    if (b) { const q = b.getBoundingClientRect(); b.style.setProperty("--gx", Math.round(ev.clientX - q.left) + "px"); b.style.setProperty("--gy", Math.round(ev.clientY - q.top) + "px"); }
     if (el !== lit) {
       if (lit) lit.classList.remove("lit-edge");
       lit = el;

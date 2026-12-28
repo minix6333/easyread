@@ -35,7 +35,7 @@
   function wGoal() {
     const today = (H && H.days[H.today]) || { sec: 0, words: 0 }, m = Math.round(today.sec / 60), g = goal(), p = Math.min(1, m / g), now = new Date(), wd = (now.getDay() + 6) % 7;
     const dots = Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - wd + k), v = H && H.days[dkey(d)], ok = v && (v.sec >= g * 60 ? 2 : v.sec >= 60 || v.acts ? 1 : 0); return '<i class="' + (k > wd ? "fut" : ok === 2 ? "full" : ok ? "some" : "") + (k === wd ? " now" : "") + '"><b>' + WK[k] + "</b></i>"; }).join("");
-    return '<button type="button" class="hg" data-h="goal"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="' + (p * 100).toFixed(1) + ' 100"/></svg><span class="hg-n"><b>' + m + "</b><small>/ " + g + " " + t("分鐘") + '</small></span></button><div class="hg-r"><div class="hg-s">' + ic("fire") + "<b>" + ((H && H.streak) || 0) + "</b><span>" + t("連續天數") + "</span></div><small>" + t("最長 {n} 天", { n: (H && H.best) || 0 }) + '</small></div><div class="hg-w">' + dots + "</div>";
+    return '<button type="button" class="hg" data-h="goal"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="' + (p * 100).toFixed(1) + ' 100"/></svg><span class="hg-n"><b data-count="' + m + '">' + m + "</b><small>/ " + g + " " + t("分鐘") + '</small></span></button><div class="hg-r"><div class="hg-s">' + ic("fire") + '<b data-count="' + ((H && H.streak) || 0) + '">' + ((H && H.streak) || 0) + "</b><span>" + t("連續天數") + "</span></div><small>" + t("最長 {n} 天", { n: (H && H.best) || 0 }) + '</small></div><div class="hg-w">' + dots + "</div>";
   }
   const dueRank = (d, now) => (!d ? 3 : d < now ? 0 : d === now ? 1 : 2);
   L.allTodos = function () {
@@ -94,7 +94,7 @@
   function wAdded() {
     return '<div class="ha">' + L.items.slice().sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 5).map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "xs") + "<b>" + esc(PR.titles(i).main) + "</b><time>" + esc(PR.relTime(i.added)) + "</time></a>").join("") + "</div>";
   }
-  const none = (icon, s) => '<div class="hm-0">' + PR.icon(icon) + "<span>" + s + "</span></div>";
+  const none = (icon, s) => '<div class="hm-0">' + PR.art({ book: "docs", plus: "inbox", checks: "done", "l-brain": "cards", quote: "notes", folder: "docs" }[icon] || "docs", "sm") + "<span>" + s + "</span></div>";
   const W = { cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
 
   /* ---------- 畫 ---------- */
@@ -125,6 +125,8 @@
       if (s === ref) ref = ref.nextElementSibling; else g.insertBefore(s, ref);
     }
     have.forEach((s) => s.remove());
+    if (PR.countIn) PR.countIn(g);
+    const hm = el.querySelector(".hm"); if (!hm._in) { hm._in = 1; setTimeout(() => hm.classList.add("ready"), 1300); }
     el.querySelector(".hm-off").innerHTML = edit && c.hide.length ? c.hide.filter((k) => names[k]).map((k) => '<button type="button" data-on="' + k + '">' + ic("plus") + names[k] + "</button>").join("") : "";
   };
   async function load(force) {

@@ -6,10 +6,21 @@
   try { framed = window.parent !== window && window.parent.location.origin === location.origin && !!window.parent.document.getElementById("panes"); } catch (e) { framed = false; }
   PR.framed = framed;
   const post = (msg) => window.parent.postMessage(Object.assign({ easyread: true }, msg), location.origin);
+  /* 剛才按下去的那一份的封面在哪、是哪張圖：外殼讓它飛過去變成那一頁（shell-fx.js）。不是點封面開的就沒有 */
+  let down = null;
+  function cover(path) {
+    const id = (/^\/read\/([\w-]+)/.exec(path) || [])[1];
+    if (!id || !down || performance.now() - down.at > 1500) return null;
+    const host = down.el.closest('[data-id="' + id + '"], [data-paper="' + id + '"], a[href^="/read/' + id + '"], #detail'), el = host && (host.matches(".cv, .dt-cover") ? host : host.querySelector(".cv, .dt-cover, .thumb"));
+    if (!el) return null;
+    const r = el.getBoundingClientRect(), im = el.querySelector("img"), src = im ? im.currentSrc || im.src : (/url\(["']?([^"')]+)/.exec(getComputedStyle(el).backgroundImage) || [])[1];
+    return src && r.width > 30 && r.bottom > 0 && r.top < innerHeight ? { left: r.left, top: r.top, width: r.width, height: r.height, r: parseFloat(getComputedStyle(el).borderRadius) || 12, src, wide: ((PR.lib && PR.lib.byId && PR.lib.byId(id)) || {}).kind === "slides" } : null;
+  }
+  if (framed) document.addEventListener("pointerdown", (e) => { down = e.target.closest ? { el: e.target, at: performance.now() } : null; }, true);
   /* 到某個網址：被框住就請外殼開分頁，不然照常跳轉 */
   PR.navigate = function (url, opts) {
     const u = new URL(url, location.href);
-    if (framed && u.origin === location.origin && /^\/(read|note)\//.test(u.pathname)) { post({ type: "open", url: u.pathname + u.search + u.hash, beside: !!(opts && opts.beside) }); return true; }
+    if (framed && u.origin === location.origin && /^\/(read|note)\//.test(u.pathname)) { post({ type: "open", url: u.pathname + u.search + u.hash, beside: !!(opts && opts.beside), hero: cover(u.pathname) }); return true; }
     if (framed && u.origin === location.origin && (u.pathname === "/" || u.pathname === "/library")) { post({ type: "home", url: "/library" + u.search + u.hash }); return true; }
     location.href = url;
     return false;
@@ -66,6 +77,14 @@
     if (!t.includes("text/uri-list") || t.includes("Files") || Date.now() - dragAt < 150) return;
     dragAt = Date.now();
     post({ type: "drag-link" });
+  }, true);
+  // 拖著 PDF 經過：請外殼把整面變成匯入的入口（問 AI 的輸入框自己收附件，不搶）
+  document.addEventListener("dragover", (e) => {
+    const it = Array.from((e.dataTransfer && e.dataTransfer.items) || []);
+    if (!it.some((i) => i.kind === "file" && i.type === "application/pdf") || (e.target.closest && e.target.closest("#chatpanel, .ca-compose")) || Date.now() - dragAt < 150) return;
+    dragAt = Date.now();
+    e.preventDefault();
+    post({ type: "drag-file" });
   }, true);
   /* 底下那片流體在外殼（flux.js）：這裡打字、捲動就請它停一下（別跟文件搶）；滑鼠在文獻庫上移動，附近的流體被輕輕推開。
      同源，直接叫，不用繞一圈訊息 */

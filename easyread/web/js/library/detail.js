@@ -59,38 +59,64 @@
   PR.renderDetail = function () {
     const box = PR.$("#detail");
     const i = L.byId(L.selected);
-    if (!i) { box.innerHTML = '<div class="detail-empty">' + PR.icon("panelright") + "<p>" + PR.t("選一篇看詳細資訊") + "</p></div>"; return; }
+    if (!i) { box.innerHTML = '<div class="detail-empty">' + (PR.art ? PR.art("docs") : PR.icon("panelright")) + "<p>" + PR.t("選一篇看詳細資訊") + "</p></div>"; return; }
     if (box.contains(document.activeElement) && document.activeElement.matches("[contenteditable], input")) return; // 正在编辑，不打断
-    // 封面和卡片上的是同一張（橫的，covers.py）；點它就是打開
-    const pct = Math.round((i.progress || 0) * 100);
-    const cover = '<a class="dt-cover' + (i.thumb ? "" : " blank") + '" href="/read/' + i.id + '" aria-label="' + PR.t("打开阅读") + '"' + (i.thumb ? ' style="background-image:url(' + (i.cover || i.thumb) + ')"' : "") + ">" + (i.thumb ? "" : PR.icon("pdf")) + (pct ? '<i class="cv-prog" style="--p:' + Math.max(2, pct) + '%"></i>' : "") + "</a>";
-    const readLabel = i.progress > 0.02 ? PR.t("继续阅读 · {pct}%", { pct: Math.round(i.progress * 100) }) : PR.t("开始阅读");
-    const status = [["unread", PR.t("未读")], ["reading", PR.t("在读")], ["done", PR.t("已读")]].map(([k, l]) =>
-      '<button data-status="' + k + '" class="' + ((i.status || "unread") === k ? "on" : "") + '">' + l + "</button>").join("");
+    // 封面和卡片上的是同一張（橫的，covers.py）；點它就是打開。右下角一圈是讀到多少
+    const pct = Math.round((i.progress || 0) * 100), g = seen.get(i.id);
+    const cover = '<a class="dt-cover' + (i.thumb ? "" : " blank") + '" href="/read/' + i.id + '" aria-label="' + PR.t("打开阅读") + '"' + (i.thumb ? ' style="background-image:url(' + (i.cover || i.thumb) + ')"' : "") + ">" + (i.thumb ? "" : PR.icon("pdf")) +
+      (pct ? '<i class="dt-ring" style="--p:' + pct + '"><b>' + pct + "</b></i>" : "") + "</a>";
+    const readLabel = i.progress > 0.02 ? PR.t("繼續讀") : PR.t("开始阅读");
+    const status = [["unread", "circle", PR.t("未读")], ["reading", "progress", PR.t("在读")], ["done", "check2", PR.t("已读")]].map(([k, ic, l]) =>
+      '<button data-status="' + k + '" class="' + ((i.status || "unread") === k ? "on" : "") + '">' + PR.icon(ic, "sm") + l + "</button>").join("");
     // 分类：全部分类都列出来，点一下放进 / 拿出
-    const cats = L.cats().map((c) => '<button class="catchip' + ((i.tags || []).includes(c) ? " on" : "") + '" data-cattoggle="' + PR.esc(c) + '">' + PR.icon((i.tags || []).includes(c) ? "check" : "folder", "sm") + PR.esc(c) + "</button>").join("");
+    const cats = L.cats().map((c) => '<button class="catchip' + ((i.tags || []).includes(c) ? " on" : "") + '" data-cattoggle="' + PR.esc(c) + '">' + (L.catIcon ? L.catIcon(c) : PR.icon("folder", "sm")) + PR.esc(c) + "</button>").join("");
+    const fold = (k, title, body, open) => '<details class="dt-s" data-fold="' + k + '"' + ((folds[k] == null ? open : folds[k]) ? " open" : "") + "><summary><span>" + title + "</span>" + PR.icon("chevron", "sm") + "</summary><div>" + body + "</div></details>";
+    const by = [i.authors && i.authors.split(/[,;，、]/).slice(0, 3).join(", ") + (i.authors.split(/[,;，、]/).length > 3 ? PR.t(" 等") : ""), i.venue || i.arxiv, i.year].filter(Boolean).join(" · ");
     box.innerHTML = '<div class="detail-head"><span>' + PR.t("论文详情") + '</span><button class="detail-close" data-d="close" title="' + PR.t("收起（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="detail-inner">' +
-      cover + titleFields(i) +
+      cover + titleFields(i) + (by ? '<p class="dt-by">' + PR.esc(by) + "</p>" : "") +
       '<div class="dt-acts"><a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
       '<a class="btn icon line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener" title="' + PR.t("打开原 PDF") + '">' + PR.icon("pdf", "sm") + "</a>" +
-      '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("copy", "sm") + "</button>" +
+      '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("quote", "sm") + "</button>" +
       '<button class="btn icon line' + (i.starred ? " starred" : "") + '" data-d="star" title="' + PR.t("星标（S）") + '">' + PR.icon("star", "sm") + "</button>" +
       '<button class="btn icon line" data-d="more" title="' + PR.t("更多：导出、打开文件夹、回收站") + '">' + PR.icon("more", "sm") + "</button></div>" +
+      '<div class="dt-n">' + stat("clock", g ? mins(g.total_sec) : "—", PR.t("讀了")) + stat("page", i.pages || "—", PR.t("頁")) + stat("note", i.notes, PR.t("筆記")) + stat("highlighter", i.highlights, PR.t("畫線")) + "</div>" +
+      (g ? mapHtml(i, g) : '<div class="dt-map wait"></div>') +
+      '<div class="seg dt-st">' + status + "</div>" +
       '<div class="cats">' + cats + '<button class="catchip add" data-d="newcat">' + PR.icon("plus", "sm") + PR.t("新分类") + "</button>" +
       '<input id="catInput" class="catchip" placeholder="' + PR.t("分类名，回车确定") + '" maxlength="30" hidden></div>' +
-      '<div class="seg">' + status + "</div>" +
-      '<div class="kv"><span>' + PR.t("作者") + '</span><span contenteditable="plaintext-only" data-meta="authors">' + PR.esc(i.authors) + "</span>" +
+      (g && g.recent.length ? fold("recent", PR.t("最近寫的"), '<div class="dt-r">' + g.recent.map((n) => '<a href="/read/' + i.id + (n.page ? "#page=" + n.page : "") + '" style="--c:var(--nc-' + PR.esc(n.color || "yellow") + ')">' + (n.quote && n.text ? "<q>" + PR.esc(n.quote) + "</q>" : "") + "<span>" + PR.esc(n.text || n.quote) + "</span><em>" + (n.page ? "p." + n.page + " · " : "") + PR.esc(PR.relTime(n.at)) + "</em></a>").join("") + "</div>", true) : "") +
+      (i.abstract ? fold("abs", PR.t("摘要"), '<div class="abstract" id="abs">' + PR.esc(i.abstract.replace(/\$([^$]+)\$/g, "$1")) + '</div><button class="linkish" data-d="abs">' + PR.t("展开全文") + "</button>", true) : "") +
+      fold("tr", PR.t("翻译"), jobHtml(i), !!(i.job && ["queued", "running", "confirm", "error", "partial"].includes(i.job.state))) +
+      fold("info", PR.t("書目"), '<div class="kv"><span>' + PR.t("作者") + '</span><span contenteditable="plaintext-only" data-meta="authors">' + PR.esc(i.authors) + "</span>" +
       '<span>' + PR.t("年份") + '</span><span contenteditable="plaintext-only" data-meta="year">' + PR.esc(i.year) + "</span>" +
       '<span>' + PR.t("出处") + '</span><span contenteditable="plaintext-only" data-meta="venue">' + PR.esc(i.venue || i.arxiv) + "</span>" +
       '<span>' + PR.t("链接") + '</span><span contenteditable="plaintext-only" data-meta="url">' + PR.esc(i.url) + "</span>" +
       '<span>DOI</span><span contenteditable="plaintext-only" data-meta="doi" aria-label="DOI" title="' + PR.t("可粘贴 DOI 编号或 doi.org 链接") + '">' + PR.esc(i.doi) + "</span>" +
-      "<span>" + PR.t("添加于") + "</span><span>" + PR.esc(PR.relTime(i.added)) + (i.last_opened ? PR.t("　·　上次打开 {t}", { t: PR.esc(PR.relTime(i.last_opened)) }) : "") + "</span></div>" +
-      "<h4>" + PR.t("翻译") + "</h4>" + jobHtml(i) +
-      (i.notes + i.highlights + i.open_questions ? '<p class="mine-line">' + [i.notes && PR.t("{n} 条笔记", { n: i.notes }), i.highlights && PR.t("{n} 处划线", { n: i.highlights }), i.open_questions && PR.t("{n} 个问题待回答", { n: i.open_questions })].filter(Boolean).join(" · ") + "</p>" : "") +
-      (i.abstract ? "<h4>" + PR.t("摘要") + '</h4><div class="abstract" id="abs">' + PR.esc(i.abstract.replace(/\$([^$]+)\$/g, "$1")) + '</div><button class="linkish" data-d="abs">' + PR.t("展开全文") + "</button>" : "") +
+      "<span>" + PR.t("添加于") + "</span><span>" + PR.esc(PR.relTime(i.added)) + "</span>" + (i.last_opened ? "<span>" + PR.t("上次打開") + "</span><span>" + PR.esc(PR.relTime(i.last_opened)) + "</span>" : "") + "</div>", true) +
       "</div>";
+    glance(i);
   };
+  /* 讀多久、筆記在哪幾頁、最近寫的：選到這一份才跟伺服器要，記著（筆記數變了再要一次） */
+  const seen = new Map(), folds = PR.ls.get("foli-dt-fold", {}) || {};
+  const mins = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? (m / 60).toFixed(m >= 600 ? 0 : 1).replace(/\.0$/, "") + "h" : m + "m"; };
+  const stat = (icon, v, l) => "<div>" + PR.icon(icon, "sm") + "<b>" + v + "</b><small>" + l + "</small></div>";
+  function mapHtml(i, g) {
+    const n = i.pages || 0, at = Math.max(1, Math.round((i.progress || 0) * n)), top = Math.max(1, ...g.days), any = g.days.some(Boolean);
+    let h = "";
+    if (n > 1 && n <= 400) { for (let k = 1; k <= n; k++) { const c = g.pages[k]; h += '<a href="/read/' + i.id + "#page=" + k + '" class="' + (c ? "n" : "") + (k <= at && i.progress ? " r" : "") + '" data-tip="' + PR.esc(PR.t("第 {page} 页", { page: k }) + (c ? " · " + PR.t("{n} 条笔记", { n: c[0] }) : "")) + '"' + (c ? ' style="--h:' + Math.min(1, 0.4 + c[0] * 0.15).toFixed(2) + (c[1] ? ";--c:var(--nc-" + c[1] + ")" : "") + '"' : "") + "></a>"; } h = '<div class="dt-map" style="--n:' + n + '">' + h + "</div>"; }
+    return h + (any ? '<div class="dt-days" data-tip="' + PR.esc(PR.t("最近四週")) + '">' + g.days.map((s) => '<i style="--h:' + (s ? Math.max(0.12, s / top) : 0).toFixed(2) + '"></i>').join("") + "</div>" : "");
+  }
+  let asking = "";
+  async function glance(i) {
+    const g = seen.get(i.id), mark = i.notes + "/" + i.highlights + "/" + (i.last_opened || "");
+    if ((g && g.mark === mark) || asking === i.id) return;
+    asking = i.id;
+    await new Promise((r) => setTimeout(r, g ? 0 : 120));  // 方向鍵一路往下走：停下來的那一份才要
+    if (L.selected !== i.id || !(L.inspOpen && L.inspOpen())) { asking = ""; return; }
+    try { const x = await PR.api("/api/p/" + i.id + "/glance"); x.mark = mark; seen.set(i.id, x); if (L.selected === i.id) PR.renderDetail(); } catch (e) { /* 沒有也不影響其他的 */ }
+    asking = "";
+  }
 
   async function saveMeta(el) {
     const i = L.byId(L.selected);
@@ -108,6 +134,7 @@
   }
 
   const box = PR.$("#detail");
+  box.addEventListener("toggle", (e) => { const d = e.target.closest && e.target.closest("[data-fold]"); if (d) { folds[d.dataset.fold] = d.open; PR.ls.set("foli-dt-fold", folds); } }, true);
   box.addEventListener("focusout", (e) => { if (e.target.matches("[data-meta]")) saveMeta(e.target); });
   box.addEventListener("keydown", (e) => {
     if (e.target.matches("[data-meta]") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }

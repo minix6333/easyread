@@ -97,6 +97,32 @@ def _marks(ws) -> dict:
     return out
 
 
+def glance(root: Path, ws, days: int = 28, today: date | None = None) -> dict:
+    """文獻庫右側那一欄要的：這份最近每天讀多久、一共讀多久、每一頁有幾筆筆記（小地圖）、最近寫的幾則。"""
+    today = today or date.today()
+    log = _merged(root)
+    keys = [(today - timedelta(days=n)).isoformat() for n in range(days - 1, -1, -1)]
+    notes = [n for n in ((ws.load("reader") or {}).get("notes") or {}).values() if isinstance(n, dict) and not n.get("deleted")]
+    pages: dict[int, list] = {}
+    recent = []
+    for n in notes:
+        anchor = n.get("anchor") if isinstance(n.get("anchor"), dict) else {}
+        try:
+            page = int(n.get("page") or anchor.get("page") or 0)
+        except (TypeError, ValueError):
+            page = 0
+        if page:
+            c = pages.setdefault(page, [0, ""])
+            c[0] += 1
+            c[1] = c[1] or str(n.get("color") or "")
+        body, quote = notes_plain(str(n.get("body") or "").strip()), " ".join(str(n.get("quote") or "").split())
+        if body or quote:
+            recent.append({"id": n.get("id"), "page": page, "kind": n.get("kind") or "note", "color": n.get("color") or "", "text": body[:180], "quote": quote[:180], "at": n.get("updated") or n.get("created") or ""})
+    recent.sort(key=lambda x: str(x["at"]), reverse=True)
+    return {"days": [log.get(d, {}).get("p", {}).get(ws.id, 0) for d in keys], "total_sec": sum(v["p"].get(ws.id, 0) for v in log.values()),
+            "pages": {str(k): v for k, v in sorted(pages.items())}, "recent": recent[:5]}
+
+
 def tick(ws, nid: str, done: bool = True) -> bool:
     """把文件上的一個待辦（分類是 todo 的頁面筆記）標成做完了。走一般的筆記操作，另一台也同步得到。"""
     note = ((ws.load("reader") or {}).get("notes") or {}).get(nid)

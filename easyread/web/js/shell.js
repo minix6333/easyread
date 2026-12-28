@@ -208,6 +208,7 @@
     if (f) f.classList.remove("warming");
     const el = f && strip.querySelector('.tab[data-tab="' + id + '"]');
     if (el) el.classList.remove("loading");
+    PR.emit("tab-revealed", id);
     setTimeout(layout, 190);  // 淡入（shell.css，.16 秒）做完才把底下原來那個藏起來
   }
   function frame(tab) {
@@ -408,7 +409,7 @@
   PR.on("dock-changed", () => { renderTabs(); layout(); });
 
   /* ---------- 動作 ---------- */
-  function openUrl(url, title, beside) {
+  function openUrl(url, title, beside, hero, source) {
     if (/^https?:/.test(url)) { try { const u = new URL(url); if (u.origin !== location.origin) return; url = u.pathname + u.search + u.hash; } catch (e) { return; } }
     if (url.startsWith("/open")) {  // 桌面版的 easyread:// 連結：請伺服器找出是哪一篇
       fetch(url).then((r) => { const o = new URL(r.url).searchParams.get("open"); if (o) openUrl(o); }).catch(() => {});
@@ -421,6 +422,7 @@
     const tab = beside ? addBeside(jump ? url.split("#")[0] : url, title) : M.open(st, jump ? url.split("#")[0] : url, title);
     if (!tab) return;
     const f = frames[tab.id];
+    if (hero) PR.emit("tab-opening", { id: tab.id, url, hero, beside: !!beside, fresh: !f, source });
     if (f && hash && f.contentWindow) { try { f.contentWindow.location.hash = hash; } catch (e) { /* 不同來源不會發生 */ } }
     else if (!f && jump) tab.jump = hash;
     render();
@@ -499,7 +501,7 @@
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data || !e.data.easyread) return;
     const from = tabOfSource(e.source), d = e.data;
-    if (d.type === "open") openUrl(String(d.url || ""), "", !!d.beside);
+    if (d.type === "open") openUrl(String(d.url || ""), "", !!d.beside, d.hero, e.source);
     else if (d.type === "home") goHome(String(d.url || ""));
     else if (d.type === "title" && from) {  // 筆記改標題時一邊打一邊跟上；文件的名字以文獻庫為準（還沒問到之前先用這個）
       const title = String(d.title || "").replace(/\s*·\s*FOLI$/, ""), m = info(from);
@@ -519,6 +521,7 @@
     }
     else if (d.type === "key") key(String(d.key), !!d.shift);
     else if (d.type === "painted" && from) revealed(from.id);  // 新開的分頁畫好了：淡入換上來
+    else if (d.type === "drag-file") { if (PR.fileDragHint) PR.fileDragHint(); }  // 有人拖著 PDF 經過某一格：整面變成匯入的入口（shell-fx.js）
     else if (d.type === "drag-link") { if (PR.dockDragHint) PR.dockDragHint(); }  // 有人拖著連結經過某一格：右緣亮出可以放下的地方
     else if (d.type === "close-self" && from) { closeTab(from.id); goHome(""); tellLibrary(); }  // 筆記把自己刪了：關掉那個分頁、回文獻庫（那邊會出「復原」）
     else if (d.type === "notes-changed") { tellLibrary(e.source); pullSoon(300); }  // 筆記改了名字、圖示、建了副本…：文獻庫的清單馬上跟上

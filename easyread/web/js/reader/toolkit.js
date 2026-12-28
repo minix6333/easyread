@@ -67,6 +67,8 @@
     PR.toggleToolkit(false);
     t[3]();
   }
+  /* ⌘K（palette.js）也列得到這一份的工具 */
+  PR.toolActs = () => TOOLS().map(([id, icon, title, , onNow]) => ({ title, icon, kbd: PR.keyOf(id) || "", on: !!(onNow && onNow()), run: () => run(id, btn) }));
   document.addEventListener("click", (e) => {
     if (!e.target.closest) return;
     if (e.target.closest('[data-act="tools"]')) { e.stopPropagation(); return PR.toggleToolkit(); }

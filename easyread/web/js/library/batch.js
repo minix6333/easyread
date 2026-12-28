@@ -133,6 +133,7 @@
       if (r && r.trash) names.push(r.trash.split(/[\\/]/).pop()); else if (!r) failed++;
       if (r && L.docsGone) L.docsGone([i.id]);  // 它開著的分頁一起關掉
     }
+    if (L.fadeOut) await L.fadeOut(its.map((i) => '.row[data-id="' + i.id + '"]').join(",") || "#none");
     L.endPick(); await L.load();
     const undo = async () => {
       for (const name of names) await PR.api("/api/trash", { method: "POST", body: { action: "restore", name } }).catch(() => {});
