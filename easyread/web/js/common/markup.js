@@ -172,10 +172,19 @@
     s = s.replace(/==([^=\n]+)==/g, '<mark class="md-hl">$1</mark>');  // 螢光（Craft 的 ==…== ／ ⌘⇧B）
     // 筆記的 #標籤（只有筆記頁、主頁打開 PR.tagLinks）：前面是空白、標點或行首，至少有一個不是數字的字
     if (PR.tagLinks) s = s.replace(/(^|[\s（(，、。；：>])#([^\s#，。、；：！？（）()\[\]{}<>*\x60~|\\&"'\uE000-\uF8FF]{1,30})/g, (m, pre, tag) => (/[^\d_\-./]/.test(tag) ? pre + '<a class="tagref" data-tag="' + tag + '">#' + tag + "</a>" : m));  // i18n-ok regex
+    // 期限：@2026-12-31 → 今天、明天、還有幾天（過期的紅色）
+    if (PR.tagLinks) s = s.replace(/(^|[\s（(，、。；：>])@(20\d\d-\d\d-\d\d)(?!\d)/g, (m, pre, d) => pre + PR.dueHtml(d));
     if (opts.cite !== false) s = citeLinks(s);
     if (opts.xref !== false) s = xrefLinks(s);
     return pageRefs(s).replace(/\n/g, "<br>").replace(/\uE004(\d+)\uE005/g, (m, i) => PR.esc(lit[+i]));
   }
+
+  PR.dueHtml = function (d) {
+    const a = new Date(d + "T00:00"), n = new Date(), k = Math.round((a - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5), md = a.getMonth() + 1 + "/" + a.getDate();
+    if (isNaN(k)) return "@" + d;
+    const s = k === 0 ? PR.t("今天") : k === 1 ? PR.t("明天") : k === -1 ? PR.t("昨天") : k > 1 && k < 7 ? md + " · " + PR.t("{n} 天後", { n: k }) : k < 0 ? md + " · " + PR.t("過了 {n} 天", { n: -k }) : (a.getFullYear() === n.getFullYear() ? "" : a.getFullYear() + "/") + md;
+    return '<time class="due' + (k < 0 ? " late" : k === 0 ? " now" : k < 3 ? " soon" : "") + '" datetime="' + d + '">' + PR.icon("calendar", "sm") + s + "</time>";
+  };
 
   /* 一行/一段文字 -> HTML */
   PR.md = function (text, opts) {

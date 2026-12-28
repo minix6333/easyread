@@ -25,7 +25,27 @@
     return /^[A-Za-z]/.test(first) && w.length > 1 ? w[w.length - 1] : first;
   }
   const cite = (p) => { const a = surname(p.authors), y = String(p.year || "").match(/\d{4}/); return a && y ? a + " " + y[0] : a || title(p); };
+  /* 日期：今天、明天、後天、週五（下一個週五）、下週三、12/31、2027-01-05、3天後 → [{ icon, label, sub, put: "@2026-12-31" }]。純函式的部分是 PR.parseDay（tests/test_mention_day.cjs） */
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const WD = "日一二三四五六";  // i18n-ok 星期的字
+  PR.parseDay = function (q, now) {
+    const t0 = new Date(now || Date.now()), base = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()), add = (n) => iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + n));
+    q = String(q || "").trim().toLowerCase();
+    if (/^(今天|今日|today)$/.test(q)) return add(0); if (/^(明天|明日|tomorrow)$/.test(q)) return add(1); if (/^(後天|后天)$/.test(q)) return add(2); if (/^(昨天|yesterday)$/.test(q)) return add(-1);  // i18n-ok 打中文也認得
+    let m = /^(\d{1,3})\s*(天|週|周|days?|weeks?|d|w)(後|后|later)?$/.exec(q); if (m) return add(+m[1] * (/^(週|周|w)/.test(m[2]) ? 7 : 1));  // i18n-ok
+    m = /^(下)?(?:週|周|星期|禮拜)([日天一二三四五六])$/.exec(q); if (m) { const w = m[2] === "天" ? 0 : WD.indexOf(m[2]); let k = (w - base.getDay() + 7) % 7; if (m[1]) { k = (8 - (base.getDay() || 7)) + ((w || 7) - 1); } else if (k === 0) k = 7; return add(k); }  // i18n-ok
+    m = /^(?:(\d{4})[-/.年])?(\d{1,2})[-/.月](\d{1,2})日?$/.exec(q);  // i18n-ok
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) { const d = new Date(m[1] ? +m[1] : base.getFullYear(), +m[2] - 1, +m[3]); if (!m[1] && base - d > 864e5 * 60) d.setFullYear(d.getFullYear() + 1); return iso(d); }  // 沒寫年份、又過很久了：明年的
+    return "";
+  };
+  const dayItem = (label, d) => { const w = new Date(d + "T00:00"); return { icon: "calendar", label, sub: (w.getMonth() + 1) + "/" + w.getDate() + "（" + WD[w.getDay()] + "）", put: "@" + d }; };  // i18n-ok 日期的括號
   PR.mentions = {
+    dates(q) {
+      if (!q) return [["今天", PR.t("今天")], ["明天", PR.t("明天")]].map(([k, l]) => dayItem(l, PR.parseDay(k)));  // i18n-ok
+      const d = PR.parseDay(q), out = d ? [dayItem(q, d)] : [];
+      if (!d) for (const [k, l] of [["今天", PR.t("今天")], ["明天", PR.t("明天")], ["後天", PR.t("後天")], ["下週一", PR.t("下週一")]]) if (l.startsWith(q) || k.startsWith(q)) out.push(dayItem(l, PR.parseDay(k)));  // i18n-ok
+      return out;
+    },
     async find(q) {
       const d = await load();
       q = String(q || "").trim();

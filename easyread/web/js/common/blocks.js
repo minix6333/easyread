@@ -1245,7 +1245,7 @@
       const txt = PR.rich.text(ta);
       if (INLINE(b) && (/^[\/／][^\s/／]*$/.test(txt) || /^、[^\s、]*$/.test(txt))) openMenu(id, txt.slice(1));
       else if (state.menu) closeMenu();
-      if (state.mention || /[@＠]/.test(txt)) mentionCheck(id, txt);
+      if (state.mention || /[@＠]|\[\[|【【|「「/.test(txt)) mentionCheck(id, txt);
       if (convertByPrefix(id)) return;
       b.text = PR.rich.md(ta);
       changeSoon();
@@ -1329,14 +1329,17 @@
       if (!PR.mentions || !f || !f.rich) return closeMention();
       const c = f.caret();
       if (!c || c.start !== c.end) return closeMention();
-      const m = /(?:^|[\s\u3000，。、；：！？（「『(\[])[@＠]([^\s@＠]{0,30})$/.exec((txt != null ? txt : PR.rich.text(f.el)).slice(0, c.start));
-      if (!m) return closeMention();
-      openMention(id, c.start - m[1].length - 1, m[1]);
+      const head = (txt != null ? txt : PR.rich.text(f.el)).slice(0, c.start), m = /(?:^|[\s\u3000，。、；：！？（「『(\[])[@＠]([^\s@＠]{0,30})$/.exec(head), w = !m && /(?:\[\[|【【|「「)([^\]】」\n]{0,30})$/.exec(head);  // [[ 也是（Obsidian、Notion 的習慣）
+      if (!m && !w) return closeMention();
+      const q = (m || w)[1];
+      openMention(id, c.start - q.length - (m ? 1 : 2), q);
     }
     async function openMention(id, from, q) {
       const seq = ++mentionSeq;
       let items = [];
       try { items = await PR.mentions.find(q); } catch (e) { items = []; }
+      const days = PR.mentions.dates ? PR.mentions.dates(q) : [];  // 日期（@明天、@週五、@12/31）：待辦的期限，也可以當一般的日期
+      items = q ? days.concat(items) : items.concat(days);
       if (seq !== mentionSeq || state.editing !== id) return;  // 打得比找得快：只畫最後一次
       let m = root.querySelector(":scope > .bk-mention");
       if (!m) { m = document.createElement("div"); m.className = "bk-mention"; m.setAttribute("role", "listbox"); root.append(m); }
@@ -1380,10 +1383,11 @@
       const f = fieldOf(mn.id);
       if (!it || !f || !f.rich) return;
       const c = f.caret(), to = c ? c.start : mn.from + mn.q.length + 1;
-      if (!/^[@＠][^\s@＠]*$/.test(PR.rich.text(f.el).slice(mn.from, to))) return;  // 游標已經不在「@找的字」後面（點到別處了）：不換，免得吃掉一段字
+      if (!/^(?:[@＠][^\s@＠]*|(?:\[\[|【【|「「)[^\]】」\n]*)$/.test(PR.rich.text(f.el).slice(mn.from, to))) return;  // 游標已經不在「@找的字」後面（點到別處了）：不換，免得吃掉一段字
       typingSnapshot(mn.id);
       f.el.focus();
       f.setCaret(mn.from, to);
+      if (it.put) { document.execCommand("insertText", false, it.put + " "); onInput({ target: f.el }); return; }
       if (PR.rich.insertLink(f.el, it.text, it.url)) onInput({ target: f.el });
     }
     /* 選單裡要另外做事的幾種（id 是 null：只問這裡做不做得到） */

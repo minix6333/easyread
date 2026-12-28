@@ -783,6 +783,8 @@ class Handler(BaseHTTPRequestHandler):
             if action == "png":  # 桌面版印好的 PDF（一整張長頁）→ 一張長圖
                 return self._download(note_export.long_png(self._body()), "note.png", "image/png")
             body = json.loads(self._body() or b"{}")
+            if action == "tick":  # 主頁上勾掉一個待辦
+                return self._json(200, {"ok": notes.tick(lib.root, nid, int(body.get("i") or 0), str(body.get("text") or ""), body.get("done") is not False)})
             if action == "history":  # 現在留一版
                 return self._json(200, {"kept": notes.keep_version(lib.root, nid)})
             if action == "docx":  # 匯出 Word：白板的 PNG 由前端先畫好帶過來

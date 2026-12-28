@@ -39,7 +39,7 @@ WIDTH_MIN, WIDTH_MAX = 440, 2400
 HISTORY, HISTORY_MAX, HISTORY_EVERY = "history", 40, 600
 _STAMP = re.compile(r"\d{8}-\d{6}")
 _LINK = re.compile(r"\]\(/(read|note)/([\w-]{4,40})")
-_TAG = re.compile(r"(?:^|(?<=[\s（(，、。；：]))#([^\s#，。、；：！？（）()\[\]{}<>*`~|\"']{1,30})", re.M)
+_TAG = re.compile(r"(?:^|(?<=[\s（(，、。；：]))#([^\s#，。、；：！？（）()\[\]{}<>*`~|\"']{1,30})", re.M)  # i18n-ok regex
 
 
 def _style(key: str, value):
@@ -132,7 +132,12 @@ def facts(body: str) -> dict:
     tags = [t.rstrip(".-_/") for t in _TAG.findall(plain)]
     tags = list(dict.fromkeys(t for t in tags if t and re.search(r"[^\W\d_]", t)))[:30]
     todo = re.findall(r"^\s*[-*+]\s+\[([ xX])\]\s", body, flags=re.M)
-    return {"links": links[:200], "tags": tags, "pages": max(1, len(re.findall(r"^<!--\s*page:.*-->\s*$", body, flags=re.M))),
+    todos = []  # 還沒做的（主頁的「要做的」）：i 是第幾個待辦，勾的時候用
+    for i, m in enumerate(re.finditer(r"^\s*[-*+]\s+\[([ xX])\]\s+(.*)$", body, flags=re.M)):
+        if m.group(1) == " " and m.group(2).strip() and len(todos) < 60:
+            due = re.search(r"@(20\d\d-\d\d-\d\d)(?!\d)", m.group(2))
+            todos.append({"i": i, "text": _preview(re.sub(r"\s*@20\d\d-\d\d-\d\d(?!\d)", "", m.group(2)))[:160], "due": due.group(1) if due else ""})
+    return {"todos": todos, "links": links[:200], "tags": tags, "pages": max(1, len(re.findall(r"^<!--\s*page:.*-->\s*$", body, flags=re.M))),
             "todo": [sum(1 for x in todo if x != " "), len(todo)]}
 
 
@@ -235,6 +240,21 @@ def _keep(d: Path, body: str, force: bool = False) -> bool:
             p.unlink(missing_ok=True)
     except OSError:  # 留不成版本不能害正文也存不進去
         return False
+    return True
+
+
+def tick(lib_root: Path, nid: str, i: int, text: str, done: bool = True) -> bool:
+    """在主頁勾掉某一份筆記的第 i 個待辦。text 是主頁上看到的字：對不上（那份筆記剛剛改過）就照字找，找不到回 False。"""
+    d = note_dir(lib_root, nid)
+    if not d:
+        raise ValueError(tr("沒有這份筆記"))
+    body = _body(d)
+    items = list(re.finditer(r"^(\s*[-*+]\s+\[)([ xX])(\]\s+)(.*)$", body, flags=re.M))
+    same = lambda m: _preview(re.sub(r"\s*@20\d\d-\d\d-\d\d(?!\d)", "", m.group(4)))[:160] == text
+    hit = items[i] if 0 <= i < len(items) and same(items[i]) else next((m for m in items if same(m)), None)
+    if not hit:
+        return False
+    save(lib_root, nid, body=body[:hit.start(2)] + ("x" if done else " ") + body[hit.end(2):])
     return True
 
 

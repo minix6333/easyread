@@ -56,6 +56,16 @@ class Facts(unittest.TestCase):
         self.assertEqual(f["tags"], ["研究/方法", "a-b", "待辦"])
         self.assertEqual((f["pages"], f["todo"]), (2, [1, 2]))
 
+    def test_todos_and_tick(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            nid = notes.create(Path(tmp), "t", "- [x] 做完的\n- [ ] 寫**報告** @2026-12-31\n- [ ] 寫報告\n")["id"]
+            it = notes.listing(Path(tmp))[0]["todos"]
+            self.assertEqual(it, [{"i": 1, "text": "寫報告", "due": "2026-12-31"}, {"i": 2, "text": "寫報告", "due": ""}])
+            self.assertTrue(notes.tick(Path(tmp), nid, 2, "寫報告"))
+            self.assertEqual(notes.get(Path(tmp), nid)["body"], "- [x] 做完的\n- [ ] 寫**報告** @2026-12-31\n- [x] 寫報告\n")
+            self.assertTrue(notes.tick(Path(tmp), nid, 9, "寫報告"))     # 位置不對：照字找
+            self.assertFalse(notes.tick(Path(tmp), nid, 0, "沒有這件事"))
+
     def test_preview_hides_editor_marks(self):
         self.assertEqual(notes._preview("<!-- page: x -->\n\n::: cols 1 1\n\n[紅字]{.red} 好\n\n::: next\n\n[[toc]]\n\n::: end"), "紅字 好")
 

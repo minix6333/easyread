@@ -21,7 +21,7 @@
       if (f0) { const a = []; for (let k = 1; k < r; k++) { const v = at(k, c); if (!isNaN(v)) a.push(v); } return f0(a); }  // 只寫 =sum：上面整欄
       let i = 0;
       const ws = () => { while (src[i] === " ") i++; }, eat = (ch) => { ws(); if (src[i] === ch) { i++; return true; } return false; };
-      const args = () => { const out = []; do { ws(); const m = /^([A-Za-z]{1,2})(\d+)\s*:\s*([A-Za-z]{1,2})(\d+)/.exec(src.slice(i)); if (m) { i += m[0].length; const [r1, c1] = ref(m), [r2, c2] = ref([0, m[3], m[4]]); for (let y = Math.min(r1, r2); y <= Math.max(r1, r2); y++) for (let x = Math.min(c1, c2); x <= Math.max(c1, c2); x++) { const v = at(y, x); if (!isNaN(v)) out.push(v); } } else out.push(expr()); } while (eat(",") || eat("，")); return out; };
+      const args = () => { const out = []; do { ws(); const m = /^([A-Za-z]{1,2})(\d+)\s*:\s*([A-Za-z]{1,2})(\d+)/.exec(src.slice(i)); if (m) { i += m[0].length; const [r1, c1] = ref(m), [r2, c2] = ref([0, m[3], m[4]]); for (let y = Math.min(r1, r2); y <= Math.max(r1, r2); y++) for (let x = Math.min(c1, c2); x <= Math.max(c1, c2); x++) { const v = at(y, x); if (!isNaN(v)) out.push(v); } } else out.push(expr()); } while (eat(",") || eat("，")); return out; };  // i18n-ok 全形逗號也認
       const atom = () => {
         ws();
         if (eat("-")) return -atom();
