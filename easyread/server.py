@@ -802,7 +802,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError(tr("action 只能是 restore / purge / empty"))
             if act == "restore":
                 return self._json(200, {"id": trash.restore(lib.root, name)})
-            return self._json(200, {"deleted": trash.purge(lib.root, name) if act == "purge" else trash.empty(lib.root)})
+            return self._json(200, trash.purge(lib.root, name) if act == "purge" else trash.empty(lib.root))
 
         if path.startswith("/api/p/"):
             parts = path.split("/")

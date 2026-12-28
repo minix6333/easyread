@@ -79,7 +79,7 @@ class StandaloneNotesTest(unittest.TestCase):
         notes.delete(self.root, n["id"])
         (self.root / ".trash" / "aaaaaaaaaaaa-20261001120000").mkdir()
         self.assertEqual({t["kind"] for t in trash.items(self.root)}, {"note", "paper"})
-        self.assertEqual(trash.empty(self.root), 2)
+        self.assertEqual(trash.empty(self.root)["deleted"], 2)
 
     def test_restore_refuses_to_overwrite(self):
         n = notes.create(self.root, "a", "x")

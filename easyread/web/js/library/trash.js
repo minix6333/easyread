@@ -28,13 +28,15 @@
     if (action === "purge" && !(await PR.confirm(isNote ? { title: PR.t("徹底刪除這份筆記？"), body: PR.t("內容和貼的圖都會刪掉，不能復原。"), ok: PR.t("彻底删除"), danger: true, at }
       : { title: PR.t("彻底删除这篇？"), body: PR.t("论文、译文、笔记都会删掉，不能恢复。"), ok: PR.t("彻底删除"), danger: true, at }))) return;
     if (action === "empty" && !(await PR.confirm({ title: PR.t("清空回收站？"), body: PR.t("{n} 項會被徹底刪除，不能復原。", { n: items.length }), ok: PR.t("清空"), danger: true, at }))) return;
+    let r;
     try {
-      await PR.api("/api/trash", { method: "POST", body: { action, name } });
+      r = await PR.api("/api/trash", { method: "POST", body: { action, name } });
     } catch (e) { return PR.toast(PR.esc(e.message)); }
     items = action === "empty" ? [] : items.filter((t) => t.name !== name);
     render();
     await L.load();
     if (action === "restore") PR.toast(PR.t("已恢复"));
+    else if (r && r.busy) PR.toast(PR.t("已刪除。有 {n} 項的檔案還被別的程式開著，放開後會自動清掉", { n: r.busy }), null, 5200);
   }
   PR.restoreTrash = (name) => act("restore", name);
 

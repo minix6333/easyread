@@ -2205,5 +2205,6 @@
  "液態鉻": "Liquid Chrome",
  "靜態": "Static",
  "靜止": "Still",
- "餘燼": "Ember"
+ "餘燼": "Ember",
+ "已刪除。有 {n} 項的檔案還被別的程式開著，放開後會自動清掉": "Deleted. {n} item(s) still have files open in another program; they will be cleaned up automatically once released"
 }
