@@ -324,6 +324,7 @@
       '<span class="grow"></span>' + (marks().length ? '<button class="btn icon" data-c="marks" title="' + PR.t("書籤：跳回標起來的那一則") + '">' + PR.icon("mark", "sm") + "</button>" : "") +
       (PR.canChat() && PR.chatDoc ? PR.chatDoc.button() : "") +
       (PR.canChat() ? '<button class="btn icon" data-c="overview" title="' + PR.t("整份導讀：各部分的主題、要懂的觀念、先備知識和數學（上課前先看）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("list", "sm") + "</button>" : "") +
+      (PR.chatPlus && PR.canChat() && t && (t.messages || []).length ? '<button class="btn icon" data-c="chat-more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</button>" : "") +
       '<button class="btn icon" data-c="new" title="' + PR.t("新对话") + '">' + PR.icon("plus", "sm") + "</button>" +
       (PR.chatOnly ? '<button class="btn icon" data-c="dock" title="' + PR.t("收回主視窗的側邊") + '">' + PR.icon("dock", "sm") + "</button>"
         : (PR.canChat() && typeof BroadcastChannel !== "undefined" ? '<button class="btn icon" data-c="popout" title="' + PR.t("拉成獨立視窗") + '">' + PR.icon("popout", "sm") + "</button>" : "") +
@@ -338,9 +339,9 @@
     const find = st.threads.length > 6 ? '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="find" placeholder="' + PR.t("找對話") + '" autocomplete="off"></label>' : "";
     return '<div class="ch-list"><button class="ch-thread newt" data-c="new">' + PR.icon("plus", "sm") + PR.t("新对话") + "</button>" + find + (rows || '<div class="hint" style="padding:10px 12px">' + PR.t("还没有对话。") + "</div>") + "</div>";
   }
-  function msgHtml(m) {
+  function msgHtml(m, i) {
     if (m.role === "user") {
-      return '<div class="cm user">' + (m.images && m.images.length ? '<div class="cm-imgs">' + m.images.map((src) => '<a href="' + PR.esc(clipUrl(src)) + '" target="_blank" rel="noopener"><img class="' + clipCls(src).trim() + '" src="' + PR.esc(clipUrl(src)) + '" alt=""></a>').join("") + "</div>" : "") +
+      return '<div class="cm user" data-i="' + i + '">' + (PR.chatPlus && PR.canChat() && !st.streaming ? PR.chatPlus.userActs(m, i) : "") + (m.images && m.images.length ? '<div class="cm-imgs">' + m.images.map((src) => '<a href="' + PR.esc(clipUrl(src)) + '" target="_blank" rel="noopener"><img class="' + clipCls(src).trim() + '" src="' + PR.esc(clipUrl(src)) + '" alt=""></a>').join("") + "</div>" : "") +
         '<div class="bubble">' + PR.md(m.content, { cite: false, xref: false }) + "</div>" +
         (m.scope && PR.chatScope ? '<span class="cm-scope">' + PR.icon(PR.chatScope.icon(m.scope), "sm") + "<span>" + PR.esc(PR.chatScope.label(m.scope)) + "</span></span>" : "") +
         ((m.refs && m.refs.length ? m.refs : m.anchor || m.page ? [m] : []).filter((r) => PR.blockById[r.anchor] || r.page)
@@ -349,11 +350,13 @@
     const live = st.streaming && st.streaming.msg === m;
     return '<div class="cm ai' + (m.error ? " err" : "") + (m.mark ? " marked" : "") + '" data-id="' + PR.esc(m.id || "") + '" data-beside><div class="who"><i class="orb' + (live ? " busy" : "") + '"></i>' + PR.esc(m.model || "AI") +
       (m.mark ? '<span class="cm-mark" title="' + PR.t("有書籤") + '">' + PR.icon("markon", "sm") + "</span>" : "") +
-      (m.answer_style === "ste100" ? '<span class="cm-style" title="' + PR.t("简明回答") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("brief") ? "brief" : "list", "sm") + "</span>" : "") + (live ? ' <span class="spin"></span>' : "") + "</div>" +
-      '<div class="body">' + (m.error ? PR.esc(m.error) : m.content ? PR.mdBlocks(m.content, live ? { live: true } : null) : '<p class="thinking"><i class="orb busy"></i>' + (live ? PR.waitStatus.html("chat") : "") + (st.streaming && st.streaming.live ? "" : PR.waitHint(st.model)) + "</p>") + "</div>" +
+      (m.answer_style === "ste100" ? '<span class="cm-style" title="' + PR.t("简明回答") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("brief") ? "brief" : "list", "sm") + "</span>" : "") + (live ? ' <span class="spin"></span>' : "") + "</div>" + (PR.chatPlus ? PR.chatPlus.tabs(m) : "") +
+      '<div class="body">' + (m.error ? PR.esc(m.error) : m.content ? (!live && PR.chatPlus && PR.chatPlus.body(m)) || PR.mdBlocks(m.content, live ? { live: true } : null) : '<p class="thinking"><i class="orb busy"></i>' + (live ? PR.waitStatus.html("chat") : "") + (st.streaming && st.streaming.live ? "" : PR.waitHint(st.model)) + "</p>") + "</div>" +
       (live ? '<div class="web-live" hidden></div>' : "") + '<div class="src-slot">' + PR.sourcesHtml(m.sources, live ? { live: true } : null) + "</div>" +
+      (!live && !m.error && PR.chatPlus ? PR.chatPlus.nexts(m, i) : "") +
       // 回答底下一排圖示：複製、加入筆記、放到頁邊（字在滑鼠提示裡）
       (!live && !m.error && m.id ? '<div class="acts"><button data-c="copy" title="' + PR.t("复制") + '" aria-label="' + PR.t("复制") + '">' + PR.icon("copy", "sm") + '</button><button data-c="tonote" title="' + PR.t("加入筆記：加進論文筆記的某個分類，或這一頁的筆記") + '" aria-label="' + PR.t("加入筆記") + '">' + PR.icon("notebook", "sm") + "</button>" + (PR.canChat() ? '<button data-c="pin" title="' + PR.t("放到页边：作为 AI 讨论放到这段旁边") + '" aria-label="' + PR.t("放到页边") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("sticky") ? "sticky" : "note", "sm") + "</button>" : "") +
+        (PR.chatPlus ? PR.chatPlus.acts(m) : "") +
         (thread() && !thread().local ? '<button data-c="mark" class="' + (m.mark ? "on" : "") + '" title="' + (m.mark ? PR.t("拿掉書籤") : PR.t("加書籤：聊到後面可以從上面的書籤跳回這一則")) + '" aria-label="' + PR.t("書籤") + '">' + PR.icon(m.mark ? "markon" : "markadd", "sm") + "</button>" : "") +
         (m.usage && m.usage.calls ? '<span class="cm-usage" title="' + PR.t("输入 {input}（缓存命中 {cached}），输出 {output}", { input: PR.fmtTokens(m.usage.input), cached: PR.fmtTokens(m.usage.cached), output: PR.fmtTokens(m.usage.output) }) + '">' + PR.fmtTokens(m.usage.input + m.usage.output) + " token</span>" : "") + "</div>" : "") + "</div>";
   }
@@ -385,7 +388,7 @@
     const chips = chipsHtml();
     const menu = st.menuOpen ? '<div class="ch-menu">' + st.models.map((x) => '<button data-c="model" data-m="' + PR.esc(x.id) + '" class="' + (x.id === st.model ? "on" : "") + '"' + (x.ready === false ? ' disabled title="' + PR.esc(x.hint) + '"' : "") + ">" +
       "<b>" + PR.esc(x.label) + (x.id === st.model ? '<span class="ch-model-check">✓</span>' : '') + "</b><small>" + PR.esc(x.ready === false ? x.hint : [x.source, x.id === st.def ? PR.t("默认") : ""].filter(Boolean).join(" · ")) + "</small></button>").join("") +
-      PR.chatEffort.section(st, m) + PR.chatEffort.speedSection(st, m) + '<hr><button data-c="manage">' + PR.icon("gear", "sm") + PR.t("管理模型…") + "</button></div>" : "";
+      PR.chatEffort.section(st, m) + PR.chatEffort.speedSection(st, m) + (PR.chatPlus ? PR.chatPlus.alsoRow(st) : "") + '<hr><button data-c="manage">' + PR.icon("gear", "sm") + PR.t("管理模型…") + "</button></div>" : "";
     // 简明回答（ASD-STE100 写作规则）：一个小开关放在模型旁边，不单独占一行
     const brief = st.answerStyle === "ste100";
     const style = '<button class="ch-pill' + (brief ? " on" : "") + '" data-c="style"' + (st.streaming ? " disabled" : "") + ' aria-pressed="' + brief + '" title="' +
@@ -397,8 +400,8 @@
     const imgs = st.images.length || st.uploading ? '<div class="ch-imgs">' + st.images.map((src, i) => '<span class="ch-img"><img class="' + clipCls(src).trim() + '" src="' + PR.esc(clipUrl(src)) + '" alt=""><button data-c="unimg" data-i="' + i + '" title="' + PR.t("不附這張") + '">×</button></span>').join("") +
       (st.uploading ? '<span class="ch-img busy"><span class="spin"></span></span>' : "") + "</div>" : "";
     return '<div class="ch-compose">' + (PR.chatScope ? PR.chatScope.picker(st) : "") + '<div class="ch-chips">' + chips + "</div>" + imgs +
-      '<textarea id="chatInput" rows="1" placeholder="' + PR.t("问点什么…") + '">' + PR.esc(st.draft) + "</textarea>" +
-      '<div class="ch-bar"><button class="ch-attach" data-c="attach" title="' + PR.t("附圖片（也可以直接貼上）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("clip", "sm") + "</button>" + web +
+      '<div class="ch-slash" hidden></div><textarea id="chatInput" rows="1" placeholder="' + (PR.chatPlus ? PR.t("問點什麼…　打 / 看指令") : PR.t("问点什么…")) + '">' + PR.esc(st.draft) + "</textarea>" +
+      '<div class="ch-bar"><button class="ch-attach" data-c="attach" title="' + PR.t("附圖片（也可以直接貼上）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("clip", "sm") + "</button>" + (PR.chatPlus ? '<button class="ch-attach" data-c="slash" title="' + PR.t("常用的問法和自己的指令（/）") + '">' + PR.icon("l-zap", "sm") + "</button>" : "") + web +
       (PR.chatScope ? PR.chatScope.button(st) + PR.chatScope.menu(st) : "") +
       '<button class="ch-model" data-c="menu" title="' + PR.t("换模型和思考强度") + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.esc(m.label) + PR.chatEffort.suffix(st, m) + PR.icon("chevron", "sm") + "</button>" + style + menu +
       '<span class="grow"></span>' + PR.usageChip(st.limits, thread() && thread().messages, st.usageOpen) +
@@ -412,6 +415,7 @@
     j.classList.toggle("on", box.scrollHeight - box.scrollTop - box.clientHeight > 240);
   }
   PR.chatRender = () => render();
+  PR.chatCore = { send, thread, modelOf, load, focusInput };  // chat-plus.js 用
   function render() {
     const el = panel();
     if (!el) return;
@@ -450,7 +454,7 @@
   function renderLive() {
     const node = st.streaming && PR.$("#chatList .cm.ai:last-child .body");
     if (!node) return;
-    const text = st.streaming.msg.content;
+    const text = st.streaming.msg.content.replace(/\n*[ \t]*\x60{0,3}@@[\s\S]*$/, "").replace(/\n+@$/, "");  // 最後那行「接著可以問」（@@next）不是回答的內容，寫的時候就不露出來
     if (!text) { if (!node.querySelector(".thinking")) node.innerHTML = '<p class="thinking"><i class="orb busy"></i>' + PR.waitStatus.html("chat") + "</p>"; return; }
     if (live.msg !== st.streaming.msg || live.at > text.length) Object.assign(live, { msg: st.streaming.msg, at: 0, html: "" });
     let sealed = node.firstElementChild, tail = node.lastElementChild;
@@ -522,10 +526,11 @@
     if (noteId) { PR.asking.add(noteId); PR.renderMargin(); }
     st.fresh = 2;
     render();
+    if (st.also && !noteId && !opts.mode && PR.chatPlus) PR.chatPlus.also(t, user, msg, st.also);  // 兩個模型一起答
     try {
       const res = await fetch("/api/p/" + PR.pid + "/chat", {
         method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json", "X-Token": PR.token || "" },
-        body: JSON.stringify({ thread: t.local ? null : t.id, text, anchor: user.anchor, page: user.page, quote: user.quote, refs, note: noteId || null, model: modelId, answer_style: answerStyle, chat_options: chatOptions, scope: scope || null, ...PR.web.body(modelOf(modelId)), ...(images.length ? { images } : {}), ...(opts.mode ? { mode: opts.mode } : {}) }),
+        body: JSON.stringify({ thread: t.local ? null : t.id, text, anchor: user.anchor, page: user.page, quote: user.quote, refs, note: noteId || null, model: modelId, answer_style: answerStyle, chat_options: chatOptions, scope: scope || null, suggest: !noteId, ...PR.web.body(modelOf(modelId)), ...(images.length ? { images } : {}), ...(opts.mode ? { mode: opts.mode } : {}) }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "HTTP " + res.status);
       const reader = res.body.getReader(), dec = new TextDecoder();
@@ -548,7 +553,7 @@
           if (ev.source) { (msg.sources = msg.sources || []).push(ev.source); paintSources(msg); }
           if (ev.sources) { msg.sources = ev.sources; const slot = PR.$("#chatList .cm.ai:last-child .src-slot"); if (slot && st.streaming && st.streaming.msg === msg) slot.innerHTML = PR.sourcesHtml(msg.sources); }  // 最後的清單：引用的照文中順序
           if (ev.t) { if (!msg.content) PR.waitStatus.stop("chat"); webLive(""); msg.content += ev.t; renderLiveSoon(); }
-          if (ev.done) { msg.id = ev.id; if (typeof ev.text === "string") msg.content = ev.text; if (ev.usage) msg.usage = ev.usage; if (ev.usage && ev.usage.limits) st.limits = { limits: ev.usage.limits, at: Date.now() / 1000 }; }
+          if (ev.done) { if (ev.next) msg.next = ev.next; msg.id = ev.id; if (typeof ev.text === "string") msg.content = ev.text; if (ev.usage) msg.usage = ev.usage; if (ev.usage && ev.usage.limits) st.limits = { limits: ev.usage.limits, at: Date.now() / 1000 }; }
           if (ev.error) msg.error = ev.error;
         }
       }
@@ -650,6 +655,7 @@
       if (st.cur === t.id) { st.cur = null; st.answerStyle = "standard"; st.scope = null; st.scopeOpen = false; st.scopePick = null; }
       return render();
     }
+    if (PR.chatPlus && PR.chatPlus.act(c, b)) return;
     const card = b.closest(".cm.ai");
     const m = card && thread() && thread().messages.find((x) => x.id === card.dataset.id);
     if (c === "copy" && m) navigator.clipboard.writeText(m.content).then(() => PR.toast(PR.t("已复制")));
@@ -674,11 +680,12 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (st.effortOpen || st.menuOpen || st.scopeOpen || st.scopePick)) { st.effortOpen = st.menuOpen = st.scopeOpen = false; st.scopePick = null; render(); return; }
     if (e.target.id !== "chatInput") return;
+    if (PR.chatPlus && PR.chatPlus.slashKey(e)) return;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(e.target.value); }
     if (e.key === "Escape") e.target.blur();
   });
   document.addEventListener("input", (e) => {
-    if (e.target.id === "chatInput") PR.autosize(e.target);
+    if (e.target.id === "chatInput") { PR.autosize(e.target); if (PR.chatPlus) PR.chatPlus.slash(e.target); }
     if (e.target.dataset && e.target.dataset.c === "find") {  // 找對話：只藏起來，不重畫（輸入框才不會失焦）
       const q = e.target.value.trim().toLowerCase();
       PR.$$("#chatpanel .ch-thread[data-t]").forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); });

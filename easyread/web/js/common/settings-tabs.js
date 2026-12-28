@@ -59,7 +59,7 @@
         row(PR.t("視窗染色"), range('data-look="tint"', 0, 100, 5, k.tint)) +
         (PR.setGlass ? row(PR.t("視窗透明"), range("data-clear-level", 0, 100, 5, PR.clearLevel()), "clear-field") + row(PR.t("玻璃折射"), range("data-glass-level", 0, 100, 5, PR.glassLevel())) : "") +
         row(PR.t("螢光筆濃度"), range('data-look="hl"', 50, 160, 5, k.hl)) +
-        "</div></div>";  // 「恢復預設外觀」在對話框底下那一排（settings.js）
+        "</div>" + (PR.hlNamesHtml ? '<h4 class="set-h">' + PR.t("畫線顏色的意思") + "</h4>" + PR.hlNamesHtml() : "") + "</div>";  // 「恢復預設外觀」在對話框底下那一排（settings.js）
     },
   };
 

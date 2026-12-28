@@ -183,7 +183,7 @@
     if (k === "close") stopPlay();
     if (k === "follow") { st.follow = !st.follow; PR.ls.set(KEY, st); drawPlay(); }
     if (k === "rate") PR.menu(b, [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5].map((v) => ({ label: v + "×", checked: v === st.rate, fn: () => { st.rate = v; au.playbackRate = v; PR.ls.set(KEY, st); drawPlay(); } })));
-    if (k === "more") PR.menu(b, [{ label: PR.t("改名"), icon: "edit", fn: async () => { const name = await PR.promptText({ title: PR.t("這段錄音叫什麼"), value: r.name || "", ok: PR.t("改名"), at: b }); if (name != null) { items = (await post({ op: "rename", id: r.id, name })).items; r.name = name; } } },
+    if (k === "more") PR.menu(b, [{ label: PR.t("改名"), icon: "edit", fn: async () => { const name = await PR.promptText({ title: PR.t("這段錄音叫什麼"), value: r.name || "", ok: PR.t("改名"), at: b, empty: true }); if (name != null) { items = (await post({ op: "rename", id: r.id, name })).items; r.name = name; } } },
       { label: PR.t("另存一份"), icon: "download", fn: () => { const a = PR.el("a", { href: play.url, download: nameOf(r).replace(/[\\/:*?"<>|]/g, "-") + ".webm" }); body.append(a); a.click(); a.remove(); } }, "-",
       { label: PR.t("刪掉這段錄音"), icon: "trash", danger: true, fn: async () => { if (!(await PR.confirm({ title: PR.t("刪掉這段錄音？"), body: PR.t("「{name}」，{t}。刪掉就找不回來了。", { name: nameOf(r), t: mmss(r.dur) }), ok: PR.t("刪掉"), danger: true, at: b }))) return; stopPlay(); items = (await post({ op: "delete", id: r.id })).items; chips(); } }]);
   }, true);

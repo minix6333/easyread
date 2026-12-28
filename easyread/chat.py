@@ -138,9 +138,11 @@ def _marks(ws: Workspace, colors: set[str] | None = None) -> str:
     notes.sort(key=lambda n: order.get(n.get("anchor"), 1e9))
     kinds = {"highlight": "划线", "note": "笔记", "question": "问题"}  # i18n-ok
     groups: dict[str, list[str]] = {}
+    named, means = color_names(), {}
     shown: set[str] = set()
     for n in notes:
         color = COLOR_NAMES.get(n.get("color") or "yellow", "黄") if n.get("quote") else "无颜色"  # i18n-ok
+        means.setdefault(color, named.get(n.get("color") or "yellow", ""))
         if colors and color not in colors:
             continue
         b = blocks.get(n.get("anchor")) or {}
@@ -159,7 +161,7 @@ def _marks(ws: Workspace, colors: set[str] | None = None) -> str:
             if used > MARKS_BUDGET:
                 break
             if not parts or not parts[-1].startswith(f"【{color}"):  # i18n-ok 发给模型的上下文
-                parts.append(f"【{color}色】" if color != "无颜色" else "【没有颜色的笔记和问题】")  # i18n-ok
+                parts.append((f"【{color}色" + (f"，读者用它标「{means[color]}」" if means.get(color) else "") + "】") if color != "无颜色" else "【没有颜色的笔记和问题】")  # i18n-ok
             parts.append(line)
             used += len(line)
     return ("读者在译文上做的标记（按颜色分组，读者说“红的”“黄色那些”就是指这里；每处附所在段落译文，行内公式是 $TeX$）：\n"  # i18n-ok
@@ -370,6 +372,31 @@ MODES = {
 }
 
 
+# 接著可以問的：請模型在回答最後一行順手給三個，頁面做成按鈕（不用多問一次）。整行不算回答的內容，存之前拿掉（split_next）。
+NEXT = ("回答寫完之後，最後另起一行，寫三個讀者看完很可能接著想問的問題（接著這次講的、具體，每個 18 個字以內，不要編號），格式固定：\n"  # i18n-ok 提示詞
+        "@@next 問題一｜問題二｜問題三\n")  # i18n-ok 提示詞
+_NEXT = re.compile(r"\n*[ \t]*`{0,3}@@next[:：]?[ \t]*([^\n]*)[\s\S]*$", re.I)
+
+
+def split_next(text: str) -> tuple[str, list[str]]:
+    """回答裡最後那一行 @@next → (拿掉那一行的回答, 三個問題)。"""
+    m = _NEXT.search(text or "")
+    if not m:
+        return text, []
+    qs = [re.sub(r"^\s*(?:\d+[.、)]|[-•])\s*|[`*]+", "", q).strip() for q in re.split(r"[｜|]", m[1])]
+    body = text[:m.start()].rstrip()
+    if body.endswith("```") and body.count("```") % 2:  # 模型把那一行包進程式碼區塊：開頭的 ``` 一起拿掉（真的程式碼的結尾不動）
+        body = body[:-3].rstrip()
+    return body, [q[:60] for q in qs if len(q) > 1][:3]
+
+
+def color_names() -> dict[str, str]:
+    """讀者給畫線顏色取的意思（黃＝重點、藍＝定義…；存在這台的 prefs.json）：顏色代號 → 意思。"""
+    from . import prefs
+    names = (prefs.load().get("ui") or {}).get("hl_names")
+    return {str(k): str(v).strip()[:20] for k, v in names.items() if str(v or "").strip()} if isinstance(names, dict) else {}
+
+
 def noun_of(ws: Workspace) -> str:
     return kinds.noun(kinds.of(ws.load("paper").get("meta")))
 
@@ -407,7 +434,7 @@ def same_spot(prev: dict | None, user: dict, refs, page) -> bool:
 
 def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, engine: str, refs: list[dict] | None = None,
            answer_style: str = answer_styles.DEFAULT, page=None, images=None, followup: bool = False, with_context: bool = True,
-           mode: str | None = None, aside: dict | None = None, pics: bool | None = None, web: bool = False, library_ctx: str = "") -> str:
+           mode: str | None = None, aside: dict | None = None, pics: bool | None = None, web: bool = False, library_ctx: str = "", suggest: bool = False) -> str:
     """pics：可不可以放網路上的圖（None＝照設定）。web：這一題可以上網查（webtools.PROMPT 那一段）。followup：這個對話的模型行程還活著、記著前面幾輪（claude_live / codex_live），只送新問題，不再重發說明和對話記錄；
     with_context=False 表示讀者還指著同一處（same_spot），位置上下文也省掉。mode：這一問的專門寫法（MODES 的 key：推導、圖解；
     overview 是整份導讀）。aside：小視窗追問（aside_context 的結果）。
@@ -430,6 +457,10 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
             + extract_dir + " 里那一页抽取的文字" + files + "；不要整本读 paper.json。读者的全部标记在 reader.json 的 notes 里，问到标记时才去看。\n"  # i18n-ok
             if engine == "claude" else "")
     want, colors = wants_marks(ask)
+    said = tw.to_cn(ask)
+    called = {COLOR_NAMES[k] for k, v in color_names().items() if k in COLOR_NAMES and len(v) > 1 and tw.to_cn(v) in said and re.search(r"[标標画画]|线|線|颜色", said)}  # i18n-ok 「我標定義的那些」：照讀者自己取的名字找
+    if called:
+        want, colors = True, (colors or set()) | called
     marks = _marks(ws, colors) if want else ("" if followup else _marks_summary(ws))
     seen = {page} | {r.get("page") for r in (refs or []) if r.get("page")}
     # 整份文件：預讀寫的全文筆記＋整份文字（放得下時）；放不下就是筆記＋全文地圖，再按問題找最相關的幾頁
@@ -454,6 +485,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
         text += ("问题可能涉及的其他页：\n" + near_text + "\n\n") if near_text and not library_ctx else ""  # i18n-ok
         text += (aside_text + "\n\n") if aside_text else ""
         text += (special + "\n") if special else ""
+        text += cn(NEXT) + "\n" if suggest else ""
         text += f"读者接着问：{ask}"  # i18n-ok
         return localize(text, langs.reply_code(meta))
     ste = answer_style == answer_styles.STE100
@@ -476,6 +508,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
                 + _images_hint(images, engine)
                 + ("\n\n" + aside_text if aside_text else "")
                 + ("\n\n" + special.rstrip() if special else "")
+                + ("\n\n" + cn(NEXT).rstrip() if suggest else "")
                 + f"\n\n读者现在问：{ask}")  # i18n-ok
         return localize(text, langs.reply_code(meta))
     # 順序：不變的在前（說明、整份文件），會變的在後（讀者指著哪、對話、問題）——同一份文件接著問時前面那一大段吃得到快取
@@ -491,6 +524,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
             + _images_hint(images, engine)
             + ("\n\n" + aside_text if aside_text else "")
             + ("\n\n" + special.rstrip() if special else "")
+            + ("\n\n" + cn(NEXT).rstrip() if suggest else "")
             + f"\n\n读者现在问：{ask}")  # i18n-ok
     # 回答語言是繁體時整段提示詞轉成繁體，模型才不會跟著提示詞寫簡體（讀者的問題、原文和 TeX 不受影響）
     return localize(text, langs.reply_code(meta))

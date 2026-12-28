@@ -42,7 +42,7 @@
       if (inp) inp.value = o.value || "";
       place(box, o.at || PR.lastMenuAt);
       requestAnimationFrame(() => box.classList.add("open"));
-      const result = (ok) => (withInput ? (ok ? inp.value.trim() || null : null) : ok);
+      const result = (ok) => (withInput ? (ok ? inp.value.trim() || (o.empty ? "" : null) : null) : ok);
       const onKey = (e) => {
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(result(false)); }
         else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); close(result(true)); }

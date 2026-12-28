@@ -257,6 +257,14 @@ class Handler(BaseHTTPRequestHandler):
         if aside and isinstance(body.get("aside"), dict):
             user["aside"] = {"thread": str(aside_in.get("thread")), "msg": str(aside_in.get("msg") or ""), "quote": aside["quote"]}
         past = (thread or {}).get("messages", [])
+        again = bool(body.get("alt"))  # 同一題的另一個回答：頁面收完自己掛到原本那則上（chat/alt）
+        if again and isinstance(body.get("upto"), int):
+            past = past[:max(0, body["upto"])]
+        if again:
+            tid = chat_store.new_id()
+            user["alt"] = True
+        elif body.get("suggest") and not mode and not aside and not body.get("note"):
+            user["suggest"] = True
         convo = [{"role": x["role"], "content": x["content"] + chat.images_note(x.get("images"))} for x in past] + [{"role": "user", "content": text}]
         # 可以上網查：頁面上那顆地球（每問一次都帶著）；沒帶就照設定。模型不能上網的（別家的 API）當成沒開
         web = (bool(body["web"]) if "web" in body else webtools.enabled_default()) and webtools.supported(ecfg)
@@ -352,7 +360,9 @@ class Handler(BaseHTTPRequestHandler):
             lib_ctx, codes = libask.context(self.app.lib, ws, scope, text, ecfg["engine"], order=order)
             user["docs"] = [codes[f"D{i}"]["id"] for i in range(1, len(codes) + 1)]  # 代號的順序記在對話上：追問時照舊（見 libask.members）
         prompt_text = chat.prompt(ws, convo, user["anchor"], user["quote"], ecfg["engine"], refs, answer_style=style, page=page,
-                                  images=user.get("images"), mode=mode, aside=aside, web=web, library_ctx=lib_ctx)
+                                  images=user.get("images"), mode=mode, aside=aside, web=web, library_ctx=lib_ctx, suggest=bool(user.get("suggest")))
+        if user.get("alt"):
+            return prompt_text, {}, codes
         # 模型行程还记着这个对话（claude_live / codex_live）：只送新问题；读者还指着同一处连位置上下文也省掉
         prev_turns = sum(1 for x in past if x.get("role") == "assistant")
         live = {"thread": tid, "turns": prev_turns}
@@ -364,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
                 if scope and mode != "overview" else ""
             live["followup_text"] = chat.prompt(ws, convo, user["anchor"], user["quote"], ecfg["engine"], refs, answer_style=style, page=page,
                                                 images=user.get("images"), followup=True, with_context=not same, mode=mode, aside=aside, web=web,
-                                                library_ctx=pages_ctx)
+                                                library_ctx=pages_ctx, suggest=bool(user.get("suggest")))
         return prompt_text, live, codes
 
     def _chat_stream(self, ws, text, style, ecfg, m, model, tid, images, user, prompt_text, live, codes, web, cancel, pieces, meter, send):
@@ -375,8 +385,8 @@ class Handler(BaseHTTPRequestHandler):
                 send({"source": found.get(url)})
 
         def keep_partial():  # 寫到一半被停下來：已經寫出來的留著，後面記一筆（已停止）
-            if pieces:
-                text = webtools.clean("".join(pieces))
+            if pieces and not user.get("alt"):
+                text = webtools.clean(chat.split_next("".join(pieces))[0])
                 text = libask.link(text, codes) if codes else text
                 chat_store.append(ws, tid, {**user, "note": None}, text + "\n\n" + tr("（已停止）"), m["id"], model, meter.snapshot(),
                                   sources=found.final(text))
@@ -409,7 +419,7 @@ class Handler(BaseHTTPRequestHandler):
             if tail:
                 pieces.append(tail)
                 send({"t": tail})
-            answer_text = webtools.clean("".join(pieces))
+            answer_text, nexts = chat.split_next(webtools.clean("".join(pieces)))
             if codes:
                 answer_text = libask.link(answer_text, codes)  # 〔D3 p.5〕→ 連到那份文件那一頁
             final = found.final(answer_text)
@@ -417,13 +427,16 @@ class Handler(BaseHTTPRequestHandler):
                 answer_text = webtools.strip_source_list(answer_text)
             if final or len(found):
                 send({"sources": final})  # 換掉寫的時候一個個加進來的那幾個：最後的清單（引用的照文中順序）
-            msg = chat_store.append(ws, tid, user, answer_text, m["id"], model, meter.snapshot(), sources=final)
+            if user.get("alt"):
+                return send({"done": True, "text": answer_text, "usage": meter.snapshot()})
+            user.pop("suggest", None)
+            msg = chat_store.append(ws, tid, user, answer_text, m["id"], model, meter.snapshot(), sources=final, nexts=nexts)
             # 整則花了多久、寫得多快（慢是等第一個字、還是寫得慢，看這一行就知道）
             total, snap = time.time() - t0, meter.snapshot() or {}
             log.info("問 AI 寫完 %.1f 秒（首字 %.1f 秒，%d 字，輸出 %s token，每秒約 %.0f；輸入 %s、快取 %s；%s%s）", total, first, len("".join(pieces)),  # i18n-ok 終端機記錄
                      snap.get("output", "?"), (snap.get("output") or 0) / max(0.1, total - first), snap.get("input", "?"), snap.get("cached", "?"),
                      model, ("，Fast" if (ecfg.get(ecfg.get("engine")) or {}).get("service_tier") == "fast" else "") + ("，上網查了 %d 個網頁" % len(found) if found else ""))  # i18n-ok
-            send({"done": True, "id": msg["id"], "usage": msg.get("usage"), **({"text": answer_text} if answer_text != "".join(pieces) else {})})  # 存的和寫出來的不一樣（拿掉了引用記號、來源清單）：頁面換成存的
+            send({"done": True, "id": msg["id"], "usage": msg.get("usage"), **({"next": nexts} if nexts else {}), **({"text": answer_text} if answer_text != "".join(pieces) else {})})  # 存的和寫出來的不一樣（拿掉了引用記號、來源清單）：頁面換成存的
             # 還沒讀過整份（舊論文、另一台匯入的）：答完這一問才在背景讀，下一問起就帶著全文筆記。
             # 以前是一收到問題就開始讀——兩件事同時搶同一個帳號，這一問的第一個字被拖慢（實測 30 秒以上）
             preread.auto(ws)
@@ -865,6 +878,10 @@ class Handler(BaseHTTPRequestHandler):
                         chat_store.mark(ws, tid, str(body.get("id") or ""), bool(body.get("on", True)))
                     except KeyError:
                         return self._json(404, {"error": tr("找不到這則對話")})
+                elif sub == "cut":  # 改問題重問：從那一則起拿掉（後面還有對話就先另存一份）
+                    chat_store.cut(ws, tid, int(body.get("index", -1)))
+                elif sub == "alt":  # 同一題的另一個回答：加上、換成正式的、拿掉
+                    chat_store.alt(ws, tid, str(body.get("id") or ""), body)
                 elif sub == "rename":
                     chat_store.rename(ws, tid, body.get("title", ""))
                 elif sub == "delete":

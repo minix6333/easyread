@@ -49,7 +49,7 @@ def new_id() -> str:
 
 
 def append(ws: Workspace, tid: str, user: dict, answer: str, model_id: str, model_name: str, used: dict | None = None,
-           sources: list[dict] | None = None) -> dict:
+           sources: list[dict] | None = None, nexts: list[str] | None = None) -> dict:
     """存一问一答；对话不存在就新建（标题取第一个问题）。回答页边笔记里的问题时，同时写成那条笔记的回复。
     sources：這一題上網查到、打開過的網頁（webtools.Sources），存在回答上，頁面顯示在回答底下。"""
     stamp = now_iso()
@@ -58,6 +58,8 @@ def append(ws: Workspace, tid: str, user: dict, answer: str, model_id: str, mode
            "model": model_name, "anchor": user.get("anchor"), "note": user.get("note"), "answer_style": style}
     if used and used.get("calls"):
         msg["usage"] = used  # 这条回答的 token 用量（usage.Meter 的快照）
+    if nexts:
+        msg["next"] = [str(x)[:60] for x in nexts[:3]]  # 接著可以問的（模型在回答最後一行給的，見 chat.NEXT）
     if sources:
         msg["sources"] = [{k: str(x.get(k) or "")[:2000] for k in ("url", "title", "domain")} for x in sources[:12] if isinstance(x, dict) and x.get("url")]
 
@@ -126,6 +128,58 @@ def mark(ws: Workspace, tid: str, mid: str, on: bool) -> None:
                 return
             raise KeyError(mid)
         raise KeyError(tid)
+    ws.update("chat", apply)
+
+
+def cut(ws: Workspace, tid: str, index: int, keep: bool = True) -> None:
+    """改問題重問：把第 index 則（要是讀者問的那一則）和它後面的都拿掉。keep：後面還有別的對話時，原本整串另存一份，不會不見。"""
+    stamp = now_iso()
+
+    def apply(chat):
+        for t in _normalize(chat)["threads"]:
+            if t["id"] != tid:
+                continue
+            msgs = t.get("messages", [])
+            if not 0 <= index < len(msgs) or msgs[index].get("role") != "user":
+                raise KeyError(str(index))
+            if keep and len(msgs) - index > 2:
+                old = {**t, "id": new_id(), "title": ("↩ " + t.get("title", ""))[:60], "messages": [dict(m) for m in msgs]}
+                chat["threads"].append(old)
+            t["messages"] = msgs[:index]
+            t["updated"] = stamp
+            return
+        raise KeyError(tid)
+    ws.update("chat", apply)
+
+
+def alt(ws: Workspace, tid: str, mid: str, body: dict) -> None:
+    """同一題的另一個回答（換一個模型再答一次、兩個模型一起答）：掛在原本那則回答上（alts），不算進對話裡。
+    body：{"alt": {model, content, usage}} 加一個；{"use": i} 把第 i 個換成正式的回答（之後追問接著它）；{"drop": i} 拿掉。"""
+    stamp = now_iso()
+
+    def apply(chat):
+        for t in _normalize(chat)["threads"]:
+            m = next((m for m in t.get("messages", []) if t["id"] == tid and m.get("id") == mid and m.get("role") == "assistant"), None)
+            if not m:
+                continue
+            alts = m.setdefault("alts", [])
+            if isinstance(body.get("alt"), dict) and str(body["alt"].get("content") or "").strip():
+                a = body["alt"]
+                alts.append({"model": str(a.get("model") or "")[:80], "content": str(a["content"])[:60000], "at": stamp, **({"usage": a["usage"]} if isinstance(a.get("usage"), dict) else {})})
+                del alts[:-4]
+            elif isinstance(body.get("use"), int) and 0 <= body["use"] < len(alts):
+                a, now = alts[body["use"]], {"model": m.get("model", ""), "content": m.get("content", ""), "at": m.get("at", ""), **({"usage": m["usage"]} if m.get("usage") else {})}
+                m.update(content=a["content"], model=a.get("model", ""))
+                m.pop("usage", None)
+                if a.get("usage"):
+                    m["usage"] = a["usage"]
+                alts[body["use"]] = now
+            elif isinstance(body.get("drop"), int) and 0 <= body["drop"] < len(alts):
+                alts.pop(body["drop"])
+            if not alts:
+                m.pop("alts", None)
+            return
+        raise KeyError(mid)
     ws.update("chat", apply)
 
 

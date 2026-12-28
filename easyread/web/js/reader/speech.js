@@ -66,6 +66,7 @@
     const rank = (v) => { const k = want.indexOf(v.lang.replace("_", "-")); return (k < 0 ? 9 : k) * 10 + (GOOD.test(v.name) ? 0 : /Samantha|Meijia|Mei-Jia|美佳|Hanhan|Yating|Zira|Aria|Jenny|Daniel/i.test(v.name) ? 2 : SILLY.test(v.name) ? 8 : 4); };
     return voices().filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => rank(a) - rank(b));
   }
+  PR.voiceFor = (lang) => voiceOf(lang);
   const voiceOf = (lang) => { const o = options(lang); return o.find((v) => v.voiceURI === st[lang]) || o[0] || null; };
 
   /* ---------- 亮哪一句 ---------- */
