@@ -36,8 +36,8 @@
       if (pdf) { const e = n.side === "pdf" && nodes[n.page - 1]; if (e) y = e.node.offsetTop + yIn(n) * e.node.offsetHeight; }
       else { const el = document.getElementById("b-" + n.anchor); if (el && el.id !== "b-head") y = el.getBoundingClientRect().top + scrollY; }
       if (y == null) continue;
-      const weak = n.kind === "highlight" && !(n.body || "").trim();
-      out.push({ id: n.id, at: y / all, c: n.kind === "question" ? "q" : "c-" + (n.color || "yellow"), weak, text: line(n.page, weak ? "" : PR.plain(n.body || n.quote || "")) || "" });
+      const weak = (n.kind === "highlight" || n.ink) && !(n.body || "").trim();
+      out.push({ id: n.id, at: y / all, c: n.kind === "question" ? "q" : "c-" + (n.color || "yellow"), weak, text: line(n.page, n.ink && weak ? PR.t("手繪") : weak ? "" : PR.plain(n.body || n.quote || "")) || "" });
     }
     if (pdf) for (const [p, v] of Object.entries((S.reader || {}).page_notes || {})) {
       const e = nodes[p - 1];

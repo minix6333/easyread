@@ -26,7 +26,7 @@
     if (op.op === "page_note") return !!op.star === !!(((S.reader || {}).page_notes || {})[op.page] || {}).star;
     if (op.op !== "note") return false;
     const cur = noteNow(op.note.id);
-    return !!cur && cur.kind === op.note.kind && cur.color === op.note.color && cur.style === op.note.style;
+    return !!cur && cur.kind === op.note.kind && cur.color === op.note.color && cur.style === op.note.style && (cur.ink || []).length === (op.note.ink || []).length;  // 手繪：一筆是一步
   }
   let replaying = false;
   PR.commit = function (op) {
@@ -37,7 +37,7 @@
         const top = undo[undo.length - 1], now = Date.now(), text = textOnly(op);
         if (top && top.key === keyOf(op) && top.merge && text && now - top.at < 30000) top.at = now;  // 併進上一步
         else {
-          undo.push({ key: keyOf(op), inv, at: now, merge: text || (op.op === "note" && !noteNow(op.note.id)) });
+          undo.push({ key: keyOf(op), inv, at: now, merge: text || (op.op === "note" && !op.note.ink && !noteNow(op.note.id)) });
           if (undo.length > MAX) undo.shift();
         }
         redo.length = 0;
@@ -62,6 +62,8 @@
     if (back) to.push({ key: e.key, inv: back, at: 0, merge: false });
     PR.applyMarks && PR.applyMarks();
     PR.renderMargin && PR.renderMargin();
+    PR.renderPdfMarks && PR.renderPdfMarks();
+    PR.emit && PR.emit("undo");
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(null);
     PR.toast(done, null, 1100);
   }

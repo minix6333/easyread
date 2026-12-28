@@ -55,7 +55,7 @@
   const nodes = () => (PR.pageNodes ? PR.pageNodes() : []);
   const scroller = PR.$(".pv-scroll"), paper = PR.$("#paper"), stage = PR.$("#stage");
   const inPdf = () => !!(PR.pdfMain && PR.pdfMain());
-  const has = (n) => n.kind !== "highlight" || (n.body || "").trim() || PR.repliesTo(n.id).length > 0;
+  const has = (n) => (n.kind !== "highlight" && !n.ink) || (n.body || "").trim() || PR.repliesTo(n.id).length > 0;  // 手繪沒寫字：圖就在頁面上，不用再一片空的標籤
   const isText = (n) => !!(n.ui && n.ui.form === "text");
   const isPin = (n) => !!(n.ui && n.ui.pin);
   PR.noteView = () => { const v = (PR.prefs || {}).noteView; return v === "cards" || v === "dots" ? v : "flags"; };
@@ -76,7 +76,7 @@
   }
   const yOf = (n) => (Array.isArray(n.region) ? n.region[1] : n.rects && n.rects[0] ? n.rects[0][1] : Array.isArray(n.at) ? n.at[1] : 0);
   /* 標記的尾巴（連線從這裡出去）：頁內座標 0–1 */
-  const tailOf = (n) => (Array.isArray(n.region) ? [n.region[2], (n.region[1] + n.region[3]) / 2] : n.rects && n.rects.length ? [n.rects[n.rects.length - 1][2], (n.rects[n.rects.length - 1][1] + n.rects[n.rects.length - 1][3]) / 2] : null);
+  const tailOf = (n) => (n.ui && Array.isArray(n.ui.box) ? [n.ui.box[2], (n.ui.box[1] + n.ui.box[3]) / 2] : Array.isArray(n.region) ? [n.region[2], (n.region[1] + n.region[3]) / 2] : n.rects && n.rects.length ? [n.rects[n.rects.length - 1][2], (n.rects[n.rects.length - 1][1] + n.rects[n.rects.length - 1][3]) / 2] : null);
   PR.pageNotesOn = (page) => PR.myNotes().filter((n) => n.side === "pdf" && n.page === page && (n.rects || n.region || n.at) && has(n) && !isText(n));
 
   /* ---------- 一片標籤 ---------- */

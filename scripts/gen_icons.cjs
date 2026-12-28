@@ -25,6 +25,14 @@ const UI = {
   layers: "layers", summary: "scroll-text", brief: "text", gauge: "gauge", origtext: "book-open-text", notepen: "notebook-pen",
   // 2.1.0-tw.15：筆記 AI 的範圍、書籤、外部 AI 的漂浮小視窗、釘選
   scope: "text-select", mark: "bookmark", markadd: "bookmark-plus", markon: "bookmark-check", pip: "picture-in-picture-2", pinoff: "pin-off", chatplus: "message-square-plus",
+  // 2.1.0-tw.17：五輪大更新——畫筆工具、放映、頁面牆、朗讀、錄音、導讀、心智圖；筆記的圖片與分頁；主頁
+  pen: "pen-tool", eraser: "eraser", shapes: "shapes", line: "slash", arrow2: "move-up-right", tri: "triangle", stamp: "stamp", redo2: "redo-2", lasso: "lasso-select",
+  present: "presentation", play: "play", pause: "pause", sback: "skip-back", sfwd: "skip-forward", back10: "rewind", fwd10: "fast-forward", stopc: "circle-stop", timer: "timer", spot: "spotlight", pointer: "mouse-pointer-2",
+  wall: "layout-grid", rulerline: "scan-line", speak: "audio-lines", volume: "volume-2", mic: "mic", micoff: "mic-off", expand: "maximize-2", shrink: "minimize-2", captions: "captions",
+  mind: "waypoints", guide: "signpost", gallery: "images", tools: "blocks", qmark: "circle-question-mark", alertc: "circle-alert", checks: "list-checks", braincircuit: "brain-circuit", compare: "git-compare-arrows", split: "split", send: "send",
+  cols3: "columns-3", cols4: "columns-4", alignl: "align-left", alignc: "align-center", alignr: "align-right", crop: "crop", rotate: "rotate-cw", imgplus: "image-plus", imgup: "image-upscale", pages2: "file-stack", rows: "rows-3", print: "printer", hand: "hand",
+  trend: "trending-up", kanban: "kanban", timeline: "chart-gantt", sliders: "sliders-horizontal", bell: "bell", fire: "flame", days: "calendar-days", clock: "clock-3", backlink: "link-2",
+  contrast: "contrast", droplets: "droplets", blend: "blend", sparkle1: "sparkle", caseaa: "case-sensitive", ruler: "ruler", waves: "waves",
 };
 
 const PICK = [

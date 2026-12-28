@@ -112,7 +112,7 @@
     const links = (d.links || []).map((id) => noteById(id)).filter((x) => x && !x.deleted);
     const linksHtml = links.length ? '<div class="links">' + links.map((x) => '<span class="lk"><button data-a="goto" data-to="' + PR.esc(x.id) + '" title="' + PR.t("看這條關聯的筆記") + '">' + PR.icon("link", "sm") +
       "<span>" + PR.esc(linkLabel(x)) + '</span></button><button class="lk-x" data-a="unlink" data-to="' + PR.esc(x.id) + '" title="' + PR.t("取消關聯") + '">×</button></span>').join("") + "</div>" : "";
-    const quote = (d.region ? clipHtml(d) : "") + (d.quote ? '<div class="quote' + lost + '"' + (d.side === "en" || d.side === "pdf" ? ' lang="en"' : "") + ">" +
+    const quote = (d.ink && PR.inkThumb ? PR.inkThumb(d) : d.region ? clipHtml(d) : "") + (d.quote ? '<div class="quote' + lost + '"' + (d.side === "en" || d.side === "pdf" ? ' lang="en"' : "") + ">" +
       (d.side === "en" ? '<span class="side-tag">' + PR.t("原文") + "</span>" : "") + PR.md(d.quote, { cite: false, xref: false }) + "</div>" : "");
     // 快速問題：還沒打字時給幾顆小按鈕，按了直接送。推導、圖解是專門的寫法（data-mode，伺服器那邊換一套要求，見 chat.py MODES）
     const quick = !isQ || !canAsk || d.body ? "" : '<div class="qchips">' + (d.region

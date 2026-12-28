@@ -1,0 +1,82 @@
+/* FOLI · 閱讀頁的工具（2.1.0-tw.17 起）：在頁面上畫（ink.js）、放映（present.js）、頁面牆（wall.js）、工具盤（toolkit.js）、
+   朗讀（speech.js）、專注（focusread.js）、錄音（record.js）、AI 導讀與心智圖（guide.js、mindmap.js）。
+   都疊在 foli.css、flags.css 之後；顏色一律走變數，換風格就跟著換。 */
+
+/* ============ 一、畫筆 ============ */
+.c-ink { --uc: #20232c; --hc: rgba(32, 35, 44, .3); }
+.c-red { --uc: #e5383b; --hc: rgba(229, 56, 59, .3); }
+:root[data-theme="dark"] body:not(.night-dim):not(.night-none) .pv-page .pv-ink .c-ink { --uc: #eef0f6; }  /* 夜間反相：紙是黑的，黑筆要變白 */
+.pv-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: hidden; }
+.ik.pen { fill: var(--uc); pointer-events: visiblePainted; cursor: pointer; }
+.ik.mark { fill: none; stroke: color-mix(in srgb, var(--uc) 36%, transparent); stroke-linecap: round; stroke-linejoin: round; }
+.ik.shape { fill: none; stroke: var(--uc); stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.ik.stamp { pointer-events: all; cursor: pointer; }
+.ik .solid, .ink-g .solid { fill: var(--uc); stroke: none; }
+.ik .cut, .ink-g .cut { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ik .cut-t, .ink-g .cut-t { fill: #fff; stroke: none; font-weight: 700; font-family: var(--ui); text-anchor: middle; }
+.ik.gone { opacity: .14; transition: opacity .12s; }
+.pv-ink .live { pointer-events: none; }
+.pv-ink .snap { animation: ink-snap .32s var(--out); }
+@keyframes ink-snap { from { stroke-width: 6; opacity: .4; } }
+.ik.stamp.pop > * { transform-box: fill-box; transform-origin: center; animation: ink-pop .42s cubic-bezier(.3, 1.7, .5, 1); }
+@keyframes ink-pop { from { transform: scale(.2) rotate(-24deg); opacity: 0; } }
+.pv-ink g.on > .ik { filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 90%, transparent)); }
+.ink-moving { cursor: grabbing; }
+
+/* 畫的時候：游標是一個跟著粗細和顏色的圈 */
+body.ink-mode .pv-page, body.ink-mode .ps-page { cursor: none; touch-action: none; user-select: none; }
+body.ink-mode .pv-page :is(.pv-text, .pv-marks, .pv-flags) { pointer-events: none; }
+.ink-cur { position: fixed; left: 0; top: 0; z-index: 400; border-radius: 50%; pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--uc) 46%, transparent); box-shadow: 0 0 0 1.25px rgba(255, 255, 255, .95), 0 0 0 2.25px rgba(0, 0, 0, .38); transition: opacity .12s; will-change: transform; }
+.ink-cur.on { opacity: 1; }
+.ink-cur.er { background: rgba(255, 255, 255, .28); }
+.ink-cur.st { background: transparent; }
+
+/* 工具列：從底下的膠囊往上長出來 */
+.ink-bar { position: absolute; left: 50%; bottom: 68px; z-index: 32; display: flex; flex-direction: column; align-items: center; gap: 8px; translate: -50% 14px; scale: .9; opacity: 0; filter: blur(5px); transform-origin: 50% 130%; transition: translate .34s var(--spring, var(--out)), scale .34s var(--spring, var(--out)), opacity .18s, filter .22s; pointer-events: none; }
+.ink-bar.open { translate: -50% 0; scale: 1; opacity: 1; filter: none; pointer-events: auto; }
+.ib-row, .ib-sub { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 16px; background: var(--pop-bg); -webkit-backdrop-filter: saturate(170%) blur(26px); backdrop-filter: saturate(170%) blur(26px); box-shadow: var(--hi), var(--pop-shadow, 0 18px 44px -16px rgba(0, 0, 0, .55)), 0 0 0 .5px var(--rule-2); }
+.ib-sub { animation: ib-sub .26s var(--out); }
+@keyframes ib-sub { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+.ink-bar s { width: 1px; height: 20px; margin: 0 5px; background: var(--rule-2); }
+.ink-bar button { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--ink-2); position: relative; transition: color .14s, background .14s, transform .16s var(--out); }
+.ink-bar button:hover { color: var(--ink); background: var(--row-hover); }
+.ink-bar button:active { transform: scale(.9); }
+.ink-bar svg.i { width: 18px; height: 18px; }
+.ib-tools { position: relative; display: flex; gap: 2px; }
+.ib-tools::before { content: ""; position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 11px; background: var(--seg-knob, var(--row-on)); box-shadow: var(--seg-knob-shadow); transform: translateX(var(--kx, 0)); transition: transform .38s cubic-bezier(.3, 1.4, .45, 1); }
+.ib-tools button.on, .ib-tools button.on:hover { color: var(--ink); background: transparent; }
+.ib-sub button.on { background: var(--row-on); color: var(--ink); }
+.ib-sub.stamps button { width: 38px; height: 38px; }
+.ib-sub.stamps svg.i { width: 24px; height: 24px; }
+.ink-g { stroke: none; }
+.ib-colors { display: flex; gap: 1px; }
+.ink-bar .ib-colors button { width: 26px; height: 34px; border-radius: 9px; }
+.ib-colors button::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .65), transparent 46%), var(--uc); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .25), 0 1px 3px rgba(0, 0, 0, .28); transition: scale .26s cubic-bezier(.3, 1.6, .5, 1), box-shadow .16s; }
+:root[data-theme="dark"] .ib-colors .c-ink::before { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 0, 0, .28); }
+.ink-bar .ib-colors button:hover { background: transparent; }
+.ib-colors button:hover::before { scale: 1.14; }
+.ib-colors button.on::before { scale: 1.2; box-shadow: 0 0 0 2px var(--pop-solid, var(--sheet)), 0 0 0 3.5px var(--uc); }
+.ib-sizes { display: flex; }
+.ink-bar .ib-sizes button { width: 28px; }
+.ib-sizes i { border-radius: 50%; background: currentColor; width: 4px; height: 4px; }
+.ib-sizes button:nth-child(2) i { width: 8px; height: 8px; }
+.ib-sizes button:nth-child(3) i { width: 13px; height: 13px; }
+.ib-sizes button.on { color: var(--ink); background: var(--row-on); }
+.ink-bar .ib-done { color: var(--metal-ink); background: var(--metal); box-shadow: var(--metal-edge); margin-left: 3px; }
+.ink-bar .ib-done:hover { color: var(--metal-ink); background: var(--metal); filter: brightness(1.06); }
+@media (max-width: 720px) { .ib-row { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); } .ink-bar s { display: none; } }
+body.pv-narrow .ib-row { flex-wrap: wrap; justify-content: center; max-width: min(430px, 92%); }
+
+/* 選起來的那一張：上面一小排動作 */
+.ink-pop { position: absolute; z-index: 13; display: flex; gap: 2px; padding: 4px; border-radius: 13px; translate: -50% calc(-100% - 10px); background: var(--pop-bg); -webkit-backdrop-filter: saturate(170%) blur(22px); backdrop-filter: saturate(170%) blur(22px); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 16px 36px -14px rgba(0, 0, 0, .6); animation: ib-sub .22s var(--out); }
+.ink-pop.low { translate: -50% 10px; }
+.ink-pop button { width: 31px; height: 31px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); }
+.ink-pop button:hover { color: var(--ink); background: var(--row-hover); }
+.ink-pop button:active { transform: scale(.9); }
+.ink-pop svg.i { width: 16px; height: 16px; }
+
+/* 筆記面板、卡片裡的縮圖 */
+.clip.ink-thumb { position: relative; overflow: hidden; }
+body.ink-mode #toast { bottom: 186px; }  /* 工具列（含展開的那一排）上面 */
+.ink-thumb .pv-ink { z-index: auto; }
+.ink-thumb .ik { pointer-events: none; }
