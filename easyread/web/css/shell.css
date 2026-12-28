@@ -235,3 +235,10 @@ body.sizing .df-view { pointer-events: none; }
 .pal-hint.kbd { font-family: var(--mono); }
 .pal-none { padding: 18px 12px 16px; font: 13px var(--ui); color: var(--ink-3); text-align: center; }
 @media (prefers-reduced-transparency: reduce) { .pal { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); } }
+/* 外部 AI：正在寫、答完了（dock-watch.js） */
+.dock-app { position: relative; }
+.dock-app.writing::after, .dock-app.done::after, #tabs [data-act="dock"].done::after { content: ""; position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--canvas, #111); pointer-events: none; }
+.dock-app.writing::after { animation: dk-write 1.1s ease-in-out infinite; } @keyframes dk-write { 50% { transform: scale(.45); opacity: .5; } }
+.dock-app.done::after, #tabs [data-act="dock"].done::after { background: #35c07d; box-shadow: 0 0 0 2px var(--canvas, #111), 0 0 12px #35c07d; animation: dk-done .5s cubic-bezier(.3, 1.8, .5, 1); } @keyframes dk-done { from { transform: scale(0); } }
+#tabs [data-act="dock"] { position: relative; }
+@media (prefers-reduced-motion: reduce) { .dock-app.writing::after, .dock-app.done::after { animation: none; } }

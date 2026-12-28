@@ -21,7 +21,7 @@
   const isAI = (url) => { try { return AI.test(new URL(url).hostname) || anyHost(); } catch (e) { return false; } };
   const views = new Set();
   let src = null;
-  const guest = () => (src = src || fetch("/web/js/dock-guest.js?v=4").then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))));
+  const guest = () => (src = src || fetch("/web/js/dock-guest.js?v=5").then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status)))));
   const run = (v, code) => v.executeJavaScript(code);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 有「專案」的網站（新對話可以放進專案）；easyread-dockai-site 是檢查腳本用的：本機的假網頁當成哪一家
@@ -318,6 +318,7 @@
     } catch (e) { console.warn("dock-ai", e); }
     finally {
       v._sending = false;
+      if (PR.dockWatch && !v._float) PR.dockWatch.asked(v, v._app).catch(() => {});  // 從這裡開始看它答完了沒
       let r = null;
       try { r = await run(v, "window.__foliGuest ? window.__foliGuest.release(" + JSON.stringify({ attached, host: true }) + ") : null"); } catch (e) { r = null; }
       if (r && r.key) pressEnter(v);
@@ -452,6 +453,19 @@
       if (v._app && v._app !== app) v._app.noPage = app.noPage;
       if (PR.dock && PR.dock.saveApps) PR.dock.saveApps();
       return run(v, "window.__foliGuest ? window.__foliGuest.hold(" + !!on + ") : false").catch(() => false);
+    },
+    /* 文件上框起來的一塊（圖、表、題目）交給它，輸入框先寫好是哪裡來的（圖表集、框選用） */
+    async giveClip(page, rect, line) {
+      const a = active(), d = doc();
+      if (!a || !d) return false;
+      try {
+        const file = await PR.api("/api/p/" + d.id + "/handoff", { method: "POST", body: { do: "file", kind: "clip", page, rect } });
+        a.v.focus();
+        const at = await run(a.v, "window.__foliGuest && window.__foliGuest.focusComposer()").catch(() => null);
+        const r = await window.easyreadDesktop.embedFiles(a.v.getWebContentsId(), [file.path], at);
+        if (!r || !r.ok) throw new Error((r && r.error) || "");
+      } catch (e) { PR.toast(PR.t("{name} 沒有收下檔案：{msg}", { name: PR.esc(a.app.name), msg: PR.esc(e.message) }), null, 5000); return false; }
+      return typeInto(a.v, line || PR.t("這是《{title}》第 {p} 頁的一塊。", { title: d.title, p: page }));
     },
     /* 閱讀頁選字時那顆「問右邊的…」要不要出現、叫什麼 */
     target() { const a = active(); return a ? { name: a.app.name } : null; },

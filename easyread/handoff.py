@@ -68,8 +68,8 @@ def _clear(d: Path, keep: Path, suffixes: tuple[str, ...]) -> None:
                 pass
 
 
-def share_file(ws: Workspace, kind: str, n: int | None = None) -> dict:
-    """{path, name}：給外部 AI 的檔案在這台電腦上的路徑。kind="pdf" 整份；kind="page" 第 n 頁的圖。"""
+def share_file(ws: Workspace, kind: str, n: int | None = None, rect=None) -> dict:
+    """{path, name}：給外部 AI 的檔案在這台電腦上的路徑。kind="pdf" 整份；kind="page" 第 n 頁的圖；kind="clip" 第 n 頁框起來的那一塊。"""
     d = _share_dir(ws)
     name = _safe_name(title(ws))
     if kind == "pdf":
@@ -101,6 +101,13 @@ def share_file(ws: Workspace, kind: str, n: int | None = None) -> dict:
                 tmp = out.with_name(out.name + ".part")
                 rgb.save(tmp, "JPEG", quality=90)
                 tmp.replace(out)
+        return {"path": str(out), "name": out.name}
+    if kind == "clip":
+        from . import clips
+        src = clips.resolve(ws.root, [clips.region(ws.root, n, rect)])[0]
+        out = d / f"{name} p{int(n or 1)} {src.stem[-8:]}{src.suffix}"
+        _clear(d, out, (src.suffix.lower(),))
+        shutil.copyfile(src, out)
         return {"path": str(out), "name": out.name}
     raise ValueError(tr("kind 只能是 pdf 或 page"))
 
@@ -168,7 +175,7 @@ def handle(ws: Workspace, body: dict) -> dict:
     """POST /api/p/<id>/handoff：{do: "file", kind, page} / {do: "note", page, body, quote, src} / {do: "qa", page, question, answer, by, quote}。"""
     do = str(body.get("do") or "")
     if do == "file":
-        return share_file(ws, str(body.get("kind") or ""), int(body.get("page") or 0) or None)
+        return share_file(ws, str(body.get("kind") or ""), int(body.get("page") or 0) or None, body.get("rect"))
     if do == "note":
         return {"note": add_note(ws, int(body.get("page") or 1), str(body.get("body") or ""), str(body.get("quote") or ""), str(body.get("src") or ""))}
     if do == "qa":

@@ -143,9 +143,10 @@
   const active = () => st.apps.find((a) => a.id === st.active) || null;
   const relayout = () => { PR.shellLayout && PR.shellLayout(); };
 
+  let wide = false;  // 暫時放大（看長回答）：不記著，也不動原本調好的寬度
   function applyWidth() {
     const inside = st.open && !nativeOn;  // 貼著別的程式時欄本身收起來：位置讓給那個視窗了
-    const w = inside ? M.clampW(st.w, innerWidth) : 0;
+    const w = inside ? M.clampW(wide ? innerWidth * 0.64 : st.w, innerWidth) : 0;
     root.style.setProperty("--dock-w", w + "px");
     document.body.classList.toggle("dock-open", inside);
     relayout();
@@ -219,6 +220,7 @@
     const nav = PR.$(".dock-nav", head);
     const html = cur && cur.kind !== "app" ? (PR.dockAI ? PR.dockAI.button(cur) : "") + '<button class="btn icon" data-d="back" title="' + PR.t("上一頁") + '"' + (canBack ? "" : " disabled") + ">" + PR.icon("back", "sm") + "</button>" +
       '<button class="btn icon" data-d="reload" title="' + PR.t("重新載入") + '">' + PR.icon("redo", "sm") + "</button>" +
+      '<button class="btn icon" data-d="wide" title="' + (wide ? PR.t("縮回原本的寬度") : PR.t("放大：看長回答")) + '">' + PR.icon(wide ? "shrink" : "expand", "sm") + "</button>" +
       '<button class="btn icon" data-d="more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</button>" : "";
     if (nav._html !== html) { nav._html = html; nav.innerHTML = html; }
     nav.hidden = !html;
@@ -333,6 +335,7 @@
       for (const t0 = Date.now(); Date.now() - t0 < (ms || 15000); await new Promise((r) => setTimeout(r, 120))) if (v._foli) return v;
       return v._foli ? v : null;
     },
+    wide(on) { wide = on == null ? !wide : !!on; paintHead(); applyWidth(); },
     saveApps: () => save(),  // 改了某個網頁自己的設定（dock-ai.js 的「問問題時附上這一頁」）之後存起來
     repaint: () => paintHead(),  // 標題列重畫（書籤多了、少了：那顆書籤要出現、消失）
     addApp: (path) => addNative(path, PR.$('#tabs [data-act="dock"]')),
@@ -369,6 +372,7 @@
     if (a === "pickapp") { const path = await native("pick"); return path ? addNative(path, b) : null; }
     if (a === "hide") return PR.dock.toggle(false);
     if (a === "back" && v && v.goBack) return v.goBack();
+    if (a === "wide") return PR.dock.wide();
     if (a === "reload" && v) { cur.failed = ""; paintState(); return v.reload ? v.reload() : (v.src = cur.url); }
     if (a === "more" && cur) {
       const here = () => { try { return (v && v.getURL && v.getURL()) || cur.url; } catch (err) { return cur.url; } };

@@ -24,3 +24,14 @@ test("選太長的字截短", () => {
   const s = load()("解釋{what}", Object.assign({}, doc, { sel: "a".repeat(3000) }));
   assert.ok(s.length < 1300 && s.includes("…」"));
 });
+
+test("外部 AI 答完了沒：新的一則、字數四次沒變才算", () => {
+  const window = { PR: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "easyread", "web", "js", "dock-watch.js"), "utf8"), { window, console });
+  const done = window.PR.answerDone, S = (...l) => l.map(([count, len]) => ({ count, len })), base = { count: 2, len: 300 };
+  assert.equal(done({ base, seen: S([3, 40], [3, 90], [3, 90], [3, 90]) }), false);   // 還沒滿四次
+  assert.equal(done({ base, seen: S([3, 90], [3, 90], [3, 90], [3, 90]) }), true);
+  assert.equal(done({ base, seen: S([2, 300], [2, 300], [2, 300], [2, 300]) }), false); // 還是上一則
+  assert.equal(done({ base, seen: S([3, 5], [3, 5], [3, 5], [3, 5]) }), false);         // 「思考中」這種短短的
+  assert.equal(done({ base, seen: [] }), false);
+});

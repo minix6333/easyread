@@ -63,6 +63,7 @@
     if (running || !text) return;
     const first = apps[0], failed = [];
     running = true; paint();
+    const cmp = apps.length > 1 && PR.dockWatch ? PR.dockWatch.compare(apps, text) : null;  // 同時問：答案並排看
     try {
       for (const a of apps) {
         if (apps.length > 1) await PR.dock.select(a.id);
@@ -71,10 +72,11 @@
         if (apps.length > 1) await sleep(180);
         if (!(await PR.dockAI.typeInto(v, text))) { failed.push(a.name); continue; }
         await sleep(120);  // 網站收到字、送出鈕亮起來
+        if (PR.dockWatch) await PR.dockWatch.asked(v, a, cmp).catch(() => {});
         await PR.dockAI.submit(v);
         if (apps.length > 1) for (let i = 0; i < 90 && (await PR.dockAI.sending(v)); i++) await sleep(150);  // 附好、送出去了才換下一個
       }
-      if (apps.length > 1) { await PR.dock.select(first.id); PR.toast(failed.length ? PR.t("{names} 沒有問成，其他的都送出了", { names: PR.esc(failed.join(PR.t("、"))) }) : PR.t("{n} 個 AI 都問了，點上面的圖示切換比較", { n: apps.length }), null, 4000); }
+      if (apps.length > 1) { await PR.dock.select(first.id); if (failed.length || !cmp) PR.toast(failed.length ? PR.t("{names} 沒有問成，其他的都送出了", { names: PR.esc(failed.join(PR.t("、"))) }) : PR.t("{n} 個 AI 都問了，點上面的圖示切換比較", { n: apps.length }), null, 4000); }
     } finally { running = false; paint(true); }
   }
   async function edit(p) {

@@ -7,6 +7,7 @@
   const S = PR.state, body = document.body;
   const pages = () => ((S.paper || {}).meta || {}).pages || [];
   let items = null, loading = null, box = null, kind = "all", q = "", big = null, at = 0;
+  const outer = () => { try { return (window.parent !== window && window.parent.PR && window.parent.PR.dockAI && window.parent.PR.dockAI.target()) || null; } catch (e) { return null; } };  // 右邊開著的外部 AI
   const load = () => loading || (loading = (PR.store.mode === "server" ? PR.api("/api/p/" + PR.pid + "/gallery").then((d) => d.items || []) : Promise.resolve([])).then((x) => (items = x), () => (items = [])));
   const KINDS = () => [["all", PR.t("全部")], ["figure", PR.t("圖")], ["table", PR.t("表")], ["image", PR.t("頁面上的圖")]];
   /* 整頁圖只露出那一塊（object-view-box）：延遲載入、縮放都還是一張普通的 <img> */
@@ -47,7 +48,7 @@
     if (!big) { big = PR.el("div", { class: "gb" }); body.append(big); requestAnimationFrame(() => big && big.classList.add("open")); }
     const b = (k, icon, t) => '<button data-gb="' + k + '" title="' + PR.esc(t) + '">' + PR.icon(icon, "sm") + "</button>";
     big.innerHTML = '<div class="gb-im">' + img(x, 3200, 'draggable="false"') + '</div><button class="gb-n prev" data-gb="prev" title="' + PR.esc(PR.t("上一張（←）")) + '">' + PR.icon("back") + '</button><button class="gb-n next" data-gb="next" title="' + PR.esc(PR.t("下一張（→）")) + '">' + PR.icon("next") + '</button><div class="gb-cap"><p><b>' + PR.esc(x.label || "") + "</b>" + PR.esc(x.text.replace(x.label, "").replace(/^[\s:.：．]+/, "")) + '</p><div class="gb-do">' +
-      '<button data-gb="go">' + PR.icon("page", "sm") + PR.t("第 {p} 頁", { p: x.page }) + "</button>" + (PR.canChat && PR.canChat() ? '<button data-gb="ask">' + PR.icon("sparkle", "sm") + PR.t("問這張圖") + "</button>" : "") + "<s></s>" + b("copy", "copy", PR.t("複製成圖片")) + b("save", "download", PR.t("存成圖片")) + b("close", "x", PR.t("關閉（Esc）")) + "</div></div>";
+      '<button data-gb="go">' + PR.icon("page", "sm") + PR.t("第 {p} 頁", { p: x.page }) + "</button>" + (PR.canChat && PR.canChat() ? '<button data-gb="ask">' + PR.icon("sparkle", "sm") + PR.t("問這張圖") + "</button>" : "") + (outer() ? '<button data-gb="outer">' + PR.icon("bot", "sm") + PR.t("給 {name}", { name: outer().name }) + "</button>" : "") + "<s></s>" + b("copy", "copy", PR.t("複製成圖片")) + b("save", "download", PR.t("存成圖片")) + b("close", "x", PR.t("關閉（Esc）")) + "</div></div>";
     const im = big.querySelector(".gb-im img");
     if (dir && im.animate) im.animate([{ opacity: 0, translate: dir * 46 + "px 0" }, { opacity: 1, translate: "0 0" }], { duration: 300, easing: "cubic-bezier(.22,1,.3,1)" });
   }
@@ -65,6 +66,7 @@
     if (k === "close") return shut();
     if (k === "go") { shut(); close(); if (PR.rememberPdfSpot) PR.rememberPdfSpot(); return PR.pdfMain && PR.pdfMain() ? PR.pdfGoto(x.page, x.rect[1]) : PR.openPage(x.page); }
     if (k === "ask") { shut(); close(); return PR.chatAsk({ anchor: "", page: x.page, region: x.rect, quote: "", draft: PR.t("這張圖在說什麼？要先看哪裡、看出什麼？") }); }
+    if (k === "outer") { shut(); close(); return window.parent.PR.dockAI.giveClip(x.page, x.rect, (x.label ? x.label + "：" : "") + PR.t("這張圖在說什麼？要先看哪裡？") + PR.t("（第 {p} 頁）", { p: x.page })); }
     if (k === "copy") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blobOf(x) })]); PR.toast(PR.t("圖片複製好了，可以直接貼上"), null, 1600); } catch (e) { PR.toast(PR.t("沒複製成：{msg}", { msg: PR.esc(e.message) })); } }
     if (k === "save") { const a = PR.el("a", { href: URL.createObjectURL(await blobOf(x)), download: ((x.label || "p" + x.page) + " " + x.text.replace(x.label, "")).replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 60) + ".png" }); body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   }

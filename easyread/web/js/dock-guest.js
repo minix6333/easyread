@@ -20,7 +20,7 @@
    scripts 的 s_guest_perf 那一套量過：一萬九千個元素的對話，放進去那一下從 270 毫秒降到 50 毫秒左右，之後捲動、串流、滑鼠移動都沒有超過 50 毫秒的影格。 */
 (function (root) {
   "use strict";
-  const VERSION = 4;
+  const VERSION = 5;
 
   /* ---------- 純函式 ---------- */
   // 頁碼：中文「第 5 頁／第 3–5 頁／第 3 至 5 頁」、「第 5 張投影片」「投影片第 5 張」；英文「p. 5」「pp. 3–4」「page 12」「pages 3-4」「slide 7」。
@@ -348,6 +348,14 @@
     const a = lastOf(ANSWERS);
     if (!a) return null;
     return { md: tidy(md(a)), text: tidy(a.innerText || a.textContent), question: question(a) };
+  }
+
+  /* 答完了沒（dock-watch.js 每秒問一次）：有幾則回答、最後一則幾個字。只數字數，不轉 Markdown */
+  function tail() {
+    let count = 0;
+    for (const sel of ANSWERS) { count = document.querySelectorAll(sel).length; if (count) break; }
+    const a = lastOf(ANSWERS);
+    return { count, len: a ? (a.textContent || "").length : 0 };
   }
 
   /* ---------- 輸入框 ---------- */
@@ -698,7 +706,7 @@
     scanSoon();
     return true;
   }
-  root.__foliGuest = { v: VERSION, init, skinCss, focusComposer, selection, lastAnswer, setPages: (n) => { opts.pages = n || 0; scanSoon(); }, marked: () => marked, hits: () => hits.length,
+  root.__foliGuest = { v: VERSION, init, skinCss, focusComposer, selection, lastAnswer, tail, setPages: (n) => { opts.pages = n || 0; scanSoon(); }, marked: () => marked, hits: () => hits.length,
     hold: (on) => { hold = !!on; if (!hold && pending) release({}); return hold; }, ack: () => { acked = true; return true; }, release, submit, busy: () => pending > 0, findProject, projectHere,
     transcript, jumpTo, setMarks: (list) => { marks = Array.isArray(list) ? list : []; paintMarks(); return marks.length; }, take: () => { const x = taken; taken = null; return x; },
     count: () => messages().length,
