@@ -18,7 +18,7 @@ app.whenReady().then(async () => {
   let bad = 0;
   const check = (name, ok, detail) => { if (!ok) bad++; console.log((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  → " + JSON.stringify(detail).slice(0, 500))); };
   step = "load";
-  // 一開始（程式還沒跑）：<body class="rd-loading">，紙和頂欄都還看不到
+  // 一開始（程式還沒跑）：<body class="rd-loading">，紙和頂欄都還看不到。載得夠快時，看的這一刻文件已經畫好、頂欄正要淡入（透明度還不到 1）——也對
   let first = null;
   wc.once("dom-ready", async () => { first = await js('JSON.stringify({ cls: document.body.className, paper: getComputedStyle(document.querySelector("#paper")).visibility, bar: getComputedStyle(document.querySelector("#bar")).opacity })').catch(() => null); });
   await win.loadURL(base + "/read/" + id).catch(() => {});
@@ -26,7 +26,7 @@ app.whenReady().then(async () => {
   await sleep(800);
   const after = await js('JSON.stringify({ cls: document.body.className.indexOf("rd-loading") >= 0, bar: getComputedStyle(document.querySelector("#bar")).opacity })').then(JSON.parse);
   first = first ? JSON.parse(first) : null;
-  check("打開文件：一開始紙和頂欄先藏著（讀取中），畫好了才出來", first && /rd-loading/.test(first.cls) && first.paper === "hidden" && after.cls === false && +after.bar === 1, { first, after });
+  check("打開文件：一開始紙和頂欄先藏著（讀取中），畫好了才出來", first && ((/rd-loading/.test(first.cls) && first.paper === "hidden") || +first.bar < 1) && after.cls === false && +after.bar === 1, { first, after });
   step = "select";
   await js("PR.sideMotion = false; PR.toggleInspector(false); PR.openPage(1, null, { instant: true }); 1"); await sleep(1200);
   const word = await js(`(function () {

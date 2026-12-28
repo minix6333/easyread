@@ -31,7 +31,7 @@ QUESTION = (.42, .36, .92)
 def spec(text: str, total: int) -> list[int]:
     """"1-3,8" → [1, 2, 3, 8]（照寫的順序，不重複；超出範圍的不要）。"""
     out: list[int] = []
-    for part in re.split(r"[,，\s]+", text or ""):
+    for part in re.split(r"[,，\s]+", text or ""):  # i18n-ok 規則、標點
         m = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
         if not m:
             continue
@@ -71,7 +71,7 @@ def pages(ws: Workspace, which: str) -> tuple[bytes, str]:
     for n in nums:
         writer.add_page(reader.pages[n - 1])
     writer.compress_identical_objects()
-    label = which.replace(",", "、") if len(which) < 24 else tr("{n} 頁", n=len(nums))
+    label = which.replace(",", "、") if len(which) < 24 else tr("{n} 頁", n=len(nums))  # i18n-ok 規則、標點
     return _write(writer), f"{_stem(ws)} p.{label}.pdf"
 
 
@@ -266,7 +266,7 @@ def wrap(text: str, width: float, size: int) -> list[str]:
     for para in text.split("\n"):
         cur = ""
         for tok in re.findall(r"[A-Za-z0-9_'’./%+=\-]+|\s+|.", para):
-            if cur and _width(cur + tok.rstrip(), size) > width and not re.match(r"[，。、；：！？）」』】…,.;:!?)\]]", tok):
+            if cur and _width(cur + tok.rstrip(), size) > width and not re.match(r"[，。、；：！？）」』】…,.;:!?)\]]", tok):  # i18n-ok 規則、標點
                 lines.append(cur.rstrip())
                 cur = ""
                 if tok.isspace():
@@ -537,7 +537,7 @@ def annotated(ws: Workspace, margin: bool = False, answers: bool = True) -> tupl
     for n in notes:
         loc = layout.get(n.get("anchor")) if not (n.get("rects") or n.get("region") or n.get("ink") or n.get("at")) else None
         if isinstance(loc, dict) and loc.get("page") and len(loc.get("box") or []) == 4:  # 寫在文章（譯文）那一段上的：放到原 PDF 同一段的旁邊
-            n = {**n, "page": loc["page"], "spot": [loc["box"][2], loc["box"][1]], "body": n.get("body") or ("「" + n["quote"] + "」" if n.get("quote") else "")}
+            n = {**n, "page": loc["page"], "spot": [loc["box"][2], loc["box"][1]], "body": n.get("body") or ("「" + n["quote"] + "」" if n.get("quote") else "")}  # i18n-ok 規則、標點
         by_page.setdefault(int(n.get("page") or 0), []).append(n)
     done["skipped"] = len([n for n in by_page.get(0, []) if (n.get("body") or n.get("quote"))])
     for no, page in enumerate(writer.pages, 1):
@@ -546,7 +546,7 @@ def annotated(ws: Workspace, margin: bool = False, answers: bool = True) -> tupl
             q = n.get("kind") == "question"
             text = plain(n.get("body") or "")
             if q and answers and said.get(str(n.get("id"))):
-                text = (tr("問") + "：" + text + "\n" if text else "") + tr("答") + "：" + plain(said[str(n["id"])])
+                text = (tr("問") + "：" + text + "\n" if text else "") + tr("答") + "：" + plain(said[str(n["id"])])  # i18n-ok 規則、標點
             c = n.get("color") or "yellow"
             x, y = _spot(n)
             if n.get("ink"):

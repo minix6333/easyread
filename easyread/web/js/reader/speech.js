@@ -189,7 +189,7 @@
     if (!bar) { bar = PR.el("div", { class: "say-bar", role: "toolbar", "aria-label": PR.t("朗讀") }); (pdf() ? PR.$("#pageview") : document.body).append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
     const b = (k, icon, title) => '<button data-say="' + k + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>", s = list[i];
     bar.innerHTML = '<span class="say-w' + (playing ? " on" : "") + '"><i></i><i></i><i></i><i></i></span><span class="say-t">' + PR.esc(s ? s.text : "") + "</span>" +
-      b("prev", "sback", PR.t("上一句（←）")) + '<button data-say="play" class="go" title="' + PR.esc((playing ? PR.t("暫停") : PR.t("繼續")) + "（R）") + '">' + PR.icon(playing ? "pause" : "play", "sm") + "</button>" + b("next", "sfwd", PR.t("下一句（→）")) +
+      b("prev", "sback", PR.t("上一句（←）")) + '<button data-say="play" class="go" title="' + PR.esc((playing ? PR.t("暫停") : PR.t("繼續")) + "（R）") + '">' + PR.icon(playing ? "pause" : "play", "sm") + "</button>" + b("next", "sfwd", PR.t("下一句（→）")) +  // i18n-ok 標點
       '<button data-say="rate" class="say-r" title="' + PR.esc(PR.t("唸多快")) + '">' + st.rate + "×</button>" + b("voice", "speak", PR.t("換聲音")) + b("stop", "x", PR.t("關掉（Esc）"));
   }
   document.addEventListener("click", (e) => {

@@ -18,7 +18,7 @@ from .log import log
 from .store import Workspace, read_json, write_json_atomic
 
 VERSION = 4
-CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?)|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)
+CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?)|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
 
 
 def _sig(root: Path) -> str:
@@ -115,7 +115,7 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str) ->
         m = CAPTION.match(ln["t"])
         if not m:
             continue
-        kind = "table" if (m[2] or m[4] or "").lower() in ("table", "表") else "figure"
+        kind = "table" if (m[2] or m[4] or "").lower() in ("table", "表") else "figure"  # i18n-ok 規則、標點
         label = (f"{'Figure' if (m[2] or '').lower() == 'fig' else m[2].title()} {m[3]}" if m[2] else f"{m[4]} {m[5]}")
         cap = [ln["x0"], ln["y0"], ln["x1"], ln["y1"]]
         text, j = ln["t"].strip(), i + 1

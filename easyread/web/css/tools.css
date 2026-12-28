@@ -469,3 +469,5 @@ body.recall .pv-page { cursor: pointer; } body.recall .pv-flags, body.recall .pv
 body.recall #paper mark.hl:not(.q) { color: transparent !important; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uc) 78%, var(--sheet)) 0 7px, color-mix(in srgb, var(--uc) 62%, var(--sheet)) 7px 14px) !important; border-radius: 5px; cursor: pointer; transition: color .2s; } body.recall #paper mark.hl:not(.q) * { color: transparent !important; } body.recall #paper mark.hl.open:not(.q), body.recall #paper mark.hl.open:not(.q) * { color: inherit !important; } body.recall #paper mark.hl.open:not(.q) { background: color-mix(in srgb, var(--uc) 20%, transparent) !important; }
 .rc-bar b { font: 650 15px var(--mono); color: var(--ink); } .rc-bar span { font: 500 13px var(--mono); color: var(--ink-3); margin-right: 4px; }
 .ik.tape { fill: var(--uc); pointer-events: all; cursor: pointer; transition: opacity .22s; } body.recall .ik.tape.open { opacity: .14; }
+/* 編輯列放不下就換行：第一排是筆記／提問和顏色，分類自己一排（八個色點不能擠在一起） */
+.card .kinds:has(> .nt-row) { flex-wrap: wrap; row-gap: 5px; } .kinds > .nt-row { order: 2; } .kinds:has(> .dots) > .nt-row { flex-basis: 100%; }

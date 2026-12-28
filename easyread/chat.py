@@ -375,7 +375,7 @@ MODES = {
 # 接著可以問的：請模型在回答最後一行順手給三個，頁面做成按鈕（不用多問一次）。整行不算回答的內容，存之前拿掉（split_next）。
 NEXT = ("回答寫完之後，最後另起一行，寫三個讀者看完很可能接著想問的問題（接著這次講的、具體，每個 18 個字以內，不要編號），格式固定：\n"  # i18n-ok 提示詞
         "@@next 問題一｜問題二｜問題三\n")  # i18n-ok 提示詞
-_NEXT = re.compile(r"\n*[ \t]*`{0,3}@@next[:：]?[ \t]*([^\n]*)[\s\S]*$", re.I)
+_NEXT = re.compile(r"\n*[ \t]*`{0,3}@@next[:：]?[ \t]*([^\n]*)[\s\S]*$", re.I)  # i18n-ok 規則、標點
 
 
 def split_next(text: str) -> tuple[str, list[str]]:
@@ -383,7 +383,7 @@ def split_next(text: str) -> tuple[str, list[str]]:
     m = _NEXT.search(text or "")
     if not m:
         return text, []
-    qs = [re.sub(r"^\s*(?:\d+[.、)]|[-•])\s*|[`*]+", "", q).strip() for q in re.split(r"[｜|]", m[1])]
+    qs = [re.sub(r"^\s*(?:\d+[.、)]|[-•])\s*|[`*]+", "", q).strip() for q in re.split(r"[｜|]", m[1])]  # i18n-ok 規則、標點
     body = text[:m.start()].rstrip()
     if body.endswith("```") and body.count("```") % 2:  # 模型把那一行包進程式碼區塊：開頭的 ``` 一起拿掉（真的程式碼的結尾不動）
         body = body[:-3].rstrip()

@@ -65,7 +65,7 @@ def _pages_text(texts: list[str], nums: list[int]) -> str:
 
 GUIDE = (
     "讀者在讀一份{noun}《{title}》，看不太懂，想要有人一頁一頁帶著讀。請你逐頁導讀下面的第 {a}–{b} 頁，每一頁都要有。每一頁給：\n"  # i18n-ok 提示詞
-    "- p：頁碼（數字）\n"
+    "- p：頁碼（數字）\n"  # i18n-ok 規則、標點
     "- t：這一頁在講的事，{lang}，14 個字以內（不要只抄頁面上的標題，要說出重點）\n"  # i18n-ok 提示詞
     "- s：這一頁在講什麼，用白話講到沒學過的人也聽得懂，兩到四句。有式子就說這條式子在算什麼、每一項的意思；有圖表就說看圖時要先看哪裡、看出什麼\n"  # i18n-ok 提示詞
     "- w：它怎麼接著前一頁、為什麼要講這個，一句話；封面、目錄、過場頁留空字串\n"  # i18n-ok 提示詞
@@ -250,7 +250,7 @@ def parse_skim(text: str, texts: list[str], nums: list[int]) -> list[dict]:
     for raw in data if isinstance(data, list) else []:
         if not isinstance(raw, dict):
             continue
-        q, p = _s(raw.get("q"), 600).strip("“”\"'「」"), _page(raw.get("p"), len(texts))
+        q, p = _s(raw.get("q"), 600).strip("“”\"'「」"), _page(raw.get("p"), len(texts))  # i18n-ok 規則、標點
         n = norm(q)
         if len(n) < 6 or n in seen:
             continue

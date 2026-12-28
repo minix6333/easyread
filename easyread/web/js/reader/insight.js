@@ -128,7 +128,7 @@
   function pagesHtml() {
     const g = data.guide || {}, list = g.pages || [], total = pages().length;
     if (!list.length && !jobs.guide) return empty("sparkle", PR.t("一頁一頁帶你讀"), PR.t("AI 先把整份讀過，再告訴你每一頁在講什麼、怎麼接上一頁、讀完該答得出什麼。"), "guide", PR.t("開始導讀"));
-    const part = (g.parts || []).map((p, i) => '<button class="gd-part" data-gp="' + p.a + '" style="flex:' + (p.b - p.a + 1) + '" title="' + PR.esc(p.t + "（" + p.a + "–" + p.b + "）\n" + p.s) + '"><i></i></button>').join("");
+    const part = (g.parts || []).map((p, i) => '<button class="gd-part" data-gp="' + p.a + '" style="flex:' + (p.b - p.a + 1) + '" title="' + PR.esc(p.t + "（" + p.a + "–" + p.b + "）\n" + p.s) + '"><i></i></button>').join("");  // i18n-ok 標點
     const top = g.one ? '<div class="gd-one"><p>' + PR.md(g.one, { cite: false, xref: false }) + "</p>" + ((g.pre || []).length ? '<div class="gd-pre" title="' + PR.esc(PR.t("先備知識：不熟的點一下問 AI")) + '">' + g.pre.map((x) => '<button data-gd="pre" data-q="' + PR.esc(x) + '">' + PR.esc(x) + "</button>").join("") + "</div>" : "") +
       (part ? '<div class="gd-parts">' + part + '</div><div class="gd-pname"></div>' : "") + "</div>" : "";
     const by = new Map(list.map((x) => [x.p, x])), starts = new Map((g.parts || []).map((p) => [p.a, p]));

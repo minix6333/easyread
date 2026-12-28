@@ -7,7 +7,7 @@
   let names = PR.ls.get(KEY, null) || {};
   PR.hlBase = (c) => BASE[c] || c;
   PR.hlMeaning = (c) => names[c] || "";
-  function paint() { PR.HL_COLORS.forEach((x) => { x[1] = names[x[0]] ? names[x[0]] + "（" + BASE[x[0]] + "）" : BASE[x[0]]; }); PR.emit && PR.emit("hl-names"); }  // 用到名字的地方（色點的提示、篩選）都直接讀 HL_COLORS
+  function paint() { PR.HL_COLORS.forEach((x) => { x[1] = names[x[0]] ? names[x[0]] + "（" + BASE[x[0]] + "）" : BASE[x[0]]; }); PR.emit && PR.emit("hl-names"); }  // 用到名字的地方（色點的提示、篩選）都直接讀 HL_COLORS  // i18n-ok 標點
   PR.setHlName = function (c, name) {
     names = Object.assign({}, names, { [c]: String(name || "").trim().slice(0, 12) });
     if (!names[c]) names[c] = "";

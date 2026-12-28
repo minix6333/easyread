@@ -42,7 +42,7 @@
   };
   /* 變成一份大綱；link(page) 給頁碼的連結 */
   PR.mindMarkdown = function (root, link) {
-    const out = ["# " + root.t], row = (n, d) => { out.push("  ".repeat(d) + "- " + (d ? n.t : "**" + n.t + "**") + (n.s ? "：" + n.s : "") + (n.p ? " " + (link ? link(n.p) : "(p." + n.p + ")") : "")); (n.c || []).forEach((c) => row(c, d + 1)); };
+    const out = ["# " + root.t], row = (n, d) => { out.push("  ".repeat(d) + "- " + (d ? n.t : "**" + n.t + "**") + (n.s ? "：" + n.s : "") + (n.p ? " " + (link ? link(n.p) : "(p." + n.p + ")") : "")); (n.c || []).forEach((c) => row(c, d + 1)); };  // i18n-ok 標點
     if (root.s) out.push("", root.s);
     out.push("");
     (root.c || []).forEach((c) => row(c, 0));
