@@ -64,10 +64,24 @@
       body: ["## " + PR.t("目的"), "", "## " + PR.t("設定"), "- " + PR.t("資料："), "- " + PR.t("模型與參數："), "", "## " + PR.t("結果"), "| " + PR.t("設定") + " | " + PR.t("指標") + " | " + PR.t("備註") + " |", "| --- | --- | --- |", "|  |  |  |", "", "## " + PR.t("觀察"), "", "## " + PR.t("下一步"), "- [ ] "].join("\n") },
     { k: "idea", label: PR.t("研究想法"), icon: "lightbulb", color: "yellow", banner: "sand", title: "",
       body: ["## " + PR.t("想法"), "", "> [!tip] " + PR.t("為什麼值得做"), "", "## " + PR.t("相關的論文"), "- ", "", "## " + PR.t("可以怎麼驗證"), "- [ ] "].join("\n") },
+    { k: "cornell", label: PR.t("康乃爾筆記"), icon: "school", color: "teal", banner: "sea", title: "",
+      body: ["::: cols 1 2.4", "", "### " + PR.t("線索"), "", "- " + PR.t("關鍵字、問題"), "", "::: next", "", "### " + PR.t("筆記"), "", "", "", "::: end", "", "> [!note teal] " + PR.t("總結"), "> " + PR.t("用兩三句話說完")].join("\n") },
+    { k: "thesis", label: PR.t("論文寫作（五頁）"), icon: "feather", color: "purple", banner: "dusk", title: "",
+      body: [[PR.t("緒論"), "## " + PR.t("研究背景") + "\n\n\n\n## " + PR.t("研究問題") + "\n\n\n\n## " + PR.t("貢獻") + "\n\n1. "], [PR.t("相關研究"), "| " + [PR.t("論文"), PR.t("做法"), PR.t("和我們的差別")].join(" | ") + " |\n| --- | --- | --- |\n|  |  |  |"], [PR.t("方法"), "## " + PR.t("整體架構") + "\n\n\n\n## " + PR.t("細節")], [PR.t("實驗"), "## " + PR.t("設定") + "\n\n\n\n## " + PR.t("主要結果") + "\n\n<!-- table: bar -->\n| " + PR.t("方法") + " | " + PR.t("準確率") + " |\n| --- | --- |\n| Baseline | 80 |\n| Ours | 86 |"], [PR.t("結論"), "\n\n## " + PR.t("還沒做的") + "\n\n- [ ] "]].map(([h, b]) => "<!-- page: " + h + " -->\n\n" + b).join("\n\n") },
+    { k: "review", label: PR.t("考前複習"), icon: "target", color: "red", banner: "rose", title: "",
+      body: ["[[progress]]", "", "- [ ] " + PR.t("第一章"), "- [ ] " + PR.t("第二章"), "", "## " + PR.t("容易忘的"), "", "<!-- table: cards -->", "| " + PR.t("正面") + " | " + PR.t("背面") + " |", "| --- | --- |", "| " + PR.t("問題一") + " | " + PR.t("答案一") + " |", "", "## " + PR.t("錯過的題目"), ""].join("\n") },
+    { k: "week", label: PR.t("這一週"), icon: "calendar", color: "blue", banner: "aurora", title: PR.t("這一週") + " " + today(),
+      body: ["<!-- table: kanban -->", "| " + [PR.t("要做"), PR.t("在做"), PR.t("做完")].join(" | ") + " |", "| --- | --- | --- |", "| " + PR.t("第一件事") + " |  |  |", "", "## " + PR.t("想到就記"), "- "].join("\n") },
+    { k: "slides", label: PR.t("報告（可以放映）"), icon: "presentation", color: "orange", banner: "dawn", title: "",
+      body: ["## " + PR.t("為什麼做這個"), "", "- ", "", "---", "", "## " + PR.t("怎麼做的"), "", "::: cols 1 1", "", "- " + PR.t("重點"), "", "::: next", "", "> [!note] " + PR.t("放一張圖"), "", "::: end", "", "---", "", "## " + PR.t("結果"), "", "<!-- table: bar -->", "| " + PR.t("方法") + " | " + PR.t("準確率") + " |", "| --- | --- |", "| A | 72 |", "| B | 85 |", "", "---", "", "## " + PR.t("帶走一句話"), ""].join("\n") },
   ];
-  L.templateMenu = function (at) {
-    PR.menu(at, L.NOTE_TEMPLATES().map((t) => ({ label: t.label, icon: PR.hasIcon("l-" + t.icon) ? "l-" + t.icon : "note",
-      fn: () => create(Object.assign({ title: t.title, body: t.body, icon: t.icon, color: t.color, banner: t.banner }, L.tag ? { folder: L.tag } : {})) })));
+  /* 自己存的範本在筆記頁「更多 → 存成範本」存的，放在偏好 ui.note_templates */
+  L.templateMenu = async function (at) {
+    let mine = [];
+    try { mine = ((await PR.loadPrefs()).ui || {}).note_templates || []; } catch (e) { /* 讀不到就只有內建的 */ }
+    const use = (t) => create(Object.assign({ title: t.title || "", body: t.body, icon: t.icon, color: t.color, banner: t.banner }, L.tag ? { folder: L.tag } : {})), ic = (t) => (t.icon && PR.hasIcon("l-" + t.icon) ? "l-" + t.icon : "note");
+    PR.menu(at, (mine.length ? [{ head: PR.t("我的範本") }].concat(mine.map((t) => ({ label: t.label, icon: ic(t), fn: () => use(t) })), [{ label: PR.t("整理我的範本"), icon: "trash", sub: mine.map((t) => ({ label: PR.t("刪掉「{t}」", { t: t.label }), icon: "trash", danger: true, fn: async () => { await PR.savePrefs("ui", { note_templates: mine.filter((x) => x !== t) }, true); PR.toast(PR.t("刪掉了"), null, 1500); } })) }, "-"]) : [])
+      .concat(L.NOTE_TEMPLATES().map((t) => ({ label: t.label, icon: ic(t), fn: () => use(t) }))));
   };
   async function duplicate(id) {
     try {

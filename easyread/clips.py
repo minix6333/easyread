@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from contextlib import closing
 from pathlib import Path
 
@@ -34,13 +35,34 @@ def _kind(data: bytes) -> str | None:
     return None
 
 
-def save_upload(root: Path, data: bytes) -> str:
-    """存一張貼進來的圖片，回傳相對路徑（clips/u-….png）。只認 png / jpg / gif / webp 的檔頭。"""
+def note_kind(data: bytes) -> str | None:
+    """筆記裡放得進去的檔案（看檔頭，不看對方說的型別）：圖片，加上白板存的 SVG、錄的語音。
+    SVG 只收白板自己存的（有 data-foli-board），標籤裡有程式碼、會連出去的一律不收——直接打開那個網址時才不會執行東西。"""
+    ext = _kind(data)
+    if ext:
+        return ext
+    if data[:4] == b"\x1aE\xdf\xa3":
+        return "webm"
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "wav"
+    if data[4:8] == b"ftyp" and data[8:11] in (b"M4A", b"mp4", b"iso"):
+        return "m4a"
+    if data[:3] == b"ID3" or data[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+        return "mp3"
+    if data.startswith(b"<svg ") and b"data-foli-board=" in data[:300]:
+        tags = b"\n".join(re.findall(rb"<[^>]*>", data)).lower()
+        bad = re.search(rb"<\s*(script|foreignobject|iframe|use|animate|set|a)\b|\son[a-z]+\s*=|javascript:|href\s*=\s*[\"'](?!data:image/(?:png|jpeg|webp|gif);base64,)", tags)
+        return None if bad else "svg"
+    return None
+
+
+def save_upload(root: Path, data: bytes, note: bool = False) -> str:
+    """存一張貼進來的圖片，回傳相對路徑（clips/u-….png）。只認 png / jpg / gif / webp 的檔頭；note：筆記裡還可以放白板、語音。"""
     if not data:
         raise ValueError(tr("圖片是空的"))
-    if len(data) > MAX_BYTES:
+    if len(data) > MAX_BYTES * (4 if note else 1):
         raise ValueError(tr("圖片太大（最多 {n} MB）", n=MAX_BYTES // 1024 // 1024))
-    ext = _kind(data)
+    ext = note_kind(data) if note else _kind(data)
     if not ext:
         raise ValueError(tr("只能貼 PNG、JPEG、GIF、WebP 圖片"))
     out = Path(root) / DIR / f"u-{hashlib.sha256(data).hexdigest()[:16]}.{ext}"

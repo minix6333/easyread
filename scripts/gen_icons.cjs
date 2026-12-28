@@ -32,6 +32,11 @@ const UI = {
   mind: "waypoints", guide: "signpost", gallery: "images", tools: "blocks", qmark: "circle-question-mark", alertc: "circle-alert", checks: "list-checks", braincircuit: "brain-circuit", compare: "git-compare-arrows", split: "split", send: "send",
   cols3: "columns-3", cols4: "columns-4", alignl: "align-left", alignc: "align-center", alignr: "align-right", crop: "crop", rotate: "rotate-cw", imgplus: "image-plus", imgup: "image-upscale", pages2: "file-stack", rows: "rows-3", print: "printer", hand: "hand",
   trend: "trending-up", kanban: "kanban", timeline: "chart-gantt", sliders: "sliders-horizontal", bell: "bell", fire: "flame", days: "calendar-days", clock: "clock-3", backlink: "link-2",
+  // 筆記的圖表、分頁、白板、版本、關聯圖
+  swap: "arrow-left-right", cards: "gallery-horizontal-end", chart: "chart-column", stackbar: "chart-column-stacked", hbar: "chart-bar", linechart: "chart-line", areachart: "chart-area", pie: "chart-pie", scatter: "chart-scatter",
+  sortv: "arrow-up-down", shuffle: "shuffle", progress: "circle-gauge", draw: "brush", pages: "files", pagebreak: "separator-horizontal", graph: "chart-network", target: "target", typewriter: "keyboard", lock: "lock", unlock: "lock-open", eyeoff: "eye-off",
+  word: "file-type", sheet: "sheet", html: "file-code", share: "share", diamond: "diamond", oval: "circle", front: "bring-to-front", backz: "send-to-back", gridlines: "grid-3x3", diff: "file-diff", camera: "camera", foldall: "fold-vertical", unfoldall: "unfold-vertical",
+  template: "layout-template", tagi: "tag", at: "at-sign", percent: "percent", archive: "archive", fit: "scan", dots9: "grip", linkbox: "square-arrow-out-up-right", listplus: "list-plus", merge: "merge", footer: "panel-bottom", spline: "spline", connector: "spline-pointer",
   contrast: "contrast", droplets: "droplets", blend: "blend", sparkle1: "sparkle", caseaa: "case-sensitive", ruler: "ruler", waves: "waves",
 };
 

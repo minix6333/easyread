@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("easyreadDesktop", {
   setTheme: (theme) => ipcRenderer.invoke("easyread:theme", theme),  // "dark" / "light" / 其他＝跟隨系統（視窗材質的明暗）
   pickFolder: () => ipcRenderer.invoke("easyread:pick-folder"),
   relaunch: () => ipcRenderer.invoke("easyread:relaunch"),
+  notePrint: (o) => ipcRenderer.invoke("easyread:note-print", o),  // 筆記匯出：背景開 /note/<id>?print=1 印成 PDF（long：一整張長頁）
   clearEmbedData: () => ipcRenderer.invoke("easyread:embed-clear"),
   // 外部工具欄裡的 AI 網頁（web/js/dock-ai.js）：把 FOLI 做好的檔案（整份 PDF、這一頁的圖）交給它；它的回答上按右鍵選的動作
   embedFiles: (id, files, at) => ipcRenderer.invoke("easyread:embed-files", { id, files, at }),

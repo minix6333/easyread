@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -160,6 +160,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", ("max-age=86400" if cache == "long" or not etag else "no-cache") if cache else "no-store")
         if etag:
             self.send_header("ETag", etag)
+        if ctype.startswith("image/svg"):  # 筆記的白板：當圖用沒事；有人直接打開那個網址時不准跑任何東西
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:")
         if self.close_connection:
             self.send_header("Connection", "close")
         self.end_headers()
@@ -513,6 +515,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._page(WEB / "note.html")
         if path == "/api/notes":
             return self._json(200, {"items": notes.listing(lib.root), "folders": notes.folder_styles(lib.root), "token": app.token})
+        if path.startswith("/api/notes/") and path.count("/") > 3:
+            bits = path.split("/")  # ['', 'api', 'notes', id, history, 版本?]
+            if bits[4] == "history" and len(bits) == 5:
+                return self._json(200, {"items": notes.versions(lib.root, bits[3])})
+            if bits[4] == "history":
+                body = notes.version(lib.root, bits[3], bits[5])
+                return self._json(200, {"body": body}) if body is not None else self._json(404, {"error": tr("沒有這個版本")})
+            if bits[4] == "export.zip":
+                d = notes.note_dir(lib.root, bits[3])
+                if not d:
+                    return self._json(404, {"error": tr("沒有這份筆記")})
+                n = notes.get(lib.root, bits[3])
+                return self._download(note_export.markdown_zip(d, n["title"], n["body"]), (n["title"] or tr("未命名筆記")) + ".zip", "application/zip")
+            return self._json(404, {"error": "not found"})
         if path.startswith("/api/notes/"):
             n = notes.get(lib.root, path.split("/")[3])
             if not n:
@@ -764,7 +780,17 @@ class Handler(BaseHTTPRequestHandler):
             if action == "clip":  # 貼進筆記的圖：請求體是圖片
                 raw = self._body()
                 return self._json(200, {"src": notes.clip(lib.root, nid, raw, self.headers.get("Content-Type") or "")})
+            if action == "png":  # 桌面版印好的 PDF（一整張長頁）→ 一張長圖
+                return self._download(note_export.long_png(self._body()), "note.png", "image/png")
             body = json.loads(self._body() or b"{}")
+            if action == "history":  # 現在留一版
+                return self._json(200, {"kept": notes.keep_version(lib.root, nid)})
+            if action == "docx":  # 匯出 Word：白板的 PNG 由前端先畫好帶過來
+                n, d = notes.get(lib.root, nid), notes.note_dir(lib.root, nid)
+                if not n:
+                    raise ValueError(tr("沒有這份筆記"))
+                data = note_export.docx(d, n["title"], n["body"], body.get("pngs") if isinstance(body.get("pngs"), dict) else {})
+                return self._download(data, (n["title"] or tr("未命名筆記")) + ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
             if action == "delete":  # 挪到回收站；trash 是回收站裡的名字（復原用）
                 name = notes.delete(lib.root, nid)
                 return self._json(200, {"deleted": bool(name), "trash": name})
@@ -844,8 +870,8 @@ class Handler(BaseHTTPRequestHandler):
             action = parts[4]
             if action == "clip":  # 給模型看的圖：請求體是圖片（貼進對話的），或 JSON {page, rect}（在原 PDF 上框選的一塊）
                 raw = self._body()
-                if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower().startswith("image/"):
-                    return self._json(200, {"src": clips.save_upload(ws.root, raw)})
+                if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower().startswith(("image/", "audio/")):
+                    return self._json(200, {"src": clips.save_upload(ws.root, raw, note=True)})
                 spec = json.loads(raw or b"{}")
                 return self._json(200, {"src": clips.region(ws.root, spec.get("page"), spec.get("rect"))})
             if action == "audio" and "at" in q:  # 錄音的一小段（?id=&at=前面已經有幾個位元組）

@@ -20,6 +20,16 @@
   const QUICK = () => [[PR.t("整理"), TIDY(), "tidy"], [PR.t("補充說明"), PR.t("把這段補充完整：定義、原因、例子。")],
     [PR.t("改短"), PR.t("把這段改短一半，只留關鍵。")], [PR.t("改成表格"), PR.t("把這段的內容整理成一個 Markdown 表格。")], [PR.t("潤飾"), PR.t("把這段的語句理順，意思不變。")]];
 
+  /* 「更多」：一次做一大件的（輸出是表格的那幾種，第一行的 <!-- table: … --> 讓編輯器直接畫成翻卡、時間軸、看板） */
+  const MORE = () => [[PR.t("摘要"), "summary", PR.t("用三到五點條列說完這份筆記的重點，前面加一行「> [!note] 摘要」，條列放在同一個說明框裡（每行前面加 > ）。")],
+    [PR.t("變成翻卡"), "cards", PR.t("把內容變成 6 到 12 張背誦用的翻卡。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: cards -->，接著表頭「| 正面 | 背面 |」，每一列一題，正面是問題、背面是簡短的答案。")],
+    [PR.t("變成時間軸"), "timeline", PR.t("把內容裡有先後的事情整理成時間軸。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: timeline -->，接著表頭「| 時間 | 事情 | 說明 |」，照時間先後排；沒有日期就寫第幾步。")],
+    [PR.t("變成待辦看板"), "kanban", PR.t("把內容裡要做的事整理成看板。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: kanban -->，接著表頭「| 要做 | 在做 | 做完 |」，一格一件事，短短的。")],
+    [PR.t("畫成流程圖"), "flow", PR.t("把內容畫成一張 Mermaid 流程圖。只輸出一個 \x60\x60\x60flow 程式碼區塊，節點的字用繁體中文、每個不超過 12 個字。")], "-",
+    [PR.t("翻成英文"), "langs", PR.t("把這段翻成自然的學術英文，排版和標記照原樣留著。")], [PR.t("翻成中文"), "langs", PR.t("把這段翻成台灣用語的繁體中文，專有名詞保留英文，排版和標記照原樣留著。")],
+    [PR.t("挑毛病"), "qmark", PR.t("像嚴格的指導老師一樣看這份筆記：哪裡講不清楚、哪裡可能是錯的、還缺什麼。用待辦清單列出來（- [ ] 開頭），每一條講明是哪一句。寫在原文後面，不要改原文。")],
+    [PR.t("還可以想的問題"), "bulb", PR.t("根據這份筆記，列出五個值得繼續想下去的問題，由淺到深，寫成編號清單。寫在原文後面，不要改原文。")]];
+
   $("#backBtn").innerHTML = PR.icon("back");
   $("#noteMore").innerHTML = PR.icon("more", "sm");
 
@@ -68,7 +78,7 @@
   function queue(patch) { Object.assign(pending, patch); setState("saving"); flushSoon(); }
   function flushNow() {  // 頁面要走了：等不了去抖
     if (dead) return;
-    if (st.ed && st.note) { const md = st.ed.getValue(); if (md !== st.note.body) { st.note.body = md; pending.body = md; } }
+    if (st.ed && st.note) { const md = PR.notePages.value(); if (md !== st.note.body) { st.note.body = md; pending.body = md; } }
     const body = Object.assign({}, sending || {}, pending);
     if (!Object.keys(body).length) return;
     pending = {};
@@ -176,7 +186,7 @@
       return;
     }
     const qi = [PR.hasIcon("wand") ? "wand" : "sparkle", "plus", "type", PR.hasIcon("table") ? "table" : "grid", "sparkle"];  // 整理、補充、改短、表格、潤飾
-    $("#noteAi").innerHTML = '<div class="nai"><div class="nai-quick">' + QUICK().map(([l, q, k], i) => '<button data-nai="' + (k || "quick") + '" data-q="' + PR.esc(q) + '"' + (busy ? " disabled" : "") + ">" + PR.icon(qi[i] || "sparkle", "sm") + "<span>" + PR.esc(l) + "</span></button>").join("") + "</div>" +
+    $("#noteAi").innerHTML = '<div class="nai"><div class="nai-quick">' + QUICK().map(([l, q, k], i) => '<button data-nai="' + (k || "quick") + '" data-q="' + PR.esc(q) + '"' + (busy ? " disabled" : "") + ">" + PR.icon(qi[i] || "sparkle", "sm") + "<span>" + PR.esc(l) + "</span></button>").join("") + '<button data-nai="morequick" title="' + PR.t("更多") + '"' + (busy ? " disabled" : "") + ">" + PR.icon("more", "sm") + "</button></div>" +
       chip() +
       '<div class="nai-box"><textarea class="nai-in" rows="1" placeholder="' + PR.t("想怎麼改？例如：把這段排版排好、改成待辦、整份加上小標題") + '"' + (busy ? " disabled" : "") + ">" + PR.esc(st.draft) + "</textarea>" +
       '<button class="nai-model" data-nai="model" title="' + PR.t("换模型") + '"><span>' + PR.esc(modelLabel()) + "</span>" + PR.icon("chevron", "sm") + "</button>" +
@@ -247,6 +257,7 @@
     if (a === "open") return openAi();
     if (a === "send") return send(ta.value);
     if (a === "quick") return send(b.dataset.q);
+    if (a === "morequick") return PR.menu(b, MORE().map((m) => (m === "-" ? m : { label: m[0], icon: m[1], fn: () => send(m[2]) })));
     if (a === "tidy") return send(b.dataset.q, { tidy: true });
     if (a === "stop") { if (st.streaming && st.streaming.ctrl) st.streaming.ctrl.abort(); return; }
     if (a === "unscope") { st.scope = { from: null, to: null, picked: "", cursor: null }; const el = $("#noteAi .nai-scope"); if (el) el.outerHTML = chip(); if (ta) ta.focus(); return; }
@@ -256,7 +267,7 @@
     const ta = e.target.closest && e.target.closest("#noteAi .nai-in");
     if (ta && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(ta.value); return; }
     if (ta && e.key === "Escape") { e.preventDefault(); if (!ta.value.trim()) { st.draft = ""; st.aiOpen = false; paintAi(); } else ta.blur(); return; }
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (st.ed) queue({ body: st.ed.getValue() }); flushSoon.flush(); }  // ⌘S：本來就會自己存，按了就馬上存
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (st.ed) queue({ body: PR.notePages.value() }); flushSoon.flush(); }  // ⌘S：本來就會自己存，按了就馬上存
   });
   document.addEventListener("input", (e) => { const ta = e.target.closest && e.target.closest("#noteAi .nai-in"); if (ta) { st.draft = ta.value; PR.autosize(ta); } });
 
@@ -273,7 +284,7 @@
   const brings = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(EXCERPT);
   sheet.addEventListener("dragover", (e) => { if (brings(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
   sheet.addEventListener("drop", (e) => { if (e.defaultPrevented || !brings(e)) return; const md = e.dataTransfer.getData(EXCERPT); if (md) { e.preventDefault(); append(md); } });
-  PR.note = { id, st, url, patch, queue, flush: () => flushSoon.flush(), flushNow, append, ed: null, on: (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); }, ready: null };
+  PR.note = { id, st, url, patch, queue, upload, moveOut, openAi, flush: () => flushSoon.flush(), flushNow, append, ed: null, fire, on: (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); }, ready: null };
   async function boot() {
     try { st.note = await PR.api(url); } catch (e) {
       $("#noteMain").innerHTML = '<p class="hint note-missing">' + PR.t("讀不到這份筆記：{msg}", { msg: PR.esc(e.message) }) + "</p>";
@@ -283,14 +294,15 @@
       return false;
     }
     PR.token = st.note.token;
+    if (/[?&]print=1\b/.test(location.search)) { await PR.notePrintView(st.note); return false; }  // 匯出用：只排內容（note/export.js）
     title.value = st.note.title || "";
     docTitle();
     PR.autosize(title);
     paintHead();
-    st.ed = PR.blockEditor($("#noteEd"), { value: st.note.body || "", placeholder: PR.t("寫點什麼，或按「/」選區塊…"), onChange: (md) => { st.note.body = md; queue({ body: md }); }, upload, moveOut });
-    PR.note.ed = PR.noteEd = st.ed;  // scripts/note_editor_check.cjs 也從 PR.noteEd 拿
-    st.ed.on("ai", (r) => openAi(r));
-    st.ed.on("edge", () => { title.focus(); title.setSelectionRange(title.value.length, title.value.length); });  // 正文最上面再往上：回到標題
+    // 編輯器由 note/pages.js 開（一份筆記可以有好幾頁）；PR.note.ed、PR.noteEd（檢查腳本用）永遠是正在寫的那一頁
+    PR.notePages.mount($("#noteEd"), st.note.body || "", { placeholder: PR.t("寫點什麼，或按「/」選區塊…"), upload, moveOut, onAi: (r) => openAi(r),
+      onEdge: () => { title.focus(); title.setSelectionRange(title.value.length, title.value.length); } },  // 正文最上面再往上：回到標題
+    (md) => { if (md === st.note.body) return; st.note.body = md; queue({ body: md }); });
     setState("saved");
     loadModels();
     if (!(st.note.title || "").trim() && !(st.note.body || "").trim()) title.focus();

@@ -1,4 +1,4 @@
-// 新筆記「從範本…」：主頁「新筆記」卡片下面那顆打開選單（五個範本），點「實驗紀錄」：建一份筆記、開到筆記頁，
+// 新筆記「從範本…」：主頁「新筆記」卡片下面那顆打開選單（十個範本），點「實驗紀錄」：建一份筆記、開到筆記頁，
 // 標題帶今天的日期、圖示顏色封面都配好、段落和表格照範本；點空白的「新筆記」照舊是空的。跑完把建出來的筆記刪掉（移到回收站）。
 //   node_modules/.bin/electron scripts/note_template_check.cjs [--base URL]
 const { app, BrowserWindow } = require("electron");
@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
   await js('PR.lib.view = "notes"; PR.lib.tag = null; PR.lib.render(); 1'); await sleep(500);
   await js('document.querySelector("[data-note-tpl]").click(); 1'); await sleep(500);
   const items = await js('JSON.stringify(Array.from(document.querySelectorAll("#ctxmenu.open .menu-list > button")).map(function (b) { return b.textContent.trim(); }))').then(JSON.parse);
-  check("「新筆記」卡片下面的「從範本…」：五個範本", items.join(",") === "論文閱讀筆記,課堂筆記,會議記錄,實驗紀錄,研究想法", items);
+  check("「新筆記」卡片下面的「從範本…」：十個範本", items.length >= 10 && ["論文閱讀筆記", "課堂筆記", "會議記錄", "實驗紀錄", "研究想法", "康乃爾筆記", "論文寫作（五頁）", "報告（可以放映）"].every((x) => items.includes(x)) && new Set(items).size === items.length, items);
   step = "create";
   await js('Array.from(document.querySelectorAll("#ctxmenu .menu-list > button")).find(function (b) { return b.textContent.indexOf("實驗紀錄") >= 0; }).click(); 1');
   for (let i = 0; i < 60 && !(await js("location.pathname.indexOf('/note/') === 0 && !!(window.PR && PR.note && PR.note.st && PR.note.st.note && document.body.classList.contains('note-ready'))").catch(() => false)); i++) await sleep(200);

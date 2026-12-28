@@ -73,7 +73,7 @@
   N.ready.then((ok) => {
     if (!ok) return;
     const again = () => { if (!open()) return; clearTimeout(timer); timer = setTimeout(() => { const keep = at; search(false); at = Math.min(keep, ranges.length - 1); if (at >= 0) CSS.highlights.set("note-find-cur", new Highlight(ranges[at])); count(); }, 120); };
-    N.ed.on("render", again);
-    N.ed.on("change", again);
+    const hook = (ed) => { ed.on("render", again); ed.on("change", again); };
+    hook(N.ed); N.on("ed", hook);
   });
 })(window.PR);

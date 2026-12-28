@@ -15,6 +15,10 @@
    ed.getValue() / setValue(md) / focus(at) / insert(md) / selection() / preview(from, to, md) / acceptPreview() / rejectPreview() / destroy()
    給外面的面板：ed.outline() / reveal(id) / stats() / current() / convert(k) / inline(mark) / indent(d) / insertBlock(k) / on("state", fn)；
    opts.moveOut(md) 有給的話選單多一項「移成新筆記」；opts.noAi 拿掉 AI 的項目。
+   一塊可以是好幾欄（::: cols 1 1 … ::: next … ::: end）：每一欄裡面又是一個小編輯器（opts.nested）。所以事件、選取都要先看是不是自己這一層的（mine），
+   找自己的區塊用 rows()（只看直接的子元素），不要用 list.querySelectorAll(".bk-b")——那會撈到欄位裡面的。
+   圖片區塊的樣子和操作在 common/note-image.js（一塊可以放好幾張）；表格可以換成圖表、翻卡、時間軸、看板來看（common/note-table.js，
+   記在表格上面那一行 <!-- table: bar -->）；[[toc]]、[[progress]] 是會自己更新的區塊。
    純函式（tests/test_blocks.cjs）：PR.blocksParse(md) → [{type,…}]、PR.blocksSerialize(blocks) → md。 */
 (function (PR) {
   "use strict";
@@ -26,11 +30,13 @@
   const QUOTE = /^>\s?(.*)$/;
   const CALLOUT = /^\[!(\w+)(?:\s+([^\]]*))?\]\s*(.*)$/;
   const DIVIDER = /^\s*([-*_])(\s*\1){2,}\s*$/;
-  const IMAGE = /^!\[[^\]]*\]\([^)]+\)\s*$/;
+  const IMAGE = /^\s*!\[[^\]]*\]\([^)\s]+\)(?:\s+!\[[^\]]*\]\([^)\s]+\))*\s*$/;  // 一行好幾張就是同一排
+  const COLS = /^:::\s*cols\b\s*(.*)$/, COLS_NEXT = /^:::\s*next\s*$/, COLS_END = /^:::\s*end\s*$/;
+  const TVIEW = /^<!--\s*table:\s*(.*?)\s*-->\s*$/, AUTO = /^\[\[(toc|progress)\]\]\s*$/;
   const TABLE = /^\s*\|.*\|\s*$/;
   const MATH = /^\s*\$\$\s*$/;
   const CALLOUT_KINDS = ["note", "tip", "warn", "toggle", "ref", "ai"];
-  let seq = 0;
+  let seq = 0, DRAG = null;  // DRAG：正在拖的幾塊（跨編輯器：拖進欄位、拖出欄位）
   const bid = () => "k" + (++seq).toString(36) + Date.now().toString(36).slice(-3);
 
   /* ---------- Markdown ⇄ 區塊（純函式） ---------- */
@@ -49,6 +55,33 @@
         while (i < lines.length && !(lines[i].trim().startsWith(fence.repeat(3)) && lines[i].trim().replace(/[`~]/g, "") === "")) body.push(lines[i++]);
         i++;  // 收尾的圍欄（沒有也算結束）
         push({ type: "code", lang, text: body.join("\n") });
+        continue;
+      }
+      if ((m = COLS.exec(line))) {  // 好幾欄：收到對應的 ::: end（程式碼區塊裡的 ::: 不算）
+        const cols = [[]], w = m[1].trim().split(/\s+/).map(Number).filter((n) => n > 0);
+        let depth = 0, fence = "";
+        i++;
+        while (i < lines.length) {
+          const l = lines[i], f = /^\s*(\x60{3,}|~{3,})/.exec(l);
+          if (f) { if (!fence) fence = f[1][0]; else if (l.trim().startsWith(fence.repeat(3))) fence = ""; }
+          if (!fence) {
+            if (COLS.test(l)) depth++;
+            else if (COLS_END.test(l)) { if (!depth) break; depth--; }
+            else if (COLS_NEXT.test(l) && !depth) { cols.push([]); i++; continue; }
+          }
+          cols[cols.length - 1].push(l);
+          i++;
+        }
+        i++;
+        push({ type: "cols", text: "", cols: cols.map((c) => c.join("\n").trim()), w: cols.map((_, k) => w[k] || 1) });
+        continue;
+      }
+      if ((m = AUTO.exec(line))) { push({ type: "auto", kind: m[1], text: "" }); i++; continue; }
+      if ((m = TVIEW.exec(line)) && lines[i + 1] != null && TABLE.test(lines[i + 1])) {
+        const body = [], view = m[1];
+        i++;
+        while (i < lines.length && TABLE.test(lines[i])) body.push(lines[i++]);
+        push({ type: "table", view, text: body.join("\n") });
         continue;
       }
       if (MATH.test(line)) {
@@ -91,7 +124,7 @@
       // 內文：收到空行、或下一行是別種區塊為止
       const body = [line];
       i++;
-      while (i < lines.length && lines[i].trim() && !FENCE.test(lines[i]) && !HEADING.test(lines[i]) && !LIST.test(lines[i]) && !QUOTE.test(lines[i]) && !DIVIDER.test(lines[i]) && !MATH.test(lines[i]) && !TABLE.test(lines[i]) && !IMAGE.test(lines[i])) body.push(lines[i++]);
+      while (i < lines.length && lines[i].trim() && !FENCE.test(lines[i]) && !HEADING.test(lines[i]) && !LIST.test(lines[i]) && !QUOTE.test(lines[i]) && !DIVIDER.test(lines[i]) && !MATH.test(lines[i]) && !TABLE.test(lines[i]) && !IMAGE.test(lines[i]) && !COLS.test(lines[i]) && !AUTO.test(lines[i]) && !TVIEW.test(lines[i])) body.push(lines[i++]);
       push({ type: "p", text: body.join("\n") });
     }
     return out;
@@ -113,6 +146,9 @@
       case "code": return "```" + (b.lang || "") + "\n" + (b.text || "") + "\n```";
       case "math": return "$$\n" + (b.text || "") + "\n$$";
       case "divider": return "---";
+      case "cols": return "::: cols " + b.w.map((v) => +(+v).toFixed(3)).join(" ") + "\n\n" + b.cols.join("\n\n::: next\n\n") + "\n\n::: end";
+      case "auto": return "[[" + b.kind + "]]";
+      case "table": return (b.view ? "<!-- table: " + b.view + " -->\n" : "") + (b.text || "");
       default: return b.text || "";
     }
   }
@@ -236,11 +272,26 @@
     { k: "code", icon: ["codeblock", "template"], g: "media", label: t("程式碼"), hint: "\x60\x60\x60", kw: "code" },
     { k: "math", icon: ["formula", "sigma"], g: "media", label: t("公式"), hint: "$$", kw: "math tex latex" },
     { k: "table", icon: ["table", "panel"], g: "media", label: t("表格"), hint: t("三欄的表"), kw: "table" },
-    { k: "image", icon: ["image", "image"], g: "media", label: t("圖片"), hint: t("選檔或貼上"), kw: "image picture" },
+    { k: "image", icon: ["image", "image"], g: "media", label: t("圖片"), hint: t("可以一次選好幾張"), kw: "image picture photo 相片 照片" },  // i18n-ok 關鍵字
+    { k: "board", icon: ["draw", "pen"], g: "media", label: t("白板"), hint: t("手寫、畫圖、便利貼"), kw: "board whiteboard draw 手寫 畫圖" },  // i18n-ok 關鍵字
+    { k: "audio", icon: ["mic", "volume"], g: "media", label: t("錄音"), hint: t("邊講邊記"), kw: "audio record voice 語音" },  // i18n-ok 關鍵字
+    { k: "doc", icon: ["pdf", "pdf"], g: "media", label: t("文件的一頁"), hint: t("把那一頁放進來"), kw: "pdf page paper 論文 投影片" },  // i18n-ok 關鍵字
+    { k: "cols2", icon: ["cols2", "panel"], g: "layout", label: t("兩欄"), hint: t("左右並排"), kw: "columns two 並排 分欄" },  // i18n-ok 關鍵字
+    { k: "cols3", icon: ["cols3", "panel"], g: "layout", label: t("三欄"), hint: "", kw: "columns three 並排 分欄" },  // i18n-ok 關鍵字
+    { k: "toc", icon: ["outline", "list"], g: "layout", label: t("目錄"), hint: t("自己跟著標題更新"), kw: "toc contents" },
+    { k: "progress", icon: ["progress", "check"], g: "layout", label: t("待辦進度"), hint: t("這一頁勾了幾個"), kw: "progress todo" },
+    { k: "chart", icon: ["chart", "stats"], g: "data", label: t("圖表"), hint: t("長條、折線、圓餅"), kw: "chart bar line pie 長條 折線" },  // i18n-ok 關鍵字
+    { k: "cards", icon: ["cards", "layers"], g: "data", label: t("翻卡"), hint: t("正面問、背面答"), kw: "flashcards quiz 背誦 問答" },  // i18n-ok 關鍵字
+    { k: "timeline", icon: ["timeline", "history"], g: "data", label: t("時間軸"), hint: "", kw: "timeline history 年表" },  // i18n-ok 關鍵字
+    { k: "kanban", icon: ["kanban", "cols3"], g: "data", label: t("看板"), hint: t("要做、在做、做完"), kw: "kanban board tasks" },
+    { k: "compare", icon: ["compare", "table"], g: "data", label: t("比較表"), hint: t("優點、缺點"), kw: "compare pros cons 優缺點" },  // i18n-ok 關鍵字
+    { k: "date", icon: ["calendar", "clock"], g: "text", label: t("今天的日期"), hint: "", kw: "date today now 時間" },  // i18n-ok 關鍵字
     { k: "flow", icon: ["flow", "region"], g: "media", label: t("流程圖"), hint: "Mermaid", kw: "flow mermaid diagram" },
     { k: "ai", icon: ["sparkle", "sparkle"], g: "ai", label: t("AI 寫"), hint: t("描述要寫什麼"), kw: "ai write" },
   ];
-  const GROUPS = () => ({ text: t("文字"), list: t("清單"), block: t("區塊"), media: t("媒體"), ai: "AI" });
+  const GROUPS = () => ({ text: t("文字"), list: t("清單"), block: t("區塊"), media: t("媒體"), layout: t("版面"), data: t("資料"), ai: "AI" });
+  const FULL = new Set(["board", "audio", "doc", "cols2", "cols3", "toc", "progress", "chart", "cards", "timeline", "kanban", "compare"]);  // 只有大的編輯器才有的（卡片、便利貼太小）
+  const NOEDIT = (b) => !!b && (b.type === "divider" || b.type === "cols" || b.type === "auto" || b.type === "image");  // 沒有字可以直接編的
   PR.blockKinds = MENU;
   PR.blockGroups = GROUPS;
   const INLINE = (b) => b && (b.type === "p" || b.type === "heading" || b.type === "list");  // 一塊就是一行字的那幾種
@@ -248,7 +299,7 @@
      這些會被當成字面上的符號存回去，點進去再出來就壞了） */
   const BLOCKY = /(^|\n)[ \t]*(?:[-*+][ \t]|\d+[.)][ \t]|\$\$|\x60\x60\x60|\||#{1,6}[ \t]|>)/;
   const RICH = (b) => b && (b.type === "p" || b.type === "heading" || b.type === "list" || ((b.type === "quote" || b.type === "callout") && !BLOCKY.test(b.text || "")));
-  const kindOf = (b) => (!b ? "" : b.type === "heading" ? "h" + b.level : b.type === "list" ? b.kind : b.type === "callout" ? b.kind : b.type === "code" && /^(flow|flowchart|mermaid|graph)$/.test(b.lang || "") ? "flow" : b.type);
+  const kindOf = (b) => (!b ? "" : b.type === "auto" ? b.kind : b.type === "table" && b.view ? b.view.split(/\s+/)[0] : b.type === "heading" ? "h" + b.level : b.type === "list" ? b.kind : b.type === "callout" ? b.kind : b.type === "code" && /^(flow|flowchart|mermaid|graph)$/.test(b.lang || "") ? "flow" : b.type);
   const FIELD_SIZING = typeof CSS !== "undefined" && CSS.supports && CSS.supports("field-sizing", "content");  // 輸入框自己長高，不用每打一個字量一次
 
   /* ---------- 編輯器 ---------- */
@@ -261,8 +312,18 @@
     if (!state.blocks.length) state.blocks = [{ id: bid(), type: "p", text: "" }];  // 空的也要有一塊可以點進去
     root.classList.add("bk");
     if (state.compact) root.classList.add("compact");
+    if (opts.nested) root.classList.add("nested");
+    const RO = !!opts.readonly;  // 只給看（一覽的縮圖、投影片、版本、匯出）：畫出來就好，不接任何事件
+    if (RO) root.classList.add("ro");
+    const full = !state.compact && !opts.nested;
     root.innerHTML = '<div class="bk-list"></div>';
     const list = root.firstElementChild;
+    /* 是不是這一層的（欄位裡面還有小編輯器，它們的事件會冒上來） */
+    const mine = (x) => { const n = x && x.nodeType === 3 ? x.parentElement : x; return !!(n && n.closest) && n.closest(".bk") === root; };
+    const onRoot = RO ? () => {} : (ev, fn, o) => root.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); }, o);
+    const onDoc = RO ? () => {} : (ev, fn) => document.addEventListener(ev, fn);
+    const onList = RO ? () => {} : (ev, fn) => list.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); });
+    const rows = () => Array.from(list.children).filter((x) => x.classList.contains("bk-b"));
     /* 小的編輯器（筆記面板的本頁、總結，卡片、便利貼）：寫的時候底下一排，不用打語法——標題、項目、編號、待辦、公式、表格、圖片。
        筆記面板的在寫的時候才出現（.writing）；卡片、便利貼只有在寫的時候才有編輯器，一直出現（strip: "always"） */
     let writingTimer = 0;
@@ -292,7 +353,7 @@
     }
     // opts.immediate（卡片、便利貼裡的小編輯器）：每改一下就告訴外面——那邊按 Esc 是同一個按鍵事件裡就去讀值存檔，等不了
     const changeSoon = opts.immediate ? Object.assign(() => emit("change", getValue()), { flush() {} }) : debounce(() => emit("change", getValue()), 400);
-    function emit(ev, data) { if (ev === "change") state.saved = data; (listeners[ev] || []).forEach((fn) => fn(data)); if (ev === "change" && opts.onChange) opts.onChange(data); }
+    function emit(ev, data) { if (ev === "change") { state.saved = data; refreshAuto(); } (listeners[ev] || []).forEach((fn) => fn(data)); if (ev === "change" && opts.onChange) opts.onChange(data); }
     function debounce(fn, ms) { let h; return Object.assign((...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }, { flush: () => { clearTimeout(h); fn(); } }); }
     const getValue = () => serialize(state.blocks);
     const idx = (id) => state.blocks.findIndex((b) => b.id === id);
@@ -329,6 +390,7 @@
     tools.className = "bk-tools";
     const TOOLS = [["ai", "sparkle", PR.t("問 AI 改這段（⌘↩）")], ["**", "bold", PR.t("粗體（⌘B）")], ["*", "italic", PR.t("斜體（⌘I）")], ["++", "underline", PR.t("底線（⌘U）")],
       ["~~", "strike", PR.t("刪除線（⌘⇧-）")], ["\x60", "code", PR.t("程式碼（⌘⇧C）")], ["==", "marker", PR.t("螢光（⌘⇧B）")], ["$", "sigma", PR.t("公式（⌘⇧E）")], ["link", "link", PR.t("連結（⌘K）")]];
+    TOOLS.splice(7, 0, ["color", "palette", PR.t("字的顏色、底色")]);
     tools.innerHTML = TOOLS.map(([k, ic, tip]) => '<button type="button" data-t="' + k + '" title="' + (PR.kbd ? PR.kbd(tip) : tip) + '">' + (PR.icon ? PR.icon(ic, "sm") : k) + "</button>").join("");
     root.append(tools);
     tools.addEventListener("mousedown", (e) => e.preventDefault());  // 別把輸入框的焦點搶走
@@ -336,9 +398,20 @@
       const b = e.target.closest("[data-t]");
       if (!b || !state.editing) return;
       const k = b.dataset.t;
+      if (k === "color") return colorMenu(b);
       if (k === "ai") { const pk = api.picked(), i = idx(state.editing); pullText(state.editing); stopEdit(); emit("ai", { from: i, to: i, picked: (pk && pk.text) || "" }); return; }  // 反白的字一起交出去：失焦就沒了
       api.inline(k);
     });
+    const tintLabel = (c) => ((PR.TINTS || []).find((x) => x[0] === c) || [c, c])[1];
+    /* 選起來的字：換字的顏色、底色（richtext.js 的 tint，存成 [字]{.red}、[字]{.bg-red}） */
+    function colorMenu(at) {
+      const f = state.editing && fieldOf(state.editing);
+      if (!f || !f.rich || !PR.menu) return;
+      const c = f.caret(), now = PR.rich.active(f.el);
+      const use = (k) => { f.el.focus(); f.setCaret(c.start, c.end); typingSnapshot(state.editing); if (PR.rich.tint(f.el, k)) onInput({ target: f.el }); };
+      const row = (pre) => PR.rich.COLORS.map((n) => ({ color: "var(--nc-" + n + ")", title: tintLabel(n), on: now.includes(pre + n), bg: pre === "bg-", fn: () => use(pre + n) }));
+      PR.menu(at, [{ head: t("字") }, { dots: row("tc-") }, { head: t("底色") }, { dots: row("bg-") }, "-", { label: t("拿掉顏色"), icon: "x", fn: () => use("") }]);
+    }
     /* 輸入框裡某個位置在畫面上的哪裡（工具列要浮在選起來的字上面，不是整塊的最上面）：用一個看不見、排版一樣的鏡子量 */
     let mirror = null;
     function caretXY(ta, pos) {
@@ -364,7 +437,7 @@
     function placeTools() {
       if (gone()) return;
       const ta = document.activeElement;
-      if (ta && ta.classList && ta.classList.contains("bk-rich") && root.contains(ta)) {  // 排好的那一格：照選取的範圍放；亮起游標所在的樣式
+      if (ta && ta.classList && ta.classList.contains("bk-rich") && mine(ta)) {  // 排好的那一格：照選取的範圍放；亮起游標所在的樣式
         const sel = getSelection(), on = sel.rangeCount && !sel.isCollapsed && ta.contains(sel.anchorNode) && ta.contains(sel.focusNode);
         tools.classList.toggle("open", !!on);
         if (!on) return;
@@ -374,7 +447,7 @@
         putTools(sr.top, sr.bottom, sr.left + sr.width / 2 - tools.offsetWidth / 2 - rr.left, rr);
         return;
       }
-      const on = ta && ta.classList && ta.classList.contains("bk-in") && root.contains(ta) && ta.selectionStart !== ta.selectionEnd;
+      const on = ta && ta.classList && ta.classList.contains("bk-in") && mine(ta) && ta.selectionStart !== ta.selectionEnd;
       tools.classList.toggle("open", !!on);
       if (!on) return;
       const rr = root.getBoundingClientRect(), tr = ta.getBoundingClientRect();
@@ -396,7 +469,7 @@
       tools.style.top = (below ? selBottom + 8 : selTop - 42) - rr.top + root.scrollTop + "px";
       tools.style.left = Math.max(0, Math.min(left, root.clientWidth - tools.offsetWidth - 4)) + root.scrollLeft + "px";
     }
-    document.addEventListener("selectionchange", placeTools);
+    onDoc("selectionchange", placeTools);
 
     /* ---------- 畫 ---------- */
     function numberOf(i) {
@@ -421,7 +494,7 @@
     function viewHtml(b, i) {
       const text = b.text || "";
       switch (b.type) {
-        case "heading": return '<div class="bk-t bk-h' + b.level + '">' + (text ? inline(text) : '<span class="bk-ph">' + HEAD_PH()[b.level] + "</span>") + "</div>";
+        case "heading": return '<div class="bk-t bk-h' + b.level + '">' + (text ? inline(text) : '<span class="bk-ph">' + HEAD_PH()[b.level] + "</span>") + "</div>" + foldBtn(b);
         case "list": return markHtml(b, i) + '<div class="bk-t' + (b.checked ? " done" : "") + '">' + (text ? inline(text) : '<span class="bk-ph">' + (b.kind === "todo" ? t("待辦") : t("清單項目")) + "</span>") + "</div>";
         case "quote": return '<div class="bk-t bk-quote">' + (text.trim() ? blocksHtml(text) : '<span class="bk-ph">' + t("引用") + "</span>") + "</div>";
         case "callout": {
@@ -437,10 +510,72 @@
         }
         case "math": return '<div class="bk-math">' + (text.trim() ? blocksHtml("$$\n" + text + "\n$$") : '<span class="bk-ph">' + t("公式") + "</span>") + "</div>";
         case "divider": return '<hr class="bk-hr">';
-        case "image": case "table": return '<div class="bk-t">' + blocksHtml(text) + "</div>";
+        case "image": return '<div class="bk-t">' + (PR.nImg ? PR.nImg.html(text) : blocksHtml(text)) + "</div>";
+        case "table": return '<div class="bk-t">' + (PR.nTable ? PR.nTable.html(text, b.view || "") : blocksHtml(text)) + "</div>";
+        case "auto": return '<div class="bk-t bk-auto">' + autoHtml(b) + "</div>";
+        case "cols": return '<div class="bk-cols">' + b.cols.map((_, k) => (k ? '<i class="bk-cdiv" data-k="' + k + '" title="' + t("拖著分配寬度；點兩下平均分") + '"></i>' : "") + '<div class="bk-col" style="flex:' + (b.w[k] || 1) + ' 1 0"><div></div></div>').join("") + "</div>";
         default: return '<div class="bk-t">' + (text ? inline(text) : '<span class="bk-ph">' + (i === 0 && state.blocks.length === 1 ? esc(opts.placeholder || t("寫點什麼，或按「/」選區塊…")) : "") + "</span>") + "</div>";
       }
     }
+    /* 標題後面的小箭頭：把底下那一段收起來（到下一個同級或更大的標題為止）。收著哪幾個由外面記（opts.folds） */
+    const folded = new Set(), hidden = new Map();
+    const foldKey = (b) => b.level + ":" + (b.text || "").trim();
+    const foldBtn = (b) => (full && !RO ? '<button type="button" class="bk-fold' + (folded.has(b.id) ? " on" : "") + '" data-bk="fold" tabindex="-1" title="' + t("收起、打開這一段") + '">' + ico("chevron") + (folded.has(b.id) ? "<em>" + (hidden.get(b.id) || 0) + "</em>" : "") + "</button>" : "");
+    function calcFold() {
+      hidden.clear();
+      if (!folded.size) return;
+      let head = null;
+      state.blocks.forEach((b) => {
+        if (head && b.type === "heading" && b.level <= head.level) head = null;
+        if (head) { hidden.set(b.id, true); hidden.set(head.id, (+hidden.get(head.id) || 0) + 1); }
+        else if (b.type === "heading" && folded.has(b.id)) { head = b; hidden.set(b.id, 0); }
+      });
+      const ed = state.editing;
+      if (ed && hidden.get(ed) === true) { let i = idx(ed); while (i > 0 && !(state.blocks[i].type === "heading" && folded.has(state.blocks[i].id) && hidden.get(state.blocks[i].id) !== true)) i--; folded.delete(state.blocks[i].id); calcFold(); }  // 正在寫的不能藏起來
+    }
+    const isHidden = (b) => hidden.get(b.id) === true;
+    function foldToggle(id, on) {
+      if (on == null) on = !folded.has(id);
+      if (on) folded.add(id); else folded.delete(id);
+      if (on && state.editing) stopEdit();
+      render();
+      if (!on) { const i = idx(id); for (let k = i + 1; k < state.blocks.length && k < i + 40; k++) { const el = blockEl(state.blocks[k].id); if (!el || isHidden(state.blocks[k])) break; if (state.blocks[k].type === "heading" && state.blocks[k].level <= state.blocks[i].level) break; if (el.animate) el.animate([{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }], { duration: 220, delay: Math.min(120, (k - i) * 14), fill: "backwards", easing: "cubic-bezier(.22,1,.3,1)" }); } }
+      if (opts.folds) opts.folds.set(state.blocks.filter((b) => folded.has(b.id)).map(foldKey));
+    }
+    function loadFolds() { folded.clear(); const keys = opts.folds ? opts.folds.get() || [] : []; if (keys.length) state.blocks.forEach((b) => { if (b.type === "heading" && keys.includes(foldKey(b))) folded.add(b.id); }); }
+    /* 會自己更新的區塊：目錄、待辦進度 */
+    function autoHtml(b) {
+      if (b.kind === "toc") {
+        const hs = state.blocks.filter((x) => x.type === "heading" && (x.text || "").trim());
+        return '<nav class="bk-toc">' + (hs.length ? hs.map((h) => '<a class="l' + h.level + '" data-toc="' + h.id + '"><span>' + inline(h.text) + "</span></a>").join("") : '<span class="bk-ph">' + t("加了標題就會列在這裡") + "</span>") + "</nav>";
+      }
+      const td = todoCount(), pc = td[1] ? Math.round(td[0] / td[1] * 100) : 0;
+      return '<div class="bk-prog' + (pc === 100 ? " full" : "") + '"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="' + pc + ' 100"/></svg><b>' + pc + "%</b><span>" + td[0] + " / " + td[1] + '</span><i style="--p:' + pc + '%"></i></div>';
+    }
+    function todoCount() {
+      let done = 0, all = 0;
+      const eat = (bs) => bs.forEach((b) => { if (b.type === "list" && b.kind === "todo") { all++; if (b.checked) done++; } else if (b.type === "cols") b.cols.forEach((c) => eat(parse(c))); });
+      eat(state.blocks);
+      return [done, all];
+    }
+    const autoKey = (b) => (b.kind === "toc" ? state.blocks.filter((x) => x.type === "heading").map((x) => x.id + x.level + x.text).join("|") : todoCount().join("/"));
+    function refreshAuto() { state.blocks.forEach((b, i) => { if (b.type !== "auto") return; const el = blockEl(b.id); if (el && el._sig !== sigOf(b, i)) paint(el, b, i); }); }
+    /* 好幾欄：每一欄裡放一個小編輯器；裡面改了就收回這一塊 */
+    function mountCols(el, b) {
+      b.eds = Array.from(el.querySelector(":scope > .bk-cols").children).filter((x) => x.classList.contains("bk-col")).map((c, k) => {
+        const ed = PR.blockEditor(c.firstElementChild, Object.assign({}, opts, { value: b.cols[k], nested: true, readonly: RO, compact: false, strip: false, immediate: true, autoDestroy: true, placeholder: t("這一欄…"), folds: null, moveOut: opts.moveOut,
+          onChange: (md) => { if (b.cols[k] === md) return; typingSnapshot(b.id); b.cols[k] = md; changeSoon(); }, parentUndo: undo }));
+        ed.on("ai", (r) => { const i = idx(b.id); emit("ai", { from: i, to: i, picked: (r && r.picked) || "" }); });
+        ed.on("edge", () => moveTo(idx(b.id) - 1, "end", -1));
+        ed.on("edgeDown", () => moveTo(idx(b.id) + 1, "start", 1));
+        ed.on("state", () => { stateSoon(); if (!ed.isEditing()) settle(); });
+        return ed;
+      });
+    }
+    const nestedEditing = () => state.blocks.some((b) => b.type === "cols" && b.eds && b.eds.some((e) => e.isEditing()));
+    const activeNested = () => { for (const b of state.blocks) if (b.type === "cols" && b.eds) for (const e of b.eds) if (e.isEditing() || e.hasSelection()) return e; return null; };
+    /* 欄位裡停下來了：這段時間外面改過內容的話現在才換上 */
+    function settle() { if (state.pendingValue == null || state.editing) return; setTimeout(() => { if (state.pendingValue == null || state.editing || nestedEditing()) return; const md = state.pendingValue, base = state.pendingBase; state.pendingValue = state.pendingBase = null; if (md !== getValue() && getValue() === base) load(md, false); }, 60); }
     /* 出處卡：指回文件裡的一條筆記（host.refs.get 給內容），收起時只有一行，點標題展開；右邊有跳過去的按鈕 */
     function refHtml(b, title, body) {
       const ref = opts.refs && opts.refs.get ? opts.refs.get(b.args.split(/\s+/)[0]) : null;
@@ -580,7 +715,9 @@
     const refSig = (b) => { if (b.type !== "callout" || b.kind !== "ref" || !opts.refs || !opts.refs.get) return ""; const r = opts.refs.get(b.args.split(/\s+/)[0]); return r ? [r.title, r.body, r.page].join("\u0002") : "lost"; };
     function sigOf(b, i) {
       const ed = state.editing === b.id;
-      return [b.type, b.kind || "", b.level || 0, b.indent || 0, b.checked ? 1 : 0, b.open ? 1 : 0, b.args || "", b.type === "list" && b.kind === "number" ? numberOf(i) : "",
+      if (b.type === "auto") return "auto\u0001" + b.kind + "\u0001" + autoKey(b);
+      if (b.type === "cols") return "cols\u0001" + b.w.join(" ") + "\u0001" + (b.rev || 0);  // 裡面的字由欄位自己的編輯器管，這裡不用重畫
+      return [b.type, b.kind || "", b.level || 0, b.view || "", b.type === "heading" ? (folded.has(b.id) ? "F" + (hidden.get(b.id) || 0) : "") : "", b.indent || 0, b.checked ? 1 : 0, b.open ? 1 : 0, b.args || "", b.type === "list" && b.kind === "number" ? numberOf(i) : "",
         i === 0 && state.blocks.length === 1 ? "solo" : "", ed ? "E" : "V" + (b.lang || "") + "\u0002" + (b.text || ""), refSig(b)].join("\u0001");
     }
     /* 類別裡跟前後鄰居有關的那幾個（b0、lf／ll、sj-up／sj-dn）是這裡算的，樣式表不用「相鄰」「第幾個」選擇器——理由見 blocks.css 開頭 */
@@ -588,11 +725,11 @@
       const prev = state.blocks[i - 1], next = state.blocks[i + 1], sel = state.selected.has(b.id);
       return "bk-b t-" + b.type + (i === 0 ? " b0" : "") +
         (b.type === "list" ? " l-" + b.kind + " in-" + (b.indent || 0) + (!prev || prev.type !== "list" ? " lf" : "") + (!next || next.type !== "list" ? " ll" : "") : "") +
-        (b.type === "heading" ? " hl-" + b.level : "") + (b.type === "callout" ? " c-" + b.kind : "") + (state.editing === b.id ? " editing" : "") +
+        (b.type === "heading" ? " hl-" + b.level + (folded.has(b.id) ? " folded" : "") : "") + (isHidden(b) ? " fold-in" : "") + (b.view ? " v-" + b.view.split(/\s+/)[0] : "") + (b.type === "callout" ? " c-" + b.kind + (b.kind !== "ref" && b.args ? " tn-" + b.args.split(/\s+/)[0].replace(/[^a-z]/g, "") : "") : "") + (state.editing === b.id ? " editing" : "") +
         (sel ? " sel" + (prev && state.selected.has(prev.id) ? " sj-up" : "") + (next && state.selected.has(next.id) ? " sj-dn" : "") : "") +
         (state.preview && !state.preview.streaming && i >= state.preview.from && i <= state.preview.to ? " pv-old" : "");  // AI 的建議採用了會換掉的那幾塊
     }
-    const GUT = '<div class="bk-gut">' + (state.compact ? "" : '<button type="button" class="bk-add" data-bk="add" tabindex="-1" title="' + t("在下面加一塊（按住 ⌥ 加在上面）") + '">' + ico("plus") + "</button>") +
+    const GUT = RO ? "" : '<div class="bk-gut">' + (state.compact ? "" : '<button type="button" class="bk-add" data-bk="add" tabindex="-1" title="' + t("在下面加一塊（按住 ⌥ 加在上面）") + '">' + ico("plus") + "</button>") +
       '<div class="bk-handle" draggable="true" data-menu-align="left" title="' + t("拖動換順序；點一下開選單") + '">' + ico("grip", "more") + "</div></div>";
     function paint(el, b, i) {
       const ed = state.editing === b.id;
@@ -600,9 +737,11 @@
       el.dataset.id = b.id;
       el.innerHTML = GUT + (ed ? editHtml(b, i) : viewHtml(b, i));
       el._sig = sigOf(b, i);
+      if (b.type === "cols") mountCols(el, b);
       if (ed) { const ta = el.querySelector("textarea.bk-in"); if (ta) autosize(ta); }
     }
     function render() {
+      calcFold();
       const want = new Set(state.blocks.map((b) => b.id));
       const old = new Map();
       for (const el of Array.from(list.children)) {
@@ -622,9 +761,11 @@
         const at = state.blocks[state.preview.from];
         list.insertBefore(pv.firstElementChild, at ? blockEl(at.id) : null);
       }
-      const tail = document.createElement("div");
-      tail.className = "bk-tail"; tail.dataset.bk = "tail";
-      list.append(tail);
+      if (!RO) {
+        const tail = document.createElement("div");
+        tail.className = "bk-tail"; tail.dataset.bk = "tail";
+        list.append(tail);
+      }
       emit("render");
       stateSoon();
     }
@@ -649,7 +790,9 @@
 
     /* ---------- 歷史（跨區塊的復原）----------
        結構上的操作（分段、合併、搬、刪、換種類）做之前各記一次；打字是一陣一陣記（停了一秒再打、或換到別塊，算新的一陣）。 */
+    let held = 0;  // api.batch：好幾個動作算一次復原
     function snapshot() {
+      if (held) return;
       const md = getValue();
       if (state.history[state.history.length - 1] === md) return;
       state.history.push(md);
@@ -686,9 +829,10 @@
       const focusAt = state.editing ? idx(state.editing) : -1;
       state.saved = md;
       state.blocks = parse(md);
+      loadFolds();
       if (!state.blocks.length) state.blocks = [{ id: bid(), type: "p", text: "" }];
       state.editing = keepFocus && focusAt >= 0 && state.blocks[Math.min(focusAt, state.blocks.length - 1)] ? state.blocks[Math.min(focusAt, state.blocks.length - 1)].id : null;
-      if (state.editing && state.blocks[idx(state.editing)].type === "divider") state.editing = null;
+      if (state.editing && NOEDIT(state.blocks[idx(state.editing)])) state.editing = null;
       state.selected.clear(); state.anchor = state.head = null;
       render();
       if (state.editing) focusEdit(state.editing, "end");
@@ -697,6 +841,11 @@
 
     /* ---------- 進出編輯 ---------- */
     function startEdit(id, where) {
+      const sb = state.blocks[idx(id)];
+      if (NOEDIT(sb)) {  // 欄位：進到裡面去；圖、目錄這種：選起來
+        if (sb.type === "cols" && sb.eds && sb.eds.length) { const e = sb.eds[where === "end" || (where && where.line === "last") ? sb.eds.length - 1 : 0]; e.focus(where === "end" || (where && where.line === "last") ? "end" : "start"); } else select(id);
+        return;
+      }
       if (state.editing === id) { if (where != null) focusEdit(id, where); return; }
       const was = state.editing;
       if (was) { pullText(was); dirty.delete(was); }
@@ -840,7 +989,15 @@
     const TYPES = () => ({ p: { type: "p" }, h1: { type: "heading", level: 1 }, h2: { type: "heading", level: 2 }, h3: { type: "heading", level: 3 },
       bullet: { type: "list", kind: "bullet" }, number: { type: "list", kind: "number" }, todo: { type: "list", kind: "todo", checked: false },
       quote: { type: "quote" }, note: { type: "callout", kind: "note" }, tip: { type: "callout", kind: "tip" }, warn: { type: "callout", kind: "warn" }, toggle: { type: "callout", kind: "toggle", open: true },
-      code: { type: "code" }, math: { type: "math" }, divider: { type: "divider" }, flow: { type: "code", lang: "flow" }, table: { type: "table" } });
+      code: { type: "code" }, math: { type: "math" }, divider: { type: "divider" }, flow: { type: "code", lang: "flow" }, table: { type: "table" },
+      cols2: { type: "cols" }, cols3: { type: "cols" }, toc: { type: "auto", kind: "toc" }, progress: { type: "auto", kind: "progress" },
+      chart: { type: "table", view: "bar" }, cards: { type: "table", view: "cards" }, timeline: { type: "table", view: "timeline" }, kanban: { type: "table", view: "kanban" }, compare: { type: "table" } });
+    /* 新放的表格類：先給幾格範例（照著改就好） */
+    const VIEW_TPL = () => ({ chart: "| " + [t("項目"), "A", "B"].join(" | ") + " |\n| --- | --- | --- |\n| Q1 | 12 | 8 |\n| Q2 | 19 | 14 |\n| Q3 | 15 | 21 |",
+      cards: "| " + t("正面") + " | " + t("背面") + " |\n| --- | --- |\n| " + t("問題一") + " | " + t("答案一") + " |\n| " + t("問題二") + " | " + t("答案二") + " |",
+      timeline: "| " + [t("時間"), t("事情"), t("說明")].join(" | ") + " |\n| --- | --- | --- |\n| 2026-01 | " + t("開始") + " |  |\n| 2026-06 | " + t("中間") + " |  |",
+      kanban: "| " + [t("要做"), t("在做"), t("做完")].join(" | ") + " |\n| --- | --- | --- |\n| " + t("第一件事") + " |  |  |",
+      compare: "| " + ["", t("優點"), t("缺點")].join(" | ") + " |\n| --- | --- | --- |\n| A |  |  |\n| B |  |  |" });
     const FLOW_TPL = "flowchart LR\n  A[開始] --> B[下一步]";  // i18n-ok 範本內容
     const TABLE_TPL = "| 欄位 | 欄位 | 欄位 |\n| --- | --- | --- |\n|  |  |  |";  // i18n-ok 範本內容
     /* 把一塊換成另一種（不重畫，回新的那一塊）。字留著；清單之間互換時縮排留著 */
@@ -849,6 +1006,9 @@
       if (!spec) return null;
       const text = b.type === "divider" ? "" : (b.text || "");
       const nb = Object.assign({ id: b.id, text }, spec);
+      if (nb.type === "cols") { const n = k === "cols3" ? 3 : 2; const own = b.type === "cols" ? b.cols : [NOEDIT(b) && b.type !== "image" ? "" : one(b)]; nb.text = ""; nb.cols = Array.from({ length: n }, (_, c) => own[c] || ""); if (own.length > n) nb.cols[n - 1] = own.slice(n - 1).join("\n\n"); nb.w = nb.cols.map(() => 1); }
+      if (nb.type === "auto") nb.text = "";
+      if (nb.type === "table" && k !== "table") { if (b.type === "table") nb.text = b.text; else if (!TABLE.test(text.split("\n")[0] || "")) nb.text = VIEW_TPL()[k]; }
       if (nb.type === "list") nb.indent = b.type === "list" ? (b.indent || 0) : 0;
       if (nb.type === "code") nb.lang = k === "flow" ? "flow" : (b.type === "code" && !/^(flow|flowchart|mermaid|graph)$/.test(b.lang || "") ? b.lang || "" : "");
       if (k === "flow" && !text.trim()) nb.text = FLOW_TPL;
@@ -863,7 +1023,9 @@
       if (state.editing === id) pullText(id);
       snapshot();
       if (!retype(i, k)) return;
-      if (k === "divider") { state.editing = null; render(); insertAfter(i, { type: "p", text: "" }, true); return; }
+      if (k === "divider" || k === "toc" || k === "progress") { state.editing = null; render(); insertAfter(i, { type: "p", text: "" }, true); return; }
+      if (k === "cols2" || k === "cols3") { state.editing = null; if (i === state.blocks.length - 1) state.blocks.push({ id: bid(), type: "p", text: "" }); render(); const nb = state.blocks[i]; if (nb.eds) nb.eds[(nb.cols[0] || "").trim() ? 1 : 0].focus("start"); changeSoon(); return; }
+      if (state.blocks[i].view) { state.editing = null; state.selected.clear(); render(); changeSoon(); if (i === state.blocks.length - 1) insertAfter(i, { type: "p", text: "" }, false); select(id); return; }
       state.editing = id;
       state.selected.clear(); state.anchor = state.head = null;
       render(); focusEdit(id, "end"); changeSoon();
@@ -873,7 +1035,7 @@
       if (state.editing) return setType(state.editing, k);
       const r = selectedRange(); if (!r) return;
       snapshot();
-      for (let i = r.from; i <= r.to; i++) if (state.blocks[i].type !== "image" || k === "p") retype(i, k);
+      for (let i = r.from; i <= r.to; i++) if (state.blocks[i].type !== "cols" && (state.blocks[i].type !== "image" || k === "p")) retype(i, k);
       render(); changeSoon();
     }
 
@@ -888,7 +1050,7 @@
       if (state.menu) { if (menuKey(e)) return; }
       if (state.mention) { if (mentionKey(e)) return; }
       if (e.key === "Escape") { e.preventDefault(); stopEdit(); select(id); return; }
-      if (mod && !e.shiftKey && !e.altKey && key === "z") { if (state.history.length) { e.preventDefault(); undo(); } else if (f.rich) e.preventDefault(); return; }
+      if (mod && !e.shiftKey && !e.altKey && key === "z") { if (state.history.length) { e.preventDefault(); undo(); } else { if (f.rich || opts.parentUndo) e.preventDefault(); if (opts.parentUndo) opts.parentUndo(); } return; }
       if (mod && !e.altKey && (key === "y" || (e.shiftKey && key === "z"))) { if (state.future.length) { e.preventDefault(); redo(); } else if (f.rich) e.preventDefault(); return; }
       const c = f.caret(), n = f.len();
       // ⌘A：先選這一塊的字；已經全選了（或是空的）再按一次，選全部的區塊（Craft 也是這樣）
@@ -1019,6 +1181,7 @@
         const x = f.rich ? caretX() : null, col = f.rich ? null : c.start - (f.el.value.lastIndexOf("\n") + 1);
         stopEdit(); moveTo(i + 1, f.rich ? { x } : col, 1); return;
       }
+      if (e.key === "ArrowDown" && !e.shiftKey && !mod && !e.altKey && f.lastLine() && listeners.edgeDown) { e.preventDefault(); stopEdit(); emit("edgeDown"); return; }  // 欄位裡的最後一行：走到欄位下面
       // ← 在最前面、→ 在最後面：走到上一塊／下一塊
       if (e.key === "ArrowLeft" && !e.shiftKey && !mod && !e.altKey && c.start === 0 && c.end === 0 && i > 0) { e.preventDefault(); stopEdit(); moveTo(i - 1, "end", -1); return; }
       if (e.key === "ArrowRight" && !e.shiftKey && !mod && !e.altKey && c.start === n && c.end === n && i < state.blocks.length - 1) { e.preventDefault(); stopEdit(); moveTo(i + 1, "start", 1); return; }
@@ -1026,8 +1189,9 @@
     function moveTo(i, where, dir) {
       const b = state.blocks[i];
       if (!b) return;
-      if (b.type === "divider" || b.type === "image") { select(b.id); return; }  // 沒有字可以編的：選起來（再按方向鍵繼續走）
-      startEdit(b.id, where);
+      if (isHidden(b)) return moveTo(i + dir, where, dir);  // 收起來的跳過
+      if (NOEDIT(b) && b.type !== "cols") { select(b.id); return; }  // 沒有字可以編的：選起來（再按方向鍵繼續走）
+      startEdit(b.id, b.type === "cols" ? (dir < 0 ? "end" : "start") : where);
     }
     const caretLine = (ta) => ta.value.slice(0, ta.selectionStart).split("\n").length - 1;
     const lineCount = (ta) => ta.value.split("\n").length;
@@ -1109,9 +1273,9 @@
     function openMenu(id, q, turn) {
       const el = blockEl(id);
       if (!el) return;
-      let m = root.querySelector(".bk-menu");
+      let m = root.querySelector(":scope > .bk-menu");
       if (!m) { m = document.createElement("div"); m.className = "bk-menu"; root.append(m); }
-      const items = MENU().filter((it) => (!q || (it.label + " " + it.kw).toLowerCase().includes(q.toLowerCase())) && (it.k !== "image" || opts.upload) && (it.k !== "ai" || !opts.noAi) && (it.k !== "link" || (!turn && PR.mentions)));
+      const items = MENU().filter((it) => (!q || (it.label + " " + it.kw).toLowerCase().includes(q.toLowerCase())) && (it.k !== "image" || opts.upload) && (it.k !== "ai" || !opts.noAi) && (it.k !== "link" || (!turn && PR.mentions)) && (full || !FULL.has(it.k) || (opts.nested && !/^(cols|toc|progress)/.test(it.k))) && (!FULL.has(it.k) || special(it.k, null)));
       if (!items.length) { closeMenu(); return; }
       state.menu = { id, items, at: 0, turn: !!turn };
       const groups = GROUPS();
@@ -1129,9 +1293,9 @@
       m.scrollTop = 0;
       m.classList.add("open");
     }
-    function closeMenu() { state.menu = null; const m = root.querySelector(".bk-menu"); if (m) m.classList.remove("open"); }
+    function closeMenu() { state.menu = null; const m = root.querySelector(":scope > .bk-menu"); if (m) m.classList.remove("open"); }
     function menuKey(e) {
-      const mn = state.menu, m = root.querySelector(".bk-menu");
+      const mn = state.menu, m = root.querySelector(":scope > .bk-menu");
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         mn.at = (mn.at + (e.key === "ArrowDown" ? 1 : mn.items.length - 1)) % mn.items.length;
@@ -1150,6 +1314,7 @@
       const cleared = !!(f && !mn.turn && (f.rich ? /^[\/／、][^\s/／、]*$/.test(f.text()) : /^\/[^\s/]*$/.test(f.el.value)));
       if (cleared) { if (f.rich) f.el.innerHTML = ""; else f.el.value = ""; state.blocks[i].text = ""; }  // 把打的「/xx」清掉
       if (k === "image") { pickImage(id); return; }
+      if (special(k, id)) return;
       if (k === "ai") { pullText(id); state.blocks[i].text = ""; stopEdit(); api.askAi(i); return; }
       if (k === "link") { if (f && f.rich) { f.el.focus(); if (cleared) f.setCaret(0, 0); document.execCommand("insertText", false, "@"); onInput({ target: f.el }); } return; }  // 在游標那裡打一個 @：叫出下面的「提到」
       setType(id, k);
@@ -1173,7 +1338,7 @@
       let items = [];
       try { items = await PR.mentions.find(q); } catch (e) { items = []; }
       if (seq !== mentionSeq || state.editing !== id) return;  // 打得比找得快：只畫最後一次
-      let m = root.querySelector(".bk-mention");
+      let m = root.querySelector(":scope > .bk-mention");
       if (!m) { m = document.createElement("div"); m.className = "bk-mention"; m.setAttribute("role", "listbox"); root.append(m); }
       if (!items.length) { closeMention(); return; }
       state.mention = { id, from, q, items, at: 0 };
@@ -1192,11 +1357,11 @@
       mentionSeq++;
       if (!state.mention) return;
       state.mention = null;
-      const m = root.querySelector(".bk-mention");
+      const m = root.querySelector(":scope > .bk-mention");
       if (m) m.classList.remove("open");
     }
     function mentionKey(e) {
-      const mn = state.mention, m = root.querySelector(".bk-mention");
+      const mn = state.mention, m = root.querySelector(":scope > .bk-mention");
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         mn.at = (mn.at + (e.key === "ArrowDown" ? 1 : mn.items.length - 1)) % mn.items.length;
@@ -1221,25 +1386,50 @@
       f.setCaret(mn.from, to);
       if (PR.rich.insertLink(f.el, it.text, it.url)) onInput({ target: f.el });
     }
-    async function pickImage(id) {
-      if (!opts.upload) return;
+    /* 選單裡要另外做事的幾種（id 是 null：只問這裡做不做得到） */
+    function special(k, id) {
+      if (k === "date") { if (id != null) { const f = fieldOf(id), d = new Date(), txt = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); if (f) { f.el.focus(); document.execCommand("insertText", false, txt); } } return true; }
+      if (k === "board" || k === "audio" || k === "doc") {
+        const can = k === "board" ? !!PR.openBoard && !!opts.upload : k === "audio" ? !!PR.recordMemo && !!opts.upload : !!PR.pickDocPage;
+        if (id == null || !can) return can;
+        if (state.editing) stopEdit();
+        const put = (md) => { if (md) putMedia(id, md); };
+        if (k === "board") PR.openBoard({ title: t("白板"), upload: opts.upload, onDone: (src) => put("![|board](" + src + ")") });
+        else if (k === "audio") PR.recordMemo({ at: blockEl(id), upload: opts.upload, onDone: (src, cap) => put("![" + (cap || "") + "](" + src + ")") });
+        else PR.pickDocPage(blockEl(id), (src, cap) => put("![" + String(cap || "").replace(/[|\[\]]/g, " ") + "|50%](" + src + ")"));
+        return true;
+      }
+      return id == null;
+    }
+    /* 一塊圖（錄音、白板、文件的一頁也是）放進來：那一塊是空的就換掉，不然放在它下面 */
+    function putMedia(id, md) {
+      let i = idx(id); if (i < 0) i = state.blocks.length - 1;
+      snapshot();
+      const b = state.blocks[i];
+      if (state.editing) { const e = state.editing; pullText(e); state.editing = null; repaint(e); }
+      if (b.type === "p" && !(b.text || "").trim()) { state.blocks[i] = { id: b.id, type: "image", text: md }; render(); } else { insertAfter(i, { type: "image", text: md }, false); i++; }
+      const next = state.blocks[i + 1];
+      if (!next) insertAfter(i, { type: "p", text: "" }, full);
+      else if (next.type === "p" && !(next.text || "").trim()) startEdit(next.id, "start");
+      changeSoon();
+    }
+    function pickFiles(many, cb) {
       const f = document.createElement("input");
-      f.type = "file"; f.accept = "image/png,image/jpeg,image/gif,image/webp";
-      f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; await putImage(id, file); };
+      f.type = "file"; f.multiple = !!many; f.accept = "image/png,image/jpeg,image/gif,image/webp";
+      f.onchange = () => { const l = Array.from(f.files || []); if (l.length) cb(l); };
       f.click();
     }
-    async function putImage(id, file) {
-      let i = idx(id); if (i < 0) return;
+    async function pickImage(id) { if (opts.upload) pickFiles(true, (l) => putImages(id, l)); }
+    /* 一次好幾張：都傳好再一起放——兩三張並排，更多就排成格狀 */
+    async function sendAll(files) {
+      const out = [];
+      for (const [k, f] of files.entries()) { if (files.length > 2 && PR.toast) PR.toast(t("放圖片… {n} / {all}", { n: k + 1, all: files.length }), null, 1500); const src = await opts.upload(f); if (src) out.push(src); }
+      return out;
+    }
+    async function putImages(id, files) {
       try {
-        const src = await opts.upload(file);
-        if (!src) return;
-        i = idx(id); if (i < 0) i = state.blocks.length - 1;
-        snapshot();
-        const b = state.blocks[i];
-        if (state.editing === id) pullText(id);
-        if (!(b.text || "").trim() && b.type === "p") { state.blocks[i] = { id, type: "image", text: "![](" + src + ")" }; state.editing = null; render(); insertAfter(i, { type: "p", text: "" }, true); }
-        else { if (state.editing) stopEdit(); insertAfter(i, { type: "image", text: "![](" + src + ")" }, false); insertAfter(i + 1, { type: "p", text: "" }, true); }
-        changeSoon();
+        const srcs = await sendAll(files);
+        if (srcs.length) putMedia(id, srcs.map((s2, k) => "![" + (k === 0 && srcs.length > 3 ? "|grid" : "") + "](" + s2 + ")").join(" "));
       } catch (err) { if (PR.toast) PR.toast(esc(err.message)); }
     }
 
@@ -1275,7 +1465,7 @@
       if (!state.blocks.length) state.blocks = [{ id: bid(), type: "p", text: "" }];
       state.selected.clear(); state.anchor = state.head = null;
       const next = state.blocks[Math.min(r.from, state.blocks.length - 1)];
-      if (next && next.type !== "divider" && next.type !== "image") { state.editing = next.id; render(); focusEdit(next.id, "start"); }
+      if (next && !NOEDIT(next) && !isHidden(next)) { state.editing = next.id; render(); focusEdit(next.id, "start"); }
       else if (next) select(next.id);
       else render();
       changeSoon();
@@ -1325,11 +1515,22 @@
       const b = state.blocks[r.from], single = r.from === r.to;
       const kinds = [["p", "pilcrow", "type", t("內文")], ["h1", "h1", "bigger", t("大標題")], ["h2", "h2", "bigger", t("副標題")], ["h3", "h3", "bigger", t("標題")], ["bullet", "bullets", "log", t("項目清單")],
         ["number", "numbers", "list", t("編號清單")], ["todo", "todo", "check", t("待辦")], ["toggle", "caret", "chevron", t("收合")], ["quote", "quote", "quote", t("引用")], ["note", "callout", "info", t("說明框")], ["code", "codeblock", "template", t("程式碼")]];
-      const cur = single ? kindOf(b) : "";
-      const canType = state.blocks.slice(r.from, r.to + 1).some((x) => x.type !== "image" && x.type !== "divider");
+      const cur = single ? kindOf(b) : "", n = r.to - r.from + 1, plainRun = state.blocks.slice(r.from, r.to + 1).every((x) => x.type !== "cols" && x.type !== "auto");
+      const setCols = (fn) => { snapshot(); fn(b); b.rev = (b.rev || 0) + 1; render(); changeSoon(); };
+      const pages = opts.pages ? opts.pages() : null;
+      const canType = state.blocks.slice(r.from, r.to + 1).some((x) => !NOEDIT(x));
+      const tone = single && b.type === "callout" && b.kind !== "ref" && b.kind !== "toggle" && PR.rich && PR.rich.COLORS;
       PR.menu(at, [
         canType ? { row: kinds.map(([k, a, alt, label]) => ({ icon: has(a) ? a : alt, title: label, on: cur === k, fn: () => convert(k) })) } : null,
+        tone ? { dots: [""].concat(PR.rich.COLORS).map((c) => ({ color: c ? "var(--nc-" + c + ")" : "", title: c ? tintLabel(c) : t("原本的"), on: (b.args || "") === c, fn: () => { snapshot(); b.args = c; repaint(b.id); render(); changeSoon(); } })) } : null,
         canType ? "-" : null,
+        single && b.type === "cols" ? { label: t("平均分寬"), icon: has("cols3") ? "cols3" : "panel", fn: () => setCols((c) => { c.w = c.cols.map(() => 1); }) } : null,
+        single && b.type === "cols" && b.cols.length < 4 ? { label: t("多一欄"), icon: "plus", fn: () => setCols((c) => { c.cols.push(""); c.w = c.cols.map(() => 1); }) } : null,
+        single && b.type === "cols" ? { label: t("左右對調"), icon: has("swap") ? "swap" : "panel", fn: () => setCols((c) => { c.cols.reverse(); c.w.reverse(); }) } : null,
+        single && b.type === "cols" ? { label: t("拆開成上下"), icon: has("rows") ? "rows" : "list", fn: () => { snapshot(); const nb = parse(b.cols.join("\n\n")); state.blocks.splice(r.from, 1, ...(nb.length ? nb : [{ id: bid(), type: "p", text: "" }])); state.selected.clear(); render(); changeSoon(); } } : null,
+        single && b.type === "cols" ? "-" : null,
+        full && n > 1 && n < 5 && plainRun ? { label: t("並排成 {n} 欄", { n }), icon: has("cols2") ? "cols2" : "panel", fn: () => { snapshot(); const bs = state.blocks.slice(r.from, r.to + 1); state.blocks.splice(r.from, n, { id: bid(), type: "cols", text: "", cols: bs.map(one), w: bs.map(() => 1) }); state.selected.clear(); render(); changeSoon(); } } : null,
+        full && single && b.type === "heading" ? { label: folded.has(b.id) ? t("打開這一段") : t("收起這一段"), icon: "chevron", fn: () => foldToggle(b.id) } : null,
         opts.noAi ? null : { label: t("問 AI 改這裡"), icon: "sparkle", kbd: "⌘↩", fn: () => emit("ai", r) },
         { label: t("複製"), icon: "copy", kbd: "⌘C", fn: () => copySelected(false) },
         { label: t("剪下"), icon: has("cut") ? "cut" : "copy", kbd: "⌘X", fn: () => copySelected(true) },
@@ -1339,6 +1540,8 @@
         { label: t("下移"), icon: has("down") ? "down" : "arrowUp", kbd: "⌥⌘↓", disabled: r.to >= state.blocks.length - 1, fn: () => moveSelected("down") },
         { label: t("移到最上面"), icon: has("top") ? "top" : "arrowUp", kbd: "⌥⇧⌘↑", disabled: r.from === 0, fn: () => moveSelected("top") },
         { label: t("移到最下面"), icon: has("bottom") ? "bottom" : "arrowUp", kbd: "⌥⇧⌘↓", disabled: r.to >= state.blocks.length - 1, fn: () => moveSelected("bottom") },
+        pages && pages.length > 1 ? { label: t("移到別頁…"), icon: has("pages") ? "pages" : "layers", sub: pages.map((p) => ({ label: p.label, disabled: p.current, checked: p.current, fn: () => { const md = selectedMarkdown(); if (p.take(md) !== false) deleteSelected(); } })) } : null,
+        opts.splitPage && r.from > 0 ? { label: t("從這裡拆成新的一頁"), icon: has("pagebreak") ? "pagebreak" : "newdoc", fn: () => { const md = serialize(state.blocks.slice(r.from)); snapshot(); state.blocks = state.blocks.slice(0, r.from); state.selected.clear(); state.editing = null; render(); changeSoon.flush(); opts.splitPage(md); } } : null,
         opts.moveOut ? { label: t("移成新筆記"), icon: has("newdoc") ? "newdoc" : "note", fn: () => { const md = selectedMarkdown(); Promise.resolve(opts.moveOut(md)).then((ok) => { if (ok !== false) deleteSelected(); }); } } : null,
         "-",
         { label: t("刪除"), icon: "trash", kbd: "⌫", danger: true, fn: deleteSelected },
@@ -1414,17 +1617,17 @@
     }
 
     /* ---------- 事件 ---------- */
-    root.addEventListener("keydown", onKey);
-    root.addEventListener("keydown", cellKey);
-    root.addEventListener("beforeinput", onBeforeInput);
-    root.addEventListener("compositionstart", onBeforeInput);
-    root.addEventListener("input", onInput);
-    root.addEventListener("compositionend", (e) => { if (e.target.closest && e.target.closest(".bk-rich")) setTimeout(() => onInput({ target: e.target, type: "compositionend", data: e.data, isComposing: false }), 0); });
-    root.addEventListener("focusout", (e) => {
+    onRoot("keydown", onKey);
+    onRoot("keydown", cellKey);
+    onRoot("beforeinput", onBeforeInput);
+    onRoot("compositionstart", onBeforeInput);
+    onRoot("input", onInput);
+    onRoot("compositionend", (e) => { if (e.target.closest && e.target.closest(".bk-rich")) setTimeout(() => onInput({ target: e.target, type: "compositionend", data: e.data, isComposing: false }), 0); });
+    onRoot("focusout", (e) => {
       if (!e.target.closest || !e.target.closest(".bk-in, .bk-lang-in, .bk-cell")) return;
       setTimeout(() => {
         const a = document.activeElement;
-        if (a && root.contains(a) && a.closest(".bk-b.editing, .bk-menu, .bk-pop")) return;  // 公式、連結的小編輯框也算在這一塊裡
+        if (a && mine(a) && a.closest(".bk-b.editing, .bk-menu, .bk-pop")) return;  // 公式、連結的小編輯框也算在這一塊裡
         if (state.menu && a && a.closest && a.closest(".bk-menu")) return;
         if (PR.menuOpen && PR.menuOpen()) return;  // 開著選單（按了右鍵）：先別收
         stopEdit();
@@ -1434,10 +1637,11 @@
     let sweep = null, swept = false;
     let press = null;  // 滑鼠按下去的那一刻點在哪一塊的哪個字：等放開（click）時，正在編的那一塊可能已經收起來、版面動過了
     const indexAtY = (y) => {
-      const els = list.querySelectorAll(".bk-b");
+      const els = rows();
       let best = -1, dist = Infinity;
       for (let k = 0; k < els.length; k++) {
         const r = els[k].getBoundingClientRect();
+        if (!r.height) continue;  // 收起來的
         if (y >= r.top && y <= r.bottom) return k;
         const d = y < r.top ? r.top - y : y - r.bottom;
         if (d < dist) { dist = d; best = k; }
@@ -1453,7 +1657,7 @@
         if (sweep.from < 0) { if (Math.abs(e.clientY - sweep.y) < 6 && Math.abs(e.clientX - sweep.x) < 6) return; sweep.from = indexAtY(sweep.y); }
         else {
           if (j === sweep.from) return;
-          const r = list.querySelectorAll(".bk-b")[j].getBoundingClientRect();
+          const r = rows()[j].getBoundingClientRect();
           if (e.clientY < r.top + Math.min(8, r.height / 3) || e.clientY > r.bottom - Math.min(8, r.height / 3)) return;  // 要真的拖進另一塊裡面才算（選字時稍微拖出去一點不算）
         }
         if (sweep.from < 0) { sweep = null; return; }
@@ -1468,9 +1672,9 @@
       if (sweep && sweep.on) { root.classList.remove("bk-sweeping"); swept = true; setTimeout(() => { swept = false; }, 0); }
       sweep = null;
     }
-    document.addEventListener("mousemove", onSweep);
-    document.addEventListener("mouseup", endSweep);
-    root.addEventListener("mousedown", (e) => {
+    onDoc("mousemove", onSweep);
+    onDoc("mouseup", endSweep);
+    onRoot("mousedown", (e) => {
       const mi = e.target.closest(".bk-mi");
       if (mi && mi.dataset.mk != null) { e.preventDefault(); pickMention(+mi.dataset.mk); return; }
       if (state.mention) closeMention();  // 點到別的地方（游標換位置了）：「@」清單收起來
@@ -1486,20 +1690,20 @@
         return;
       }
       press = null;
-      if (e.button !== 0 || e.target.closest(".bk-gut, .bk-menu, .bk-tools, .bk-preview, button, a, input")) return;
+      if (e.button !== 0 || e.target.closest(".bk-gut, .bk-menu, .bk-tools, .bk-preview, .bk-cdiv, .im, .tv-x, button, a, input")) return;
       const el = e.target.closest(".bk-b");
       sweep = { from: el ? idx(el.dataset.id) : -1, x: e.clientX, y: e.clientY, on: false };
       if (el && state.editing !== el.dataset.id && !e.shiftKey) press = { id: el.dataset.id, x: e.clientX, y: e.clientY, at: pointOffset(el, e.clientX, e.clientY), obj: !!e.target.closest("img, .katex-display, .bk-fig"), ct: !!e.target.closest(".bk-ct"), cell: tableCellAt(e.target) };
     });
     /* 點了編輯器外面：選著的區塊放掉（不然之後在別處按 Backspace、方向鍵會動到它們）。筆記 AI、格式面板（.bk-keep）要用選取，不算外面 */
     function onDocDown(e) {
-      if (gone() || !state.selected.size || state.editing || root.contains(e.target)) return;
-      if (e.target.closest && e.target.closest("#ctxmenu, .nai, .bk-keep, .dialog-backdrop")) return;
+      if (gone() || !state.selected.size || state.editing || mine(e.target)) return;
+      if (e.target.closest && e.target.closest("#ctxmenu, .nai, .bk-keep, .dialog-backdrop, .popover")) return;
       state.selected.clear(); state.anchor = state.head = null;
       render();
     }
-    document.addEventListener("mousedown", onDocDown);
-    root.addEventListener("contextmenu", (e) => {
+    onDoc("mousedown", onDocDown);
+    onRoot("contextmenu", (e) => {
       const cell = e.target.closest(".bk-cell");
       if (cell && getSelection().isCollapsed) { e.preventDefault(); cellMenu(cell, { x: e.clientX, y: e.clientY }); return; }  // 表格的一格：插入／刪除列、欄
       const el = e.target.closest(".bk-b");
@@ -1511,7 +1715,7 @@
       if (!state.selected.has(id) || state.editing) select(id);
       blockMenu({ x: e.clientX, y: e.clientY });
     });
-    root.addEventListener("click", (e) => {
+    onRoot("click", (e) => {
       if (swept) return;
       const act = e.target.closest("[data-bk]");
       if (act) {
@@ -1521,6 +1725,7 @@
           if (state.editing === id) { act.classList.toggle("on", b.checked); const rich = el.querySelector(".bk-rich"); if (rich) rich.classList.toggle("done", !!b.checked); el._sig = sigOf(b, i); } else repaint(id);  // 正在編：只換那顆勾，輸入框不動
           return;
         }
+        if (k === "fold" && b) { e.preventDefault(); foldToggle(id); return; }
         if (k === "toggle-open" && b) { e.preventDefault(); b.open = !b.open; repaint(id); return; }
         if ((k === "grid-row" || k === "grid-col") && b && el) {  // 表格旁邊的「＋」：最後加一列／一欄
           e.preventDefault();
@@ -1541,9 +1746,11 @@
         if (k === "pv-reject") { api.rejectPreview(); return; }
         if (k === "pv-stop") { if (state.preview && state.preview.stop) state.preview.stop(); return; }
       }
+      const toc = e.target.closest("[data-toc]");
+      if (toc) { e.preventDefault(); api.reveal(toc.dataset.toc); return; }
       const h = e.target.closest(".bk-handle");
       if (h) { if (!e.shiftKey && !e.metaKey && !e.ctrlKey && state.selected.size) blockMenu(h); return; }
-      if (e.target.closest("a, button, input, textarea, .bk-gut, .bk-preview, .bk-menu, .bk-tools")) return;
+      if (e.target.closest("a, button, input, textarea, .bk-gut, .bk-preview, .bk-menu, .bk-tools, .tv-x")) return;
       const hit = press && Math.abs(e.clientX - press.x) < 5 && Math.abs(e.clientY - press.y) < 5 ? press : null;  // 沒拖動：以按下去那一刻為準
       press = null;
       const el = (hit && blockEl(hit.id)) || e.target.closest(".bk-b");
@@ -1563,8 +1770,10 @@
         const a = state.anchor ? idx(state.anchor) : state.editing ? idx(state.editing) : -1;
         if (a >= 0) { selectRange(a, idx(b.id)); return; }
       }
-      if (b.type === "divider") { select(b.id); return; }
+      if (b.type === "divider" || b.type === "auto" || b.type === "image" || (b.type === "cols" && e.target.closest(".bk-cols") !== e.target)) { select(b.id); return; }
+      if (b.type === "cols") { select(b.id); return; }
       if (state.editing === el.dataset.id) return;
+      if (b.type === "table" && b.view && b.view !== "table" && e.detail < 2) { select(b.id); return; }  // 圖表、看板：點一下選起來，點兩下才改格子
       // 圖片、獨立的公式、畫出來的圖：點一下是選起來（好刪、好搬），點兩下才改原始碼
       if ((hit ? hit.obj : !!e.target.closest("img, .katex-display, .bk-fig")) && e.detail < 2) { select(b.id); return; }
       if (b.type === "callout" && b.kind === "ref" && !(hit ? hit.ct : e.target.closest(".bk-ct"))) { return; }
@@ -1580,7 +1789,7 @@
       if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); deleteSelected(); }
       else if (e.key === "Escape") { state.selected.clear(); state.anchor = state.head = null; render(); }
       else if (e.key === "Enter" && mod) { e.preventDefault(); emit("ai", r); }
-      else if (e.key === "Enter") { e.preventDefault(); const b = state.blocks[r.from]; if (b.type !== "divider") startEdit(b.id, "end"); }
+      else if (e.key === "Enter") { e.preventDefault(); const b = state.blocks[r.from]; if (!NOEDIT(b) || b.type === "cols") startEdit(b.id, "end"); }
       else if (e.key === " ") { e.preventDefault(); snapshot(); insertAfter(e.shiftKey ? r.from - 1 : r.to, { type: "p", text: "" }, true); }  // Craft：空白鍵在下面插一塊、⇧空白在上面
       else if (mod && key === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if (mod && key === "y") { e.preventDefault(); redo(); }
@@ -1617,77 +1826,127 @@
       if (gone() || !owns(e) || !e.clipboardData) return;
       const files = Array.from(e.clipboardData.items || []).filter((it) => it.kind === "file" && /^image\//.test(it.type)).map((it) => it.getAsFile()).filter(Boolean);
       const r = selectedRange();
-      if (files.length && opts.upload) { e.preventDefault(); putImage(state.blocks[r.to].id, files[0]); return; }
+      if (files.length && opts.upload) { e.preventDefault(); putImages(state.blocks[r.to].id, files); return; }
       const text = e.clipboardData.getData("text/plain");
       if (!text.trim()) return;
       e.preventDefault(); snapshot();
       insertBlocks(r.to, parse(text));
     }
-    document.addEventListener("keydown", onDocKey);
-    document.addEventListener("copy", onDocCopy);
-    document.addEventListener("cut", onDocCopy);
-    document.addEventListener("paste", onDocPaste);
-    // 拖把手換順序：插入線跟著滑鼠走
-    list.addEventListener("dragstart", (e) => {
+    onDoc("keydown", onDocKey);
+    onDoc("copy", onDocCopy);
+    onDoc("cut", onDocCopy);
+    onDoc("paste", onDocPaste);
+    // 拖把手換順序：插入線跟著滑鼠走。拖到另一塊的左右邊上（直的線）：兩塊並排成欄；可以拖進、拖出欄位（DRAG：這一次拖的是哪個編輯器的哪幾塊）
+    const EXCERPT = "application/x-foli-excerpt";
+    const has2 = (e, ty) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(ty);
+    const bringsExcerpt = (e) => !DRAG && has2(e, EXCERPT), bringsFiles = (e) => !DRAG && !!opts.upload && has2(e, "Files") && !has2(e, EXCERPT);
+    const DROPS = ["drop-before", "drop-after", "drop-left", "drop-right"];
+    const clearDrop = () => rows().forEach((x) => x.classList.remove(...DROPS));
+    onList("dragstart", (e) => {
       const h = e.target.closest(".bk-handle"); if (!h) return;
       const id = h.closest(".bk-b").dataset.id;
       if (!state.selected.has(id)) select(id);
       if (PR.closeMenu) PR.closeMenu();
       state.drag = { id };
-      e.dataTransfer.effectAllowed = "move";
+      const sel = selectedBlocks();
+      DRAG = { root, md: selectedMarkdown(), cols: sel.some((b) => b.type === "cols" || b.type === "auto"), take: () => { state.drag = null; dropOut(sel.map((b) => b.id)); } };
+      e.dataTransfer.effectAllowed = "copyMove";
       try { e.dataTransfer.setData("text/plain", selectedMarkdown()); } catch (err) { /* 有些環境不給設 */ }
-      list.querySelectorAll(".bk-b.sel").forEach((x) => x.classList.add("dragging"));
+      rows().forEach((x) => { if (x.classList.contains("sel")) x.classList.add("dragging"); });
     });
-    /* 別處拖過來的一段 Markdown（閱讀頁選的字：引文＋出處，見 reader/excerpt.js）：插入線一樣跟著滑鼠走，放在哪一塊旁邊就插在哪裡 */
-    const EXCERPT = "application/x-foli-excerpt";
-    const bringsExcerpt = (e) => !state.drag && !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes(EXCERPT);
-    const clearDrop = () => list.querySelectorAll(".bk-b.drop-before, .bk-b.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
-    list.addEventListener("dragleave", (e) => { if (!state.drag && !list.contains(e.relatedTarget)) clearDrop(); });
-    list.addEventListener("dragover", (e) => {
-      if (!state.drag && !bringsExcerpt(e)) return;
+    /* 拿走幾塊（搬到別的編輯器去了）：不搶焦點 */
+    function dropOut(ids) {
+      snapshot();
+      state.blocks = state.blocks.filter((b) => !ids.includes(b.id));
+      if (!state.blocks.length) state.blocks = [{ id: bid(), type: "p", text: "" }];
+      state.selected.clear(); state.anchor = state.head = null;
+      render(); changeSoon();
+    }
+    onList("dragleave", (e) => { if (!list.contains(e.relatedTarget) || !mine(e.relatedTarget)) clearDrop(); });
+    onList("dragover", (e) => {
+      if (!DRAG && !bringsExcerpt(e) && !bringsFiles(e)) return;
+      if (DRAG && DRAG.cols && opts.nested) return;  // 欄位裡不再放欄位
       e.preventDefault();
-      if (!state.drag) e.dataTransfer.dropEffect = "copy";
-      const k = indexAtY(e.clientY), els = list.querySelectorAll(".bk-b"), el = els[k];
-      list.querySelectorAll(".bk-b.drop-before, .bk-b.drop-after").forEach((x) => x.classList.remove("drop-before", "drop-after"));
+      e.dataTransfer.dropEffect = DRAG ? "move" : "copy";
+      const k = indexAtY(e.clientY), el = rows()[k], b = state.blocks[k];
+      clearDrop();
       if (!el) return;
-      const r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect(), left = r.left + (full ? 44 : 22), own = DRAG && DRAG.root === root && state.selected.has(b.id);
+      const side = full && (!DRAG || !DRAG.cols) && !own && b.type !== "auto" ? (e.clientX > r.right - Math.min(150, r.width * 0.22) ? "drop-right" : e.clientX < left + Math.min(46, r.width * 0.08) && e.clientX > left - 40 ? "drop-left" : "") : "";
+      if (side && (b.type !== "cols" || b.cols.length < 4)) { el.classList.add(side); return; }
       el.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
     });
-    list.addEventListener("drop", (e) => {
-      if (!state.drag) {
-        const md = bringsExcerpt(e) ? e.dataTransfer.getData(EXCERPT) : "";
+    onList("drop", async (e) => {
+      const target = rows().find((x) => DROPS.some((c) => x.classList.contains(c)));
+      const how = target ? DROPS.find((c) => target.classList.contains(c)) : "drop-after", tid = target ? target.dataset.id : (state.blocks[state.blocks.length - 1] || {}).id;
+      const same = DRAG && DRAG.root === root;
+      clearDrop();
+      rows().forEach((x) => x.classList.remove("dragging"));
+      let md = "";
+      const d = DRAG;
+      if (d) { if (d.cols && opts.nested) return; e.preventDefault(); md = d.md; }
+      else if (bringsExcerpt(e)) { md = e.dataTransfer.getData(EXCERPT); if (!md) return; e.preventDefault(); }
+      else if (bringsFiles(e)) {
+        const files = Array.from(e.dataTransfer.files || []).filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+        if (!files.length) return;
+        e.preventDefault(); e.stopPropagation();
+        try { const srcs = await sendAll(files); md = srcs.map((s2, k) => "![" + (k === 0 && srcs.length > 3 ? "|grid" : "") + "](" + s2 + ")").join(" "); } catch (err) { if (PR.toast) PR.toast(esc(err.message)); }
         if (!md) return;
-        e.preventDefault();
-        const t = list.querySelector(".bk-b.drop-before, .bk-b.drop-after");
-        const at = t ? idx(t.dataset.id) - (t.classList.contains("drop-before") ? 1 : 0) : state.blocks.length - 1;
-        clearDrop();
-        if (state.editing) pullText(state.editing);
-        snapshot();
-        const nb = parse(md);
-        nb.forEach((b, k) => state.blocks.splice(at + 1 + k, 0, b));
-        render(); changeSoon.flush();
-        nb.forEach((b) => { const el = blockEl(b.id); if (el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); } });  // 亮一下：放進來的是這幾塊
+      } else return;
+      if (state.editing) stopEdit();
+      if (how === "drop-left" || how === "drop-right") return beside(tid, md, how === "drop-right", same ? selectedBlocks().map((b) => b.id) : null, d);
+      if (same && state.drag) {
+        const from = idx(state.drag.id), ti = idx(tid), r = selectedRange() || { from, to: from };
+        state.drag = null; DRAG = null;
+        moveBlocks(r.from, r.to, how === "drop-before" ? ti : ti + 1);
+        render();
         return;
       }
-      e.preventDefault();
-      const target = list.querySelector(".bk-b.drop-before, .bk-b.drop-after");
-      const from = idx(state.drag.id);
-      state.drag = null;
-      list.querySelectorAll(".dragging, .drop-before, .drop-after").forEach((x) => { if (x !== target) x.classList.remove("dragging", "drop-before", "drop-after"); });
-      if (!target) { render(); return; }
-      const ti = idx(target.dataset.id), before = target.classList.contains("drop-before") ? ti : ti + 1;
-      target.classList.remove("dragging", "drop-before", "drop-after");
-      const r = selectedRange() || { from, to: from };
-      moveBlocks(r.from, r.to, before);
-      render();
+      snapshot();
+      const nb = parse(md), at = idx(tid) - (how === "drop-before" ? 1 : 0);
+      const only = state.blocks.length === 1 && state.blocks[0].type === "p" && !(state.blocks[0].text || "").trim();  // 空的一欄：直接換掉那一塊空的
+      if (only) state.blocks = nb; else state.blocks.splice(at + 1, 0, ...nb);
+      render(); changeSoon.flush();
+      if (d) { d.take(); DRAG = null; }
+      nb.forEach((b) => flashOf(b.id));  // 亮一下：放進來的是這幾塊
     });
-    list.addEventListener("dragend", () => { state.drag = null; list.querySelectorAll(".dragging, .drop-before, .drop-after").forEach((x) => x.classList.remove("dragging", "drop-before", "drop-after")); });
+    const flashOf = (id) => { const el = blockEl(id); if (el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); } };
+    /* 放到一塊的左右邊：兩塊並排成欄；那一塊本來就是欄位就多一欄 */
+    function beside(tid, md, after, ids, d) {
+      const i = idx(tid), b = state.blocks[i];
+      if (!b) return;
+      snapshot();
+      if (b.type === "cols") { b.cols.splice(after ? b.cols.length : 0, 0, md); b.w = b.cols.map(() => 1); b.rev = (b.rev || 0) + 1; }
+      else { const own = b.type === "p" && !(b.text || "").trim() ? "" : one(b); state.blocks[i] = { id: b.id, type: "cols", text: "", cols: after ? [own, md] : [md, own], w: [1, 1] }; }
+      if (ids) { state.blocks = state.blocks.filter((x) => !ids.includes(x.id)); state.drag = null; }
+      state.selected.clear(); state.anchor = state.head = null;
+      if (state.blocks[state.blocks.length - 1].type === "cols") state.blocks.push({ id: bid(), type: "p", text: "" });
+      render(); changeSoon();
+      if (d && !ids) d.take();
+      DRAG = null;
+      flashOf(tid);
+    }
+    onList("dragend", () => { state.drag = null; DRAG = null; rows().forEach((x) => x.classList.remove("dragging", ...DROPS)); });
+    /* 欄位中間的線：拖著分寬度；點兩下平均分 */
+    onRoot("pointerdown", (e) => {
+      const h = e.target.closest(".bk-cdiv");
+      if (!h || e.button !== 0) return;
+      e.preventDefault();
+      const id = h.closest(".bk-b").dataset.id, b = state.blocks[idx(id)], k = +h.dataset.k, cs = Array.from(h.parentElement.children).filter((x) => x.classList.contains("bk-col"));
+      const W = cs.map((c) => c.getBoundingClientRect().width), sum = W[k - 1] + W[k], total = W.reduce((x, y) => x + y, 0);
+      let w = null;
+      h.setPointerCapture(e.pointerId); h.classList.add("on");
+      const mv = (ev) => { let a = Math.max(90, Math.min(sum - 90, W[k - 1] + ev.clientX - e.clientX)); for (const q of [0.5, 1 / 3, 2 / 3]) if (Math.abs(a - sum * q) < 7) a = sum * q; w = W.map((v, j) => (j === k - 1 ? a : j === k ? sum - a : v) / total * cs.length); cs.forEach((c, j) => { c.style.flex = w[j].toFixed(3) + " 1 0"; }); };
+      const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.classList.remove("on"); if (!w) return; snapshot(); b.w = w.map((v) => +v.toFixed(3)); const el = blockEl(id); if (el) el._sig = sigOf(b, idx(id)); changeSoon(); };
+      h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up);
+    });
+    onRoot("dblclick", (e) => { const h = e.target.closest(".bk-cdiv"); if (!h) return; const id = h.closest(".bk-b").dataset.id, b = state.blocks[idx(id)]; snapshot(); b.w = b.cols.map(() => 1); Array.from(h.parentElement.children).forEach((c) => { if (c.classList.contains("bk-col")) c.style.flex = "1 1 0"; }); blockEl(id)._sig = sigOf(b, idx(id)); changeSoon(); });
     // 貼上：圖片 → 上傳成一塊；網址貼在選起來的字上 → 變連結；一次貼好幾段 → 拆成區塊。
     // 排好的那一格：別處複製來的格式（網頁、Word、Google 文件的粗體、標題、清單、表格）照樣留下來（richtext.js 的 fromHtml）；
     // 純文字先整理（PDF 的斷行、斷字、中文字之間的空白，• 開頭的變清單，Tab 分開的變表格）；從這個編輯器自己複製的直接用它的 Markdown
     const MD_TYPE = "application/x-foli-md";
-    root.addEventListener("copy", (e) => onRichCopy(e, false));
-    root.addEventListener("cut", (e) => onRichCopy(e, true));
+    onRoot("copy", (e) => onRichCopy(e, false));
+    onRoot("cut", (e) => onRichCopy(e, true));
     function onRichCopy(e, cut) {
       const el = e.target.closest && e.target.closest(".bk-rich");
       if (!el || !e.clipboardData) return;
@@ -1700,7 +1959,7 @@
       e.preventDefault();
       if (cut) { typingSnapshot(el.closest(".bk-b").dataset.id); document.execCommand("delete"); onInput({ target: el }); }
     }
-    root.addEventListener("paste", (e) => {
+    onRoot("paste", (e) => {
       const cell = e.target.closest && e.target.closest(".bk-cell");
       if (cell && e.clipboardData) {  // 表格的一格：一般的字就地放；試算表複製來的（Tab、換行分開）從這一格開始往右下填
         e.preventDefault();
@@ -1725,7 +1984,7 @@
       if (!ta || !e.clipboardData) return;
       const id = ta.closest(".bk-b").dataset.id, i = idx(id), b = state.blocks[i], f = fieldOf(id);
       const files = Array.from(e.clipboardData.items || []).filter((it) => it.kind === "file" && /^image\//.test(it.type)).map((it) => it.getAsFile()).filter(Boolean);
-      if (files.length && opts.upload) { e.preventDefault(); pullText(id); putImage(id, files[0]); return; }
+      if (files.length && opts.upload) { e.preventDefault(); pullText(id); putImages(id, files); return; }
       const text = (e.clipboardData.getData("text/plain") || "").replace(/\r\n?/g, "\n");
       if (!b || !f) return;
       if (!f.rich) {
@@ -1840,7 +2099,7 @@
       setTimeout(() => input.focus(), 0);
     }
     /* 排好的那一格裡點公式：開小編輯框 */
-    root.addEventListener("click", (e) => {
+    onRoot("click", (e) => {
       const atom = e.target.closest && e.target.closest(".bk-rich .rt-tex");
       if (!atom) return;
       const f = fieldOf(atom.closest(".bk-b").dataset.id);
@@ -1857,14 +2116,31 @@
         if (md === cur) { state.pendingValue = null; return; }
         // 外面拿來的是自己上一次交出去的內容（存檔還在去抖、還沒跟上後來打的字）：不是外面改了，不理它——不然剛打的字會被舊的蓋回去
         if (state.saved != null && md === state.saved) return;
-        if (state.editing) { state.pendingValue = md; state.pendingBase = cur; return; }  // 正在打字：等停下來再換（見 stopEdit）
+        if (state.editing || nestedEditing()) { state.pendingValue = md; state.pendingBase = cur; return; }  // 正在打字：等停下來再換（見 stopEdit）
         load(md, false);
       },
       root,
       rebind(fn) { opts.onChange = fn; },
-      focus(at) { const b = at === "start" ? state.blocks[0] : state.blocks[state.blocks.length - 1]; if (b) { if (b.type === "divider" || b.type === "image") insertAfter(at === "start" ? -1 : state.blocks.length - 1, { type: "p", text: "" }, true); else startEdit(b.id, at === "start" ? "start" : "end"); } },
-      blur() { stopEdit(); },
-      isEditing: () => !!state.editing,
+      focus(at) { const b = at === "start" ? state.blocks[0] : state.blocks[state.blocks.length - 1]; if (b) { if (NOEDIT(b) && b.type !== "cols") insertAfter(at === "start" ? -1 : state.blocks.length - 1, { type: "p", text: "" }, true); else startEdit(b.id, at === "start" ? "start" : "end"); } },
+      blur() { stopEdit(); state.blocks.forEach((b) => { if (b.type === "cols" && b.eds) b.eds.forEach((e) => e.blur()); }); },
+      isEditing: () => !!state.editing || nestedEditing(),
+      hasSelection: () => state.selected.size > 0,
+      /* ---- 圖片、表格的小工具用（note-image.js、note-table.js） ---- */
+      textOf: (id) => { const b = state.blocks[idx(id)]; return b ? b.text || "" : ""; },
+      viewOf: (id) => { const b = state.blocks[idx(id)]; return b ? b.view || "" : ""; },
+      setText(id, text, o) { const i = idx(id); if (i < 0) return; snapshot(); const b = state.blocks[i]; b.text = text; if (o && "view" in o) b.view = o.view; repaint(id); changeSoon(); },
+      repaintBlock(id) { const i = idx(id); if (i >= 0 && state.editing !== id) repaint(id); },
+      removeBlock(id) { if (idx(id) >= 0) dropOut([id]); },
+      insertAfterId(id, md) { const i = idx(id); if (i < 0) return; snapshot(); const nb = parse(md); state.blocks.splice(i + 1, 0, ...nb); render(); changeSoon(); nb.forEach((b) => flashOf(b.id)); },
+      insertBeside(id, md, after) { const i = idx(id); if (i < 0) return; snapshot(); const nb = parse(md); state.blocks.splice(after ? i + 1 : i, 0, ...nb); render(); changeSoon(); },
+      moveBlock(id, target, after) { const i = idx(id), k = idx(target); if (i < 0 || k < 0) return; state.selected.clear(); moveBlocks(i, i, after ? k + 1 : k); state.selected.clear(); render(); },
+      prevImage(id) { const b = state.blocks[idx(id) - 1]; return b && b.type === "image" ? b.id : null; },
+      pickImages(cb, one1) { if (opts.upload) pickFiles(!one1, async (l) => { try { const srcs = await sendAll(l); if (srcs.length) cb(srcs); } catch (err) { if (PR.toast) PR.toast(esc(err.message)); } }); },
+      batch(fn) { snapshot(); held++; try { fn(); } finally { held--; } },
+      upload: opts.upload || null,
+      editCell(id, r, c) { startEdit(id, { cell: [r, c] }); },
+      fold: (id, on) => foldToggle(id, on),
+      foldAll(on) { state.blocks.forEach((b) => { if (b.type === "heading") { if (on) folded.add(b.id); else folded.delete(b.id); } }); if (state.editing) stopEdit(); render(); if (opts.folds) opts.folds.set(state.blocks.filter((b) => folded.has(b.id)).map(foldKey)); },
       insert(md, where) {  // 在最後（或某個索引後）加上幾段
         snapshot();
         const nb = parse(md);
@@ -1883,15 +2159,15 @@
         if (state.editing) stopEdit();
         state.preview = Object.assign({ from, to, md }, extra || {});
         render();
-        const el = list.querySelector(".bk-preview");
+        const el = list.querySelector(":scope > .bk-preview");
         if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
       },
       updatePreview(md, extra) {
         if (!state.preview) return;
         Object.assign(state.preview, { md }, extra || {});
-        const el = list.querySelector(".bk-pv-body");
+        const el = list.querySelector(":scope > .bk-preview .bk-pv-body");
         if (el) el.innerHTML = md ? blocksHtml(md) : '<p class="bk-ph">' + esc(state.preview.note || t("正在想…")) + "</p>";
-        const head = list.querySelector(".bk-preview");
+        const head = list.querySelector(":scope > .bk-preview");
         if (head && extra && ("streaming" in extra || "label" in extra)) render();
       },
       previewing: () => !!state.preview,
@@ -1903,7 +2179,7 @@
         const sel = getSelection(), f = fieldOf(state.editing);
         let text = "";
         if (f && f.el && f.el.tagName === "TEXTAREA") text = f.el.value.slice(f.el.selectionStart, f.el.selectionEnd);
-        else if (sel && !sel.isCollapsed && sel.rangeCount && root.contains(sel.getRangeAt(0).commonAncestorContainer)) text = String(sel);
+        else if (sel && !sel.isCollapsed && sel.rangeCount && mine(sel.getRangeAt(0).commonAncestorContainer)) text = String(sel);
         return { i: idx(state.editing), text: text.trim() };
       },
       acceptPreview() {
@@ -1924,8 +2200,10 @@
       selectAll() { if (state.blocks.length) selectRange(0, state.blocks.length - 1); },
       count: () => state.blocks.length,
       /* ---- 給外面的面板用（目錄、格式、插入、資訊） ---- */
-      outline() { return state.blocks.map((b, i) => (b.type === "heading" ? { id: b.id, i, level: b.level, text: plain(state.editing === b.id && fieldOf(b.id) ? fieldOf(b.id).value() : b.text) } : null)).filter(Boolean); },
+      outline() { return state.blocks.map((b, i) => (b.type === "cols" && b.eds ? b.eds.map((e) => e.outline()) : b.type === "heading" ? { id: b.id, i, level: b.level, text: plain(state.editing === b.id && fieldOf(b.id) ? fieldOf(b.id).value() : b.text) } : null)).flat(2).filter(Boolean); },
       reveal(id) {
+        const hb = state.blocks[idx(id)];
+        if (hb && isHidden(hb)) { let k = idx(id); while (k > 0 && isHidden(state.blocks[k])) { k--; if (state.blocks[k].type === "heading" && folded.has(state.blocks[k].id)) foldToggle(state.blocks[k].id, false); } }
         const el = blockEl(id); if (!el) return;
         el.scrollIntoView({ block: "start", behavior: "smooth" });
         el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
@@ -1935,23 +2213,28 @@
       elOf: (id) => blockEl(id),
       stats() {
         const md = api.getValue();
-        const text = md.replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60|\$\$[\s\S]*?\$\$/g, " ").replace(/!\[[^\]]*\]\([^)]*\)|\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_~=\x60|\-\[\]]/g, " ");
+        const text = md.replace(/^:::.*$|^<!--.*-->$/gm, " ").replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60|\$\$[\s\S]*?\$\$/g, " ").replace(/!\[[^\]]*\]\([^)]*\)|\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*_~=\x60|\-\[\]]/g, " ");
         const cjk = (text.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
         const latin = (text.replace(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g, " ").match(/[A-Za-z0-9\u00c0-\u024f]+(?:['\u2019.-][A-Za-z0-9]+)*/g) || []).length;
-        const todos = state.blocks.filter((b) => b.type === "list" && b.kind === "todo");
+        const todos = [], eat = (bs) => bs.forEach((b) => { if (b.type === "list" && b.kind === "todo") todos.push(b); else if (b.type === "cols") b.cols.forEach((c) => eat(parse(c))); });
+        eat(state.blocks);
         return { blocks: state.blocks.length, words: cjk + latin, chars: text.replace(/\s/g, "").length, todo: todos.length, done: todos.filter((b) => b.checked).length, headings: state.blocks.filter((b) => b.type === "heading").length };
       },
       current() {  // 現在動的是哪幾塊、什麼種類（格式面板要亮哪一顆）
+        const nest = !state.editing && !state.selected.size && activeNested();
+        if (nest) return nest.current();
         const r = selectedRange();
         const ids = state.editing ? [state.editing] : r ? state.blocks.slice(r.from, r.to + 1).map((b) => b.id) : [];
         const bs = ids.map((id) => state.blocks[idx(id)]).filter(Boolean);
         const kinds = Array.from(new Set(bs.map(kindOf)));
         return { editing: state.editing, ids, kind: kinds.length === 1 ? kinds[0] : "", indent: bs.length ? Math.min(...bs.map((b) => b.indent || 0)) : 0, list: bs.length > 0 && bs.every((b) => b.type === "list"), count: bs.length };
       },
-      convert(k) { convert(k); },
-      inline(mark) {  // 粗體、斜體…：正在編的那一塊裡選起來的字（排好的那一格直接改樣子；輸入框包上記號）
+      convert(k) { const n = !state.editing && !state.selected.size && activeNested(); if (n) return n.convert(k); convert(k); },
+      inline(mark) {
+        const nest = !state.editing && activeNested();
+        if (nest) return nest.inline(mark);  // 粗體、斜體…：正在編的那一塊裡選起來的字（排好的那一格直接改樣子；輸入框包上記號）
         const cell = document.activeElement && document.activeElement.closest && document.activeElement.closest(".bk-b.editing .bk-cell");
-        if (cell && root.contains(cell)) { const k = MARK_OF[mark]; if (!k) return false; typingSnapshot(state.editing); if (PR.rich.toggle(cell, k)) cellInput(cell); return true; }  // 表格的一格
+        if (cell && mine(cell)) { const k = MARK_OF[mark]; if (!k) return false; typingSnapshot(state.editing); if (PR.rich.toggle(cell, k)) cellInput(cell); return true; }  // 表格的一格
         const f = state.editing && fieldOf(state.editing);
         if (!f) return false;
         if (!f.rich) { if (mark === "link") wrap(f.el, "[", "](url)"); else wrap(f.el, mark); return true; }
@@ -1961,6 +2244,8 @@
       },
       activeMarks() { const f = state.editing && fieldOf(state.editing); return f && f.rich ? PR.rich.active(f.el) : []; },
       indent(d) {
+        const nest = !state.editing && !state.selected.size && activeNested();
+        if (nest) return nest.indent(d);
         const bs = state.editing ? [state.blocks[idx(state.editing)]] : selectedBlocks();
         if (!bs.some((b) => b && b.type === "list")) return;
         if (state.editing) pullText(state.editing);
@@ -1972,9 +2257,13 @@
       },
       insertBlock(k) {  // 在現在這一塊（或選起來的最後一塊、或最後面）下面加一塊 k
         let i = state.editing ? idx(state.editing) : selectedRange() ? selectedRange().to : state.blocks.length - 1;
+        const nest = !state.editing && !state.selected.size && activeNested();
+        if (nest && !/^(cols|toc|progress)/.test(k)) return nest.insertBlock(k);
         const cur = state.blocks[i];
         if (state.editing) pullText(state.editing);
         snapshot();
+        if (k === "date" && state.editing) { special(k, state.editing); return; }
+        if (k === "board" || k === "audio" || k === "doc") { const id = cur && cur.type === "p" && !(cur.text || "").trim() ? cur.id : insertAfter(i, { type: "p", text: "" }, false).id; special(k, id); return; }
         if (k === "image") { const id = cur && cur.type === "p" && !(cur.text || "").trim() ? cur.id : insertAfter(i, { type: "p", text: "" }, false).id; pickImage(id); return; }
         if (k === "ai") { if (state.editing) stopEdit(); const nb = cur && cur.type === "p" && !(cur.text || "").trim() ? cur : insertAfter(i, { type: "p", text: "" }, false); api.askAi(idx(nb.id)); return; }
         if (cur && cur.type === "p" && !(cur.text || "").trim()) { setType(cur.id, k); return; }  // 現在這塊是空的：直接換成它
@@ -2002,6 +2291,8 @@
         root.innerHTML = ""; root.classList.remove("bk");
       },
     };
+    if (!RO && PR.nImg && PR.nImg.attach) PR.nImg.attach(root, api);
+    if (!RO) loadFolds();
     render();
     return api;
   };

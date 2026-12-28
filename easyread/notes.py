@@ -6,6 +6,8 @@
 - note.json 除了標題、時間、關聯的論文，還有外觀和整理用的幾個欄位（STYLE_KEYS）：
   圖示和顏色（側欄、筆記清單上那顆）、放在哪個分類、收藏、寬頁、字型、寫字那一欄的寬度（width：0＝預設，-1＝滿版，其他是像素）、
   封面（banner：一組漸層的名字，或貼上去的圖 clips/檔名）、紙張（paper：空白、方格 grid、點陣 dots）。
+- 版本：內容改掉之前，舊的那份留在 history/<時間>.md（十分鐘最多一版、一次刪掉一大段的那一刻也留），最多 HISTORY_MAX 份；
+  檔名就是時間，兩台電腦各留各的不會打架。
 - 刪除是挪到文獻庫的 .trash/note-<id>-<時間>（和論文同一個回收站，見 trash.py），可以復原。
 """
 from __future__ import annotations
@@ -19,6 +21,7 @@ from uuid import uuid4
 
 from datetime import datetime
 
+from . import clips
 from .i18n import tr
 from .store import now_iso, read_json, write_bytes_atomic, write_json_atomic
 
@@ -33,6 +36,10 @@ PAPERS = ("", "grid", "dots")
 # 外觀和整理用的欄位：前端傳什麼都先過這裡（別的鍵不收，值不對就當沒設）
 STYLE_KEYS = ("icon", "color", "folder", "star", "wide", "font", "width", "banner", "paper")
 WIDTH_MIN, WIDTH_MAX = 440, 2400
+HISTORY, HISTORY_MAX, HISTORY_EVERY = "history", 40, 600
+_STAMP = re.compile(r"\d{8}-\d{6}")
+_LINK = re.compile(r"\]\(/(read|note)/([\w-]{4,40})")
+_TAG = re.compile(r"(?:^|(?<=[\s（(，、。；：]))#([^\s#，。、；：！？（）()\[\]{}<>*`~|\"']{1,30})", re.M)
 
 
 def _style(key: str, value):
@@ -91,12 +98,15 @@ def _body(d: Path) -> str:
 def _preview(md: str) -> str:
     """清單上那幾行預覽：只留看得到的字——圍欄、公式、圖片拿掉，連結留字，各種記號（#、-、>、[!note]、**、==…）去掉。"""
     text = re.sub(r"```[\s\S]*?(?:```|\Z)|\$\$[\s\S]*?(?:\$\$|\Z)", " ", md)       # 程式碼、獨立的公式整塊不要
+    text = re.sub(r"^\s*(?:<!--.*?-->|:::.*|\[\[\w+\]\])\s*$", " ", text, flags=re.M)     # 編輯器自己的記號：分頁、表格的看法、欄位、目錄
+    text = re.sub(r"\]\{\.[\w-]+\}", "]", text)                                      # 有顏色的字 [字]{.red}
     text = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", text)                               # 圖片
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)                            # 連結留字
     text = re.sub(r"\$[^$\n]*\$", " ", text)                                        # 行內公式
     text = re.sub(r"^\s*(?:>\s?)*\s*(?:#+\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?", "", text, flags=re.M)  # 行首的記號
     text = re.sub(r"^\s*\[!\w+[^\]]*\]\s*", "", text, flags=re.M)                   # 說明框的 [!note]
     text = re.sub(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$|^\s*([-*_])(\s*\2){2,}\s*$", " ", text, flags=re.M)  # 表格的分隔列、分隔線
+    text = re.sub(r"\[([^\[\]\n]*)\]", r"\1", text)
     text = re.sub(r"\*\*|==|~~|\+\+|`|\*", "", text).replace("|", " ")  # 粗體之類的記號直接拿掉（中文字之間不要多出空白），表格的直線換成空白
     return " ".join(text.split())[:200]
 
@@ -109,9 +119,21 @@ def _summary(d: Path) -> dict:
            "preview": _preview(body), "chars": len(body), "papers": m.get("papers") or []}
     for k in STYLE_KEYS:
         out[k] = _style(k, m.get(k))
-    cover = re.search(r"!\[[^\]]*\]\((clips/[A-Za-z0-9._-]{1,80})\)", body)  # 第一張貼進去的圖：格子檢視當封面
+    cover = re.search(r"!\[[^\]]*\]\((clips/[A-Za-z0-9._-]{1,80}\.(?:png|jpe?g|gif|webp|svg))\)", body)  # 第一張貼進去的圖：格子檢視當封面
     out["cover"] = cover.group(1) if cover else ""
+    out.update(facts(body))
     return out
+
+
+def facts(body: str) -> dict:
+    """從內容看得出來的幾樣：連到哪些文件和筆記（links：["p:論文id", "n:筆記id"]，關聯圖、反向連結用）、#標籤、幾頁、待辦勾了幾個。"""
+    plain = re.sub(r"```[\s\S]*?(?:```|\Z)|`[^`\n]*`|\$[^$\n]*\$|\]\([^)]*\)", " ", body)
+    links = list(dict.fromkeys(("p:" if k == "read" else "n:") + i for k, i in _LINK.findall(body)))
+    tags = [t.rstrip(".-_/") for t in _TAG.findall(plain)]
+    tags = list(dict.fromkeys(t for t in tags if t and re.search(r"[^\W\d_]", t)))[:30]
+    todo = re.findall(r"^\s*[-*+]\s+\[([ xX])\]\s", body, flags=re.M)
+    return {"links": links[:200], "tags": tags, "pages": max(1, len(re.findall(r"^<!--\s*page:.*-->\s*$", body, flags=re.M))),
+            "todo": [sum(1 for x in todo if x != " "), len(todo)]}
 
 
 def listing(lib_root: Path) -> list[dict]:
@@ -167,7 +189,9 @@ def save(lib_root: Path, nid: str, title=None, body=None, papers=None, style: di
         m["papers"] = [p for p in papers if isinstance(p, str)][:20]
     if body is not None:
         body = str(body)
-        if body != _body(d):
+        old = _body(d)
+        if body != old:
+            _keep(d, old, force=len(old) > 200 and len(body) < len(old) * 0.6)
             write_bytes_atomic(d / "note.md", body.encode("utf-8"))  # 暫存檔名每次不同（同一份筆記同時存兩次才不會寫進同一個暫存檔）
             touched = True
     if isinstance(style, dict):
@@ -183,6 +207,64 @@ def save(lib_root: Path, nid: str, title=None, body=None, papers=None, style: di
         m["updated"] = now_iso()
     write_json_atomic(d / "note.json", m)
     return get(lib_root, nid)
+
+
+def _versions(d: Path) -> list[Path]:
+    h = d / HISTORY
+    return sorted(p for p in h.glob("*.md") if _STAMP.fullmatch(p.stem)) if h.is_dir() else []
+
+
+def _keep(d: Path, body: str, force: bool = False) -> bool:
+    """把這份內容留成一個版本：十分鐘內留過就不再留（force：不管），和上一版一樣也不留。回有沒有留。"""
+    if not body.strip():
+        return False
+    old = _versions(d)
+    now = datetime.now()
+    if old:
+        try:
+            if old[-1].read_text(encoding="utf-8") == body:
+                return False
+            if not force and (now - datetime.strptime(old[-1].stem, "%Y%m%d-%H%M%S")).total_seconds() < HISTORY_EVERY:
+                return False
+        except (OSError, ValueError):
+            pass
+    try:
+        (d / HISTORY).mkdir(exist_ok=True)
+        write_bytes_atomic(d / HISTORY / f"{now:%Y%m%d-%H%M%S}.md", body.encode("utf-8"))
+        for p in old[:max(0, len(old) + 1 - HISTORY_MAX)]:
+            p.unlink(missing_ok=True)
+    except OSError:  # 留不成版本不能害正文也存不進去
+        return False
+    return True
+
+
+def versions(lib_root: Path, nid: str) -> list[dict]:
+    """留著的版本，新的在前：[{id, time, chars}]。"""
+    d = note_dir(lib_root, nid)
+    if not d:
+        raise ValueError(tr("沒有這份筆記"))
+    out = []
+    for p in reversed(_versions(d)):
+        try:
+            text = p.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        out.append({"id": p.stem, "time": datetime.strptime(p.stem, "%Y%m%d-%H%M%S").astimezone().isoformat(), "chars": len(re.sub(r"\s", "", text)), "preview": _preview(text)[:80]})
+    return out
+
+
+def version(lib_root: Path, nid: str, vid: str) -> str | None:
+    d = note_dir(lib_root, nid)
+    p = d / HISTORY / f"{vid}.md" if d and _STAMP.fullmatch(vid or "") else None
+    return p.read_text(encoding="utf-8") if p and p.is_file() else None
+
+
+def keep_version(lib_root: Path, nid: str) -> bool:
+    """現在就留一版（還原成舊的之前、使用者按「現在留一版」）。"""
+    d = note_dir(lib_root, nid)
+    if not d:
+        raise ValueError(tr("沒有這份筆記"))
+    return _keep(d, _body(d), force=True)
 
 
 def append(lib_root: Path, nid: str, md: str, paper: str = "") -> dict:
@@ -307,13 +389,13 @@ def rename_folder(lib_root: Path, old: str, new: str) -> int:
 
 
 def clip(lib_root: Path, nid: str, data: bytes, ctype: str) -> str:
-    """貼進筆記的圖：存到 clips/，回「clips/檔名」（頁面用 /n/<id>/clips/檔名 取）。"""
+    """貼進筆記的圖、白板、語音：存到 clips/，回「clips/檔名」（頁面用 /n/<id>/clips/檔名 取）。型別看檔頭（clips.note_kind），不看 ctype。"""
     d = note_dir(lib_root, nid)
     if not d:
         raise ValueError(tr("沒有這份筆記"))
-    if not data or len(data) > 20 * 1024 * 1024:
+    if not data or len(data) > 48 * 1024 * 1024:
         raise ValueError(tr("圖片太大或是空的"))
-    ext = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}.get((ctype or "").split(";")[0].strip().lower())
+    ext = clips.note_kind(data)
     if not ext:
         raise ValueError(tr("只收 PNG、JPEG、GIF、WebP"))
     (d / "clips").mkdir(exist_ok=True)

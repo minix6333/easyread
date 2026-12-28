@@ -138,9 +138,9 @@
       '<button type="button" class="ni-kv as-btn" data-act="folder">' + ic("folderopen", "folder") + "<span>" + PR.t("分類") + '</span><b class="ni-folder">' + folderLabel() + "</b></button>" +
       sec(PR.t("統計")) + '<div class="ni-stats"><div><b>' + s.words + "</b><span>" + PR.t("字") + "</span></div><div><b>" + s.blocks + "</b><span>" + PR.t("區塊") + "</span></div><div><b>" +
       (s.todo ? s.done + "/" + s.todo : "0") + "</b><span>" + PR.t("待辦") + "</span></div><div><b>" + Math.max(1, Math.round(s.words / 350)) + "</b><span>" + PR.t("分鐘讀完") + "</span></div></div>" +
-      (papers ? sec(PR.t("關聯的文件")) + '<div class="ni-papers">' + papers + "</div>" : "") +
+      (papers ? sec(PR.t("關聯的文件")) + '<div class="ni-papers">' + papers + "</div>" : "") + (N.relHtml ? N.relHtml() : "") +
       sec(PR.t("操作")) + '<div class="ni-acts">' + act("star", "star", "star", n.star ? PR.t("取消收藏") : PR.t("收藏")) + act("duplicate", "duplicate", "copy", PR.t("複製一份")) +
-      act("export", "exportfile", "download", PR.t("匯出 Markdown")) + act("copymd", "copy", "copy", PR.t("複製成 Markdown")) + act("delete", "trash", "trash", PR.t("刪除"), "danger") + "</div>";
+      act("export", "exportfile", "download", PR.t("匯出…")) + act("copymd", "copy", "copy", PR.t("複製成 Markdown")) + act("history", "history", "clock", PR.t("版本…")) + act("graph", "graph", "flow", PR.t("關聯圖")) + act("present", "present", "play", PR.t("放映")) + act("delete", "trash", "trash", PR.t("刪除"), "danger") + "</div>";
   }
   function paintInsp() {
     const el = $("#noteInsp");
@@ -217,7 +217,7 @@
   if (metaEl) metaEl.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act, b); });
 
   /* ---------- 文件操作（面板的「操作」和右上角「⋯」共用） ---------- */
-  const markdown = () => "# " + (note().title || PR.t("未命名筆記")) + "\n\n" + N.ed.getValue() + "\n";
+  const markdown = () => PR.pagesExport(PR.notePages.value(), note().title || PR.t("未命名筆記"));
   function folderMenu(at) {
     const cur = note().folder || "";
     const items = cats.map((c) => ({ label: c, icon: (catStyle[c] || {}).icon && has("l-" + catStyle[c].icon) ? "l-" + catStyle[c].icon : "folder", checked: c === cur, fn: () => { N.patch({ folder: c }); paintInsp(); } }));
@@ -237,7 +237,12 @@
     if (a === "icon") return PR.pickIcon($("#noteIcon"), { icon: n.icon, color: n.color, onChange: (v) => { N.patch(v); paintInsp(); } });
     if (a === "wide") { if (PR.noteWidth) PR.noteWidth.set(PR.noteWidth.preset() === "wide" ? 0 : 1040); else N.patch({ wide: !n.wide }); return paintInsp(); }
     if (a === "copymd") return navigator.clipboard.writeText(markdown()).then(() => PR.toast(PR.t("已複製"), null, 1200));
-    if (a === "export") {
+    if (a === "history") return PR.openNoteHistory();
+    if (a === "graph") return PR.openGraph({ focus: "n:" + N.id });
+    if (a === "present") return PR.presentNote(PR.notePages.cur);
+    if (a === "mind") { const root = PR.mindFromMarkdown(PR.pagesExport(PR.notePages.value(), ""), n.title || PR.t("未命名筆記")); return PR.openMindView({ root, title: n.title || PR.t("未命名筆記") }); }
+    if (a === "export") return PR.menu(at && at.getBoundingClientRect ? at : $("#noteMore"), PR.noteExportItems().concat(["-", { label: PR.t("Markdown 純文字"), icon: has("exportfile") ? "exportfile" : "download", fn: () => act("exportmd") }]));
+    if (a === "exportmd") {
       const link = PR.el("a", { href: URL.createObjectURL(new Blob([markdown()], { type: "text/markdown;charset=utf-8" })), download: (n.title || PR.t("未命名筆記")).replace(/[\\/:*?"<>|]/g, "_").slice(0, 80) + ".md" });
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 4000);
@@ -276,12 +281,26 @@
       "-",
       PR.noteFind ? { label: PR.t("在這份筆記裡找"), icon: "search", kbd: "⌘F", fn: () => setTimeout(() => PR.noteFind(), 0) } : null,
       { label: PR.t("寬頁"), icon: has("wide") ? "wide" : "panel", checked: PR.noteWidth ? PR.noteWidth.preset() === "wide" : !!n.wide, fn: () => act("wide") },
-      { label: PR.t("專注模式"), icon: has("focus") ? "focus" : "type", checked: focusOn(), kbd: "⌘⇧F", fn: () => setFocus(!focusOn()) },
+      { label: PR.t("寫的時候"), icon: "typewriter", sub: [
+        { label: PR.t("專注模式"), icon: has("focus") ? "focus" : "type", checked: focusOn(), kbd: "⌘⇧F", fn: () => setFocus(!focusOn()) },
+        { label: PR.t("打字機模式"), icon: "typewriter", checked: N.typewriter && N.typewriter(), fn: () => N.setTypewriter(!N.typewriter()) },
+        { label: PR.t("字數目標…"), icon: "target", fn: () => N.askGoal(at) },
+        { label: PR.t("收起全部標題"), icon: "foldall", fn: () => N.ed.foldAll(true) }, { label: PR.t("打開全部標題"), icon: "unfoldall", fn: () => N.ed.foldAll(false) }] },
+      { label: PR.t("分頁"), icon: "pages", sub: [
+        { label: PR.t("新的一頁"), icon: "plus", fn: () => PR.notePages.add(PR.notePages.cur + 1, null, true) },
+        PR.notePages.pages.length < 2 ? { label: PR.t("依標題拆成好幾頁"), icon: "pagebreak", fn: () => PR.notePages.byHeading() } : { label: PR.t("合成一頁"), icon: "merge", fn: () => PR.notePages.mergeAll() }, "-",
+        { label: PR.t("一頁一頁看"), icon: "page", checked: PR.notePages.mode === "one", fn: () => PR.notePages.view("one") }, { label: PR.t("兩頁並排"), icon: "cols2", checked: PR.notePages.mode === "two", fn: () => PR.notePages.view("two") }, { label: PR.t("接成一長條"), icon: "rows", checked: PR.notePages.mode === "all", fn: () => PR.notePages.view("all") },
+        { label: PR.t("全部頁面一覽"), icon: "grid", disabled: PR.notePages.pages.length < 2, fn: () => PR.notePages.overview() }] },
       { label: PR.t("目錄"), icon: has("outline") ? "outline" : "list", checked: !!ui.outline, fn: () => $("#outlineBtn").click() },
       "-",
+      { label: PR.t("放映"), icon: "present", kbd: "⌘⇧P", fn: () => act("present") },
+      { label: PR.t("畫成心智圖"), icon: "mind", fn: () => act("mind") },
+      { label: PR.t("關聯圖"), icon: "graph", kbd: "⌘⇧G", fn: () => act("graph") },
+      { label: PR.t("版本…"), icon: has("history") ? "history" : "clock", kbd: "⌘⇧Y", fn: () => act("history") },
+      "-",
+      { label: PR.t("匯出"), icon: has("exportfile") ? "exportfile" : "download", sub: PR.noteExportItems().concat(["-", { label: PR.t("Markdown 純文字"), icon: has("exportfile") ? "exportfile" : "download", fn: () => act("exportmd") }, { label: PR.t("複製成 Markdown"), icon: "copy", fn: () => act("copymd") }]) },
       { label: PR.t("複製一份"), icon: has("duplicate") ? "duplicate" : "copy", fn: () => act("duplicate") },
-      { label: PR.t("複製成 Markdown"), icon: "copy", fn: () => act("copymd") },
-      { label: PR.t("匯出 Markdown"), icon: has("exportfile") ? "exportfile" : "download", fn: () => act("export") },
+      { label: PR.t("存成範本…"), icon: "template", fn: () => N.saveTemplate() },
       "-",
       { label: PR.t("刪除"), icon: "trash", danger: true, fn: () => act("delete") },
     ]);
@@ -323,10 +342,12 @@
     paintMeta();
     let raf = 0;
     const soon = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paintOutline(); if (ui.insp === "format" || ui.insp === "info") paintInsp(); }); };
-    N.ed.on("state", soon);
-    N.ed.on("change", soon);
+    const hooked = new WeakSet(), hook = (ed) => { if (!ed || hooked.has(ed)) return; hooked.add(ed); ed.on("state", soon); ed.on("change", soon); };
+    hook(N.ed);
+    N.on("ed", (ed) => { hook(ed); $("#noteOutline").dataset.key = ""; soon(); });  // 換到別頁：目錄、格式面板跟著換
     N.on("note", () => { paintMeta(); if (ui.insp === "style" || ui.insp === "info") paintInsp(); });
     N.on("saved", () => { if (ui.insp === "info") paintInsp(); });
+    N.on("rel", () => { if (ui.insp === "info") paintInsp(); });
     // 有哪些分類：文獻庫側欄記的那些，加上別的筆記已經用到的；關聯的論文叫什麼名字
     try {
       const [p, list] = await Promise.all([PR.loadPrefs().catch(() => ({})), PR.api("/api/notes").catch(() => ({ items: [], folders: {} }))]);

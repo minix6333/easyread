@@ -1,6 +1,7 @@
 /* 所見即所得的一段字：筆記編輯器（blocks.js）正在編的那一塊、表格的每一格，都是一個可以直接編輯的元素，
    裡面就是排好的樣子——粗體是粗的、螢光有底色、公式畫成公式、連結是連結。存的還是同一套 Markdown：
-   **粗**、*斜*、++底線++、~~刪除線~~、==螢光==、`程式碼`、$TeX$、[字](網址)、![](clips/圖)，換行就是換行。
+   **粗**、*斜*、++底線++、~~刪除線~~、==螢光==、`程式碼`、$TeX$、[字](網址)、![](clips/圖)，換行就是換行；
+   有顏色的字是 [字]{.red}、有底色的是 [字]{.bg-red}（Pandoc 的寫法，別的工具看得懂）。
    - 不用打記號：⌘B 這類快捷鍵、選字工具列、格式面板直接改樣子（toggle）；
      會打記號的照打也行——打完一對（**字**、`字`、$式$、==字==…）就變成那個樣子（autoformat）。
    - 注音、拼音選字中（composition）不動畫面，選好字才收（呼叫的人在 compositionend 之後再叫）。
@@ -9,7 +10,11 @@
 (function (PR) {
   "use strict";
   const ZW = "\u200b";
-  const ORDER = ["b", "i", "u", "s", "hl", "code"];  // 一起開的時候外到內（程式碼最裡面，裡面不能再有別的）
+  const COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"];
+  const TINTS = COLORS.map((c) => "tc-" + c).concat(COLORS.map((c) => "bg-" + c)), isTint = (k) => /^(tc|bg)-/.test(k);
+  const tintName = (k) => (k.startsWith("tc-") ? k.slice(3) : k);
+  const TINT_RE = new RegExp("^\\[((?:\\\\.|\\$(?:\\\\\\$|[^$\\n])+\\$|\\[(?:\\\\.|[^\\]\\n\\\\])+\\]\\{\\.[\\w-]+\\}|[^\\[\\]\\n\\\\])+)\\]\\{\\.((?:bg-)?(?:" + COLORS.join("|") + "))\\}");
+  const ORDER = TINTS.concat(["b", "i", "u", "s", "hl", "code"]);  // 一起開的時候外到內（程式碼最裡面，裡面不能再有別的）
   const OPEN = { b: "**", i: "*", u: "++", s: "~~", hl: "==", code: "\x60" };
   const TAG = { b: "b", i: "i", u: "u", s: "s", hl: "mark", code: "code" };
   const DOUBLE = { "**": "b", "++": "u", "~~": "s", "==": "hl" };
@@ -32,6 +37,7 @@
       if (c === "$" && s[i + 1] !== "$" && (m = /^\$((?:\\\$|[^$\n])+?)\$(?!\$)/.exec(rest))) { flush(); out.push({ tex: m[1] }); i += m[0].length; continue; }
       if (c === "\\" && (m = /^\\\(([\s\S]+?)\\\)/.exec(rest)) && !m[1].includes("\n")) { flush(); out.push({ tex: m[1] }); i += m[0].length; continue; }
       if (c === "!" && (m = /^!\[[^\]\n]*\]\([^)\s]+\)/.exec(rest))) { flush(); out.push({ raw: m[0] }); i += m[0].length; continue; }
+      if (c === "[" && (m = TINT_RE.exec(rest))) { flush(); out.push({ k: m[2].startsWith("bg-") ? m[2] : "tc-" + m[2], c: parse(m[1]) }); i += m[0].length; continue; }
       if (c === "[" && (m = /^\[((?:\\\]|[^\]\n])+)\]\(([^)\s]+)\)/.exec(rest)) && isUrl(m[2])) { flush(); out.push({ link: m[2], c: parse(m[1]) }); i += m[0].length; continue; }
       if (s.startsWith("***", i)) {  // 粗斜體（同一段又粗又斜，存的時候就是 ***字***）
         const end = closeAt(s, "***", i + 3), inner = end > i + 3 ? s.slice(i + 3, end) : "";
@@ -112,10 +118,11 @@
       let k = 0;
       while (k < stack.length && want.includes(stack[k]) && stack.indexOf(stack[k]) === k) k++;
       close(k);
-      for (const mk of want) if (!stack.includes(mk)) { const d = mk === "i" ? italicDelim(j) : OPEN[mk]; s += d; stack.push(mk); delims.push(d); }
+      for (const mk of want) if (!stack.includes(mk)) { const d = mk === "i" ? italicDelim(j) : OPEN[mk]; s += isTint(mk) ? "[" : d; stack.push(mk); delims.push(isTint(mk) ? "]{." + tintName(mk) + "}" : d); }
       if (r.tex != null) s += String(r.tex).trim() ? "$" + r.tex + "$" : "";  // 空的公式（剛插進來、還沒打 TeX）不存：存成 $$ 會把後面整份吞掉
       else if (r.raw != null) s += r.raw;
-      else s += stack.includes("code") ? r.t : escText(r.t, lineStart && !stack.length);
+      else if (stack.includes("code")) s += r.t;
+      else { let x = escText(r.t, lineStart && !stack.length); if (stack.some(isTint)) x = x.replace(/(\\*)([\[\]])/g, (m, bs, c) => (bs.length % 2 ? m : bs + "\\" + c)); s += x; }  // 有顏色的字裡的括號要跳脫，讀回來才不會提早收尾
       lineStart = false;
     }
     close(0);
@@ -130,7 +137,7 @@
       if (r.link) {
         flush();
         const group = [];
-        while (i < runs.length && runs[i].link === r.link) group.push(Object.assign({}, runs[i++], { link: null }));
+        while (i < runs.length && runs[i].link === r.link) { const g = runs[i++]; group.push(Object.assign({}, g, { link: null, m: (g.m || []).filter((k) => !isTint(k)) })); }  // 連結有自己的顏色
         s += "[" + emitSeq(group).replace(/\]/g, "\\]") + "](" + String(r.link).replace(/[()\s]/g, (c) => ({ "(": "%28", ")": "%29" })[c] || encodeURIComponent(c)) + ")";  // 網址裡的括號、空白編碼掉，讀回來才不會在第一個 ) 斷掉
         continue;
       }
@@ -160,6 +167,7 @@
       if (n.tex != null) return texHtml(n.tex);
       if (n.raw != null) return '<span class="rt-raw" contenteditable="false" data-md="' + esc(n.raw) + '">' + (PR.md ? PR.md(n.raw, { cite: false, xref: false }) : esc(n.raw)) + "</span>";
       if (n.link) return '<a class="rt-a" data-href="' + esc(n.link) + '" href="' + esc(n.link) + '">' + treeHtml(n.c) + "</a>";
+      if (isTint(n.k)) return '<span class="' + n.k + '">' + treeHtml(n.c) + "</span>";
       return "<" + TAG[n.k] + ">" + treeHtml(n.c) + "</" + TAG[n.k] + ">";
     }).join("");
   }
@@ -199,7 +207,7 @@
         else if (tag === "S" || tag === "STRIKE" || tag === "DEL") add("s");
         else if (tag === "MARK") add("hl");
         else if (tag === "CODE") add("code");
-        else if (tag === "SPAN" || tag === "FONT") m = styleMarks(c, m);
+        else if (tag === "SPAN" || tag === "FONT") { m = styleMarks(c, m); const tn = TINTS.find((k) => c.classList.contains(k)); if (tn) m = m.filter((k) => k.slice(0, 3) !== tn.slice(0, 3)).concat(tn); }
         const ln = tag === "A" ? (c.dataset.href || c.getAttribute("href") || link) : link;
         const blockish = tag === "DIV" || tag === "P" || tag === "LI";
         if (blockish && out.length && !out[out.length - 1].br) out.push({ br: 1 });
@@ -367,6 +375,26 @@
     if (at) setCaret(el, at.start, at.end);
     return true;
   }
+  /* 選起來的字換顏色（k：tc-red、bg-red；空的就是都拿掉；已經整段都是這個顏色再按一次也是拿掉） */
+  function tint(el, k) {
+    const at = caret(el);
+    if (!at || at.start === at.end) return false;
+    const rs = runs(el), out = [];
+    let pos = 0, every = true;
+    const each = (fn) => { pos = 0; for (const r of rs) { const len = r.t != null ? r.t.length : 1; fn(r, Math.max(0, at.start - pos), Math.min(len, at.end - pos), len); pos += len; } };
+    each((r, a, z) => { if (!r.br && z > a && !(r.m || []).includes(k)) every = false; });
+    const set = (r) => Object.assign({}, r, { m: (r.m || []).filter((q) => (k ? q.slice(0, 3) !== k.slice(0, 3) : !isTint(q))).concat(k && !every ? k : []) });
+    each((r, a, z, len) => {
+      if (r.br || z <= a) { out.push(r); return; }
+      if (r.t == null) { out.push(set(r)); return; }
+      if (a > 0) out.push(Object.assign({}, r, { t: r.t.slice(0, a) }));
+      out.push(set(Object.assign({}, r, { t: r.t.slice(a, z) })));
+      if (z < len) out.push(Object.assign({}, r, { t: r.t.slice(z) }));
+    });
+    el.innerHTML = html(emit(out));
+    setCaret(el, at.start, at.end);
+    return true;
+  }
   function unwrapFrag(n) { const p = n.parentNode; while (n.firstChild) p.insertBefore(n.firstChild, n); p.removeChild(n); }
   function fragText(frag) { const d = document.createElement("div"); d.append(frag); return d.textContent.split(ZW).join(""); }
   /* 現在游標（或選的字）在哪幾種樣式裡（工具列亮哪幾顆） */
@@ -385,7 +413,7 @@
       }
     }
     const out = [];
-    for (const k of ORDER) if (closestIn(el, n, (x) => x.tagName === TAG[k].toUpperCase() || (k === "b" && x.tagName === "STRONG") || (k === "i" && x.tagName === "EM") || (k === "s" && (x.tagName === "STRIKE" || x.tagName === "DEL")))) out.push(k);
+    for (const k of ORDER) if (isTint(k) ? closestIn(el, n, (x) => !!x.classList && x.classList.contains(k)) : closestIn(el, n, (x) => x.tagName === TAG[k].toUpperCase() || (k === "b" && x.tagName === "STRONG") || (k === "i" && x.tagName === "EM") || (k === "s" && (x.tagName === "STRIKE" || x.tagName === "DEL")))) out.push(k);
     if (closestIn(el, n, (x) => x.tagName === "A")) out.push("link");
     return out;
   }
@@ -653,5 +681,5 @@
   }
   const plainOf = (md) => runsOfTree(parse(md)).map((r) => (r.t != null ? r.t : r.br ? "\n" : "\uFFFC")).join("");
 
-  PR.rich = { parse, runsOfTree, emit, lenOf, join, dropMd, plainOf, html, texHtml, runs, md, length, caret, setCaret, slice, text, onFirstLine, onLastLine, endsWithEmptyLine, toggle, active, insertTex, setTex, link, linkAt, insertLink, autoformat, smart, unsmart, tidy, fromHtml, cleanPaste, isAtom, ZW };
+  PR.rich = { COLORS, tint, parse, runsOfTree, emit, lenOf, join, dropMd, plainOf, html, texHtml, runs, md, length, caret, setCaret, slice, text, onFirstLine, onLastLine, endsWithEmptyLine, toggle, active, insertTex, setTex, link, linkAt, insertLink, autoformat, smart, unsmart, tidy, fromHtml, cleanPaste, isAtom, ZW };
 })(window.PR);

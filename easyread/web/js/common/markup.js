@@ -146,12 +146,19 @@
   function inline(text, opts) {
     const lit = [];
     let s = blockLabel(PR.esc(text.replace(ESC, (m, c) => { lit.push(c); return "\uE004" + (lit.length - 1) + "\uE005"; })));  // 用 E004／E005：E002 是表格裡跳脫的 |
-    // 貼進筆記的圖片：只認 clips/ 底下的檔名；方括號裡寫 50% 這種就是顯示寬度
+    // 貼進筆記的圖片：只認 clips/ 底下的檔名；方括號裡用 | 分開的是圖說、寬度（50%）、裁切…（common/note-image.js 的寫法，這裡只認寬度、裁切、轉幾度）
     s = s.replace(/!\[([^\]\n]*)\]\((clips\/[\w.\-]+)\)/g, (m, alt, src) => {
       const url = PR.imageUrl ? PR.imageUrl(src) : src;
-      const w = /^\d{1,3}%$/.test(alt.trim()) ? ' style="width:' + alt.trim() + '"' : "";
-      return url ? '<img class="md-img" src="' + url + '" data-src="' + src + '" alt=""' + w + ' loading="lazy">' : "";
+      if (!url) return "";
+      if (/\.(webm|mp3|m4a|wav)$/i.test(src)) return '<audio class="md-audio" controls preload="none" src="' + url + '"></audio>';
+      const parts = alt.split("|").map((x) => x.trim()), w = parts.find((x) => /^\d{1,3}(\.\d+)?%$/.test(x)), c = parts.map((x) => /^crop=([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/.exec(x)).find(Boolean), r = parts.map((x) => /^rot=(90|180|270)$/.exec(x)).find(Boolean);
+      const st = (w ? "width:" + w + ";" : "") + (c ? "object-view-box:inset(" + [+c[2], 1 - c[1] - c[3], 1 - c[2] - c[4], +c[1]].map((v) => (v * 100).toFixed(2) + "%").join(" ") + ");" : "") + (r ? "rotate:" + r[1] + "deg;" : "");
+      return '<img class="md-img" src="' + url + '" data-src="' + src + '" alt=""' + (st ? ' style="' + st.replace(/;$/, "") + '"' : "") + ' loading="lazy">';
     });
+    // 文件的一頁、另一份筆記的卡片：別的地方（摘要、AI 的預覽）只留一個連結
+    s = s.replace(/!\[([^\]\n|]*)[^\]\n]*\]\((\/(?:read|note)\/[\w\-]+(?:[?#][^\s)]*)?)\)/g, (m, cap, href) => '<a href="' + href + '" class="doclink">' + (cap.trim() || PR.t("文件")) + "</a>");
+    // 有顏色的字：[字]{.red}、[字]{.bg-red}（richtext.js 存的）；裡面可以再包一層
+    for (let k = 0; k < 2; k++) s = s.replace(/\[([^\[\]\n]+)\]\{\.(bg-)?(red|orange|yellow|green|teal|blue|purple|pink|gray)\}/g, (m, body, bg, c) => '<span class="' + (bg ? "bg-" : "tc-") + c + '">' + body + "</span>");
     s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     // 連到這個文獻庫裡的另一份文件、筆記（/read/<id>、/note/<id>，後面可以帶 #page=12 這種位置）：
     // 摘錄的「出處」就是這種。在外殼裡點了開成分頁、跳到那一頁（frame-bridge.js 接手），不開新視窗
@@ -163,6 +170,8 @@
     s = s.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
     s = s.replace(/\+\+([^+\n]+)\+\+/g, "<u>$1</u>");                 // 底線（Craft 的 ⌘U）
     s = s.replace(/==([^=\n]+)==/g, '<mark class="md-hl">$1</mark>');  // 螢光（Craft 的 ==…== ／ ⌘⇧B）
+    // 筆記的 #標籤（只有筆記頁、主頁打開 PR.tagLinks）：前面是空白、標點或行首，至少有一個不是數字的字
+    if (PR.tagLinks) s = s.replace(/(^|[\s（(，、。；：>])#([^\s#，。、；：！？（）()\[\]{}<>*\x60~|\\&"'\uE000-\uF8FF]{1,30})/g, (m, pre, tag) => (/[^\d_\-./]/.test(tag) ? pre + '<a class="tagref" data-tag="' + tag + '">#' + tag + "</a>" : m));  // i18n-ok regex
     if (opts.cite !== false) s = citeLinks(s);
     if (opts.xref !== false) s = xrefLinks(s);
     return pageRefs(s).replace(/\n/g, "<br>").replace(/\uE004(\d+)\uE005/g, (m, i) => PR.esc(lit[+i]));
@@ -199,7 +208,7 @@
       items.slice(0, SHOW).map(one).join("") + (items.length > SHOW ? '<details class="src-more"><summary>' + PR.t("還有 {n} 個", { n: items.length - SHOW }) + "</summary>" + items.slice(SHOW).map(one).join("") + "</details>" : "") + "</div>";
   };
   PR.mdBlocks = function (text, opts) {
-    text = String(text || "").replace(CITE, "").trim();
+    text = String(text || "").replace(CITE, "").replace(/^(?:<!--\s*(?:page|table):.*-->|:::\s*(?:cols|next|end)\b.*|\[\[(?:toc|progress)\]\])[ \t]*$/gm, "").trim();  // 筆記編輯器自己的記號（分頁、欄位…）別的地方不顯示
     const cut = pendingFigure(text);
     if (cut != null) {
       // 佔位只在回答還在流的時候放（呼叫的地方傳 { live: true }）。已經結束的回答——畫到一半被停止、模型忘了收尾——
@@ -329,6 +338,6 @@
   /* 去掉标记的纯文字，给目录、列表摘要用 */
   PR.plain = (text) => {
     const saved = tokens(String(text || ""), false);
-    return saved.text.replace(saved.inline, (m, i) => saved.values[i].text).replace(/!\[[^\]\n]*\]\(clips\/[\w.\-]+\)/g, "").replace(/\*\*|`/g, "");
+    return saved.text.replace(saved.inline, (m, i) => saved.values[i].text).replace(/!\[[^\]\n]*\]\((?:clips\/[\w.\-]+|\/(?:read|note)\/[^\s)]+)\)/g, "").replace(/\]\{\.(?:bg-)?[a-z]+\}/g, "").replace(/^(?:<!--.*-->|:::.*|\[\[\w+\]\])$/gm, "").replace(/\*\*|`/g, "");
   };
 })(window.PR);

@@ -185,6 +185,30 @@ ipcMain.handle("easyread:relaunch", async event => {
   app.exit(0);
 });
 
+// 筆記匯出 PDF／長圖：開一個看不到的視窗載入同一份筆記的列印版（web/js/note/export.js 的 ?print=1），印好把 PDF 交回去
+ipcMain.handle("easyread:note-print", async (event, o) => {
+  trustedWindow(event);
+  const target = String((o && o.path) || "");
+  if (!/^\/note\/[a-z0-9]{6,24}\?print=1$/.test(target)) throw new Error("bad note path");
+  const win = new BrowserWindow({ show: false, width: 900, height: 1200, webPreferences: { session: mainWindow.webContents.session, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+  try {
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    await win.loadURL(backendUrl + target);
+    let height = 0;
+    for (let i = 0; i < 300 && !height; i++) {  // 圖、公式、字型都好了才印（最多等 30 秒）
+      height = await win.webContents.executeJavaScript("(window.PR && window.PR.printReady) || 0");
+      if (!height) await new Promise(r => setTimeout(r, 100));
+    }
+    if (!height) throw new Error("The note did not finish loading");
+    if (!o.long) return await win.webContents.printToPDF({ pageSize: "A4", printBackground: true, generateDocumentOutline: true, generateTaggedPDF: true, margins: { top: 0.6, bottom: 0.6, left: 0.62, right: 0.62 } });
+    await win.webContents.executeJavaScript("document.body.classList.add('long'); new Promise(r => setTimeout(() => r(1), 120))");
+    height = await win.webContents.executeJavaScript("Math.ceil(document.querySelector('.np-sheet').getBoundingClientRect().height)");
+    return await win.webContents.printToPDF({ pageSize: { width: 900 / 96, height: Math.min(199, (height + 4) / 96) }, printBackground: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
+  } finally {
+    win.destroy();
+  }
+});
+
 function stopBackend() {
   backendReady = undefined;
   if (backend && !backend.killed) {
