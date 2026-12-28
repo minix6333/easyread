@@ -66,7 +66,7 @@ function page(url = "http://127.0.0.1:8765/", storage = new Map(), state = null,
       vm.runInNewContext(source("library/app.js"), context);
       PR.lib.coverHtml = () => ""; PR.lib.PAGES = {}; PR.lib.view = "all";
       vm.runInNewContext(source("library/views.js"), context);
-      PR.lib.V.desc = false;  // 這幾項用標題由小到大排（真的 App 裡方向記在本機，這裡的 ls 是空的）
+      Object.defineProperty(PR.lib.V, "desc", { get: () => PR.lib.sort !== "title", set() {} });  // 標題由小到大、時間由新到舊（真的 App 裡按排序時就會這樣定，方向記在本機；這裡的 ls 是空的）
       PR.lib.VIEWS = [["all", "全部", "", () => true], ["unread", "未读", "", i => i.status === "unread"], ["reading", "在读", "", i => i.status === "reading"]];
       PR.lib.cats = () => categories;
       PR.lib.useServerSide = prefs => { categories = (prefs.library || {}).cats || categories; };

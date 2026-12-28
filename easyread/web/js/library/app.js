@@ -227,6 +227,7 @@
     if (!e.target.closest || !e.target.closest("[data-clear-q]")) return;
     L.q = ""; PR.$("#q").value = ""; L.render(); L.listIn && L.listIn();
   });
+  L.welcomeHtml = () => emptyHtml();
   function emptyHtml() {
     if (L.items.length) return emptyState(L.q.trim() ? "search" : "folder", PR.t("没有符合条件的论文"), PR.t("换个关键词或筛选试试。"));
     const ok = L.engineReady;

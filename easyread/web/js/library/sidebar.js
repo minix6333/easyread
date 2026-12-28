@@ -253,6 +253,38 @@
   });
   side.addEventListener("focusout", (e) => { const inp = e.target.closest(".side-input"); if (inp && inp.isConnected) setTimeout(() => inp.isConnected && commitInput(inp), 0); });
 
+  /* 分類直接拖著換順序 */
+  let sorted = false;
+  side.addEventListener("pointerdown", (e) => {
+    const row = e.target.closest(".srow[data-cat]:not([data-pinrow])");
+    if (!row || e.button !== 0 || e.target.closest("[data-more], input")) return;
+    const all = PR.$$(".srow[data-cat]:not([data-pinrow])", side), from = all.indexOf(row), R = all.map((x) => x.getBoundingClientRect()), h = R[from].height;
+    let on = false, to = from;
+    const mv = (ev) => {
+      const d = ev.clientY - e.clientY;
+      if (!on) { if (Math.abs(d) < 6) return; on = true; row.classList.add("sorting"); }
+      row.style.translate = "0 " + d + "px";
+      const c = R[from].top + h / 2 + d;
+      to = R.filter((r, i) => i !== from && r.top + r.height / 2 < c).length;
+      all.forEach((x, i) => { if (i !== from) x.style.translate = "0 " + (i > from && i <= to ? -h : i < from && i >= to ? h : 0) + "px"; });
+    };
+    const up = () => {
+      removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+      if (!on) return;
+      sorted = true; setTimeout(() => { sorted = false; }, 0);
+      all.forEach((x) => { x.style.transition = "none"; x.style.translate = ""; });
+      row.classList.remove("sorting");
+      if (to === from) return;
+      const names = all.map((x) => x.dataset.cat), full = L.cats(), [m] = names.splice(from, 1);
+      names.splice(to, 0, m);
+      let k = 0;
+      L.side.cats = full.map((c) => (names.includes(c) ? names[k++] : c));
+      saveSide(); L.render();
+    };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  });
+  side.addEventListener("click", (e) => { if (sorted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
   /* 侧栏宽度：右边缘拖动，记在本机 */
   const lib = PR.$(".lib");
   // --side-open-w：欄自己的寬度（收起來時欄是 0，側欄還是這麼寬，疊在內容上滑出去）

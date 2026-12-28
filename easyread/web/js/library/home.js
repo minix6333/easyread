@@ -20,6 +20,7 @@
 
   /* ---------- 一塊一塊 ---------- */
   /* 封面：一張浮在底色上的紙（底色照分類的顏色，沒有就照名字分一個），後面露出下一頁的邊 */
+  const WK = PR.lang === "en" ? "MTWTFSS" : "一二三四五六日";  // i18n-ok 星期的第一個字
   const HUES = ["blue", "purple", "teal", "orange", "pink", "green", "red", "yellow"];
   L.hueOf = function (i) { for (const c of i.tags || []) { const s = (L.catStyle[c] || {}).color; if (s) return s; } let h = 0; for (const ch of i.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
   L.coverHtml = (i, cls) => '<div class="cv ' + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
@@ -33,7 +34,7 @@
   }
   function wGoal() {
     const today = (H && H.days[H.today]) || { sec: 0, words: 0 }, m = Math.round(today.sec / 60), g = goal(), p = Math.min(1, m / g), now = new Date(), wd = (now.getDay() + 6) % 7;
-    const dots = Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - wd + k), v = H && H.days[dkey(d)], ok = v && (v.sec >= g * 60 ? 2 : v.sec >= 60 || v.acts ? 1 : 0); return '<i class="' + (k > wd ? "fut" : ok === 2 ? "full" : ok ? "some" : "") + (k === wd ? " now" : "") + '"><b>' + t("一二三四五六日")[k] + "</b></i>"; }).join("");
+    const dots = Array.from({ length: 7 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - wd + k), v = H && H.days[dkey(d)], ok = v && (v.sec >= g * 60 ? 2 : v.sec >= 60 || v.acts ? 1 : 0); return '<i class="' + (k > wd ? "fut" : ok === 2 ? "full" : ok ? "some" : "") + (k === wd ? " now" : "") + '"><b>' + WK[k] + "</b></i>"; }).join("");
     return '<button type="button" class="hg" data-h="goal"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="v" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="' + (p * 100).toFixed(1) + ' 100"/></svg><span class="hg-n"><b>' + m + "</b><small>/ " + g + " " + t("分鐘") + '</small></span></button><div class="hg-r"><div class="hg-s">' + ic("fire") + "<b>" + ((H && H.streak) || 0) + "</b><span>" + t("連續天數") + "</span></div><small>" + t("最長 {n} 天", { n: (H && H.best) || 0 }) + '</small></div><div class="hg-w">' + dots + "</div>";
   }
   const dueRank = (d, now) => (!d ? 3 : d < now ? 0 : d === now ? 1 : 2);
@@ -98,13 +99,17 @@
 
   /* ---------- 畫 ---------- */
   L.renderHome = function (el) {
+    if (!L.items.length && !L.notes.length) { const h = L.welcomeHtml(); if (el._w !== h || !el.querySelector(".welcome")) { el._w = h; el.innerHTML = h; } return; }  // 還什麼都沒有：歡迎畫面
+    if (el.querySelector(":scope > .welcome")) el.innerHTML = "";
     if (!el.querySelector(".hm")) {
       const d = new Date();
-      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button></header><div class="hm-g"></div><footer class="hm-off"></footer></div>';
+      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button></header><div class="hm-j"></div><div class="hm-g"></div><footer class="hm-off"></footer></div>';
       wire(el);
       if (!H) load();
     }
-    const c = conf(), g = el.querySelector(".hm-g"), names = NAME();
+    const c = conf(), g = el.querySelector(".hm-g"), names = NAME(), jobs = L.items.filter((i) => i.job && ["queued", "running", "confirm"].includes(i.job.state)), jb = el.querySelector(".hm-j");
+    const jh = jobs.slice(0, 6).map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "xs") + "<b>" + esc(PR.titles(i).main) + "</b>" + L.jobLine(i) + "</a>").join("");  // 正在匯入、翻譯的：放在最上面
+    if (jb._h !== jh) { jb._h = jh; jb.innerHTML = jh; }
     el.querySelector(".hm").classList.toggle("editing", edit);
     el.querySelector(".hm-e").classList.toggle("on", edit);
     const have = new Map(Array.from(g.children).map((s) => [s.dataset.k, s]));
@@ -152,7 +157,7 @@
   async function capture(text) {
     const s = text.trim(); if (!s) return;
     if (/^(https?:\/\/\S+|\d{4}\.\d{4,5}(v\d+)?)$/.test(s) && (/arxiv|openreview|\.pdf($|\?)|doi\.org|aclanthology|biorxiv/i.test(s) || /^\d{4}\./.test(s))) { PR.importRef(s); return; }
-    const d = new Date(), name = t("隨手記") + " " + d.getFullYear() + "-" + pad(d.getMonth() + 1), day = "### " + (d.getMonth() + 1) + "/" + d.getDate() + "（" + t("日一二三四五六")[d.getDay()] + "）", todo = /^(?:\[ ?\]|【】|「」)\s*/.exec(s), line = todo ? "- [ ] " + s.slice(todo[0].length) : "- " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + s;
+    const d = new Date(), name = t("隨手記") + " " + d.getFullYear() + "-" + pad(d.getMonth() + 1), day = "### " + (d.getMonth() + 1) + "/" + d.getDate() + " " + d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "short" }), todo = /^(?:\[ ?\]|【】|「」)\s*/.exec(s), line = todo ? "- [ ] " + s.slice(todo[0].length) : "- " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + s;
     let n = L.notes.find((x) => x.title === name);
     if (!n) { n = await PR.api("/api/notes", { method: "POST", body: { title: name, icon: "zap", color: "yellow", body: day + "\n\n" + line } }); }
     else {
@@ -185,6 +190,8 @@
     if (k === "cat") return L.goCat(b.dataset.cat1);
     if (k === "goal") return PR.menu(b, [{ head: t("一天想讀多久") }].concat([15, 20, 30, 45, 60, 90, 120].map((m) => ({ label: m + " " + t("分鐘"), checked: goal() === m, fn: () => { PR.ls.set("foli-goal-min", m); L.render(); } }))));
   });
+  /* 主頁上任何一張文件的卡片：右鍵和清單上一樣 */
+  box.addEventListener("contextmenu", (e) => { const a = e.target.closest("[data-paper]"); if (!a || e.target.closest(".row")) return; e.preventDefault(); L.selected = a.dataset.paper; if (PR.rowMenu) PR.rowMenu(a.dataset.paper, { x: e.clientX, y: e.clientY }); });
   /* 換版面：每一塊從舊位置滑到新位置 */
   function flip(fn) {
     const g = $(".hm-g"), at = new Map(Array.from(g.children).map((s) => [s, s.getBoundingClientRect()]));

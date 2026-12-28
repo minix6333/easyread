@@ -61,7 +61,7 @@
   /* ---------- 字數、目標、今天寫了多少 ---------- */
   const goals = () => PR.ls.get("foli-goals", {}) || {}, ring = PR.el("button", { type: "button", class: "wgoal", hidden: "" });
   let base = null, done = false;
-  const total = () => { const md = PR.notePages.value().replace(/^(?:<!--.*-->|:::.*|\[\[\w+\]\])$/gm, " ").replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|!?\[[^\]]*\]\([^)]*\)/g, (m) => (/^\[/.test(m) ? m.replace(/\]\(.*$/, "") : " ")).replace(/[#>*_~=`|\-[\]{}$]/g, " "); return (md.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/g) || []).length + (md.replace(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/g, " ").match(/[A-Za-z0-9\u00c0-\u024f]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length; };
+  const total = () => { const md = PR.notePages.value().replace(/^(?:<!--.*-->|:::.*|\[\[\w+\]\])$/gm, " ").replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|!?\[[^\]]*\]\([^)]*\)/g, (m) => (/^\[/.test(m) ? m.replace(/\]\(.*$/, "") : " ")).replace(/[#>*_~=`|\-[\]{}$]/g, " "); return (md.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/g) || []).length + (md.replace(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff]/g, " ").match(/[A-Za-z0-9\u00c0-\u024f]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length; };  // i18n-ok regex
   function count() {
     const w = total();
     if (base == null) base = w;
