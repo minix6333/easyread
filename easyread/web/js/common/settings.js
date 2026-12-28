@@ -164,6 +164,10 @@
     }
     // 外觀那一頁：點了就換、馬上存，不用按儲存
     const pick = (attr, apply) => { const b = e.target.closest("[" + attr + "]"); if (!b) return false; apply(b.getAttribute(attr)); PR.$$("[" + attr + "]", dlg()).forEach((x) => x.classList.toggle("on", x === b)); return true; };
+    if (st.tab === "look" && e.target.closest(".lk-in, .skin-grid")) {  // 風格（stylepick.js）：和分頁列那顆圓鈕打開的是同一份
+      if (await PR.styleClick(e)) { st.theme = PR.sharedPrefs().theme; render(); }
+      return;
+    }
     const sk = e.target.closest("[data-skin-pick]");
     if (sk) { PR.setSkin(sk.dataset.skinPick); return render(); }  // 換主題：整套一起換（強調色、背景跟著主題），畫面淡入淡出
     if (pick("data-accent-pick", (v) => PR.setLook("accent", v))) return;
@@ -172,7 +176,7 @@
     if (e.target.closest("[data-backdrop-add]")) { PR.$("[data-backdrop-file]", dlg()).click(); return; }
     if (PR.lookPick(e)) { st.theme = PR.sharedPrefs().theme; return; }  // 深淺、流動、字型（stylepick.js）
     if (e.target.closest("[data-look-reset]")) {
-      for (const [key, v] of [["skin", "flux-metal"], ["uifont", "tech"], ["flow", "react"], ["accent", "violet"], ["paper", "white"], ["backdrop", "auto"], ["tint", 0], ["hl", 100]]) PR.setLook(key, v);
+      for (const [key, v] of [["pair", false], ["surface", "glass"], ["corner", "squircle"], ["tex", "none"], ["tune", PR.TUNE0], ["skin", "flux-metal"], ["uifont", "tech"], ["flow", "react"], ["accent", "violet"], ["paper", "white"], ["backdrop", "auto"], ["tint", 0], ["hl", 100]]) PR.setLook(key, v);
       if (PR.setGlass) { PR.setGlass(60); PR.setClear(75); }
       return render();
     }
@@ -183,6 +187,7 @@
     if (t && t.click && (await t.click(e, st, dlg()))) render();
   });
   dlg().addEventListener("input", (e) => {  // 外觀的滑桿：拉著就看得到，不用按保存
+    if (st.tab === "look" && e.target.matches && e.target.matches("input[data-tune]")) return PR.styleInput(e);  // 風格的微調（stylepick.js）
     const r = e.target.closest("input.look-range");
     if (!r) return;
     r.style.setProperty("--p", Math.round(((+r.value - +r.min) / (+r.max - +r.min)) * 100) + "%");  // 軌道填到哪裡
@@ -198,6 +203,7 @@
     else if (r.hasAttribute("data-clear-level") && PR.setClear) PR.setClear(+r.value);
   });
   dlg().addEventListener("change", async (e) => {
+    if (st.tab === "look" && e.target.matches && e.target.matches('[data-ld="pair"]')) { if (PR.styleInput(e)) render(); return; }
     if (e.target.matches && e.target.matches("[data-backdrop-file]")) {  // 外觀 → 背景 → 挑一張圖片：縮好、存起來、馬上換上
       const f = e.target.files && e.target.files[0], add = PR.$("[data-backdrop-add]", dlg());
       e.target.value = "";

@@ -34,7 +34,8 @@ app.whenReady().then(async () => {
   await L('window.__vt = 0; var o = document.startViewTransition; if (o) document.startViewTransition = function (f) { window.__vt++; return o.call(document, f); }; PR.openSettings("look"); 1');
   await sleep(700);
   const cards = await L('JSON.stringify(Array.from(document.querySelectorAll(".skin-card")).map(function (b) { return b.dataset.skinPick + (b.classList.contains("on") ? "*" : ""); }))').then(JSON.parse);
-  check("外觀裡有主題畫廊：流體六款、原色（選著）＋十個主題＋自訂", cards.length === 18 && cards.slice(0, 6).every((x) => x.startsWith("flux-")) && cards[6] === "*" && cards.includes("paper") && cards[cards.length - 1] === "custom", cards);
+  const flux = await L('JSON.stringify([PR.FLUX.length, document.querySelectorAll("#settingsDlg .scn").length, PR.LOOKSETS.length, document.querySelectorAll("#settingsDlg .sc").length])').then(JSON.parse);
+  check("外觀裡有主題畫廊：十四個場景、十二套、原色（選著）＋十個主題＋自訂", cards.length === 12 && cards[0] === "*" && cards.includes("paper") && cards[cards.length - 1] === "custom" && flux[0] === 14 && flux[1] === 14 && flux[2] === 12 && flux[3] >= 12, { cards, flux });
   await L('document.querySelector(\'.skin-card[data-skin-pick="paper"]\').click(); 1');
   await sleep(1200);
   const a = await look(lib), b = await look(rd);

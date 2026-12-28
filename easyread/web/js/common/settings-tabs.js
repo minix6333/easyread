@@ -46,11 +46,10 @@
       return '<div class="look">' +
         '<div class="look-prev" aria-hidden="true"><div class="lp-canvas"><div class="lp-sheet"><div class="lp-top"><b>Finetuning with Sampling</b><i class="lp-ai">' + PR.icon("sparkle", "sm") + PR.t("問 AI") + "</i></div><p>" +
         HL_WORDS.map((w, i) => HL_TEXT[i] + '<mark class="hl c-' + PR.HL_COLORS[i][0] + '">' + w + "</mark>").join("") + HL_TEXT[8] + "</p></div></div></div>" +
-        '<h4 class="set-h">' + PR.t("流體") + '</h4><div class="skin-grid flux" role="radiogroup" aria-label="' + PR.esc(PR.t("流體")) + '">' + PR.FLUX.map(([id, name]) => PR.skinCard(id, name, k)).join("") + "</div>" +
+        '<div class="lk-in">' + PR.styleBody() + "</div>" +
         '<h4 class="set-h">' + PR.t("靜態") + '</h4><div class="skin-grid" role="radiogroup" aria-label="' + PR.esc(PR.t("靜態")) + '">' + PR.SKINS.map(([id, name]) => PR.skinCard(id, name, k)).join("") + "</div>" +
         (k.skin === "custom" ? customHtml(k) : "") +
         '<div class="look-list">' +
-        row(PR.t("深淺色"), PR.themeSeg()) + row(PR.t("字型"), PR.fontSeg()) + (/^flux-/.test(k.skin) ? row(PR.t("流動"), PR.flowSeg()) : "") +
         row(PR.t("背景"), '<div class="bds">' + PR.BACKDROPS.map(([v, name]) => '<button type="button" class="bdc bdc-' + v + (k.backdrop === v ? " on" : "") + '" data-backdrop-pick="' + v + '" title="' + name + '"></button>').join("") +
           (location.protocol === "file:" ? "" : (k.backdropV ? '<button type="button" class="bdc bdc-image' + (k.backdrop === "image" ? " on" : "") + '" data-backdrop-pick="image" title="' + PR.t("自選的圖片") + '" style="background-image:url(/backdrop-s.jpg?v=' + k.backdropV + ')"></button>' : "") +
             '<button type="button" class="bdc bdc-add" data-backdrop-add title="' + PR.t("挑一張圖片當背景…") + '">' + PR.icon("plus", "sm") + '</button><input type="file" accept="image/*" data-backdrop-file hidden>') + "</div>") +

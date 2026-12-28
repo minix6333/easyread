@@ -1,18 +1,18 @@
 // 開發用：字看不看得清楚。底下那片流體有亮有暗、還會動，用眼睛看一張截圖不算數——這支照每個場景、深淺兩色、流動到不同時刻，
 // 把畫面上的字先藏起來拍一張，量每一段字「背後」實際的亮度，和字的顏色算對比（WCAG 的算法）。
 // 主要的字要 4.5 以上，次要、淡的小字要 3 以上。分幾頁看：文獻庫（側欄、卡片、詳細資訊）、閱讀頁（文章＋右側筆記、問 AI）、筆記頁、分頁列。
-//   node_modules/.bin/electron scripts/contrast_check.cjs [--base http://localhost:8765] [--only metal,silk] [--themes dark,light] <有譯文的論文 id> <筆記 id>
+//   node_modules/.bin/electron scripts/contrast_check.cjs [--base http://localhost:8765] [--only metal,silk] [--themes dark,light] [--surface glass|clear|solid|line] <有譯文的論文 id> <筆記 id>
 // 會動到開發用的偏好（主題），跑完改回來。每個組合印一行最差的，結束碼 0＝全過。
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-const base = opt("--base", "http://localhost:8765"), ALL = ["metal", "silk", "spectrum", "aurora", "dots", "ember"], only = opt("--only", ALL.join(",")).split(","), themes = opt("--themes", "dark,light").split(",");
-const [doc, note] = argv.filter((a, i) => !a.startsWith("--") && !["--base", "--only", "--themes"].includes(argv[i - 1]));
+const base = opt("--base", "http://localhost:8765"), ALL = ["metal", "silk", "spectrum", "aurora", "dots", "ember", "reed", "pearl", "ink", "threads", "caustic", "dawn", "rays", "contour"], surface = opt("--surface", "glass"), only = opt("--only", ALL.join(",")).split(","), themes = opt("--themes", "dark,light").split(",");
+const [doc, note] = argv.filter((a, i) => !a.startsWith("--") && !["--base", "--only", "--themes", "--surface"].includes(argv[i - 1]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let step = "start";
 process.on("unhandledRejection", (e) => { console.log("FAILED at " + step + " — " + String((e && e.stack) || e).slice(0, 500)); app.exit(2); });
-setTimeout(() => { console.log("TIMEOUT at " + step); app.exit(3); }, 110000);
+setTimeout(() => { console.log("TIMEOUT at " + step); app.exit(3); }, 170000);  // 場景多就分幾個 --only 一起跑
 // 頁面裡：列出看得到的字（在哪、什麼顏色、多大），之後把字藏起來
 const LIST = `(() => { const cv = document.createElement("canvas"); cv.width = cv.height = 1; const cx = cv.getContext("2d", { willReadFrequently: true }), memo = {}; const conv = (c) => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = Array.from(cx.getImageData(0, 0, 1, 1).data)); const out = [], seen = new Set(), W = innerWidth, H = innerHeight; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n && out.length < 420; n = w.nextNode()) { if (!n.data.trim()) continue; const e = n.parentElement; if (!e || seen.has(e) || e.closest("script,style,svg,.pv-page,.katex,.pv-text,[aria-hidden=true],.sk-prev,.hl,mark")) continue; seen.add(e);
@@ -34,16 +34,17 @@ app.whenReady().then(async () => {
   await win.loadURL(base + "/library").catch(() => {});
   await js('localStorage.setItem("easyread-dock",JSON.stringify({open:false,apps:[]}));localStorage.setItem("easyread-hint-seen","true");1');
   await win.loadURL(base + "/").catch(() => {});
-  await until(() => frame(/\/library/).executeJavaScript("!!(window.PR&&PR.lib&&document.querySelector('.list .row'))"), "文獻庫");
+  await until(() => frame(/\/library/).executeJavaScript("!!(window.PR&&PR.lib&&PR.lib.goView&&PR.lib.items.length)"), "文獻庫");
   const D = new RegExp("/read/" + doc), N = new RegExp("/note/" + note);
   await js(`window.easyreadOpen("/read/${doc}");1`); await until(() => frame(D).executeJavaScript("!!(window.PR&&PR.state&&PR.state.paper&&document.querySelector('.blk')&&PR.outlineMenu)"), "論文");
   await js(`window.easyreadOpen("/note/${note}");1`); await until(() => frame(N).executeJavaScript("!!document.querySelector('.bk-b')"), "筆記");
   await sleep(900);
-  const was = await js('JSON.stringify((({skin,theme,accent,backdrop}) => ({skin,theme,accent,backdrop}))(JSON.parse(localStorage.getItem("easyread-prefs")||"{}")))');
+  const was = await js('JSON.stringify((({skin,theme,accent,backdrop,surface}) => ({skin,theme,accent,backdrop,surface}))(JSON.parse(localStorage.getItem("easyread-prefs")||"{}")))');
   await frame(D).executeJavaScript("PR.prefs.layout==='pdf'&&PR.setLayout&&PR.setLayout('article');1"); await sleep(700);
   const show = (part) => js(`(()=>{const t=PR.shell.tabs().find(x=>x.url.includes("${part}"));PR.shell.show(t.id);return 1})()`);
   const VIEWS = [
-    ["文獻庫", () => show("library"), /\/library/, async (f) => f.executeJavaScript("PR.lib.select(document.querySelectorAll('.list .row')[1].dataset.id);1")],
+    ["今天", () => show("library"), /\/library/, async (f) => { await f.executeJavaScript("PR.lib.setInsp(false,{instant:true});PR.lib.goView('today');1"); await sleep(260); }],
+    ["文獻庫", () => show("library"), /\/library/, async (f) => { await f.executeJavaScript("PR.lib.goView('all');PR.lib.setLayout('grid');PR.lib.setInsp(true,{instant:true});1"); await sleep(200); await f.executeJavaScript("PR.lib.select(document.querySelectorAll('.list .row')[1].dataset.id);1"); }],
     ["閱讀＋筆記欄", () => show(doc), D, async (f) => f.executeJavaScript("window.scrollTo(0,900);PR.toggleNotesPanel(true,'notes');1")],
     ["閱讀＋問 AI", () => show(doc), D, async (f) => f.executeJavaScript("PR.toggleChat(true);1")],
     ["筆記頁", () => show(note), N, async () => 1],
@@ -51,7 +52,7 @@ app.whenReady().then(async () => {
   let bad = 0;
   for (const theme of themes) for (const scene of only) {
     step = theme + " " + scene;
-    await js(`(()=>{const p=JSON.parse(localStorage.getItem("easyread-prefs")||"{}");Object.assign(p,{lookV:1,skin:"flux-${scene}",theme:"${theme}",accent:"violet",backdrop:"auto"});localStorage.setItem("easyread-prefs",JSON.stringify(p));PR.syncLook();for(const f of document.querySelectorAll("iframe")){try{f.contentWindow.PR.syncLook()}catch(e){}}return 1})()`);
+    await js(`(()=>{const p=JSON.parse(localStorage.getItem("easyread-prefs")||"{}");Object.assign(p,{lookV:1,skin:"flux-${scene}",theme:"${theme}",accent:"violet",backdrop:"auto",surface:"${surface}"});localStorage.setItem("easyread-prefs",JSON.stringify(p));PR.syncLook();for(const f of document.querySelectorAll("iframe")){try{f.contentWindow.PR.syncLook()}catch(e){}}return 1})()`);
     await sleep(260);
     const worst = [];
     for (const [name, go, re, prep] of VIEWS) {

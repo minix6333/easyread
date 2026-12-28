@@ -2,15 +2,20 @@
    只讀 localStorage；之後真正的套用在 common/util.js（PR.applyLook）。四頁共用這一支——以前是同一段複製四份，改一處要改四處。 */
 (function (d) {
   try {
-    var p = JSON.parse(localStorage.getItem("easyread-prefs") || localStorage.getItem("coread-prefs") || "{}"), s = d.dataset;
-    s.theme = p.theme === "dark" || (p.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    var p = JSON.parse(localStorage.getItem("easyread-prefs") || localStorage.getItem("coread-prefs") || "{}"), s = d.dataset, hr = new Date().getHours(), dark = p.theme === "dark" || (p.theme === "clock" ? hr >= 19 || hr < 7 : p.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    s.theme = dark ? "dark" : "light";
     var skin = p.lookV ? p.skin : p.skin || "flux-metal", accent = p.lookV || p.skin ? p.accent : "";  // 還沒換過 3.0 外觀的：預設是液態鉻（util.js 的 PR.adoptLook）
+    if (p.pair) { var side = dark ? p.skinD : p.skinL; if (side != null) skin = side; }
     if (accent && accent !== "violet") s.accent = accent;
+    if (p.surface && p.surface !== "glass") s.surface = p.surface;
+    if (p.corner && p.corner !== "squircle") s.corner = p.corner;
+    if (p.tex && p.tex !== "none") s.tex = p.tex;
+    if (p.tune && (p.tune.h || (p.tune.s != null && p.tune.s !== 100))) { s.tune = "1"; d.style.setProperty("--acc-h", p.tune.h || 0); d.style.setProperty("--acc-s", Math.max(.35, Math.min(1.3, (p.tune.s == null ? 100 : p.tune.s) / 100))); }
     if (p.clear != null) d.style.setProperty("--clear", p.clear);
     if (p.paper && p.paper !== "white") s.paper = p.paper;
     if (p.tint) d.style.setProperty("--tint", p.tint);
     if (p.hl) d.style.setProperty("--hl-k", p.hl / 100);
-    if (p.uifont === "system") s.type = "system";
+    if (p.uifont && p.uifont !== "tech") s.type = p.uifont;
     if (skin) { s.skin = skin; if (skin === "custom" && p.skinVars) d.style.cssText += ";" + p.skinVars; }
     var b = p.backdrop || "auto";
     if (b === "image" && location.protocol === "file:") b = "auto";

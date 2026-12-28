@@ -263,7 +263,14 @@ window.PR = window.PR || {};
   /* 主題（2.1.0-tw.12）：一組配色（紙、字、材質、畫布、強調色、背景，淺深各一份），顏色寫在 css/themes.css。"" 是原色（不加 data-skin）；
      custom 是自己調的：色調（h）、濃淡（c，0–100）、強調色的色相（a），PR.customSkin 算成 CSS 變數 */
   /* 流體的六款（3.0）：配色在 css/flux.css，底圖是外殼最底下那張會流動的 WebGL（common/flux.js）；data-flux 是場景的名字 */
-  PR.FLUX = [["flux-metal", PR.t("液態鉻")], ["flux-silk", PR.t("極紫")], ["flux-spectrum", PR.t("光譜")], ["flux-aurora", PR.t("極光")], ["flux-dots", PR.t("點陣")], ["flux-ember", PR.t("餘燼")]];
+  PR.FLUX = [["flux-metal", PR.t("液態鉻")], ["flux-silk", PR.t("極紫")], ["flux-spectrum", PR.t("光譜")], ["flux-aurora", PR.t("極光")], ["flux-dots", PR.t("點陣")], ["flux-ember", PR.t("餘燼")],
+    ["flux-reed", PR.t("稜鏡")], ["flux-pearl", PR.t("珍珠")], ["flux-ink", PR.t("水墨")], ["flux-threads", PR.t("絲弦")], ["flux-caustic", PR.t("水光")], ["flux-dawn", PR.t("暮色")], ["flux-rays", PR.t("光束")], ["flux-contour", PR.t("等高線")]];
+  /* 第五輪：場景之外還能搭的——面板的材質、邊角的形狀、內文紙面的紋路、字。樣子都在 css/looks.css（<html data-surface／data-corner／data-tex／data-type>） */
+  PR.SURFACES = [["glass", PR.t("煙燻")], ["clear", PR.t("透明")], ["solid", PR.t("實色")], ["line", PR.t("線框")]];
+  PR.CORNERS = [["squircle", PR.t("柔圓")], ["round", PR.t("正圓")], ["crisp", PR.t("俐落")], ["cut", PR.t("切角")]];
+  PR.TEXES = [["none", PR.t("無")], ["grain", PR.t("細砂")], ["linen", PR.t("布紋")], ["laid", PR.t("直紋")]];
+  PR.UIFONTS = [["tech", PR.t("科技")], ["serif", PR.t("書卷")], ["round", PR.t("圓潤")], ["system", PR.t("系統")]];
+  PR.TUNE0 = { h: 0, s: 100, b: 100, z: 100, g: 100, v: 100 };  // 微調：色相、濃淡、明暗、遠近、顆粒、流動的快慢（都是百分比，色相是度）
   PR.SKINS = [["", PR.t("原色")], ["mist", PR.t("霧藍")], ["paper", PR.t("紙本")], ["sage", PR.t("鼠尾草")], ["sea", PR.t("海鹽")], ["lavender", PR.t("薰衣草")],
     ["rose", PR.t("玫瑰")], ["honey", PR.t("蜂蜜")], ["latte", PR.t("拿鐵")], ["night", PR.t("夜空")], ["ink", PR.t("墨")], ["custom", PR.t("自訂")]];
   const num = (v, d, lo, hi) => { const n = Number(v); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
@@ -291,7 +298,14 @@ window.PR = window.PR || {};
   (function () { const p = PR.ls.get("easyread-prefs", {}) || {}; if (PR.adoptLook(p)) PR.ls.set("easyread-prefs", p); })();
   const LOOK = {
     skin: (v) => (PR.SKINS.some(([k]) => k === v) || PR.FLUX.some(([k]) => k === v) ? v : ""),
-    uifont: (v) => (v === "system" ? "system" : "tech"),                          // 介面和內文的字：Geist＋Plex（fonts.css），或系統的
+    uifont: (v) => (PR.UIFONTS.some(([k]) => k === v) ? v : "tech"),              // 介面和內文的字：Geist＋Plex（fonts.css）、標題用宋體、圓體，或系統的
+    surface: (v) => (PR.SURFACES.some(([k]) => k === v) ? v : "glass"),
+    corner: (v) => (PR.CORNERS.some(([k]) => k === v) ? v : "squircle"),
+    tex: (v) => (PR.TEXES.some(([k]) => k === v) ? v : "none"),
+    tune: (v) => { v = v || {}; return { h: Math.round(num(v.h, 0, -180, 180)), s: Math.round(num(v.s, 100, 0, 180)), b: Math.round(num(v.b, 100, 60, 130)), z: Math.round(num(v.z, 100, 55, 190)), g: Math.round(num(v.g, 100, 0, 260)), v: Math.round(num(v.v, 100, 25, 250)) }; },
+    looks: (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object" && typeof x.name === "string").slice(-24).map((x) => ({ name: x.name.slice(0, 12), skin: LOOK.skin(x.skin), accent: LOOK.accent(x.accent), surface: LOOK.surface(x.surface), corner: LOOK.corner(x.corner), tex: LOOK.tex(x.tex), uifont: LOOK.uifont(x.uifont), tune: LOOK.tune(x.tune) })) : []),  // 自己存的風格
+    pair: (v) => !!v,                                                              // 白天、晚上各用一款（skinL／skinD）
+    skinL: (v) => (v == null ? null : LOOK.skin(v)), skinD: (v) => (v == null ? null : LOOK.skin(v)),
     flow: (v) => (v === "live" || v === "still" ? v : "react"),                   // 流體怎麼動：有動作才流、一直流、不動
     skinCustom: (v) => ({ h: num((v || {}).h, 250, 0, 360), c: num((v || {}).c, 45, 0, 100), a: num((v || {}).a, 265, 0, 360) }),
     accent: (v) => (PR.ACCENTS.some(([k]) => k === v) ? v : "violet"),
@@ -301,9 +315,17 @@ window.PR = window.PR || {};
     tint: (v) => Math.max(0, Math.min(100, Math.round(Number(v)) || 0)),          // 視窗染上多少強調色
     hl: (v) => Math.max(50, Math.min(160, Math.round(Number(v)) || 100)),         // 螢光筆濃度（百分比）
   };
+  /* 現在是不是深色：淺、深、跟系統、照時間（晚上七點到早上七點是深色） */
+  PR.isDark = function (theme) {
+    if (theme === "dark") return true;
+    if (theme === "light") return false;
+    if (theme === "clock") { const h = new Date().getHours(); return h >= 19 || h < 7; }
+    return matchMedia("(prefers-color-scheme: dark)").matches;
+  };
   PR.look = function () {
     const p = PR.ls.get("easyread-prefs", {}) || {}, o = {};
     for (const k of Object.keys(LOOK)) o[k] = LOOK[k](p[k]);
+    if (o.pair) { const v = PR.isDark(p.theme) ? o.skinD : o.skinL; if (v != null) o.skin = v; }
     return o;
   };
   PR.accent = () => PR.look().accent;
@@ -314,7 +336,11 @@ window.PR = window.PR || {};
     else Array.from(d.style).filter((n) => n.startsWith("--skc-")).forEach((n) => d.style.removeProperty(n));
     if (k.accent === "violet") delete d.dataset.accent; else d.dataset.accent = k.accent;
     if (k.paper === "white") delete d.dataset.paper; else d.dataset.paper = k.paper;
-    if (k.uifont === "system") d.dataset.type = "system"; else delete d.dataset.type;
+    if (k.uifont === "tech") delete d.dataset.type; else d.dataset.type = k.uifont;
+    for (const [key, name, none] of [["surface", "surface", "glass"], ["corner", "corner", "squircle"], ["tex", "tex", "none"]]) { if (k[key] === none) delete d.dataset[name]; else d.dataset[name] = k[key]; }
+    const tn = k.tune, off = Object.keys(PR.TUNE0).every((x) => tn[x] === PR.TUNE0[x]);
+    if (off) { delete d.dataset.tune; ["--acc-h", "--acc-s"].forEach((n) => d.style.removeProperty(n)); }
+    else { d.style.setProperty("--acc-h", String(tn.h)); d.style.setProperty("--acc-s", String(Math.max(0.35, Math.min(1.3, tn.s / 100)))); d.dataset.tune = [tn.h, tn.s, tn.b, tn.z, tn.g, tn.v].join(","); }  // 外殼看這個屬性變了就重畫底圖（shell.js）
     if (k.backdrop === "none") delete d.dataset.backdrop; else d.dataset.backdrop = k.backdrop;
     if (/^flux-/.test(k.skin) && k.backdrop === "auto") d.dataset.flux = k.skin.slice(5); else delete d.dataset.flux;  // 自己另外挑了背景：只用配色，不用流體
     for (const [name, file] of [["--bd", "backdrop.jpg"], ["--bd-s", "backdrop-s.jpg"]]) {
@@ -343,7 +369,8 @@ window.PR = window.PR || {};
     // 先把設定都寫好（馬上讀得到新的主題：設定對話框接著重畫要知道），畫面在淡入淡出裡一次換過去
     PR.setLook("accent", "violet", { apply: false });
     if (p.backdrop !== "image" && p.backdrop !== "none") PR.setLook("backdrop", "auto", { apply: false });
-    PR.setLook("skin", id, { apply: false });
+    if (p.pair) PR.setLook(PR.isDark(p.theme) ? "skinD" : "skinL", id, { apply: false });  // 白天、晚上各一款：只換現在這一邊
+    else PR.setLook("skin", id, { apply: false });
     PR.lookTransition(PR.applyLook);
   };
   /* ---------- View Transitions 整個視窗一次只能有一個 ----------
@@ -413,14 +440,14 @@ window.PR = window.PR || {};
   };
   /* 主題也是點了就換、馬上存（設定 → 外觀、文獻庫的「⋯」、閱讀頁的 Aa 都走這裡）。先寫 localStorage 再套：那是共用的那一份 */
   PR.setTheme = function (theme) {
-    theme = theme === "dark" || theme === "light" ? theme : "auto";
+    theme = theme === "dark" || theme === "light" || theme === "clock" ? theme : "auto";
     if (PR.setPref && PR.prefs) return PR.setPref("theme", theme);  // 閱讀頁：和 Aa 面板裡的主題是同一個設定，走它那條路
     const p = PR.ls.get("easyread-prefs", {}) || {};
     p.theme = theme;
     PR.ls.set("easyread-prefs", p);
     if (PR.prefs) PR.prefs.theme = theme;
     if (PR.savePrefs) PR.savePrefs("reader", { theme }, true);
-    PR.lookTransition(() => PR.applyTheme(theme));  // 深淺色換過去是整個畫面淡入淡出，不是每個元件各自跳色
+    PR.lookTransition(() => { PR.applyTheme(theme); PR.applyLook(); });  // （白天、晚上各一款的話，主題也跟著換） 深淺色換過去是整個畫面淡入淡出，不是每個元件各自跳色
   };
   /* 標誌：一張文件加一道勾（單色線條，顏色由 CSS 的 .mark / .hero 給，預設是強調色） */
   /* FOLI 的標誌：三塊鉻金屬拼成的 F（scripts/build_logo.cjs 算出來的圖；淺色是黑鉻、深色是亮銀，css/foli.css 的 .foli-mark）。cls："hero"（大）、"hero sm" */
@@ -466,7 +493,7 @@ window.PR = window.PR || {};
      - 系統外觀變了：主題是「跟隨系統」才重算，一樣不寫；明確選了淺色／深色的不理它；
      - 閱讀頁重新套用設定（applyPrefs）之前先 PR.pullShared()，記憶裡過期的值套不回去。
      scripts/theme_loop_check.cjs 會開外殼＋兩份文件實際換一遍，數有沒有在閃。 */
-  PR.SHARED_PREFS = ["lookV", "uifont", "flow", "theme", "skin", "skinCustom", "skinVars", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
+  PR.SHARED_PREFS = ["surface", "corner", "tex", "tune", "pair", "skinL", "skinD", "looks", "lookV", "uifont", "flow", "theme", "skin", "skinCustom", "skinVars", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
   PR.sharedPrefs = function () {
     const s = PR.ls.get("easyread-prefs", {}) || {}, o = {};
     for (const k of PR.SHARED_PREFS) if (s[k] !== undefined) o[k] = s[k];
@@ -476,7 +503,7 @@ window.PR = window.PR || {};
 
   let sentSource = null, flipTimes = [], frozenUntil = 0;
   PR.applyTheme = function (theme) {
-    const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const dark = PR.isDark(theme);
     const next = dark ? "dark" : "light", root = document.documentElement;
     if (root.dataset.theme !== next) {
       // 保險絲：正常用不可能兩秒內換十幾次。真的發生就是哪裡又在互相蓋：停三秒不跟，畫面不會一直閃
@@ -489,7 +516,7 @@ window.PR = window.PR || {};
     }
     // 桌面版：視窗的材質、系統畫的東西要跟著亮暗（只有最外層那一頁拿得到橋；iframe 裡改了主題，外殼靠 storage 事件跟上）。同一個值只送一次
     try {
-      const d = window.easyreadDesktop, src = theme === "dark" || theme === "light" ? theme : "system";
+      const d = window.easyreadDesktop, src = theme === "dark" || theme === "light" ? theme : theme === "clock" ? next : "system";
       if (d && d.setTheme && src !== sentSource) { sentSource = src; d.setTheme(src); }
     } catch (e) { /* 不是桌面版 */ }
   };
@@ -497,12 +524,14 @@ window.PR = window.PR || {};
     if (e.key !== "easyread-prefs") return;
     const s = PR.sharedPrefs(), root = document.documentElement;
     PR.pullShared();
-    const dark = s.theme === "dark" || (s.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const dark = PR.isDark(s.theme);
     const big = root.dataset.theme !== (dark ? "dark" : "light") || (root.dataset.skin || "") !== (s.skin || "");  // 深淺、主題換了：跟著淡入淡出；拉滑桿那種一直在變的直接套
     const go = () => { PR.applyTheme(s.theme); if (PR.applyLook) PR.applyLook(); };
     if (big && PR.lookTransition) PR.lookTransition(go); else go();
     PR.emit && PR.emit("shared-prefs", s);  // 閱讀頁的 Aa 開著的話，選中的那一格跟上
   });
+  // 照時間換深淺：每分鐘看一次，到點了就跟著換（每一格各看各的，算出來都一樣）
+  setInterval(() => { const s = PR.sharedPrefs(); if (s.theme === "clock" && document.documentElement.dataset.theme !== (PR.isDark("clock") ? "dark" : "light")) PR.lookTransition(() => { PR.applyTheme("clock"); PR.applyLook(); }); }, 60000);
   // 外殼換外觀時在它的 View Transitions 裡叫每一格的這個（PR.lookTransition 的 syncFrames）：照 localStorage 換好，和 storage 事件做的一樣
   PR.syncLook = function () {
     const s = PR.sharedPrefs();

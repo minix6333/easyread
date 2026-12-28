@@ -9,6 +9,9 @@
   if (!S || typeof document === "undefined") return;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* 開場的標誌：第一格畫好了就收 */
+  const boot = PR.$("#boot"), bye = () => { if (!boot || boot._bye) return; boot._bye = 1; boot.classList.add("bye"); setTimeout(() => boot.remove(), 340); };
+  PR.on("tab-revealed", bye); setTimeout(bye, 2600);
   /* ---------- 一、封面飛過去 ---------- */
   let fly = null;  // { id（分頁）, el, veil, at（開始的時間）, t（保底） }
   const frameFor = (path) => PR.$$("#frames iframe").find((f) => { try { return f.contentWindow === S.frameOf(path); } catch (e) { return false; } });
