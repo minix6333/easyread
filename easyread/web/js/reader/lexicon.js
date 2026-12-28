@@ -41,7 +41,7 @@
     if (seg === "gloss") return '<div class="lx">' + tabs + glossaryHtml() + "</div>";
     if (building) return '<div class="lx">' + tabs + '<div class="lx-busy"><span class="spin"></span>' + PR.esc(PR.t("AI 正在讀整份、整理術語和符號…")) + '<button class="btn sm line" data-lx="stop">' + PR.t("停止") + "</button></div></div>";
     if (!items().length) {
-      return '<div class="lx">' + (hasGloss ? tabs : "") + '<div class="lx-empty">' + PR.icon("type", "sm") + "<p>" + PR.esc(PR.t("整理一份這份文件的術語和符號：每一個在這裡是什麼意思、在第幾頁定義的。")) + "</p>" +
+      return '<div class="lx">' + (hasGloss ? tabs : "") + '<div class="lx-empty">' + PR.art("search") + "<p>" + PR.esc(PR.t("整理一份這份文件的術語和符號：每一個在這裡是什麼意思、在第幾頁定義的。")) + "</p>" +
         (can ? '<button class="btn sm accent" data-lx="build">' + PR.icon("sparkle", "sm") + PR.t("請 AI 整理") + "</button><small>" + PR.esc(PR.t("讀一次整份，大約半分鐘到一分鐘")) + "</small>" : "") + "</div></div>";
     }
     const q = norm(query), list = (seg === "symbol" ? syms : terms).filter((x) => !q || norm(x.t + " " + x.def).includes(q));

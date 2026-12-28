@@ -9,7 +9,8 @@
 
   const EDGE = ".gc > .cv, .hm-w, .nt1, .ct, .sk, .spg section, .tb-c, .row.bc, .hc-a .cv, .im-doc, .kb-c, .iz, .mdl, .ncard, .dt-cover, .ov-card .ov-pic, .skin-card .sk-prev, .ch-empty .chips button, .mc-cards .mc, .engine-cards button, .cloud-card, .ai-app, .trash-row, .pc, .fl";
   const SPEC = ".btn.primary, .btn.accent, .im-go";  // 主要的按鈕：滑鼠底下一點反光跟著走（css/fx.css 的 .lit-sp）
-  let lit = null, sp = null, raf = 0, ev = null;
+  const TILT = ".dt-cover, .hc-a .cv, .hc-hero .cv, .skin-card .sk-prev, .dock-ais button, .scn";  // 大的卡片：跟著滑鼠微微傾斜（css/fx.css 的 .tilt）
+  let lit = null, sp = null, tl = null, raf = 0, ev = null;
   function edge() {
     raf = 0;
     const el = ev.target && ev.target.closest ? ev.target.closest(EDGE) : null, b = ev.target && ev.target.closest ? ev.target.closest(SPEC) : null;
@@ -20,6 +21,9 @@
       lit = el;
       if (el) el.classList.add("lit-edge");
     }
+    const c = ev.target && ev.target.closest ? ev.target.closest(TILT) : null;
+    if (c !== tl) { if (tl) { tl.classList.remove("tilt"); tl.style.removeProperty("--rx"); tl.style.removeProperty("--ry"); } tl = c; if (c && !still()) c.classList.add("tilt"); }
+    if (c) { const q = c.getBoundingClientRect(); c.style.setProperty("--ry", (((ev.clientX - q.left) / q.width - 0.5) * 9).toFixed(2) + "deg"); c.style.setProperty("--rx", (((ev.clientY - q.top) / q.height - 0.5) * -8).toFixed(2) + "deg"); }
     if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty("--gx", Math.round(ev.clientX - r.left) + "px");
@@ -27,7 +31,7 @@
   }
   if (matchMedia("(hover: hover)").matches) {
     document.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; ev = e; if (!raf) raf = requestAnimationFrame(edge); }, { passive: true });
-    document.documentElement.addEventListener("pointerleave", () => { if (lit) { lit.classList.remove("lit-edge"); lit = null; } });
+    document.documentElement.addEventListener("pointerleave", () => { if (lit) { lit.classList.remove("lit-edge"); lit = null; } if (tl) { tl.classList.remove("tilt"); tl = null; } if (sp) { sp.classList.remove("lit-sp"); sp = null; } });
   }
 
   /* 頂欄底下那段淡出只蓋在紙上（flux.css 的 --pl／--pr）：紙離頂欄兩邊多遠。紙變寬變窄、視窗變了才量 */

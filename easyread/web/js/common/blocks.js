@@ -1876,7 +1876,9 @@
       clearDrop();
       if (!el) return;
       const r = el.getBoundingClientRect(), left = r.left + (full ? 44 : 22), own = DRAG && DRAG.root === root && state.selected.has(b.id);
-      const side = full && (!DRAG || !DRAG.cols) && !own && b.type !== "auto" ? (e.clientX > r.right - Math.min(150, r.width * 0.22) ? "drop-right" : e.clientX < left + Math.min(46, r.width * 0.08) && e.clientX > left - 40 ? "drop-left" : "") : "";
+      // 並排成欄：要在這一塊真正的左右邊、而且在中間的高度；靠近上下緣一律是插在前面／後面（不然放在一行開頭就誤判成並排）
+      const rim = Math.min(7, r.height * 0.22), sideOk = e.clientY > r.top + rim && e.clientY < r.bottom - rim;
+      const side = full && sideOk && (!DRAG || !DRAG.cols) && !own && b.type !== "auto" ? (e.clientX > r.right - Math.min(120, r.width * 0.17) ? "drop-right" : e.clientX < left + 14 && e.clientX > left - 44 ? "drop-left" : "") : "";
       if (side && (b.type !== "cols" || b.cols.length < 4)) { el.classList.add(side); return; }
       el.classList.add(e.clientY < r.top + r.height / 2 ? "drop-before" : "drop-after");
     });

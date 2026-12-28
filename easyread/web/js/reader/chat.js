@@ -337,7 +337,7 @@
       '<button class="tx" data-c="rename" title="' + (st.streaming ? PR.t("请先停止当前回答") : PR.t("改名")) + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.icon("edit", "sm") + '</button><button class="tx" data-c="del" title="' + (st.streaming ? PR.t("请先停止当前回答") : PR.t("删除")) + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.icon("trash", "sm") + "</button></div>").join("");
     // 對話多了（超過六串）：最上面一格搜尋，打字就只留標題對得上的（不重畫，只藏起來）
     const find = st.threads.length > 6 ? '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="find" placeholder="' + PR.t("找對話") + '" autocomplete="off"></label>' : "";
-    return '<div class="ch-list"><button class="ch-thread newt" data-c="new">' + PR.icon("plus", "sm") + PR.t("新对话") + "</button>" + find + (rows || '<div class="hint" style="padding:10px 12px">' + PR.t("还没有对话。") + "</div>") + "</div>";
+    return '<div class="ch-list"><button class="ch-thread newt" data-c="new">' + PR.icon("plus", "sm") + PR.t("新对话") + "</button>" + find + (rows || '<div class="ch-none">' + PR.art("chat", "sm") + "<p>" + PR.t("还没有对话。") + "</p></div>") + "</div>";
   }
   function msgHtml(m, i) {
     if (m.role === "user") {

@@ -23,9 +23,19 @@
     { name: "Gemini", url: "https://gemini.google.com/app", tint: "#4c8df6" },
     { name: "Perplexity", url: "https://www.perplexity.ai/", tint: "#1f9aab" },
     { name: "NotebookLM", url: "https://notebooklm.google.com/", tint: "#7c6cf0" },
-    { name: "Google 翻譯", url: "https://translate.google.com/", tint: "#3f83f8" },  // i18n-ok 產品名
+    { name: "Google 翻譯", s: PR.t && PR.t("翻譯"), url: "https://translate.google.com/", tint: "#3f83f8" },  // i18n-ok 產品名
     { name: "DeepL", url: "https://www.deepl.com/translator", tint: "#3d6fc4" },
+    { name: "Google Scholar", s: "Scholar", url: "https://scholar.google.com/", tint: "#3367d6" },
+    { name: "Semantic Scholar", s: "Semantic", url: "https://www.semanticscholar.org/", tint: "#1857b6" },
+    { name: "arXiv", url: "https://arxiv.org/", tint: "#b31b1b" },
+    { name: "Hugging Face", s: "HF Papers", url: "https://huggingface.co/papers", tint: "#d39a00" },
+    { name: "GitHub", url: "https://github.com/", tint: "#6b7280" },
+    { name: "Wikipedia", url: "https://zh.wikipedia.org/", tint: "#6b7280" },
+    { name: "YouTube", url: "https://www.youtube.com/", tint: "#e02a1f" },
+    { name: "Notion", url: "https://www.notion.so/", tint: "#6b7280" },
+    { name: "Overleaf", url: "https://www.overleaf.com/project", tint: "#2f8a3a" },
   ];
+  const AI_N = 5;  // 前五個是 AI（起始頁放大），其餘是查資料、翻譯
   const TINTS = ["#10a37f", "#d97757", "#4c8df6", "#1f9aab", "#7c6cf0", "#d6457f", "#c98a12", "#6b7280"];
   /* 拖 App 圖示進來：這些有網頁版的開網頁版 */
   const APPS = { chatgpt: "https://chatgpt.com/", claude: "https://claude.ai/", gemini: "https://gemini.google.com/app", perplexity: "https://www.perplexity.ai/",
@@ -177,7 +187,7 @@
   const isOn = (a) => (a.kind === "app" ? nativeOn === a.id : a.id === st.active && !nativeOn);
   function appIcon(a) {
     return a.icon ? '<img src="' + PR.esc(a.icon) + '" alt="" draggable="false">'
-      : '<i class="ltr" style="--tint:' + M.tintOf(a.url || "", a.name) + '">' + PR.esc((a.name || "?").trim().charAt(0).toUpperCase()) + "</i>";
+      : (PR.brand && PR.brand(a.url || "")) || '<i class="ltr" style="--tint:' + M.tintOf(a.url || "", a.name) + '">' + PR.esc((a.name || "?").trim().charAt(0).toUpperCase()) + "</i>";
   }
   /* 分頁列上開關這一欄的那顆：用現在這個 AI 的圖示，一眼認得出按了會出現什麼；還沒加過就是一顆對話的圖示 */
   function dockFace() {
@@ -237,7 +247,8 @@
       html = '<div class="dock-empty" title="' + PR.esc(more) + '">' +
         '<form class="dock-url" title="">' + PR.icon("link", "sm") + '<input type="text" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="' + PR.t("要嵌的網址") + '" placeholder="' + PR.t("輸入網址，或把連結拖進來") + '">' +
         '<button type="submit" class="go" title="' + PR.t("加入") + '">' + PR.icon("arrowUp", "sm") + "</button></form>" +
-        '<div class="dock-presets">' + PRESETS.map((p, i) => '<button data-preset="' + i + '" style="--k:' + i + '" title=""><i class="ltr" style="--tint:' + p.tint + '">' + PR.esc((p.name || "?").slice(0, 1)) + "</i><span>" + PR.esc(p.name) + "</span></button>").join("") +
+        '<div class="dock-ais">' + PRESETS.slice(0, AI_N).map((p, i) => '<button data-preset="' + i + '" style="--k:' + i + ";--tint:" + p.tint + '" title="">' + PR.brand(p.url) + "<span>" + PR.esc(p.name) + "</span></button>").join("") + "</div>" +
+        '<div class="dock-presets">' + PRESETS.slice(AI_N).map((p, i) => '<button data-preset="' + (i + AI_N) + '" style="--k:' + (i + AI_N) + '" title="' + (p.s ? PR.esc(p.name) : "") + '">' + PR.brand(p.url) + "<span>" + PR.esc(p.s || p.name) + "</span></button>").join("") +
         (native ? '<button data-d="pickapp" title="">' + PR.icon("panel", "sm") + "<span>" + PR.t("貼齊一個 App…") + "</span></button>" : "") + "</div>" +
         (cur && cur.kind === "app" ? '<p class="again">' + PR.t("要再把「{name}」貼在旁邊：點上面它的圖示。", { name: PR.esc(cur.name) }) + "</p>" : "") + "</div>";
     } else if (cur.failed) {

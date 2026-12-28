@@ -67,23 +67,22 @@
   };
   PR.bumpFont = (d) => { PR.setPref("fs", Math.min(28, Math.max(13, PR.prefs.fs + d)), true); PR.toast(PR.t("字号 {n} px", { n: PR.prefs.fs }), null, 900); };
 
-  function segHtml(key, opts) {
-    return '<div class="seg">' + opts.map(([v, label]) => '<button data-p="' + key + '" data-v="' + v + '" class="' + (String(key === "noteView" && PR.noteView ? PR.noteView() : PR.prefs[key]) === String(v) ? "on" : "") + '">' + label + "</button>").join("") + "</div>";
-  }
   const pct = (v, min, max) => Math.round(((Number(v) - min) / (max - min)) * 100);
-  function slider(key, label, min, max, step, unit) {
-    // 和設定 → 外觀同一種滑桿（細軌道、白色圓鈕；--p 是填到哪裡）
-    return '<div class="row slider"><span>' + label + '</span><input type="range" class="look-range" data-r="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + PR.prefs[key] + '" style="--p:' + pct(PR.prefs[key], min, max) + '%"><b data-rv="' + key + '">' + PR.prefs[key] + unit + "</b></div>";
-  }
+  /* 一組磚：看得到選了會變什麼樣（字型寫在自己的字上、夜間頁面是一張小頁面） */
+  const now = (key) => String(key === "noteView" && PR.noteView ? PR.noteView() : PR.prefs[key]);
+  const tiles = (key, cls, list) => '<div class="aa-g ' + cls + '">' + list.map(([v, face, label]) => '<button type="button" data-p="' + key + '" data-v="' + v + '" class="' + (now(key) === String(v) ? "on" : "") + '"><i>' + face + "</i><span>" + label + "</span></button>").join("") + "</div>";
+  const drag = (key, a, b, label, min, max, step, unit) => '<label class="aa-r" title="' + label + '"><i>' + a + '</i><input type="range" class="look-range" data-r="' + key + '" aria-label="' + label + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + PR.prefs[key] + '" style="--p:' + pct(PR.prefs[key], min, max) + '%"><i>' + b + '</i><b data-rv="' + key + '">' + PR.prefs[key] + unit + "</b></label>";
   PR.renderSettings = function () {
+    const ic = (n) => PR.icon(n, "sm"), page = "<u><s></s><s></s><s></s></u>";
     PR.$("#settings").innerHTML =
       '<div class="row view-row-narrow">' + PR.viewSegHtml(true) + "</div>" +
-      '<div class="row"><span>' + PR.t("版面") + "</span>" + segHtml("layout", [["pdf", PR.t("PDF 優先")], ["article", PR.t("文章優先")]]) + "</div>" +
-      slider("fs", PR.t("字号"), 13, 28, 1, " px") + slider("measure", PR.t("版心"), 26, 50, 1, PR.t(" 字")) + slider("lh", PR.t("行距"), 1.5, 2.4, 0.05, "") +
-      '<div class="row"><span>' + PR.t("字体") + "</span>" + segHtml("font", [["sans", PR.t("黑体")], ["round", PR.t("圓體")], ["serif", PR.t("宋体")]]) + "</div>" +
-      '<div class="row"><span>' + PR.t("頁面筆記") + "</span>" + segHtml("noteView", [["flags", PR.t("標籤")], ["cards", PR.t("卡片")], ["dots", PR.t("圓點")]]) + "</div>" +
-      '<div class="row"><span>' + PR.t("外觀") + "</span>" + segHtml("theme", [["light", PR.t("浅色")], ["dark", PR.t("深色")], ["auto", PR.t("跟随系统")]]) + "</div>" +
-      '<div class="row"><span>' + PR.t("夜間頁面") + "</span>" + segHtml("night", [["invert", PR.t("反相")], ["dim", PR.t("調暗")], ["none", PR.t("原色")]]) + "</div>" +
+      '<div class="aa-now" aria-hidden="true"><p>' + PR.t("讀得舒服，才讀得久。") + "</p><p>Reading should feel effortless.</p></div>" +
+      '<div class="aa-b">' + drag("fs", '<em style="font-size:12px">A</em>', '<em style="font-size:19px">A</em>', PR.t("字号"), 13, 28, 1, " px") + drag("measure", ic("shrink"), ic("wide"), PR.t("版心"), 26, 50, 1, PR.t(" 字")) + drag("lh", ic("alignl"), ic("rows"), PR.t("行距"), 1.5, 2.4, 0.05, "") + "</div>" +
+      tiles("font", "f", [["sans", PR.t("永") + "a", PR.t("黑体")], ["round", PR.t("永") + "a", PR.t("圓體")], ["serif", PR.t("永") + "a", PR.t("宋体")]]) +
+      "<h5>" + PR.t("版面") + "</h5>" + tiles("layout", "two", [["pdf", ic("page"), PR.t("PDF 優先")], ["article", ic("origtext"), PR.t("文章優先")]]) +
+      "<h5>" + PR.t("頁面筆記") + "</h5>" + tiles("noteView", "", [["flags", ic("tag"), PR.t("標籤")], ["cards", ic("sticky"), PR.t("卡片")], ["dots", ic("spot"), PR.t("圓點")]]) +
+      "<h5>" + PR.t("外觀") + "</h5>" + tiles("theme", "", [["light", ic("sun"), PR.t("浅色")], ["dark", ic("moon"), PR.t("深色")], ["auto", ic("contrast"), PR.t("跟随系统")]]) +
+      (document.documentElement.dataset.theme === "dark" ? "<h5>" + PR.t("夜間頁面") + "</h5>" + tiles("night", "n", [["invert", page, PR.t("反相")], ["dim", page, PR.t("調暗")], ["none", page, PR.t("原色")]]) : "") +
       '<div class="row hintrow"><button class="linkish" data-reset-type>' + PR.t("恢复默认") + '</button><span class="grow"></span>' +
       (PR.store.mode === "server" ? '<button class="linkish" data-open-settings="reading">' + PR.t("更多设置…") + "</button>" : "") + "</div>";
   };

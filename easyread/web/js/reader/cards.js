@@ -60,7 +60,7 @@
   }
   function listHtml() {
     if (!st.cards.length && !st.drafts.length && !st.adding && !st.drafting) {
-      return '<div class="cd-empty">' + PR.icon("l-brain", "sm") + "<p>" + PR.esc(PR.t("把要記住的變成問答卡，到期了再拿出來考自己。")) + "</p></div>";
+      return '<div class="cd-empty">' + PR.art("cards") + "<p>" + PR.esc(PR.t("把要記住的變成問答卡，到期了再拿出來考自己。")) + "</p></div>";
     }
     const now = Date.now();
     return '<div class="cd-list">' + st.cards.slice().sort((a, b) => (a.page || 0) - (b.page || 0) || String(a.created).localeCompare(String(b.created))).map((c) => {

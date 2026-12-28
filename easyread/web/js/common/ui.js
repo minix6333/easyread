@@ -95,7 +95,7 @@
   document.addEventListener("scroll", (e) => {
     const y = topOf(e.target);
     if (y == null || scrT) return;
-    scrT = requestAnimationFrame(() => { scrT = 0; const v = topOf(e.target); if (v != null && document.body) document.body.classList.toggle("scrolled", v > 14); });
+    scrT = requestAnimationFrame(() => { scrT = 0; const v = topOf(e.target); if (v != null && document.body) document.body.classList.toggle("scrolled", v > 14); if (v != null && !e.target.matches && document.body) document.body.classList.toggle("art-scrolled", v > 14); });  // art-scrolled：整頁捲了沒（PDF 和文章並排時，左邊 PDF 捲的不算）
   }, { capture: true, passive: true });
 
   /* ---------- 彈簧曲線、FLIP ----------

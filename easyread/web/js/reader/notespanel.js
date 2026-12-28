@@ -125,7 +125,7 @@
       if (pnPages.includes(p)) h += pnHtml(p);
       for (const it of list) if (it.page === p) h += PR.cardHtml(it, editing);
     }
-    if (!pages.length) h = '<p class="hint np-empty">' + (filter === "all" && !query && !color ? PR.t("選取文字就能畫線、寫筆記、問 AI") : PR.t("这个分类下没有内容。")) + "</p>";
+    if (!pages.length) h = '<div class="np-empty">' + PR.art(filter === "all" && !query && !color ? "notes" : "search") + "<p>" + (filter === "all" && !query && !color ? PR.t("選取文字就能畫線、寫筆記、問 AI") : PR.t("这个分类下没有内容。")) + "</p></div>";
     return h;
   }
 
