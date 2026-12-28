@@ -121,6 +121,8 @@
     filter.setAttribute("color-interpolation-filters", "sRGB");
 
     const feImage = document.createElementNS(SVG_NS, "feImage");
+    // FOLI: a 1px placeholder until the map is drawn (an empty href shows up as a nameless resource entry)
+    feImage.setAttribute("href", "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==");
     feImage.setAttribute("x", "0");
     feImage.setAttribute("y", "0");
     feImage.setAttribute("result", "map");
