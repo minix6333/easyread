@@ -280,12 +280,19 @@
       '<span class="sk-w" title="' + PR.esc(PR.t("多寡：只看最關鍵的 → 全部")) + '">' + [1, 2, 3].map((w) => '<button data-skw="' + w + '" class="' + (st.w >= w ? "on" : "") + '"><i></i></button>').join("") + "</span><s></s>" +
       '<button data-sks="-1" title="' + PR.esc(PR.t("上一句（⇧⇥）")) + '">' + PR.icon("up", "sm") + '</button><button data-sks="1" title="' + PR.esc(PR.t("下一句（⇥）")) + '">' + PR.icon("down", "sm") + '</button><button data-skx title="' + PR.esc(PR.t("關掉（H）")) + '">' + PR.icon("x", "sm") + "</button>";
   }
-  function step(d) {
+  async function step(d) {
     const xs = flat();
     if (!xs.length) return;
     let i = xs.findIndex((x) => x.id === cur);
     if (i < 0) { let p = PR.pdfPage(); if (!pdf()) p = nowPage(); i = d > 0 ? xs.findIndex((x) => x.p >= p) - 1 : xs.findIndex((x) => x.p >= p); if (i < -1) i = xs.length - 2; }
-    jumpSkim(xs[(i + d + xs.length) % xs.length]);
+    let j = (i + d + xs.length) % xs.length;
+    for (let k = 0; k < 10 && pdf(); k++) {  // AI 抄的句子偶爾和頁面上的字對不起來：跳過，停在下一句真的亮得出來的
+      const x = xs[j];
+      if (!x.rects) { const chars = await PR.charsFor(x.p), idx = PR.quoteAt(chars, x.q); x.rects = idx ? PR.lineBoxes(chars, idx) : []; }
+      if (x.rects.length) break;
+      j = (j + d + xs.length) % xs.length;
+    }
+    jumpSkim(xs[j]);
   }
   let fT = 0;
   document.addEventListener("click", (e) => {

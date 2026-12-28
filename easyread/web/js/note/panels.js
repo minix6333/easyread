@@ -22,6 +22,7 @@
   let cats = [], catStyle = {};  // 有哪些分類（文獻庫側欄設定的＋別的筆記用到的）、它們的圖示顏色（存在文獻庫，/api/notes 的 folders）
   const others = { papers: null };  // 關聯的論文叫什麼名字
 
+  if (!$("#outlineBtn")) return;  // 匯出用的列印頁（?print=1）：整頁只剩內容，兩側的欄都不在
   $("#outlineBtn").innerHTML = ic("outline", "list");
   $("#inspBtn").innerHTML = PR.icon("panelright", "sm");
 
@@ -175,6 +176,7 @@
     if (!!was !== !!tab) morph(run); else run();
   }
   narrow.addEventListener("change", () => {  // 視窗拉過寬窄的分界：窄了就都收起來，寬了回到上次的樣子
+    if (!$("#noteInsp")) return;  // 匯出用的列印頁：兩側的欄已經拿掉了
     Object.assign(ui, narrow.matches ? { outline: false, insp: "" } : { outline: saved.outline, insp: saved.insp });
     $("#noteInsp").innerHTML = ""; $("#noteOutline").dataset.key = "";
     paintOutline(); paintInsp();
