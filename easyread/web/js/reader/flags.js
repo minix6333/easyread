@@ -81,10 +81,10 @@
 
   /* ---------- 一片標籤 ---------- */
   function flagHtml(n) {
-    const isQ = n.kind === "question", replies = PR.repliesTo(n.id), asking = PR.asking.has(n.id), text = PR.flagClip(n.body, 260);
+    const isQ = n.kind === "question", replies = PR.repliesTo(n.id), asking = PR.asking.has(n.id), text = PR.flagsFull && PR.flagsFull() ? String(n.body || "") : PR.flagClip(n.body, 260);
     const inner = text ? (/[$`*#|>[\]]|\n/.test(text) ? PR.mdBlocks(text) : "<p>" + PR.esc(text) + "</p>") : '<p class="q0">' + PR.esc((n.quote || PR.t("框選的區域")).slice(0, 80)) + "</p>";
     const state = isQ ? (asking ? '<i class="fl-s busy"></i>' : replies.length ? '<i class="fl-s">' + PR.icon("sparkle", "sm") + "</i>" : '<i class="fl-s wait"></i>') : "";
-    return '<div class="fl ' + (isQ ? "q" : "c-" + (n.color || "yellow")) + '" data-note="' + PR.esc(n.id) + '" tabindex="-1"><div class="fl-b">' + inner + "</div>" + state +
+    return '<div class="fl ' + (isQ ? "q" : "c-" + (n.color || "yellow")) + '" data-note="' + PR.esc(n.id) + '" tabindex="-1">' + (PR.tagMark ? PR.tagMark(n) : "") + '<div class="fl-b">' + inner + "</div>" + state +
       '<div class="fl-x"><button data-fl="pin" title="' + PR.esc(PR.t("釘在頁面上")) + '">' + PR.icon("pin", "sm") + '</button><button data-fl="menu" title="' + PR.esc(PR.t("更多")) + '">' + PR.icon("more", "sm") + "</button></div></div>";
   }
   function sheetHtml(page, body) {  // 本頁筆記：頁角那一片
@@ -195,7 +195,7 @@
       layer.dataset.sig = sig;
       layer.innerHTML = list.map((n) => {
         const u = n.ui || {}, q = n.kind === "question", rep = q ? PR.repliesTo(n.id)[0] : null;
-        return '<div class="pc ' + (q ? "q" : "c-" + (n.color || "yellow")) + '" data-note="' + PR.esc(n.id) + '" style="left:' + ((u.x || 0) * 100).toFixed(2) + "%;top:" + ((u.y || 0) * 100).toFixed(2) + "%;width:" + Math.round(u.w || 230) + "px" + (u.h ? ";height:" + Math.round(u.h) + "px" : "") + '">' +
+        return '<div class="pc ' + (q ? "q" : "c-" + (n.color || "yellow")) + (/^!\[[^\]]*\]\([^)\s]+\)$/.test(String(n.body || "").trim()) ? " pic" : "") + '" data-note="' + PR.esc(n.id) + '" style="left:' + ((u.x || 0) * 100).toFixed(2) + "%;top:" + ((u.y || 0) * 100).toFixed(2) + "%;width:" + Math.round(u.w || 230) + "px" + (u.h ? ";height:" + Math.round(u.h) + "px" : "") + '">' +
           '<div class="pc-x"><button data-fl="unpin" title="' + PR.esc(PR.t("收成標籤（回到頁邊）")) + '">' + PR.icon("tag", "sm") + '</button><button data-fl="menu" title="' + PR.esc(PR.t("更多")) + '">' + PR.icon("more", "sm") + '</button></div><div class="pc-b">' +
           PR.mdBlocks(n.body || n.quote || "") + (rep ? '<div class="pc-a">' + PR.mdBlocks(rep.body) + "</div>" : "") + '</div><i class="pc-r"></i></div>';
       }).join("");
@@ -335,7 +335,7 @@
     if (!e.target.closest || Date.now() - (drag0 || 0) < 260) return;
     const el = e.target.closest(".fl, .pc");
     if (!el) return;
-    if (e.target.closest("a[href]")) return;
+    if (e.target.closest("a[href], [data-nt-done]")) return;  // 待辦的方框自己處理（pagenote-plus.js）
     e.stopPropagation(); e.preventDefault();
     const b = e.target.closest("[data-fl]"), id = el.dataset.note;
     if (el.dataset.sheet) return PR.openPageSheet && PR.openPageSheet(+el.dataset.sheet);

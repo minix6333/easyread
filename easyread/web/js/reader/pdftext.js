@@ -275,7 +275,7 @@
   /* 點標記：畫線彈改色選單，筆記和提問打開便利貼 */
   document.addEventListener("click", (e) => {
     const page = e.target.closest && e.target.closest("#pageview .pv-page");
-    if (!page || e.target.closest(".pv-sticky, .pv-badge, a, button, textarea, input") || document.body.classList.contains("region-mode")) return;
+    if (!page || e.target.closest(".pv-sticky, .pv-badge, a, button, textarea, input") || document.body.classList.contains("region-mode") || document.body.classList.contains("recall")) return;  // recall：背誦模式，點一下是掀開（pagenote-plus.js）
     if (String(getSelection())) return;  // 正在選字
     const [x, y, r] = pointIn(page, e);
     const hit = noteAt(+page.dataset.n, x, y);

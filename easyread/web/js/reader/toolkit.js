@@ -23,6 +23,8 @@
     ["zen", "expand", PR.t("沉浸"), () => PR.toggleZen(), () => PR.zenOn && PR.zenOn(), () => PR.toggleZen],
     ["write", "textT", PR.t("寫在頁面上"), () => PR.toggleTextMode(), () => PR.textMode && PR.textMode(), () => PR.toggleTextMode && pdf()],
     ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
+    ["recall", "eye", PR.t("背誦"), () => PR.toggleRecall(), () => PR.recallOn && PR.recallOn(), () => PR.toggleRecall],
+    ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
     ["quiz", "l-brain", PR.t("考考我"), () => { PR.toggleChat(true); setTimeout(() => { const b = PR.$('#chatpanel [data-c="quiz"]'); if (b) b.click(); else PR.chatQuiz && PR.chatQuiz(); }, 350); }, null, () => PR.canChat && PR.canChat() && PR.feature("chat")],
     ["export", "exportfile", PR.t("帶走"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
   ].filter((t) => t[5]());

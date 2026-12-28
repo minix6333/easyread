@@ -334,6 +334,7 @@
       else if (f.dataset.fab === "noteview") {
         const v = PR.noteView();
         PR.menu(f, [{ head: PR.t("筆記怎麼顯示") }, { label: PR.t("標籤：字直接貼在頁邊"), icon: "tag", checked: v === "flags", fn: () => PR.setNoteView("flags") },
+          PR.setFlagsFull && v === "flags" ? { label: PR.t("標籤攤開全文"), icon: "summary", checked: PR.flagsFull(), fn: () => PR.setFlagsFull(!PR.flagsFull()) } : null,
           { label: PR.t("卡片：旁邊讓出一欄"), icon: "cols2", checked: v === "cards", fn: () => PR.setNoteView("cards") }, { label: PR.t("只留小圓點"), icon: "more", checked: v === "dots", fn: () => PR.setNoteView("dots") }]);
       }
       return;

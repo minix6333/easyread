@@ -446,3 +446,26 @@ body.gist-fold #paper .blk-figure .figure-media img { max-height: 168px; width: 
 .spine:hover { background: var(--pop-solid, var(--sheet)); box-shadow: var(--hi), var(--pop-shadow, 0 20px 50px -14px rgba(0, 0, 0, .7)), 0 0 0 .5px var(--line); } .spine:hover button { height: 30px; padding-right: 14px; border-radius: 9px; } .spine:hover span { max-width: 270px; opacity: 1; } .spine:hover .l2 { padding-left: 12px; } .spine button:hover { background: var(--row-hover); } .spine .on span, .spine button:hover span { color: var(--ink); }
 #where .wl { margin-left: 9px; color: var(--ink-3); font: 500 12px var(--ui); }
 @media (max-width: 900px) { .spine { display: none !important; } }
+
+/* ============ 十四、頁面筆記：分類、貼圖、書籤、背誦 ============ */
+.nt-key { --tc: #e9b63a; } .nt-doubt { --tc: #8d7bff; } .nt-todo { --tc: #3fb98a; } .nt-warn { --tc: #f0705c; } .nt-idea { --tc: #4aa8ff; }
+.nt { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--tc); } .nt svg.i { width: 15px; height: 15px; }
+.fl:has(> .nt) { padding-left: 32px; } .fl > .nt { position: absolute; left: 11px; top: 6px; } .l > .fl:has(> .nt) { padding-left: 32px; }
+.nt-todo.nt { width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 85%, transparent); color: transparent; transition: background .16s, color .16s, transform .2s cubic-bezier(.3, 1.6, .5, 1); } .nt-todo.nt:hover { background: color-mix(in srgb, var(--tc) 24%, transparent); transform: scale(1.12); } .nt-todo.nt.done { background: var(--tc); color: #0d1512; } .nt-todo.nt svg.i { width: 12px; height: 12px; stroke-width: 3; }
+.fl:has(.nt-todo.done) .fl-b, .card:has(.nt-todo.done) .body { opacity: .5; text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.mini > .fl:has(> .nt):not(.peek) > .nt { left: 2px; top: 5px; color: #14151b; } .mini > .fl:has(> .nt):not(.peek) { padding-left: 0; }
+.nt-row { display: inline-flex; gap: 1px; } .nt-row button { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-3); transition: color .14s, background .14s, transform .16s var(--out); } .nt-row button:hover { color: var(--tc); background: color-mix(in srgb, var(--tc) 15%, transparent); } .nt-row button.on { color: var(--tc); background: color-mix(in srgb, var(--tc) 20%, transparent); } .nt-row button:active { transform: scale(.9); } .nt-row svg.i { width: 15px; height: 15px; }
+.card .head .nt, .card .nt-top .nt { vertical-align: -3px; }
+.np-filters [data-nf^="t:"] { color: var(--ink-2); } .np-filters [data-nf^="t:"].on, .np-filters [data-nf^="t:"]:hover { color: var(--tc); }
+/* 標籤攤開全文 */
+body.fl-full .pv-flags:not(.mini) .fl-b, body.fl-full .art-flags:not(.mini) .fl-b { max-height: none; } body.fl-full .fl-b img { max-height: 180px; }
+/* 只有一張圖的便利貼：就是那張圖，沒有外框 */
+.pc.pic { padding: 0; background: none; box-shadow: none; border-radius: 8px; } .pc.pic .pc-b { overflow: visible; } .pc.pic .pc-b :is(p, a) { display: block; margin: 0; } .pc.pic img { display: block; width: 100%; border-radius: 8px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 14px 34px -16px rgba(0, 0, 0, .7); } .pc.pic:hover img { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 14px 34px -16px rgba(0, 0, 0, .7); } .pc.pic > .bar, .pc.pic::before { display: none; }
+/* 書籤緞帶 */
+.pv-rib { position: absolute; right: 26px; top: 0; z-index: 4; width: 22px; height: 38px; padding: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent) 45%, color-mix(in srgb, var(--accent) 78%, #000)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); transition: height .22s var(--out); cursor: pointer; } .pv-rib:hover { height: 30px; }
+/* 背誦模式：畫線的地方蓋起來 */
+body.recall .pv-mark:not(.q) { border-radius: 4px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uc) 82%, #fff) 0 7px, color-mix(in srgb, var(--uc) 68%, #fff) 7px 14px) !important; border: 0 !important; opacity: 1 !important; mix-blend-mode: normal !important; transition: opacity .22s; } body.recall .pv-mark.open:not(.q) { opacity: .16 !important; }
+body.recall .pv-page { cursor: pointer; } body.recall .pv-flags, body.recall .pv-pins, body.recall .art-flags { visibility: hidden; }
+body.recall #paper mark.hl:not(.q) { color: transparent !important; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--uc) 78%, var(--sheet)) 0 7px, color-mix(in srgb, var(--uc) 62%, var(--sheet)) 7px 14px) !important; border-radius: 5px; cursor: pointer; transition: color .2s; } body.recall #paper mark.hl:not(.q) * { color: transparent !important; } body.recall #paper mark.hl.open:not(.q), body.recall #paper mark.hl.open:not(.q) * { color: inherit !important; } body.recall #paper mark.hl.open:not(.q) { background: color-mix(in srgb, var(--uc) 20%, transparent) !important; }
+.rc-bar b { font: 650 15px var(--mono); color: var(--ink); } .rc-bar span { font: 500 13px var(--mono); color: var(--ink-3); margin-right: 4px; }
+.ik.tape { fill: var(--uc); pointer-events: all; cursor: pointer; transition: opacity .22s; } body.recall .ik.tape.open { opacity: .14; }

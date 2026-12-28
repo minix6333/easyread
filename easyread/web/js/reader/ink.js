@@ -84,7 +84,7 @@
     const p = ptsOf(s), [a, b] = p;
     if (s.t === "stamp") return [[a[0], a[1]]];
     if (!b) return p;
-    if (s.t === "rect") return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]], [a[0], a[1]]];
+    if (s.t === "rect" || s.t === "tape") return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]], [a[0], a[1]]];
     if (s.t === "tri") return p.concat([a]);
     if (s.t === "oval") { const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, rx = Math.abs(b[0] - a[0]) / 2, ry = Math.abs(b[1] - a[1]) / 2; return Array.from({ length: 25 }, (_, i) => [cx + rx * Math.cos(i * Math.PI / 12), cy + ry * Math.sin(i * Math.PI / 12)]); }
     return p;
@@ -155,6 +155,7 @@
     if (s.t === "stamp") { const [x, y] = ptsOf(s)[0] || [0, 0], k = s.w / 24; return '<g class="ik stamp' + c + '"' + at + ' transform="translate(' + r1(x - s.w / 2) + " " + r1(y - s.w / 2) + ") scale(" + k.toFixed(3) + ')">' + glyph(s.k || "star") + "</g>"; }
     if (s.t === "pen") return '<path class="ik pen' + c + '"' + at + ' d="' + penD(dense(ptsOf(s)), s.w) + '"/>';
     if (s.t === "mark") return '<path class="ik mark' + c + '"' + at + ' stroke-width="' + s.w + '" d="' + lineD(dense(ptsOf(s))) + '"/>';
+    if (s.t === "tape") { const p = ptsOf(s), a = p[0], b = p[1] || a, w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]); return '<rect class="ik tape' + c + '"' + at + ' x="' + r1(Math.min(a[0], b[0])) + '" y="' + r1(Math.min(a[1], b[1])) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(Math.min(60, w / 5, h / 5)) + '"/>'; }
     return '<path class="ik shape' + c + '"' + at + ' stroke-width="' + s.w + '" d="' + shapeD(s) + '"/>';
   }
   PR.inkSvg = (list) => (list || []).map((s, i) => strokeHtml(s, i)).join("");
@@ -212,7 +213,7 @@
   /* ---------- 工具 ---------- */
   const COLORS = ["ink", "red", "blue", "green", "orange", "purple", "pink", "yellow"];
   const SIZE = { pen: [16, 28, 52], mark: [120, 190, 290], shape: [18, 32, 56], stamp: [260, 360, 520] };
-  const SHAPES = ["line", "arrow", "rect", "oval", "tri"], SHAPE_ICON = { line: "line", arrow: "arrow2", rect: "box", oval: "circle", tri: "tri" };
+  const SHAPES = ["line", "arrow", "rect", "oval", "tri", "tape"], SHAPE_ICON = { line: "line", arrow: "arrow2", rect: "box", oval: "circle", tri: "tri", tape: "blend" };  // tape：膠帶，蓋住一塊，背誦模式點一下掀開
   const st = Object.assign({ tool: "pen", pen: { c: "blue", w: 1 }, mark: { c: "yellow", w: 1 }, shape: { c: "red", w: 1, k: "rect" }, stamp: { c: "red", w: 1, k: "star" } }, PR.ls.get(KEY, null) || {});
   const keep = () => PR.ls.set(KEY, st);
   const cur = () => st[st.tool] || st.pen;
@@ -222,7 +223,7 @@
   function barHtml() {
     const b = (k, icon, title, active) => '<button data-ik="' + k + '" class="' + (active ? "on" : "") + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
     const tool = st.tool, stampIcon = '<svg class="i sm ink-g c-' + st.stamp.c + '" viewBox="0 0 24 24">' + glyph(st.stamp.k === "num" ? "num:1" : st.stamp.k) + "</svg>";
-    return (sub === "shape" ? '<div class="ib-sub">' + SHAPES.map((k) => '<button data-shape="' + k + '" class="' + (st.shape.k === k ? "on" : "") + '" title="' + PR.esc({ line: PR.t("直線"), arrow: PR.t("箭頭"), rect: PR.t("方框"), oval: PR.t("圓"), tri: PR.t("三角形") }[k]) + '">' + PR.icon(SHAPE_ICON[k], "sm") + "</button>").join("") + "</div>"
+    return (sub === "shape" ? '<div class="ib-sub">' + SHAPES.map((k) => '<button data-shape="' + k + '" class="' + (st.shape.k === k ? "on" : "") + '" title="' + PR.esc({ line: PR.t("直線"), arrow: PR.t("箭頭"), rect: PR.t("方框"), tape: PR.t("膠帶：蓋住一塊，背的時候點一下掀開"), oval: PR.t("圓"), tri: PR.t("三角形") }[k]) + '">' + PR.icon(SHAPE_ICON[k], "sm") + "</button>").join("") + "</div>"
       : sub === "stamp" ? '<div class="ib-sub stamps">' + PR.INK_STAMPS.map(([k, name]) => '<button data-stamp="' + PR.esc(k) + '" class="' + (st.stamp.k === k ? "on" : "") + '" title="' + PR.esc(name) + '"><svg class="i ink-g c-' + st.stamp.c + '" viewBox="0 0 24 24">' + glyph(k === "num" ? "num:1" : k) + "</svg></button>").join("") + "</div>" : "") +
       '<div class="ib-row"><div class="ib-tools">' + b("pen", "pen", PR.t("鋼筆（P）"), tool === "pen") + b("mark", "highlighter", PR.t("螢光筆（M）"), tool === "mark") + b("shape", SHAPE_ICON[st.shape.k] || "shapes", PR.t("圖形（S）；再按一次換一種"), tool === "shape") +
       '<button data-ik="stamp" class="' + (tool === "stamp" ? "on" : "") + '" title="' + PR.esc(PR.t("印章（T）；再按一次換一種")) + '">' + stampIcon + "</button>" + b("eraser", "eraser", PR.t("橡皮擦（E）：整筆擦掉"), tool === "eraser") + "</div><s></s>" +

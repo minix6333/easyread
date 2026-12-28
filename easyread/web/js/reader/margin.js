@@ -105,7 +105,7 @@
     const qa = isQ && !editing ? { page } : null;
     const readBtn = qa && answered && PR.openQa ? act("read", "l-book-open", PR.t("打開閱讀")) : "";
     const head = qa ? '<div class="hd"><div class="qa-t">' + (d.body ? PR.md(d.body, { xref: false }) : "") + '</div><span class="acts">' + readBtn + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span></div>"
-      : '<div class="hd"><span class="ic">' + PR.icon(isQ ? "l-message-circle" : d.kind === "highlight" ? "marker" : "note", "sm") + '</span><span class="lbl">' + lbl + "</span>" +
+      : '<div class="hd">' + (PR.tagMark && PR.noteTag(d) ? PR.tagMark(d) : '<span class="ic">' + PR.icon(isQ ? "l-message-circle" : d.kind === "highlight" ? "marker" : "note", "sm") + "</span>") + '<span class="lbl">' + lbl + "</span>" +
       (page ? '<span class="where" title="' + PR.esc(PR.shortTime(d.updated || d.created)) + '">p.' + page + "</span>" : "") + '<span class="meta">' + PR.shortTime(d.updated || d.created) + '</span><span class="grow"></span>' +
       (editing ? "" : '<span class="acts">' + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span>") + "</div>";
     // 關聯的筆記：一排小標籤，點了跳過去，× 取消關聯
@@ -125,7 +125,7 @@
     const body = editing
       ? (PR.mdEd || ((h) => h))('<textarea rows="1" placeholder="' + (isQ ? PR.t("想問什麼？") : PR.t("寫筆記…")) + '">' + PR.esc(d.body || "") + "</textarea>", { bar: !isQ }) + quick +
         '<div class="kinds"><span class="kseg"><button data-k="note" class="' + (!isQ ? "on" : "") + '" title="' + PR.t("笔记") + '" aria-label="' + PR.t("笔记") + '">' + PR.icon(PR.hasIcon("sticky") ? "sticky" : "note", "sm") +
-          '</button><button data-k="question" class="' + (isQ ? "on" : "") + '" title="' + PR.t("提問") + '" aria-label="' + PR.t("提問") + '">' + PR.icon("l-message-circle", "sm") + "</button></span>" +
+          '</button><button data-k="question" class="' + (isQ ? "on" : "") + '" title="' + PR.t("提問") + '" aria-label="' + PR.t("提問") + '">' + PR.icon("l-message-circle", "sm") + "</button></span>" + (PR.tagRow && !isQ ? PR.tagRow(d) : "") +
         (isQ ? "" : colorDots(d)) + '<span class="grow"></span>' +
         (isQ && canAsk ? '<button class="ask-model" data-a="model" title="' + PR.t("换模型") + '"><span>' + PR.esc((PR.chatModel && PR.chatModel.label()) || PR.t("模型")) + "</span>" + PR.icon("chevron", "sm") + "</button>" +
           '<button class="send" data-a="send" title="' + PR.t("送出（Enter）") + '">' + PR.icon("arrowUp", "sm") + "</button>"
@@ -549,6 +549,7 @@
       pin ? (n.ui && n.ui.pin ? { label: PR.t("收成標籤（回到頁邊）"), icon: "tag", fn: () => PR.unpinNote(nid) } : { label: PR.t("釘在頁面上"), icon: "pin", fn: () => PR.pinNote(nid) }) : null,
       canAsk ? { label: isQ ? (answered ? PR.t("追问 AI") : PR.t("让 AI 回答")) : PR.t("让 AI 点评"), icon: "sparkle", fn: () => (isQ && answered ? PR.followUp(nid) : PR.askModel(nid)) } : null,
       (n.quote || n.region) && !isQ ? { dots: PR.HL_COLORS.map(([c, name]) => ({ color: "var(--ul-" + c + ")", title: name, on: (n.color || "yellow") === c, fn: () => { PR.saveNote(Object.assign({}, n, { color: c })); repaint(); } })) } : null,
+      PR.NOTE_TAGS && !isQ ? { row: PR.NOTE_TAGS.map(([k, icon, name]) => ({ icon, title: name, on: PR.noteTag(n) === k, fn: () => PR.setNoteTag(nid, k) })) } : null,
       "-",
       text ? { label: PR.t("複製文字"), icon: "copy", fn: () => navigator.clipboard.writeText(text).then(() => PR.toast(PR.t("已复制"), null, 1200)) } : null,
       n.kind !== "highlight" ? { label: isQ ? PR.t("改成笔记") : PR.t("改成问题"), icon: isQ ? "note" : "l-message-circle",

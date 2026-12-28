@@ -97,7 +97,7 @@
   };
   function matches(it) {
     const d = it.data, mine = it.src === "mine";
-    if (!KEEP(it)[filter]) return false;
+    if (filter.startsWith("t:") ? !(mine && PR.noteTag && PR.noteTag(d) === filter.slice(2)) : !KEEP(it)[filter]) return false;
     if (color && !(mine && d.kind !== "question" && (d.quote || d.region) && (d.color || "yellow") === color)) return false;
     if (!query) return true;
     const text = [d.body, d.quote, d.title, d.q].concat(mine ? PR.repliesTo(d.id).map((r) => r.body) : []).filter(Boolean).join("\n").toLowerCase();
@@ -166,12 +166,13 @@
   function notesHtml() {
     // 每種有幾條（沒有的那幾顆篩選鈕不出現，少一點雜訊；正在用的那顆一定留著）
     const all = allItems(), count = { all: all.length, mine: 0, hl: 0, q: 0, agent: 0, star: 0 };
-    for (const it of all) { const k = KEEP(it); for (const key of ["mine", "hl", "q", "agent", "star"]) if (k[key]) count[key]++; }
+    for (const it of all) { const k = KEEP(it); for (const key of ["mine", "hl", "q", "agent", "star"]) if (k[key]) count[key]++; const tg = it.src === "mine" && PR.noteTag ? PR.noteTag(it.data) : ""; if (tg && !(tg === "todo" && it.data.ui.done)) count["t:" + tg] = (count["t:" + tg] || 0) + 1; }
     const used = new Set(all.filter((it) => it.src === "mine" && it.data.kind !== "question" && (it.data.quote || it.data.region)).map((it) => it.data.color || "yellow"));
     // 篩選：一排圖示＋條數（全部、筆記、畫線、提問、AI、重點頁），字在滑鼠提示裡
     const chips = [["all", PR.t("全部"), "layers"], ["mine", PR.t("笔记"), "sticky"], ["hl", PR.t("划线"), "highlighter"], ["q", PR.t("提問"), "l-message-circle"], ["agent", "AI", "sparkle"], ["star", PR.t("重點頁"), "star"]]
+      .concat((PR.NOTE_TAGS || []).map(([k, ic, name]) => ["t:" + k, name, ic]))
       .filter(([k]) => k === "all" || count[k] || filter === k)
-      .map(([k, l, ic]) => '<button data-nf="' + k + '" class="' + (filter === k ? "on" : "") + '" title="' + PR.esc(l) + '" aria-label="' + PR.esc(l) + '">' + PR.icon(PR.hasIcon(ic) ? ic : "note", "sm") + (k !== "all" && count[k] ? '<i class="n">' + count[k] + "</i>" : "") + "</button>").join("");
+      .map(([k, l, ic]) => '<button data-nf="' + k + '" class="' + (filter === k ? "on" : "") + (k.startsWith("t:") ? " nt-" + k.slice(2) : "") + '" title="' + PR.esc(l) + '" aria-label="' + PR.esc(l) + '">' + PR.icon(PR.hasIcon(ic) ? ic : "note", "sm") + (k !== "all" && count[k] ? '<i class="n">' + count[k] + "</i>" : "") + "</button>").join("");
     const dots = used.size > 1 || color ? '<span class="dots">' + PR.HL_COLORS.filter(([c]) => used.has(c) || color === c).map(([c, name]) => '<button data-nc="' + c + '" class="dot-' + c + (color === c ? " on" : "") + '" title="' + name + '"></button>').join("") + "</span>" : "";
     return '<div class="np-search">' + PR.icon("search", "sm") + '<input id="npSearch" placeholder="' + PR.t("搜尋筆記…") + '" value="' + PR.esc(query) + '">' +
       '<button class="btn icon sm np-sort' + (sortBy === "recent" ? " on" : "") + '" data-np-act="sort" title="' + (sortBy === "recent" ? PR.t("現在照時間排（最新的在前）；點一下改成照頁") : PR.t("現在照頁排；點一下改成照時間（最新的在前）")) + '">' + PR.icon(sortBy === "recent" ? "clock" : "sort", "sm") + "</button>" +
