@@ -520,7 +520,7 @@
       const i = M.paneOf(st, from.id); if (i >= 0 && i !== st.focus) { st.focus = i; renderTabs(); renderPanes(); save(); }
     }
     else if (d.type === "key") key(String(d.key), !!d.shift);
-    else if (d.type === "painted" && from) revealed(from.id);  // 新開的分頁畫好了：淡入換上來
+    else if (d.type === "painted" && from) { PR.emit("tab-painted", from.id); revealed(from.id); }  // 新開的分頁畫好了：淡入換上來
     else if (d.type === "drag-file") { if (PR.fileDragHint) PR.fileDragHint(); }  // 有人拖著 PDF 經過某一格：整面變成匯入的入口（shell-fx.js）
     else if (d.type === "drag-link") { if (PR.dockDragHint) PR.dockDragHint(); }  // 有人拖著連結經過某一格：右緣亮出可以放下的地方
     else if (d.type === "close-self" && from) { closeTab(from.id); goHome(""); tellLibrary(); }  // 筆記把自己刪了：關掉那個分頁、回文獻庫（那邊會出「復原」）
