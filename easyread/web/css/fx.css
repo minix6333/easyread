@@ -134,6 +134,5 @@ body.pdf-main.art-open.art-scrolled #bar::before { opacity: 1; }
 #textDlg .help-head { gap: 18px; margin-bottom: 18px; } #textDlg .help-head h2 { font: 690 22px var(--ui); letter-spacing: -.016em; } .update-notes { border-radius: 18px; padding: 16px 22px; font: 450 14px/1.8 var(--ui); background: var(--fill); } .update-notes h4, .update-notes h3 { font: 640 15px var(--ui); margin: 14px 0 6px; } .mg { border-radius: 26px; padding: 26px 28px 22px; width: min(560px, 92vw); } .mg-title { font: 680 20px var(--ui); letter-spacing: -.014em; } .mg-route { border-radius: 18px; } .mg-row { font-size: 13px; } .mg-meta, .mg-notes { font-size: 13.5px; line-height: 1.75; } .mg-acts .btn { height: 40px; padding: 0 20px; border-radius: 13px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .rv-wrap .rv-card, .rv-wrap .rv-a { animation: none; } }
 
-/* ============ 換樣子：從按下去的那一點漫開（util.js 的 PR.lookTransition） ============ */
-html.flood::view-transition-old(root) { animation: none; mix-blend-mode: normal; z-index: 0; } html.flood::view-transition-new(root) { mix-blend-mode: normal; z-index: 1; animation: flood .78s cubic-bezier(.3, .55, .25, 1) both; } html.flood::view-transition-group(root) { animation-duration: .78s; }
-@keyframes flood { from { clip-path: circle(0 at var(--fx) var(--fy)); } to { clip-path: circle(var(--fr) at var(--fx) var(--fy)); } }
+/* ============ 換樣子：新的底圖從按下去的那一點漫開（flux.js 的 flood，util.js 的 PR.lookTransition） ============ */
+#flood { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2147483000; pointer-events: none; will-change: opacity; }

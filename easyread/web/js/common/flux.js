@@ -22,6 +22,11 @@ float fn(vec2 p, float t){ vec2 i = floor(p), f = fract(p), u = f*f*f*(f*(f*6. -
 float rnd(vec2 p){ uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u); uint n = (q.x ^ q.y) * 1597334673u; n ^= n >> 15; n *= 2654435761u; n ^= n >> 13; return float(n) * (1. / 4294967295.); }
 vec3 mix3(vec3 a, vec3 b, vec3 c, float x){ return x < .5 ? mix(a, b, x * 2.) : mix(b, c, x * 2. - 1.); }
 vec3 spec(float x){ return .5 + .5 * cos(6.2831853 * (x + vec3(.0, .33, .62))); }  // 薄膜干涉那種虹彩
+// 紗：左邊（側欄）、頂上（分頁列）厚一點，字才讀得清楚。直接畫在底圖裡——以前是蓋在上面的另一張整個視窗大的圖層（一百多 MB）
+uniform vec4 uV, uW; uniform vec3 uX;   // uV：左緣、250px 處的濃度、淡完的位置（寬的幾分之幾）、頂上的濃度；uW：顏色、整片的濃度；uX：視窗寬高（CSS 像素）、頂上淡完的位置
+vec3 veil(vec3 c, float k){ vec2 f = gl_FragCoord.xy / uR; float x = f.x * uX.x, y = (1. - f.y) * uX.y, e = 280. + uV.z * uX.x;
+  c = mix(c, uW.rgb, uW.a * k); c = mix(c, uW.rgb, uV.w * clamp(1. - y / max(uX.z, 1.), 0., 1.) * k);
+  return mix(c, uW.rgb, (x < 250. ? mix(uV.x, uV.y, x / 250.) : uV.y * clamp(1. - (x - 250.) / max(e - 250., 1.), 0., 1.)) * k); }
 `;
   const TAIL = /* i18n-ok 著色器 */ `
 void main(){
@@ -30,9 +35,30 @@ void main(){
   p -= d * w * (.10 + .22 * uK);                              // 滑鼠附近被輕輕推開
   vec3 c = scene(p, uv, uT);
   float hs = sin(uA.x), hc = cos(uA.x); c = c * hc + cross(vec3(.57735), c) * hs + .57735 * dot(vec3(.57735), c) * (1. - hc); // 自己調的：轉色相、濃淡、明暗
-  c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, uA.y); c = mix(1. - (1. - c) * (2. - uA.z), c * uA.z, uD); c = clamp(c, 0., 1.);
+  c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, uA.y); c = mix(1. - (1. - c) * (2. - uA.z), c * uA.z, uD); c = veil(clamp(c, 0., 1.), 1.);
   c += (rnd(gl_FragCoord.xy + 17.) - .5) * mix(.020, .030, uD) * uA.w;  // 細顆粒：不會有一圈圈的色階
   o = vec4(c, 1.);
+}`;
+  /* 換樣子的那一下（PR.flux.flood）：新的底圖像液體一樣從按下去的那一點漫開。邊緣是一圈有厚度的液體：把底圖往外折、亮的反光、一點虹彩，外緣落一道影子 */
+  const FLOOD = /* i18n-ok 著色器 */ `
+uniform vec4 uF; uniform float uG;   // 起點 x、y（像素，左下角起算）、半徑、邊有多厚；uG：紗蓋上來多少（漫開時是亮的，蓋滿時和底圖一樣）
+void main(){
+  vec2 q = gl_FragCoord.xy - uF.xy; float L = length(q), R = uF.z, W = uF.w; vec2 dir = q / max(L, .001), pn = q / uR.y;
+  float wob = (.62 * fn(dir * 1.5 + 3.1, uT * .9) + .55 * fn(dir * 3.4 - 1.7, uT * 1.3) + .40 * fn(pn * 5.2, uT * 1.1)) * min(R * .30, W * 3.2);
+  float d = R + wob - L;
+  if (d < -W) discard;
+  vec2 g = -dir + .35 * vec2(fn(pn * 7., uT), fn(pn * 7. + 9., uT)); g /= max(length(g), .001);
+  float rim = clamp(1. - d / W, 0., 1.), bend = rim * rim * (3. - 2. * rim);
+  vec2 uv = gl_FragCoord.xy / uR, p = (gl_FragCoord.xy - .5 * uR) / uR.y * uS + g * bend * .42 * uS;
+  vec3 c = scene(p, uv, uT);
+  float hs = sin(uA.x), hc = cos(uA.x); c = c * hc + cross(vec3(.57735), c) * hs + .57735 * dot(vec3(.57735), c) * (1. - hc);
+  c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, uA.y); c = mix(1. - (1. - c) * (2. - uA.z), c * uA.z, uD); c = veil(clamp(c, 0., 1.), uG);
+  float lit = max(0., dot(-g, normalize(vec2(.45, .9)))), th = smoothstep(.0, .16, rim) * smoothstep(1., .80, rim);
+  c += spec(rim * .9 + atan(dir.y, dir.x) * .32 + uT * .1) * th * mix(.10, .22, uD);
+  c = mix(c, vec3(mix(.32, .97, lit)), pow(rim, 3.) * mix(.38, .62, uD)); c += pow(lit, 6.) * smoothstep(.55, .92, rim) * .75;
+  c += (rnd(gl_FragCoord.xy + 17.) - .5) * mix(.020, .030, uD) * uA.w;
+  float a = smoothstep(-.8, .8, d), sh = d < 0. ? .42 * exp(d / (W * .22)) : 0.;
+  o = vec4(clamp(c, 0., 1.) * a, max(a, sh * (1. - a)));
 }`;
   const SCENES = {
     /* 液態鉻：和標誌同一種材質。黑鉻的面、攝影棚的燈條，邊緣把光拆成一點點虹彩 */
@@ -167,31 +193,44 @@ vec3 scene(vec2 p, vec2 uv, float t){
   const SHARP = { dots: 2, threads: 1.4, contour: 1.6, reed: 1.2 };  // 有細線、小點的場景要畫清楚一點（倍率上限）  // 靜止時的那一格（挑過構圖）；後備圖也是這一刻畫的，接得上
 
   /* ---------- WebGL ---------- */
-  function engine(canvas) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: true, desynchronized: false });
+  const NONE = [0, 0, 0, 0, 0, 0, 0, 0, 1];  // 沒有紗（預覽圖）
+  function engine(canvas, clear) {  // clear：底是透的（漫開用）
+    const gl = canvas.getContext("webgl2", { alpha: !!clear, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: true, desynchronized: false });
     if (!gl) return null;
     const progs = new Map();
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    function prog(name) {
-      if (progs.has(name)) return progs.get(name);
-      const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("flux " + name + ": " + gl.getShaderInfoLog(s)); return s; };
+    /* 編著色器要幾十到幾百毫秒：先交給瀏覽器的另一條執行緒編（build），ready() 問好了沒；prog() 是現在就要、等到好 */
+    const par = gl.getExtension("KHR_parallel_shader_compile"), wip = new Map();
+    function build(name) {
+      if (progs.has(name) || wip.has(name)) return;
+      const flood = name.endsWith("~"), scene = flood ? name.slice(0, -1) : name;
+      const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const p = gl.createProgram();
       gl.attachShader(p, make(gl.VERTEX_SHADER, "#version 300 es\nin vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }"));
-      gl.attachShader(p, make(gl.FRAGMENT_SHADER, HEAD + SCENES[name] + TAIL));
+      gl.attachShader(p, make(gl.FRAGMENT_SHADER, HEAD + SCENES[scene] + (flood ? FLOOD : TAIL)));
       gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("flux link " + name + ": " + gl.getProgramInfoLog(p));
+      wip.set(name, p);
+    }
+    function ready(name) { if (progs.has(name)) return true; build(name); return !par || !!gl.getProgramParameter(wip.get(name), par.COMPLETION_STATUS_KHR); }
+    function prog(name) {
+      if (progs.has(name)) return progs.get(name);
+      build(name);
+      const p = wip.get(name);
+      wip.delete(name);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("flux " + name + ": " + gl.getProgramInfoLog(p) + " " + gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s) || "").join(" "));
       const u = {};
-      for (const k of ["uR", "uT", "uP", "uK", "uD", "uS", "uA"]) u[k] = gl.getUniformLocation(p, k);
+      for (const k of ["uR", "uT", "uP", "uK", "uD", "uS", "uA", "uF", "uG", "uV", "uW", "uX"]) u[k] = gl.getUniformLocation(p, k);
       const out = { p, u, a: gl.getAttribLocation(p, "a") };
       progs.set(name, out);
       return out;
     }
     return {
-      gl,
+      gl, ready,
       draw(name, o) {
-        const q = prog(name);
+        const q = prog(o.flood ? name + "~" : name);
+        if (o.flood) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.useProgram(q.p);
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -199,6 +238,9 @@ vec3 scene(vec2 p, vec2 uv, float t){
         gl.vertexAttribPointer(q.a, 2, gl.FLOAT, false, 0, 0);
         gl.uniform2f(q.u.uR, canvas.width, canvas.height);
         gl.uniform1f(q.u.uT, o.t); gl.uniform2f(q.u.uP, o.px, o.py); gl.uniform1f(q.u.uK, o.k); gl.uniform1f(q.u.uD, o.dark ? 1 : 0); const m = o.tune || {}; gl.uniform1f(q.u.uS, (ZOOM[name] || 1.5) * (m.z || 1)); gl.uniform4f(q.u.uA, (m.h || 0) * Math.PI / 180, m.s == null ? 1 : m.s, m.b == null ? 1 : m.b, m.g == null ? 1 : m.g);
+        const v = o.veil || NONE;
+        gl.uniform4f(q.u.uV, v[0], v[1], v[2], v[3]); gl.uniform4f(q.u.uW, v[4], v[5], v[6], v[7]); gl.uniform3f(q.u.uX, innerWidth || 1, innerHeight || 1, v[8]);
+        if (o.flood) { gl.uniform4f(q.u.uF, o.flood[0], o.flood[1], o.flood[2], o.flood[3]); gl.uniform1f(q.u.uG, o.flood[4] == null ? 1 : o.flood[4]); }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
       free() { const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); },
@@ -217,7 +259,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
       const e = engine(canvas);
       let raf = 0, now = null;
       if (!e) return null;
-      const tick = (ms) => { if (!now) return; const t = START[now.name] + (ms - now.at) / 1000 * 0.9; try { e.draw(now.name, { t, px: -2, py: -2, k: 0, dark: now.dark, tune: now.tune }); } catch (x) { now = null; return; } raf = requestAnimationFrame(tick); };
+      const tick = (ms) => { if (!now) return; if (!e.ready(now.name)) { now.at = ms; raf = requestAnimationFrame(tick); return; } const t = START[now.name] + (ms - now.at) / 1000 * 0.9; try { e.draw(now.name, { t, px: -2, py: -2, k: 0, dark: now.dark, tune: now.tune }); } catch (x) { now = null; return; } raf = requestAnimationFrame(tick); };
       return { show(name, dark, tune) { now = { name, dark, tune, at: performance.now() }; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, stop() { now = null; cancelAnimationFrame(raf); }, free() { this.stop(); e.free(); } };
     },
   };
@@ -226,10 +268,21 @@ vec3 scene(vec2 p, vec2 uv, float t){
 
   /* ---------- 外殼底下的那一張 ---------- */
   const PR = root.PR;
+  let flooding = null, pool = null;  // 正在漫開的那一次、它的畫布（留著下次用）
   let host = null, cur = null, name = "", dark = true, mode = "react", busy = false, dead = false, tune = null;
   let t = 0, energy = 0, raf = 0, last = 0, heldUntil = 0, shown = document.visibilityState !== "hidden", front = true;
   const P = { x: 0.5, y: 1.4, tx: 0.5, ty: 1.4 };
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* 現在這個外觀的紗（css/flux.css、looks.css 的 --v1 … --va）。o：換過去的外觀還沒套上去時（漫開），先問那個外觀的 */
+  let veil = NONE;
+  function readVeil(o) {
+    const root = document.documentElement, probe = o ? document.createElement("i") : null;
+    if (probe) { probe.hidden = true; probe.dataset.veil = o.name; probe.dataset.mode = o.dark ? "dark" : "light"; root.append(probe); }
+    const s = getComputedStyle(probe || root), n = (k, d) => { const v = parseFloat(s.getPropertyValue(k)); return Number.isFinite(v) ? v : d; }, c = (s.getPropertyValue("--vc") || "0,0,0").split(",").map((x) => (parseFloat(x) || 0) / 255);
+    const out = [n("--v1", 0.4), n("--v2", 0.3), n("--vx", 34) / 100, n("--vt", 0.4), c[0], c[1], c[2], n("--va", 0.2), n("--vy", 150)];
+    if (probe) probe.remove();
+    return out;
+  }
   const base = () => (mode === "live" ? 0.34 : 0) + (busy ? 0.3 : 0);
 
   function size() {
@@ -240,7 +293,7 @@ vec3 scene(vec2 p, vec2 uv, float t){
   }
   function draw() {
     if (!cur || dead) return;
-    try { cur.e.draw(name, { t, px: P.x, py: P.y, k: energy, dark, tune }); } catch (e) { dead = true; console.warn(String(e).slice(0, 300)); if (host) host.classList.remove("on"); }
+    try { cur.e.draw(name, { t, px: P.x, py: P.y, k: energy, dark, tune, veil }); } catch (e) { dead = true; console.warn(String(e).slice(0, 300)); if (host) host.classList.remove("on"); document.documentElement.classList.remove("flux-live"); }
   }
   function tick(now) {
     raf = 0;
@@ -274,33 +327,83 @@ vec3 scene(vec2 p, vec2 uv, float t){
       addEventListener("focus", () => { front = true; wake(); });
       addEventListener("blur", () => { setTimeout(() => { front = document.hasFocus(); }, 0); });
     },
-    /* 換場景：新的一張疊上去淡進來，舊的淡掉再拿走（不會黑一下） */
+    /* 換場景：新的一張疊上去淡進來，舊的淡掉再拿走（不會黑一下）。
+       正在漫開、或不要動畫的：沿用同一張畫布（不重開 WebGL），接著漫開的那一刻畫 */
     set(next, isDark, opts) {
       if (!host || dead) return;
       next = SCENES[next] ? next : "";
       if (next === name && isDark === dark && cur) return;
-      const old = cur;
-      dark = isDark;
-      if (!next) { name = ""; cur = null; host.classList.remove("on"); if (old) setTimeout(() => { old.e.free(); old.c.remove(); }, 700); return; }
+      const old = cur, root = document.documentElement, turn = (this.turn = {}), instant = !!(opts && opts.instant);
+      veil = readVeil();
+      if (next && old && (flooding || instant)) {
+        t = flooding && flooding.name === next ? flooding.t : next !== name ? START[next] : t;
+        name = next; dark = isDark; size(); draw(); this.kick(0.4);
+        return;
+      }
+      if (!next) { dark = isDark; name = ""; cur = null; host.classList.remove("on"); root.classList.remove("flux-live"); if (old) setTimeout(() => { old.e.free(); old.c.remove(); }, 700); return; }
       const c = document.createElement("canvas"), e = engine(c);
       if (!e) { dead = true; return; }  // 沒有 WebGL：留著 CSS 那張靜止的圖
-      if (next !== name || !old) t = START[next];
-      name = next;
-      cur = { c, e };
-      c.addEventListener("webglcontextlost", (ev) => { ev.preventDefault(); if (cur && cur.c === c) { dead = true; host.classList.remove("on"); } });
-      size();
-      draw();
-      if (dead) return;
-      host.append(c);
-      host.classList.add("on");
-      if (old) {
-        if (!(opts && opts.instant) && c.animate && !still()) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: "ease-out" });
-        setTimeout(() => { old.e.free(); old.c.remove(); }, opts && opts.instant ? 0 : 660);
-      }
-      this.kick(0.5);
+      const show = () => {
+        dark = isDark;
+        if (next !== name || !old) t = START[next];
+        name = next;
+        cur = { c, e };
+        c.addEventListener("webglcontextlost", (ev) => { ev.preventDefault(); if (cur && cur.c === c) { dead = true; host.classList.remove("on"); root.classList.remove("flux-live"); } });
+        size();
+        draw();
+        if (dead) return;
+        host.append(c);
+        host.classList.add("on");
+        setTimeout(() => { if (cur && !dead) root.classList.add("flux-live"); }, 900);  // 畫布淡進來之後，後備的那張圖就不用再墊著
+        if (old) {
+          if (!instant && c.animate && !still()) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, easing: "ease-out" });
+          setTimeout(() => { old.e.free(); old.c.remove(); }, instant ? 0 : 660);
+        }
+        this.kick(0.5);
+      };
+      if (!old) { show(); return; }
+      const wait = () => { if (this.turn !== turn || dead) { e.free(); return; } if (e.ready(next)) show(); else requestAnimationFrame(wait); };  // 著色器在別的執行緒編好了再換上去，這中間照舊
+      wait();
     },
     /* 自己調的：色相（度）、濃淡、明暗、遠近、顆粒、快慢（1 是原來的樣子） */
+    veil() { if (cur) { veil = readVeil(); draw(); } },  // 「視窗透明」的滑桿動了：紗的濃度跟著變
     tune(o) { const n = o ? { h: o.h || 0, s: o.s / 100, b: o.b / 100, z: o.z / 100, g: o.g / 100, v: o.v / 100 } : null; if (JSON.stringify(n) === JSON.stringify(tune)) return; tune = n; draw(); },
+    /* 新的樣子從 (x, y)（視窗座標）漫過整個視窗。o：{x, y, name 場景, dark, tune}。
+       回傳 {full 蓋滿了的 Promise, lift() 新的畫面在底下畫好了、讓它退掉}；沒有 WebGL、減少動態時回 null（直接換） */
+    flood(o) {
+      if (!host || dead || flooding || still() || document.visibilityState === "hidden") return null;
+      const scene = SCENES[o.name] ? o.name : "metal", f = pool || (pool = (() => { const c = document.createElement("canvas"), e = engine(c, true); c.id = "flood"; c.setAttribute("aria-hidden", "true"); return e ? { c, e } : null; })());
+      if (!f) return null;
+      const k = Math.min(1, 0.75 * (devicePixelRatio || 1)), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k), x = o.x * k, y = h - o.y * k;
+      const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)), W = Math.max(26, Math.min(w, h) * 0.075), full = far * 1.12 + W * 1.4, ms = 470;
+      f.c.width = w; f.c.height = h; f.c.style.opacity = "";
+      const me = (flooding = { name: scene, t: scene === name ? t : START[scene] });
+      const thin = o.name ? readVeil({ name: scene, dark: o.dark }) : NONE;
+      const frame = (r, g) => f.e.draw(scene, { flood: [x, y, r, W, g], t: me.t, px: P.x, py: P.y, k: 0, dark: o.dark, tune: o.tune, veil: thin });
+      try { frame(0, 0); } catch (e) { flooding = null; pool = null; console.warn(String(e).slice(0, 200)); return null; }
+      document.body.append(f.c);
+      let done; const ready = new Promise((r) => (done = r)), t0 = performance.now(); let was = t0, over = false;
+      const step = (now) => {
+        if (flooding !== me || over) return;
+        const u = Math.min(1, (now - t0) / ms), e = 0.42 * (1 - Math.pow(1 - u, 2.4)) + 0.58 * u * u * (3 - 2 * u);
+        me.t += Math.min(0.05, (now - was) / 1000) * (1.5 - u); was = now;
+        frame(full * e, u * u);
+        if (u < 1) requestAnimationFrame(step); else { over = true; done(); }
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => { if (!over) { over = true; frame(full, 1); done(); } }, ms + 260);  // 視窗被蓋住、動畫格不來：照樣往下走
+      return {
+        full: ready,
+        lift() {
+          const end = () => { f.c.remove(); f.c.width = f.c.height = 1; if (flooding === me) flooding = null; };
+          const a = f.c.animate ? f.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards" }) : null;
+          if (a) a.finished.then(() => { end(); a.cancel(); }, end); else end();
+          setTimeout(() => { if (f.c.isConnected) end(); }, 700);
+        },
+      };
+    },
+    /* 閒著的時候先把「漫開」的著色器編好：第一次按下去才不會等 */
+    warmFlood() { if (!host || dead || still() || pool) return; const c = document.createElement("canvas"), e = engine(c, true); if (!e) return; c.id = "flood"; c.setAttribute("aria-hidden", "true"); c.width = c.height = 2; pool = { c, e }; try { e.draw(name || "metal", { flood: [0, 0, 0, 1, 0], t: 0, px: 0, py: 0, k: 0, dark, tune }); } catch (x) { pool = null; } },
     kick(power) { if (mode === "still") return; energy = Math.min(1, Math.max(energy, power == null ? 0.6 : power)); wake(); },
     /* 滑鼠在外殼座標的哪裡（0–1，y 從上往下）：附近的流體被輕輕推開 */
     point(x, y, power) { P.tx = x; P.ty = 1 - y; if (power) this.kick(power); else if (energy > 0.01) wake(); },

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import threading
 import unicodedata
 from contextlib import closing, contextmanager
@@ -480,9 +481,16 @@ def engine_image(root: Path, n: int) -> Path:
     return out
 
 
+BIG = 1600  # 這個寬度以上的頁面圖：色彩取樣用 4:2:0，放在 x{寬}（舊版的 w{寬} 是 4:4:4，瀏覽器解開要用三倍的顯示記憶體，不再用）
+
+
+def _variant_dir(root: Path, width: int) -> Path:
+    return paths.derived(root, "pages") / f"{'x' if width >= BIG else 'w'}{width}"
+
+
 def variant_file(root: Path, name: str, width: int) -> Path | None:
     """這一頁這個寬度已經做好的圖：新的是 .jpg，舊版做的 .webp 也照樣用（不用重做）。"""
-    d = paths.derived(root, "pages") / f"w{width}"
+    d = _variant_dir(root, width)
     stem = Path(name).stem
     for ext in (".jpg", ".webp"):
         p = d / (stem + ext)
@@ -499,7 +507,9 @@ def page_variant(root: Path, rel: str, width: int) -> Path | None:
     """原页图按宽度给：比原图（2.4 倍渲染、约 1500 像素宽）小的缩小，比原图大的（PDF 优先模式放大看）从 PDF 重新渲染。
     生成一次缓存在 pages/w{宽}/。
     存成 JPEG（品質 90、不降色度取樣）：放大看字和 WebP 看不出差別，但做一張快二十倍（3200 寬：18 毫秒對 390 毫秒）、
-    瀏覽器解碼快三倍——捲到還沒做過的頁不用等，大圖解碼也不卡捲動。檔案大一倍，但只放在這台電腦的快取裡、走本機連線。"""
+    瀏覽器解碼快三倍——捲到還沒做過的頁不用等，大圖解碼也不卡捲動。檔案大一倍，但只放在這台電腦的快取裡、走本機連線。
+    大張的用 4:2:0 色彩取樣（品質 92）：瀏覽器直接拿亮度、色度兩張小圖上顯示卡，一頁的顯示記憶體從四位元組一點變成一點五——
+    2400 寬的一頁從 30 MB 變 11 MB；字的邊緣是亮度決定的，放大三倍比過看不出差別。"""
     width = variant_width(width)
     pages = paths.derived(root, "pages")  # 同步模式下在本機快取
     src = (pages / rel.split("/", 1)[1]).resolve() if rel.startswith("pages/") else (root / rel).resolve()
@@ -508,7 +518,8 @@ def page_variant(root: Path, rel: str, width: int) -> Path | None:
     have = variant_file(root, src.name, width)
     if have:
         return have
-    out = pages / f"w{width}" / (src.stem + ".jpg")
+    out = _variant_dir(root, width) / (src.stem + ".jpg")
+    how = {"quality": 92, "subsampling": 2} if width >= BIG else {"quality": 90, "subsampling": 0}
     from PIL import Image
     with Image.open(src) as im:
         src_w, src_h = im.size
@@ -516,13 +527,15 @@ def page_variant(root: Path, rel: str, width: int) -> Path | None:
     # 每一頁都得從 PDF 重畫（一頁一兩百毫秒，而且一次只能畫一頁），第一次捲過去整排都是等圖的空白頁；瀏覽器自己放大 4% 看不出來
     if width * 0.95 <= src_w <= width * 1.05:
         return src
+    if not out.parent.exists() and width >= BIG:
+        shutil.rmtree(pages / f"w{width}", ignore_errors=True)  # 舊版做的同一個寬度的快取：用不到了
     out.parent.mkdir(exist_ok=True)
     with _variant_lock(out):  # 同一張同時來了兩個請求（或背景正在預先做）：等前一個做完直接用
         if out.exists():
             return out
         if src_w > width:
             with Image.open(src) as im, im.resize((width, round(src_h * width / src_w)), Image.LANCZOS) as small, small.convert("RGB") as rgb:
-                save_image(rgb, out, "JPEG", quality=90, subsampling=0)
+                save_image(rgb, out, "JPEG", **how)
             return out
         m = re.search(r"page-(\d+)\.webp$", src.name)
         pdf = root / "source.pdf"
@@ -532,7 +545,7 @@ def page_variant(root: Path, rel: str, width: int) -> Path | None:
             with closing(doc[int(m.group(1)) - 1]) as page:
                 w, _ = page.get_size()
                 with closing(draw(page, min(8.0, width / max(w, 1)))) as bitmap, bitmap.to_pil() as raw, raw.convert("RGB") as img:
-                    save_image(img, out, "JPEG", quality=90, subsampling=0)
+                    save_image(img, out, "JPEG", **how)
     return out
 
 

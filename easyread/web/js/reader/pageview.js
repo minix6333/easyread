@@ -146,6 +146,13 @@
 
   /* 原图是 2.4 倍渲染（约 1500 像素宽、几百 KB），面板用不了那么大：要一张和面板一样宽的，服务端生成一次后缓存；
      PDF 優先放大看時要更大的，服務端從 PDF 重新渲染 */
+  /* 要多寬的圖：和畫面上的像素差不多就好（差 4% 以內看不出來）。以前只有 1000／1600／2400／3200 幾種，縮放 135% 時每一頁都拿 3200 寬的，
+     一頁解開就要 70 MB 的顯示記憶體；現在每 200 一階。原本那張還夠清楚、也沒有大太多就留著（開關側欄讓頁面窄一點，不用整排重做） */
+  const SIZES = [1000, 1300, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3600, 4000];
+  PR.pageImgWidth = function (need, have) {
+    if (have && have >= need * 0.96 && have <= Math.max(need * 1.45, 1000)) return have;
+    return SIZES.find((w) => w >= need * 0.96) || 4000;
+  };
   function srcOf(n) {
     const p = pages()[n - 1];
     if (!p) return "";
@@ -153,8 +160,8 @@
     if (PR.store.mode !== "server") return base;
     const entry = pageNodes[n - 1];
     const need = ((entry && entry.node.clientWidth) || PR.$(".pv-scroll").clientWidth || 480) * (devicePixelRatio || 1);
-    const w = need <= 1000 ? 1000 : need <= 1600 ? 1600 : need <= 2400 ? 2400 : need <= 3200 ? 3200 : 4000;  // 1000 宽的服务端已提前生成好
-    return base + "?w=" + w + "&v=2";  // v：舊版伺服器有機會把寫到一半的圖交出來，瀏覽器會把那張壞圖記一天；換個網址，記著的壞圖就用不到了
+    const cur = entry && /[?&]w=(\d+)/.exec(entry.want || entry.img.getAttribute("src") || ""), w = PR.pageImgWidth(need, cur ? +cur[1] : 0);
+    return base + "?w=" + w + "&v=3";  // v：舊版伺服器有機會把寫到一半的圖交出來，瀏覽器會把那張壞圖記一天；換個網址，記著的壞圖就用不到了
   }
   let pageNodes = [], pageSource = null;
   const scroller = PR.$(".pv-scroll");
@@ -198,6 +205,15 @@
     });
   }
   PR.pageNodes = () => pageNodes;
+  /* 分頁藏起來一陣子（外殼叫）：只留正在看的那一頁，其他頁的圖先放掉——一頁解開三四十 MB，開著十份就是好幾百。切回來再載，圖都在快取裡 */
+  let resting = false;
+  PR.restPages = function () {
+    if (resting || !pageNodes.length) return;
+    resting = true;
+    pageNodes.forEach((entry, i) => { if (Math.abs(i + 1 - pvPage) > 0 && entry.img.getAttribute("src") && entry.ok) { entry.img.removeAttribute("src"); entry.ok = entry.want = null; } });
+    if (PR.parkTextLayers) PR.parkTextLayers(pageNodes, pvPage, pvPage);
+  };
+  PR.wakePages = function () { if (!resting) return; resting = false; loadNearby(pvPage); if (PR.nearText) PR.nearText(); };
   /* 第 n 頁的圖（預覽卡用的小圖）：w 是要多寬，伺服器做一次就快取 */
   PR.pageImg = function (n, w) {
     const p = pages()[n - 1];

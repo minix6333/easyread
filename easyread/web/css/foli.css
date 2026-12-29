@@ -121,7 +121,8 @@ body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not
 .confirm .cf-title { font-size: 14px; letter-spacing: -.005em; }
 
 /* ============ 對話框 ============ */
-.dialog-backdrop { background: rgba(20, 23, 31, .3); transition: opacity var(--t2) ease-out; }
+.dialog-backdrop { background: rgba(20, 23, 31, .3); transition: opacity var(--t2) ease-out, visibility 0s linear .32s; }
+.dialog-backdrop.open { transition: opacity var(--t2) ease-out, visibility 0s; }
 :root[data-theme="dark"] .dialog-backdrop { background: rgba(4, 5, 7, .56); }
 .dialog-backdrop.open { -webkit-backdrop-filter: blur(7px) saturate(1.2); backdrop-filter: blur(7px) saturate(1.2); }
 .dialog { border-radius: 20px; background: var(--canvas-bg); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 40px 90px -24px rgba(0, 0, 0, .55); transform: scale(.975) translateY(10px); transition: transform var(--t3) var(--out); }

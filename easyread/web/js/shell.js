@@ -392,7 +392,9 @@
       const r = i >= 0 ? slots[i] : cur;
       if (!r) continue;
       Object.assign(f.style, { left: Math.round(r.left) + "px", top: Math.round(r.top) + "px", width: Math.round(r.width) + "px", height: Math.round(r.height) + "px" });
+      if (i >= 0 && f.classList.contains("hidden")) { try { f.contentWindow.PR.freshLook(); } catch (e) { /* 還在載 */ } }  // 藏著的時候換過主題：先換好再出來
       f.classList.toggle("hidden", i < 0);
+      rest(t.id, i < 0);
     }
     lastIn = now;
     for (const p of st.panes) { seen.set(p.tab, Date.now()); if (busy.get(p.tab) === "fresh") busy.delete(p.tab); }
@@ -770,6 +772,14 @@
   };
   window.easyreadShell = PR.shell;
 
+  /* ---------- 藏著的分頁：一陣子沒看就把頁面的圖放掉（pageview.js），回來那一格馬上接上 ---------- */
+  const restT = {};
+  function rest(id, away) {
+    if (!away) { clearTimeout(restT[id]); delete restT[id]; call(id, "wakePages"); return; }
+    if (!restT[id]) restT[id] = setTimeout(() => call(id, "restPages"), 40000);
+  }
+  function call(id, fn) { try { const w = frames[id].contentWindow; if (w.PR && w.PR[fn]) w.PR[fn](); } catch (e) { /* 還在載、已經關掉 */ } }
+
   /* ---------- 底下那片流體（common/flux.js） ---------- */
   if (PR.flux) {
     const root = document.documentElement;
@@ -782,6 +792,8 @@
     PR.setLook = function (key) { setLook.apply(PR, arguments); if (key === "flow") sync(); };
     tabsEl.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") PR.flux.point(e.clientX / innerWidth, e.clientY / innerHeight, 0.12); }, { passive: true });
   }
+
+  if (PR.flux && PR.flux.warmFlood) setTimeout(() => (window.requestIdleCallback || setTimeout)(() => PR.flux.warmFlood()), 4000);
 
   /* ---------- 開場 ---------- */
   tabsEl.classList.add("booting");  // 上次留下來的分頁一開場就在那裡，不用一顆一顆長出來

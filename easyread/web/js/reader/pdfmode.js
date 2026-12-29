@@ -120,14 +120,23 @@
   const fitting = () => refit && 920 * ((PR.prefs || {}).pdfZoom || 1) <= (Number((PR.prefs || {}).pdfZoomW) || Math.max(innerWidth, screen.availWidth) - 60);
   PR.refitPdf = () => { refit = true; };
   PR.pdfFitting = fitting;
+  /* 縮放幾倍記在每一個頁框上（--pv-zoom，不往下傳，見 pdfview.css） */
+  let zoomNow = null;
+  function setZoomVar(z, fresh) {
+    if (z === zoomNow && !fresh) return;
+    zoomNow = z;
+    for (const e of PR.pageNodes ? PR.pageNodes() : []) e.node.style.setProperty("--pv-zoom", String(z));
+  }
+  PR.on("pages-built", () => setZoomVar((PR.prefs || {}).pdfZoom || 1, true));
   PR.applyLayout = function () { keepPlace(applyLayoutNow); };
   function applyLayoutNow() {
     const pdf = PR.pdfMain();
     const [, fits] = clampW();
     body.classList.toggle("pdf-main", pdf);
     body.classList.toggle("art-open", pdf && artOpen && fits && hasArticle());
-    const zsc = PR.$(".pv-scroll");  // 縮放的變數掛在捲動區上，不掛 <html>：改它的時候只有 PDF 那幾頁重算
-    if (zsc) { zsc.style.setProperty("--pv-zoom", String((PR.prefs || {}).pdfZoom || 1)); zsc.classList.toggle("fit", fitting()); }
+    const zsc = PR.$(".pv-scroll");
+    setZoomVar((PR.prefs || {}).pdfZoom || 1);
+    if (zsc) zsc.classList.toggle("fit", fitting());
     // 頁碼和縮放：一直留在 PDF 這一格裡，是底部正中的一顆膠囊（頂欄只放少數幾顆鈕，像 Craft 那樣空）
     const head = PR.$(".pv-head"), pv = PR.$("#pageview");
     if (head && pv && head.parentNode !== pv) pv.prepend(head);
@@ -283,7 +292,7 @@
   /* ---------- 縮放 ---------- */
   /* 縮放要順。以前每一步都跑整套 applyPrefs：在 <html> 上改五六個 CSS 變數（整份文件——含開著的譯文——全部重算樣式）、
      寫 localStorage、存偏好、重排版面、重抓每一頁的圖，連按或捏合時一格要上百毫秒。現在分兩段：
-     （1）手在動的時候只改捲動區自己的 --pv-zoom（只有 PDF 那幾頁重排）和縮放的數字，游標底下那一點不動；
+     （1）手在動的時候只改頁框的 --pv-zoom（只有頁框重排）和縮放的數字，游標底下那一點不動；
      （2）手停 220 毫秒才收尾：存偏好、重算筆記欄放不放得下、換清晰度合適的圖。 */
   let zoomT = null;
   const zoomLabel = (z) => PR.$$(".pv-zoom-lbl").forEach((b) => (PR.roll ? PR.roll(b, Math.round(z * 100) + "%") : (b.textContent = Math.round(z * 100) + "%")));
@@ -304,7 +313,7 @@
     refit = false;
     const fsc = PR.$(".pv-scroll");
     if (fsc) fsc.classList.remove("fit");
-    sc.style.setProperty("--pv-zoom", String(z));
+    setZoomVar(z);
     zoomLabel(z);
     const x1 = first ? first.offsetLeft : 0, w1 = first ? first.offsetWidth : 1;  // 讀一次版面（只有捲動區裡面重排）
     restore(s);
@@ -404,13 +413,13 @@
     const n = PR.pdfPage ? PR.pdfPage() : 1;
     fab.classList.toggle("has-note", !!(((S.reader.page_notes || {})[n] || {}).body || "").trim());
   }
-  /* 每一頁的高度（--ph，頁邊的東西用）：用 ResizeObserver 給的大小，不去讀 clientHeight——一頁讀一次就是逼瀏覽器重排一次，
+  /* 每一頁多寬：文字層整層跟著縮放（pdftext.js）。用 ResizeObserver 給的大小，不去讀 clientWidth——一頁讀一次就是逼瀏覽器重排一次，
      開關面板時十九頁連著讀寫要十幾毫秒。整份共用一個觀察者。 */
   let phRO = null;
   PR.on("pages-built", (nodes) => {
     if (phRO) phRO.disconnect();
     const of = new Map(nodes.map((entry) => [entry.node, entry]));
-    phRO = new ResizeObserver((entries) => { for (const e of entries) { e.target.style.setProperty("--ph", Math.round(e.contentRect.height) + "px"); PR.fitTextLayer(of.get(e.target), e.contentRect.width); } });
+    phRO = new ResizeObserver((entries) => { for (const e of entries) PR.fitTextLayer(of.get(e.target), e.contentRect.width); });
     nodes.forEach((entry) => phRO.observe(entry.node));
     PR.renderPdfMarks();
     markPageNote();
@@ -425,6 +434,7 @@
     for (let n = Math.max(1, p - 2); n <= Math.min(nodes.length, p + 2); n++) if (!PR.hasTextLayer(n)) PR.buildTextLayer(nodes[n - 1], n);
   }, 150);
   PR.$(".pv-scroll").addEventListener("scroll", ensureNear, { passive: true });
+  PR.nearText = ensureNear;
   PR.on("text-layer", () => PR.renderPdfMarks());
   PR.on("reader", (op) => { if (op && op.op === "page_note") markPageNote(); });
   PR.on("remote", (changed) => { if (changed.includes("reader")) markPageNote(); });

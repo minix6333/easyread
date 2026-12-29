@@ -142,7 +142,7 @@
   };
   /* 視窗透明度（設定 → 閱讀）：0–100，75 是預設；只是把 --clear 掛到 <html>，材質和畫布的透明度在 craft.css 裡照它算 */
   const clearLevel = () => { const v = Number((PR.ls && PR.ls.get("easyread-prefs", {}) || {}).clear); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 75; };
-  const applyClear = () => document.documentElement.style.setProperty("--clear", String(clearLevel()));
+  const applyClear = () => { document.documentElement.style.setProperty("--clear", String(clearLevel())); if (PR.flux && PR.flux.veil) PR.flux.veil(); };
   PR.clearLevel = clearLevel;
   PR.setClear = function (v) {
     v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));

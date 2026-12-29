@@ -81,6 +81,9 @@
   /* 透明文字用哪一種字型：挑字寬比例最像這一頁的（論文多半是 Times 或 LaTeX 的 Computer Modern，投影片是無襯線的）。
      選字不靠它（pdfpick.js 看真正的字框），系統的「查詢」、朗讀游標、鍵盤調選取才對得準 */
   const FONTS = ['"Helvetica Neue", Helvetica, Arial, sans-serif', '"Times New Roman", Times, serif', 'KaTeX_Main, "Times New Roman", serif'];
+  /* 字級只用固定的幾階（一階差一成五），剩下的由字距補。每一種字級瀏覽器都要建一套字型（約 80 KB、還要花時間）：
+     以前每一行照自己的高度算，一頁就有幾十種，一份文件多吃 40 MB，捲得越多越多 */
+  const step = (v) => Math.pow(1.15, Math.round(Math.log(Math.max(4, v)) / Math.log(1.15)));
   const pens = [];
   function measure(text, f) {  // 字級 100 的寬度（字寬和字級成正比，不必每一行換一次字型）
     if (!pens[f]) { const c = document.createElement("canvas").getContext("2d"); c.font = "100px " + FONTS[f]; c.fontKerning = "none"; pens[f] = c; }
@@ -100,7 +103,7 @@
     FONTS.forEach((_, f) => {
       let err = 0, n = 0;
       for (const s of some) {
-        const text = textOf(s, chars), fs = s.h * 0.86 * H, [ls, ws] = fit(s, chars, text, fs, f);
+        const text = textOf(s, chars), fs = step(s.h * 0.86 * H), [ls, ws] = fit(s, chars, text, fs, f);
         for (let q = 6, gaps = 0; q < s.items.length; q++) { if (/\s/.test(text[q - 1])) gaps++; const i = s.items[q]; if (q % 5 || i < 0) continue; err += Math.abs(measure(text.slice(0, q), f) * fs + ls * q + ws * gaps - (chars[i][1] - s.x0) * U); n++; }
       }
       if (n && err / n < low) { low = err / n; best = f; }
@@ -144,7 +147,7 @@
     const f = bestFont(segs, chars, H), frag = document.createDocumentFragment();
     if (f) layer.style.fontFamily = FONTS[f];
     segs.forEach((s, k) => {
-      const text = textOf(s, chars), span = document.createElement("span"), fs = s.h * 0.86 * H, [ls, ws, m] = fit(s, chars, text, fs, f);
+      const text = textOf(s, chars), span = document.createElement("span"), fs = step(s.h * 0.86 * H), [ls, ws, m] = fit(s, chars, text, fs, f);
       span.textContent = text;
       span.dataset.s = k;
       span.style.cssText = "left:" + (s.x0 * U).toFixed(2) + "px;top:" + (s.y0 * H).toFixed(2) + "px;height:" + (s.h * H).toFixed(2) + "px;font-size:" + fs.toFixed(2) +

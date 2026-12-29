@@ -379,13 +379,15 @@ window.PR = window.PR || {};
      （Electron 44 實測：在閱讀頁的 Aa 換深淺色——閱讀頁、外殼、文獻庫三格同時淡入淡出——renderer crashed，畫面全白）。
      所以每一格要用之前都先看最外層（同源的 top）記的「有沒有別的正在跑」：有就不做動畫、直接換（PR.vtFree／vtHold／vtDone，
      面板開合的 PR.morph 也照這個）。同源的 iframe 和外殼共用同一條執行緒，這個記號不會有兩邊同時搶到的問題。 */
-  const topWin = () => { try { return window.top && window.top !== window && window.top.document && window.top.PR ? window.top : window; } catch (e) { return window; } };
+  const topWin = () => { let w = window; try { while (w.parent && w.parent !== w && w.parent.document && w.parent.PR) w = w.parent; } catch (e) { /* 再上去是別的網站（擴充功能嵌在網頁裡） */ } return w; };
   PR.vtFree = () => Date.now() > (topWin().__foliVT || 0);
   PR.vtHold = (ms) => { topWin().__foliVT = Date.now() + (ms || 1500); };
   PR.vtDone = () => { topWin().__foliVT = 0; };
-  /* 外觀換了（主題、深淺）：整個畫面淡入淡出換過去（View Transitions），不是每個元件各自跳色；減少動態、不支援的瀏覽器就直接換。
-     在 iframe 裡叫的交給最外層：外殼跑一個，在它的 update 裡把每一格都照 localStorage 換好（PR.syncLook）——
-     整個視窗同一刻淡過去，也不會有兩個同時跑；後來才收到 storage 事件的那幾格發現已經換好了，不再動。 */
+  /* 外觀換了（主題、深淺）。在 iframe 裡叫的交給最外層，整個視窗一起換：
+     1. 按下去那一格就開始動：新的底圖像液體一樣從按的地方漫過整個視窗（PR.flux.flood）。這時候還沒重算任何樣式，所以不會先停一下；
+     2. 蓋滿了才換顏色，只換看得到的那幾格，元素自己的顏色過場（transition）直接到底——以前每一格畫面都要把幾千個元素重算一次；
+     3. 底下畫好了，液體退掉。看不到的分頁等空下來再一格一格換（PR.freshLook），切過去時還沒換到就當場先換。
+     以前是 View Transitions 拍整個視窗再變形：要先停兩百多毫秒，之後每一格還要重算。 */
   /* 剛剛按在哪裡：新的樣子就從那一點像水一樣漫開，蓋過整個視窗（換算成最外層視窗的座標；不是按出來的就照舊淡過去） */
   let tap = null;
   addEventListener("pointerdown", (e) => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
@@ -395,48 +397,68 @@ window.PR = window.PR || {};
     try { while (w !== w.top && w.frameElement) { const r = w.frameElement.getBoundingClientRect(); x += r.left; y += r.top; w = w.parent; } } catch (e) { return null; }
     return { x, y };
   }
-  let pendingLook = null;  // 最外層：已經叫了、還沒拍完舊畫面的那一次（這中間再叫的都排進同一次）
+  let pendingLook = null;  // 最外層：正在漫開、還沒換的那一次（這中間再叫的都排進同一次）
   PR.lookTransition = function (fn, at) {
     const top = topWin();
     at = at || tapAt();
     if (top !== window && top.PR.lookTransition) { top.PR.lookTransition(fn, at); return; }
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (pendingLook) { pendingLook.push(fn); return; }
-    if (still || !document.startViewTransition || document.visibilityState !== "visible" || !PR.vtFree()) { fn(); return; }
-    pendingLook = [fn];
-    PR.vtHold(2000);
-    try {
-      const t = document.startViewTransition(() => {
-        const q = pendingLook || [];
-        pendingLook = null;
-        q.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
-        syncFrames(document);
-      });
-      const de = document.documentElement, over = () => { de.classList.remove("flood"); PR.vtDone(); };
-      if (at) {
-        de.style.setProperty("--fx", at.x + "px"); de.style.setProperty("--fy", at.y + "px");
-        de.style.setProperty("--fr", Math.ceil(Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y))) + 20 + "px");
-        de.classList.add("flood");
-      }
-      if (t && t.ready) t.ready.catch(() => {});
-      if (t && t.finished) t.finished.then(over, over);
-    } catch (e) {
-      const q = pendingLook || [];
+    const swap = () => {
+      const q = pendingLook || [fn];
       pendingLook = null;
-      PR.vtDone();
-      q.forEach((f) => f());
-    }
+      q.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+      if (PR.syncLook) PR.syncLook();
+      settle(window);
+      syncFrames(document);
+    };
+    const k = PR.look(), theme = (PR.ls.get("easyread-prefs", {}) || {}).theme, dark = PR.isDark(theme);
+    const flood = at && PR.flux && PR.flux.flood && PR.vtFree() ? PR.flux.flood({ x: at.x, y: at.y, name: /^flux-/.test(k.skin) && k.backdrop === "auto" ? k.skin.slice(5) : "", dark, tune: k.tune ? { h: k.tune.h, s: k.tune.s / 100, b: k.tune.b / 100, z: k.tune.z / 100, g: k.tune.g / 100 } : null }) : null;
+    if (!flood) { swap(); return; }
+    pendingLook = [fn];
+    PR.vtHold(2600);
+    flood.full.then(() => {
+      swap();
+      requestAnimationFrame(() => requestAnimationFrame(() => { flood.lift(); PR.vtDone(); }));  // 新的樣子畫出來了才退
+    });
   };
-  /* 這一頁裡的每一格（同源的 iframe，一層層往下）都照 localStorage 換好外觀 */
+  /* 顏色的過場直接到底：換主題不是「每個元素各自慢慢變色」 */
+  function settle(w) {
+    try {
+      const d = w.document;
+      if (!d.body || !d.getAnimations) return;
+      void w.getComputedStyle(d.body).color;
+      for (const a of d.getAnimations()) if (a.transitionProperty) a.finish();
+    } catch (e) { /* 剛好在換頁 */ }
+  }
+  /* 這一頁裡的每一格（同源的 iframe，一層層往下）都照 localStorage 換好外觀。藏著的分頁先記下來，空下來再換 */
+  let late = [], lateT = 0;
   function syncFrames(doc) {
     for (const f of doc.querySelectorAll("iframe")) {
       try {
         const w = f.contentWindow;
-        if (w && w.PR && w.PR.syncLook) w.PR.syncLook();
-        if (w && w.document) syncFrames(w.document);
+        if (!w || !w.PR || !w.PR.syncLook) continue;
+        if (f.classList.contains("hidden")) { w.PR.lookStale = true; if (!late.includes(f)) late.push(f); continue; }
+        w.PR.freshLook(true);
+        if (w.document) syncFrames(w.document);
       } catch (e) { /* 別的網站的 iframe */ }
     }
+    if (late.length) { clearTimeout(lateT); lateT = setTimeout(catchUp, 900); }
   }
+  function catchUp() {
+    const f = late.shift(), idle = window.requestIdleCallback || ((g) => setTimeout(g, 60));
+    if (!f) return;
+    try { if (f.isConnected && f.contentWindow.PR.lookStale) f.contentWindow.PR.freshLook(); } catch (e) { /* 關掉了 */ }
+    if (late.length) lateT = setTimeout(() => idle(catchUp, { timeout: 1500 }), 120);
+  }
+  /* 這一格照共用的設定換好外觀（藏著時欠下的那一次）。外殼把分頁叫出來之前會叫 */
+  PR.freshLook = function (force) {
+    if (!force && !PR.lookStale) return;
+    PR.lookStale = false;
+    PR.syncLook();
+    settle(window);
+  };
+  PR.lookLater = (f) => { if (f && !late.includes(f)) late.push(f); clearTimeout(lateT); lateT = setTimeout(catchUp, 900); };
+  const tucked = () => { try { const f = window.frameElement; return !!f && f.classList.contains("hidden"); } catch (e) { return false; } };  // 這一格是藏著的分頁
   PR.setAccent = (a) => PR.setLook("accent", a);
   /* 自選背景圖：在瀏覽器裡先縮好再送——大的那張最長邊 2560，小的那張 72（放大就是糊的，材質那一層用） */
   PR.uploadBackdrop = async function (file) {
@@ -581,6 +603,7 @@ window.PR = window.PR || {};
     if (e.key !== "easyread-prefs") return;
     const s = PR.sharedPrefs(), root = document.documentElement;
     PR.pullShared();
+    if (tucked()) { PR.lookStale = true; try { const top = topWin(); if (top.PR.lookLater) top.PR.lookLater(window.frameElement); } catch (x) { PR.freshLook(); } PR.emit && PR.emit("shared-prefs", s); return; }
     const dark = PR.isDark(s.theme);
     const big = root.dataset.theme !== (dark ? "dark" : "light") || (root.dataset.skin || "") !== (s.skin || "");  // 深淺、主題換了：跟著淡入淡出；拉滑桿那種一直在變的直接套
     const go = () => { PR.applyTheme(s.theme); if (PR.applyLook) PR.applyLook(); };

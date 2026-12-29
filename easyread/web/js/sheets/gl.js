@@ -107,6 +107,7 @@ void main(){ float a = uA * box(vL.x, uH.x, uG) * box(vL.y, uH.y, uG); o = vec4(
         return t;
       },
       free(t) { if (t) gl.deleteTexture(t); },
+      rest() { canvas.width = canvas.height = 1; gl.viewport(0, 0, 1, 1); },  // 收起來了：整個視窗大的畫布（反鋸齒＋深度，約兩百 MB）先放掉，貼圖和程式留著，打開時 size() 再要回來
       clear() { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); },
       draw(q) {
         const z = Math.max(0, q.z || 0), per = F / (F - z), cr = q.cr || 0, fo = Math.min(1, (q.f1 || 0) / 3.14), a = q.a == null ? 1 : q.a, sh = (q.shade == null ? 1 : q.shade) * a;

@@ -22,8 +22,8 @@ html[data-surface="solid"] body:not(.side-collapsed) .lib > .side { background: 
 html[data-surface="line"] :is(.hm-w, .ncard, .card, .row.bc, .nt1, .ct, .sk, .spg section, .tb-c, .lb section, .dialog, .popover, .menu, .btn.line, .dt-n > div, .dt-r a, .mc-cards .mc, .ai-app, .cloud-card, .list.grid .row, .dock-ais button, .look-list, .switch-list, #toast, .pal, #stylepop) { box-shadow: inset 0 0 0 1px var(--line) !important; } html[data-surface="line"] :is(.dialog, .popover, .menu, .pal, #stylepop, #toast) { background: color-mix(in srgb, var(--sk-canvas, var(--sheet)) 95%, transparent) !important; }
 
 /* 有細線的場景：側欄、頂上多蓋一點，線才不會從字中間穿過去 */
-:root[data-flux="threads"], :root[data-flux="contour"], :root[data-flux="caustic"] { --veil: linear-gradient(90deg, rgba(var(--vc), .84) 0, rgba(var(--vc), .74) 250px, rgba(var(--vc), 0) calc(280px + 30%)), linear-gradient(180deg, rgba(var(--vc), .62) 0, rgba(var(--vc), 0) 170px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va))); }
-:root[data-flux="threads"][data-theme="dark"] { --veil: linear-gradient(90deg, rgba(var(--vc), .93) 0, rgba(var(--vc), .88) 250px, rgba(var(--vc), 0) calc(280px + 26%)), linear-gradient(180deg, rgba(var(--vc), .66) 0, rgba(var(--vc), 0) 170px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va))); }
+:root:is([data-flux="threads"], [data-flux="contour"], [data-flux="caustic"]), [data-veil]:is([data-veil="threads"], [data-veil="contour"], [data-veil="caustic"]):not([data-mode="dark"]) { --v1: .84; --v2: .74; --vx: 30; --vt: .62; --vy: 170; }
+:root[data-flux="threads"][data-theme="dark"], [data-veil="threads"][data-mode="dark"] { --v1: .93; --v2: .88; --vx: 26; --vt: .66; --vy: 170; }
 
 /* ============ 三、邊角（corner-shape：同樣的圓角大小，換形狀） ============ */
 @supports (corner-shape: squircle) {

@@ -1,6 +1,8 @@
 /* 閱讀頁 · PDF 優先版面：PDF 在左邊當主畫面，譯文面板在右邊，中間的分割線可拖；
    PDF 上的文字層、畫線標記、每頁的筆記欄。文章優先時原頁仍是右側面板（reader-panels.css）。 */
-:root { --pdf-w: 56vw; --pv-zoom: 1; --pv-margin-w: 280px; }
+/* 縮放幾倍：只有頁框自己要知道，不往下傳——會往下傳的變數每改一次，頁裡幾百個元素都要重算樣式 */
+@property --pv-zoom { syntax: "<number>"; inherits: false; initial-value: 1; }
+:root { --pdf-w: 56vw; --pv-margin-w: 280px; }
 
 /* ---------- 版面 ---------- */
 body.pdf-main #pageview { transform: none; left: 0; right: auto; width: var(--pdf-w); border-left: 0; border-right: 1px solid var(--rule); z-index: 30; transition: none; }

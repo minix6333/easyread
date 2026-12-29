@@ -185,7 +185,7 @@
   /* ---------- 打開、收起來 ---------- */
   function gpu() { if (G === undefined) G = calm.matches ? null : PR.sheetGL(cv); if (G && G.lost) { G = PR.sheetGL(cv); for (const q of S.values()) q.tex = null; } }
   /* 滑鼠移到主頁那一疊上：先把每張紙的貼圖畫好，點下去第一格就能動 */
-  function prime() { if (on || !store.ready) return; gpu(); resize(); sync(); for (const q of S.values()) { q.restyle(); q.measure(q.minH * 1.35); } if (G) shots([...S.values()]); }
+  function prime() { if (on || !store.ready) return; gpu(); resize(); sync(); for (const q of S.values()) { q.restyle(); q.measure(q.minH * 1.35); } if (G) { shots([...S.values()]); if (!on) G.rest(); } }
   function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); if (G) G.size(W, H, dpr); }
   async function open(o) {
     o = o || {};
@@ -240,7 +240,7 @@
     leaving = false; on = false;
     for (const kx of ["x", "y"]) K[kx] = [112, 18.5]; K.s = [128, 21];
     for (const q of [...S.values()]) { q.first = false; if (q.trash) rid(q); else { delete q.b; } }
-    root.hidden = true; document.documentElement.classList.remove("desk-on");
+    root.hidden = true; document.documentElement.classList.remove("desk-on"); if (G) G.rest();
     say("sheets-closed");
   }
   const say = (type, o) => { if (window.parent !== window) window.parent.postMessage(Object.assign({ easyread: true, type }, o), location.origin); };

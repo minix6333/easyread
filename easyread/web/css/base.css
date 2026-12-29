@@ -289,9 +289,9 @@ textarea.input { height: auto; padding: 7px 10px; resize: vertical; line-height:
 .menu-list .menu-dots button.on { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px var(--dot, var(--ink-3)); }
 
 /* 對話框（macOS 的 sheet）：底下的畫面壓暗、糊掉，框從中間長出來 */
-.dialog-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) ease-out; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--dur-fast) ease-out, visibility 0s linear .32s; }  /* visibility：關著的時候不留圖層——透明的整頁遮罩一張也要六七十 MB */
 :root[data-theme="dark"] .dialog-backdrop { background: rgba(0, 0, 0, .45); }
-.dialog-backdrop.open { opacity: 1; pointer-events: auto; }
+.dialog-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
 .dialog { width: min(560px, 94vw); max-height: 88vh; overflow: auto; background: var(--surface); border-radius: var(--r-xl); box-shadow: 0 0 0 .5px var(--rule-2), var(--shadow-lg); padding: 22px 24px; transform: scale(.96) translateY(8px); transition: transform var(--dur) var(--spring); }
 .dialog-backdrop.open .dialog { transform: none; }
 .dialog h2 { font: 600 17px/1.35 var(--ui); letter-spacing: -.01em; margin: 0 0 16px; }

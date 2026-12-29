@@ -16,6 +16,9 @@ const { createSheetFloat } = require("./sheet-float.cjs");
 // 視窗快取等放 %APPDATA%\EasyRead（預設會用 package.json 的 name，叫 easyread-desktop）。
 // 論文和設定不放這裡：打包後的後端預設用 ~/EasyRead，和 pip 安裝版同一個位置，使用者找得到、好備份。
 // EASYREAD_USER_DATA：開發、測試時另外指定（才能和正在用的那一份同時開，不搶同一把鎖）
+/* 顯示卡那邊留著的圖（頁面、封面解開後的貼圖）最多 96 MB：預設兩百多，記憶體吃緊的電腦會被擠去硬碟，整台都變慢。
+   看得到的頁最多三四張、一張十幾 MB，96 夠用；來回切分頁、快速捲動量過，順暢度一樣 */
+app.commandLine.appendSwitch("force-gpu-mem-discardable-limit-mb", "96");
 app.setPath("userData", process.env.EASYREAD_USER_DATA || path.join(app.getPath("appData"), "EasyRead"));
 startup.mark(app, "electron-entry");
 

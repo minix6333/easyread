@@ -106,22 +106,25 @@ html:not([data-type="system"]) :is(.paper-head h1, .note-title, .bk-h1, .detail 
 :root[data-skin][data-skin][data-skin][data-theme="dark"] { --pop-bg: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 93%, var(--sk-ink)) 90%, transparent); --pop-solid: color-mix(in oklab, var(--sk-sheet) 94%, var(--sk-ink)); --tab-on: color-mix(in srgb, var(--sk-ink) 13%, transparent); }
 
 /* ============ 三、流體的材質 ============ */
-/* 底圖：外殼最底下一張畫布；上面一層紗——左邊（側欄）和頂上（分頁列）厚一點，字才讀得清楚。「視窗透明」的滑桿管紗有多厚 */
+/* 底圖：外殼最底下一張畫布。紗——左邊（側欄）和頂上（分頁列）厚一點，字才讀得清楚——直接畫在畫布裡（flux.js 讀 --v1 … --va），
+   不另外疊一層：整個視窗大的圖層一張就要六十到一百 MB 的顯示記憶體。--veil 是後備圖用的同一片紗。「視窗透明」的滑桿管紗有多厚。
+   [data-veil]：漫開（換深淺、換風格）時還沒套上去的那個外觀，先讀它的紗 */
+@property --va { syntax: "<number>"; inherits: true; initial-value: .2; }
 #flux { position: fixed; inset: 0; z-index: -1; overflow: hidden; opacity: 0; transition: opacity .8s ease-out; pointer-events: none; }
 #flux.on { opacity: 1; }
 #flux canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#flux::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
+:root[data-flux], [data-veil] {
+  --va: calc(.22 + (100 - var(--clear, 100)) * .0055); --vc: 238, 240, 245; --v1: .46; --v2: .34; --vx: 34; --vt: .42; --vy: 150;
+}
 :root[data-flux] {
-  --va: calc(.22 + (100 - var(--clear, 100)) * .0055); --vc: 238, 240, 245;
-  --veil: linear-gradient(90deg, rgba(var(--vc), .46) 0, rgba(var(--vc), .34) 250px, rgba(var(--vc), 0) calc(280px + 34%)), linear-gradient(180deg, rgba(var(--vc), .42) 0, rgba(var(--vc), 0) 150px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
+  --veil: linear-gradient(90deg, rgba(var(--vc), var(--v1)) 0, rgba(var(--vc), var(--v2)) 250px, rgba(var(--vc), 0) calc(280px + var(--vx) * 1%)), linear-gradient(180deg, rgba(var(--vc), var(--vt)) 0, rgba(var(--vc), 0) calc(var(--vy) * 1px)), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
   --smoke: color-mix(in srgb, var(--sk-sheet) 80%, transparent); --pane: color-mix(in srgb, var(--sk-canvas) 62%, transparent);
   --ctl-bg: color-mix(in srgb, var(--sk-sheet) 66%, transparent); --ctl-hover: color-mix(in srgb, var(--sk-sheet) 94%, transparent);
   --lit: color-mix(in srgb, var(--accent) 60%, #ffffff);
   --edge-line: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(18, 22, 40, .07));
 }
+:root[data-flux][data-theme="dark"], [data-veil][data-mode="dark"] { --vc: 7, 7, 11; --va: calc(.20 + (100 - var(--clear, 100)) * .0060); --v1: .62; --v2: .46; --vx: 34; --vt: .58; --vy: 160; }
 :root[data-flux][data-theme="dark"] {
-  --vc: 7, 7, 11; --va: calc(.20 + (100 - var(--clear, 100)) * .0060);
-  --veil: linear-gradient(90deg, rgba(var(--vc), .62) 0, rgba(var(--vc), .46) 250px, rgba(var(--vc), 0) calc(280px + 34%)), linear-gradient(180deg, rgba(var(--vc), .58) 0, rgba(var(--vc), 0) 160px), linear-gradient(rgba(var(--vc), var(--va)), rgba(var(--vc), var(--va)));
   --smoke: color-mix(in srgb, var(--sk-sheet) 76%, transparent); --pane: color-mix(in srgb, var(--sk-mat) 66%, transparent);
   --ctl-bg: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 88%, var(--sk-ink)) 62%, transparent); --ctl-hover: color-mix(in srgb, color-mix(in oklab, var(--sk-sheet) 78%, var(--sk-ink)) 86%, transparent);
   --lit: color-mix(in srgb, var(--accent) 72%, #ffffff);
@@ -134,7 +137,8 @@ html:not([data-type="system"]) :is(.paper-head h1, .note-title, .bk-h1, .detail 
 .np-filters > button[data-nf].on .n { opacity: 1; color: inherit; }
 .seg > button { opacity: 1; color: var(--ink-2); }
 .seg > button:hover, .seg > button.on { color: var(--ink); }
-html[data-flux]:not(.framed) { background: var(--veil), var(--bd); background-attachment: fixed; }
+html[data-flux]:not(.framed):not(.flux-live) { background: var(--veil), var(--bd); background-attachment: fixed; }
+html.flux-live:not(.framed), html.flux-live:not(.framed) body { background: transparent; }
 html[data-flux] #canvas, html[data-flux] #dock { background: color-mix(in srgb, var(--sk-canvas) 24%, transparent); }
 html[data-flux]:not(.framed) #canvas { background: transparent; }
 /* 內容捲到工具列底下：文獻庫是清單自己淡出（底圖不是單色，蓋一條色帶上去會看到邊）；文章、筆記是紙的顏色蓋在紙的範圍裡（--pl／--pr：紙離兩邊多遠，motion.js 量的），兩旁照樣看得到底圖 */

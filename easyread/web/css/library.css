@@ -101,8 +101,8 @@
 .pnote { font: 13.5px/1.8 var(--read-zh); color: var(--ink-2); white-space: pre-wrap; max-height: 10em; overflow: hidden; }
 
 /* 拖放、导入、设置 */
-.drop-overlay { position: fixed; inset: 10px; z-index: 85; border: 2px dashed var(--accent); border-radius: 18px; background: color-mix(in srgb, var(--bg) 88%, transparent); display: grid; place-items: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
-.drop-overlay.on { opacity: 1; }
+.drop-overlay { position: fixed; inset: 10px; z-index: 85; border: 2px dashed var(--accent); border-radius: 18px; background: color-mix(in srgb, var(--bg) 88%, transparent); display: grid; place-items: center; text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .15s, visibility 0s linear .16s; }
+.drop-overlay.on { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s; }
 .drop-overlay .big { font: 600 26px/1.4 var(--ui); color: var(--accent); }
 .dropzone { border: 1.5px dashed var(--rule-2); border-radius: 12px; padding: 26px 18px; text-align: center; color: var(--ink-2); cursor: pointer; }
 .dropzone:hover { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }

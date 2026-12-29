@@ -58,7 +58,14 @@
     const shared = PR.SHARED_PREFS.includes(k);
     if (shared) { const s = PR.ls.get("easyread-prefs", {}) || {}; s[k] = v; PR.ls.set("easyread-prefs", s); }  // 共用的先寫進 localStorage（applyPrefs 會從那裡拿回來）
     PR.prefs[k] = v;
-    if (k === "theme" && PR.lookTransition) PR.lookTransition(() => PR.applyPrefs()); else PR.applyPrefs();  // 深淺色：整個畫面淡入淡出換過去
+    if (k === "theme" && PR.lookTransition) {  // 深淺色：只換顏色（版面沒變，不用整套重排），整個視窗一起換
+      if (PR.store.mode === "server") PR.savePrefs("reader", { theme: v });
+      PR.lookTransition(() => { PR.applyTheme(v); PR.applyLook(); });
+      if (shared) PR.flushPrefs();
+      if (!quiet) PR.renderSettings(); else syncSettings();
+      return;
+    }
+    PR.applyPrefs();
     if (shared) PR.flushPrefs();  // 換主題馬上存，別等 0.7 秒
     if (node) window.scrollBy(0, node.getBoundingClientRect().top - before);  // 调字号时阅读位置不跳
     if (!quiet) PR.renderSettings();

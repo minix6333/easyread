@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, JpegImagePlugin
 
 from easyread import pdfwork
 
@@ -48,10 +48,10 @@ class PdfworkTest(unittest.TestCase):
         Image.new("RGB", (2304, 1296), color="white").save(deck, "WEBP")
         for want in (2400, 2300, 2200):
             self.assertEqual(pdfwork.page_variant(self.tmp, "pages/page-003.webp", want), deck.resolve(), want)
-            self.assertFalse((self.pages / f"w{want}" / "page-003.webp").exists() or (self.pages / f"w{want}" / "page-003.jpg").exists(), want)
+            self.assertFalse(any((self.pages / f"{d}{want}" / f"page-003.{e}").exists() for d in "wx" for e in ("webp", "jpg")), want)
         # 差得多的照舊：小的另外縮一張
         res = pdfwork.page_variant(self.tmp, "pages/page-003.webp", 1600)
-        self.assertEqual(res, self.pages / "w1600" / "page-003.jpg")
+        self.assertEqual(res, self.pages / "x1600" / "page-003.jpg")
         with Image.open(res) as im:
             self.assertEqual(im.size, (1600, 900))
 
@@ -117,6 +117,22 @@ class PdfworkTest(unittest.TestCase):
         self.assertEqual([f.name for f in old.parent.iterdir()], ["page-002.webp"])
         self.assertEqual(pdfwork.variant_file(self.tmp, "page-002.webp", 1000), old)
         self.assertIsNone(pdfwork.variant_file(self.tmp, "page-001.webp", 1000))
+
+    def test_big_variants_use_light_color_sampling_and_replace_the_old_cache(self):
+        """1600 以上：4:2:0（顯示記憶體少一半以上），放在 x 開頭的資料夾；舊版同寬度的那一份清掉。小張的照舊。"""
+        pages = pdfwork.paths.derived(self.tmp, "pages")
+        Image.new("RGB", (3000, 3900), "white").save(pages / "page-009.webp", "WEBP", quality=60)
+        old = pages / "w2400"
+        old.mkdir()
+        (old / "page-009.jpg").write_bytes(b"old")
+        res = pdfwork.page_variant(self.tmp, "pages/page-009.webp", 2400)
+        self.assertEqual(res.parent.name, "x2400")
+        self.assertFalse(old.exists())
+        with Image.open(res) as im:
+            self.assertEqual((im.size[0], JpegImagePlugin.get_sampling(im)), (2400, 2))
+        small = pdfwork.page_variant(self.tmp, "pages/page-009.webp", 1000)
+        with Image.open(small) as im:
+            self.assertEqual((small.parent.name, JpegImagePlugin.get_sampling(im)), ("w1000", 0))
 
     def test_warm_variants(self):
         pdfwork.warm_variants(self.tmp, width=1000)
