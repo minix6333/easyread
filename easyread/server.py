@@ -128,6 +128,19 @@ class Handler(BaseHTTPRequestHandler):
         self._body_bytes = None  # 同一條連線會接著處理好幾個請求：每個請求自己的內容讀了沒，從頭算
         super().handle_one_request()
 
+    def parse_request(self):
+        """只回應指名這台的請求。程式只聽 127.0.0.1，但惡意網站可以把自己的網域改指過來（DNS rebinding）：瀏覽器會當成同一個網站，
+        讀得到文獻庫和寫入用的權杖。那時 Host 寫的是它的網域，一看就知道不是。"""
+        if not super().parse_request():
+            return False
+        host = (self.headers.get("Host") or "").strip().lower()
+        name = host[1:].split("]")[0] if host.startswith("[") else host.split(":")[0]
+        if name in ("", "127.0.0.1", "localhost", "::1") or name.endswith(".localhost"):
+            return True
+        self.close_connection = True
+        self._json(403, {"error": "bad host"})
+        return False
+
     def _settle_body(self):
         """回應之前，請求帶來的內容一定要處理掉。
         連線是保持著的（HTTP/1.1）：還沒讀就先回了（權杖不對、沒有這篇、路徑不認得），那段內容會留在連線上，被當成

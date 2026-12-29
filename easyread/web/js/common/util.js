@@ -523,6 +523,9 @@ window.PR = window.PR || {};
     PR._toastT = setTimeout(() => t.classList.remove("open"), ms || 4200);
   };
 
+  /* 月份的寫法照語言：7月／Jul */
+  PR.monthName = (m) => new Date(2026, m - 1, 1).toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "short" });
+
   /* 服务接口：写操作带页面加载时拿到的令牌 */
   PR.api = async function (path, opts) {
     opts = opts || {};
