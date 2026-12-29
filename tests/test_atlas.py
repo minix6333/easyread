@@ -64,7 +64,7 @@ class Titles(unittest.TestCase):
     """PDF 裡寫的標題沒有意義時用檔名（library.nice_title）。"""
 
     def test_nice_title(self):
-        for t, f, want in (("PowerPoint 簡報", "Deep Learning_C01.pdf", "Deep Learning C01"), ("Microsoft PowerPoint - L8 - Parzen.ppt", "Ch4a.pdf", "L8 - Parzen"), ("untitled", "LPP (1).pdf", "LPP"),
+        for t, f, want in (("PowerPoint 簡報", "Course Notes_C01.pdf", "Course Notes C01"), ("Microsoft PowerPoint - L8 - Sample.ppt", "Ch4a.pdf", "L8 - Sample"), ("untitled", "LPP (1).pdf", "LPP"),
                            ("Attention Is All You Need", "1706.pdf", "Attention Is All You Need"), ("PowerPoint Presentation", "", ""), ("New Directions in Vision", "b.pdf", "New Directions in Vision"), ("", "download.pdf", "download")):
             self.assertEqual(library.nice_title(t, f), want)
 
