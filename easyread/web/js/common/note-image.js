@@ -69,7 +69,7 @@
     if (doc.test(x.src)) return '<figure class="im doc" data-k="' + k + '" style="width:' + w.toFixed(3) + '%">' + cardHtml(x) + "</figure>";
     if (/\.(webm|mp3|m4a|wav)$/i.test(x.src)) return '<figure class="im aud" data-k="' + k + '">' + audio(x) + "</figure>";
     const r = aspect(x), c = x.crop, img = '<img alt="' + PR.esc(x.cap || "") + '" draggable="false" loading="lazy" data-src="' + PR.esc(x.src) + '" src="' + PR.esc(urlOf(x.src)) + '" style="' + (c ? "object-view-box:inset(" + [c[1], 1 - c[0] - c[2], 1 - c[1] - c[3], c[0]].map((v) => (v * 100).toFixed(2) + "%").join(" ") + ");" : "") + (x.rot ? "rotate:" + x.rot + "deg;" : "") + '">';
-    return '<figure class="im' + (x.board ? " board" : "") + (x.style ? " s-" + x.style : "") + (x.rot % 180 ? " turned" : "") + '" data-k="' + k + '" style="width:' + w.toFixed(3) + '%"><div class="im-f"' + (r ? ' style="aspect-ratio:' + r.toFixed(4) + '"' : "") + ">" + img + (many && k ? '<i class="im-gap" data-im="gap" title="' + t("拖著分配左右的寬度") + '"></i>' : "") + '<i class="im-h l" data-im="size"></i><i class="im-h r" data-im="size"></i></div><figcaption data-im="cap" class="' + (x.cap ? "" : "none") + '">' + (x.cap ? PR.md(x.cap, { cite: false, xref: false }) : t("加圖說…")) + "</figcaption></figure>";
+    return '<figure class="im' + (x.board ? " board" : "") + (x.style ? " s-" + x.style : "") + (x.rot % 180 ? " turned" : "") + '" data-k="' + k + '" style="width:' + w.toFixed(3) + '%"><div class="im-f"' + (r ? ' style="aspect-ratio:' + r.toFixed(4) + '"' : "") + ">" + img + (many && k ? '<i class="im-gap" data-im="gap" title="' + t("拖曳調整左右寬度") + '"></i>' : "") + '<i class="im-h l" data-im="size"></i><i class="im-h r" data-im="size"></i></div><figcaption data-im="cap" class="' + (x.cap ? "" : "none") + '">' + (x.cap ? PR.md(x.cap, { cite: false, xref: false }) : t("圖片說明…")) + "</figcaption></figure>";
   }
   nImg.html = function (text) {
     const list = nImg.parse(text), lay = (list[0] || {}).layout || "", w = nImg.widths(list, list.map(aspect)), a = list.length === 1 ? list[0].a || "" : (list[0] || {}).a || "";
@@ -110,8 +110,8 @@
     hide();
     on = fig;
     const b = (k, icon, title, sel) => '<button type="button" data-ib="' + k + '" class="' + (sel ? "on" : "") + '" title="' + PR.esc(title) + '">' + ic(icon) + "</button>", x = c.x, many = c.list.length > 1, isDoc = c.fig.classList.contains("doc");
-    bar = PR.el("div", { class: "im-bar bk-keep" }, (many ? b("lay", c.list[0].layout === "grid" ? "grid" : c.list[0].layout === "slide" ? "present" : "cols3", t("排法：並排、格狀、輪播")) : b("left", "alignl", t("靠左"), x.a === "left") + b("center", "alignc", t("置中"), !x.a || x.a === "center") + b("right", "alignr", t("靠右"), x.a === "right")) + "<s></s>" + b("size", "expand", t("大小")) +
-      (isDoc ? "" : x.board ? b("board", "draw", t("繼續畫（點兩下）")) : b("crop", "crop", t("裁切"), !!x.crop) + b("rot", "rotate", t("轉 90 度")) + b("style", "blend", t("外框"), !!x.style) + b("draw", "pen", t("在圖上畫"), !!x.o) + b("zoom", "zoomIn", t("放大看（點兩下）"))) + "<s></s>" + b("more", "more", t("更多")));
+    bar = PR.el("div", { class: "im-bar bk-keep" }, (many ? b("lay", c.list[0].layout === "grid" ? "grid" : c.list[0].layout === "slide" ? "present" : "cols3", t("版面配置")) : b("left", "alignl", t("靠左"), x.a === "left") + b("center", "alignc", t("置中"), !x.a || x.a === "center") + b("right", "alignr", t("靠右"), x.a === "right")) + "<s></s>" + b("size", "expand", t("大小")) +
+      (isDoc ? "" : x.board ? b("board", "draw", t("繼續編輯（點兩下）")) : b("crop", "crop", t("裁切"), !!x.crop) + b("rot", "rotate", t("旋轉 90 度")) + b("style", "blend", t("外框"), !!x.style) + b("draw", "pen", t("標註圖片"), !!x.o) + b("zoom", "zoomIn", t("放大（點兩下）"))) + "<s></s>" + b("more", "more", t("更多")));
     document.body.append(bar);
     place();
     requestAnimationFrame(() => bar && bar.classList.add("open"));
@@ -135,7 +135,7 @@
     const { list, x } = c, save = () => { hide(); put(c, list); };
     if (k === "left" || k === "right" || k === "center") { if (k === "center") delete x.a; else x.a = k; if (k !== "center" && !x.w) x.w = 50; return save(); }
     if (k === "rot") { x.rot = ((x.rot || 0) + 90) % 360; if (!x.rot) delete x.rot; return save(); }
-    if (k === "size") return PR.menu(b, [25, 33, 50, 66, 75, 100].map((v) => ({ label: v === 100 ? t("整排寬") : v + "%", checked: Math.round(x.w || (list.length === 1 ? 100 : 0)) === v, fn: () => { x.w = v; if (v === 100 && list.length === 1) delete x.w; save(); } })).concat(list.length > 1 ? ["-", { label: t("這一排平均分"), icon: "cols3", fn: () => { list.forEach((y) => delete y.w); save(); } }] : []));
+    if (k === "size") return PR.menu(b, [25, 33, 50, 66, 75, 100].map((v) => ({ label: v === 100 ? t("全寬") : v + "%", checked: Math.round(x.w || (list.length === 1 ? 100 : 0)) === v, fn: () => { x.w = v; if (v === 100 && list.length === 1) delete x.w; save(); } })).concat(list.length > 1 ? ["-", { label: t("平均分配寬度"), icon: "cols3", fn: () => { list.forEach((y) => delete y.w); save(); } }] : []));
     if (k === "style") return PR.menu(b, [["", t("沒有"), "x"], ["round", t("大圓角"), "box"], ["frame", t("細框"), "region"], ["shadow", t("浮起來"), "layers"], ["polaroid", t("拍立得"), "image"]].map(([v, label, icon]) => ({ label, icon, checked: (x.style || "") === v, fn: () => { if (v) x.style = v; else delete x.style; save(); } })));
     if (k === "lay") return PR.menu(b, [["", t("並排（一樣高）"), "cols3"], ["grid", t("格狀"), "grid"], ["slide", t("輪播"), "present"]].map(([v, label, icon]) => ({ label, icon, checked: (list[0].layout || "") === v, fn: () => { if (v) list[0].layout = v; else delete list[0].layout; save(); } })));
     if (k === "board") { hide(); return board(c); }
@@ -143,14 +143,14 @@
     if (k === "crop") { hide(); return crop(c); }
     if (k === "draw") { hide(); return draw(c); }
     if (k === "more") return PR.menu(b, [
-      { label: t("在旁邊加圖…"), icon: "imgplus", fn: () => c.ed.api.pickImages((srcs) => { srcs.forEach((s, i) => list.splice(c.k + 1 + i, 0, { cap: "", src: s })); put(c, list); }) },
-      { label: t("換一張…"), icon: "imgup", fn: () => c.ed.api.pickImages((srcs) => { x.src = srcs[0]; delete x.crop; delete x.o; put(c, list); }, true) },
+      { label: t("新增並排圖片…"), icon: "imgplus", fn: () => c.ed.api.pickImages((srcs) => { srcs.forEach((s, i) => list.splice(c.k + 1 + i, 0, { cap: "", src: s })); put(c, list); }) },
+      { label: t("更換圖片…"), icon: "imgup", fn: () => c.ed.api.pickImages((srcs) => { x.src = srcs[0]; delete x.crop; delete x.o; put(c, list); }, true) },
       list.length > 1 ? { label: t("往左移"), icon: "back", disabled: c.k === 0, fn: () => { list.splice(c.k - 1, 0, list.splice(c.k, 1)[0]); fixLay(list); put(c, list); } } : null,
-      list.length > 1 ? { label: t("拆成自己一塊"), icon: "newdoc", fn: () => { list.splice(c.k, 1); fixLay(list); delete x.w; c.ed.api.batch(() => { c.ed.api.setText(c.id, nImg.text(list)); c.ed.api.insertAfterId(c.id, nImg.text([x])); }); } } : { label: t("併進上面那排圖"), icon: "up", disabled: !c.ed.api.prevImage(c.id), fn: () => { const p = c.ed.api.prevImage(c.id); c.ed.api.batch(() => { c.ed.api.setText(p, c.ed.api.textOf(p) + " " + nImg.text(list.map((y) => Object.assign({}, y, { w: undefined, a: undefined })))); c.ed.api.removeBlock(c.id); }); } },
-      x.o ? { label: t("還原成沒畫過的"), icon: "undo2", fn: () => { x.src = x.o; delete x.o; put(c, list); } } : null, "-",
+      list.length > 1 ? { label: t("獨立為區塊"), icon: "newdoc", fn: () => { list.splice(c.k, 1); fixLay(list); delete x.w; c.ed.api.batch(() => { c.ed.api.setText(c.id, nImg.text(list)); c.ed.api.insertAfterId(c.id, nImg.text([x])); }); } } : { label: t("併進上面那排圖"), icon: "up", disabled: !c.ed.api.prevImage(c.id), fn: () => { const p = c.ed.api.prevImage(c.id); c.ed.api.batch(() => { c.ed.api.setText(p, c.ed.api.textOf(p) + " " + nImg.text(list.map((y) => Object.assign({}, y, { w: undefined, a: undefined })))); c.ed.api.removeBlock(c.id); }); } },
+      x.o ? { label: t("還原為原始圖片"), icon: "undo2", fn: () => { x.src = x.o; delete x.o; put(c, list); } } : null, "-",
       { label: t("複製圖片"), icon: "copy", fn: async () => { try { const r = await fetch(urlOf(x.src)), bl = await r.blob(), png = bl.type === "image/png" ? bl : await new Promise((res) => createImageBitmap(bl).then((bm) => { const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); cv.toBlob(res, "image/png"); })); await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]); PR.toast(t("已复制"), null, 1200); } catch (err) { PR.toast(PR.esc(err.message)); } } },
-      { label: t("存檔"), icon: "download", fn: () => { const l = PR.el("a", { href: urlOf(x.src), download: (x.cap || "image").replace(/[\\/:*?"<>|]/g, " ") + "." + x.src.split(".").pop() }); document.body.append(l); l.click(); l.remove(); } }, "-",
-      { label: list.length > 1 ? t("拿掉這張") : t("刪除"), icon: "trash", danger: true, fn: () => { list.splice(c.k, 1); fixLay(list); put(c, list); } },
+      { label: t("儲存"), icon: "download", fn: () => { const l = PR.el("a", { href: urlOf(x.src), download: (x.cap || "image").replace(/[\\/:*?"<>|]/g, " ") + "." + x.src.split(".").pop() }); document.body.append(l); l.click(); l.remove(); } }, "-",
+      { label: list.length > 1 ? t("移除圖片") : t("刪除"), icon: "trash", danger: true, fn: () => { list.splice(c.k, 1); fixLay(list); put(c, list); } },
     ].filter(Boolean));
   }, true);
   const fixLay = (l) => { const lay = l.map((x) => x.layout).find(Boolean); l.forEach((x) => delete x.layout); if (lay && l.length > 1) l[0].layout = lay; };
@@ -307,7 +307,7 @@
   /* ---------- 在圖上畫（用白板的畫筆，board.js）：畫好合成一張新的圖，原本那張留著可以還原 ---------- */
   function draw(c) {
     if (!PR.openBoard) return;
-    PR.openBoard({ ref: c.x.src, bg: urlOf(c.x.src), title: t("在圖上畫"), onSave: async (data, toBlob) => {
+    PR.openBoard({ ref: c.x.src, bg: urlOf(c.x.src), title: t("標註圖片"), onSave: async (data, toBlob) => {
       const blob = await toBlob();
       const src = await c.ed.api.upload(new File([blob], "draw.png", { type: "image/png" }));
       if (!src) return;

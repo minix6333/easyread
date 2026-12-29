@@ -23,8 +23,8 @@
   /* ---------- 錄音 ---------- */
   PR.recordMemo = async function (o) {
     let stream;
-    try { stream = await (PR.memoStream ? PR.memoStream() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); } catch (e) { return PR.toast(t("沒辦法用麥克風：請到系統設定允許 FOLI 使用麥克風")); }
-    const chunks = [], rec = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 48000 }), box = float(o.at, '<div class="memo"><button type="button" class="m-stop" data-m="ok" title="' + t("錄好了") + '">' + ic("stop") + '</button><canvas width="260" height="56"></canvas><b>0:00</b><button type="button" data-m="pause" title="' + t("暫停") + '">' + ic("pause") + '</button><button type="button" data-m="x" title="' + t("不要了") + '">' + ic("x") + "</button></div>", "is-memo");
+    try { stream = await (PR.memoStream ? PR.memoStream() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); } catch (e) { return PR.toast(t("無法使用麥克風，請在系統設定允許 FOLI 使用麥克風")); }
+    const chunks = [], rec = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 48000 }), box = float(o.at, '<div class="memo"><button type="button" class="m-stop" data-m="ok" title="' + t("錄音完成") + '">' + ic("stop") + '</button><canvas width="260" height="56"></canvas><b>0:00</b><button type="button" data-m="pause" title="' + t("暫停") + '">' + ic("pause") + '</button><button type="button" data-m="x" title="' + t("捨棄") + '">' + ic("x") + "</button></div>", "is-memo");
     const d0 = new Date(), cap = () => (d0.getMonth() + 1) + "/" + d0.getDate() + " " + String(d0.getHours()).padStart(2, "0") + ":" + String(d0.getMinutes()).padStart(2, "0") + " · " + mmss(sec);
     // 錄的時候每隔幾秒在這台留一份（drafts.js）：關了分頁、當掉，下次打開這份筆記會放回來。錄得越長留得越疏（一次要寫整段）
     const draft = PR.drafts ? PR.drafts.start("memo") : null, whole = () => new Blob(chunks, { type: "audio/webm" });
@@ -63,7 +63,7 @@
           if (draft) draft.done();
         } catch (err) {  // 沒存進去：錄的還在草稿裡，下次打開這份筆記會放回來
           if (draft) { await draft.keep({ blob: whole(), cap: cap() }); draft.stop(); }
-          PR.toast(PR.t("沒存進去：{msg}", { msg: esc(err.message) }));
+          PR.toast(PR.t("儲存失敗：{msg}", { msg: esc(err.message) }));
         }
       };
       rec.stop();
@@ -75,7 +75,7 @@
   const library = async () => { if (!lib || Date.now() - libAt > 60000) { lib = (await PR.api("/api/library")).items || []; libAt = Date.now(); } return lib; };
   const name = (p) => (PR.titles ? PR.titles(p).main : "") || p.title_zh || p.title_en || p.id;
   PR.pickDocPage = async function (at, cb) {
-    const box = float(at, '<div class="dp"><div class="dp-l"><label class="dp-q">' + ic("search") + '<input placeholder="' + t("找文件") + '" spellcheck="false"></label><div class="dp-list"></div></div><div class="dp-r"></div></div>', "is-dp");
+    const box = float(at, '<div class="dp"><div class="dp-l"><label class="dp-q">' + ic("search") + '<input placeholder="' + t("搜尋文件") + '" spellcheck="false"></label><div class="dp-list"></div></div><div class="dp-r"></div></div>', "is-dp");
     const q = box.querySelector("input"), list = box.querySelector(".dp-list"), pages = box.querySelector(".dp-r");
     let items = [], cur = null;
     try { items = await library(); } catch (e) { items = []; }

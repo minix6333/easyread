@@ -269,7 +269,7 @@
      新開的、關掉的也沒辦法單獨做「長出來／縮回去」（shell.css 的 @starting-style 和 .tab.out）。 */
   const strip = PR.el("div", { class: "tabs-strip" }), tabsEnd = PR.el("div", { class: "tabs-end" });
   tabsEl.append(strip, tabsEnd);
-  const plus = PR.el("button", { class: "tab-new", "data-act": "new", title: PR.t("開一份（⌘T）") }, PR.icon("plus", "sm"));
+  const plus = PR.el("button", { class: "tab-new", "data-act": "new", title: PR.t("開啟文件（⌘T）") }, PR.icon("plus", "sm"));
   strip.append(plus);
   /* 目前分頁底下那片亮的金屬是同一塊，換分頁時像果凍一樣拉過去：前緣的彈簧硬、後緣的軟，所以會先伸長再收回來。
      分頁自己的寬度也會動（新開、關掉、變擠），每一格都照當下的位置追，停了就不再算 */
@@ -344,10 +344,10 @@
       setTimeout(() => el.remove(), 220);
     }
     if (strip.lastChild !== plus) strip.append(plus);
-    const end = (many ? '<button class="btn icon" data-act="closepane" title="' + PR.t("收起這一格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
+    const end = (many ? '<button class="btn icon" data-act="closepane" title="' + PR.t("關閉此窗格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
       (PR.sheets1 ? PR.sheets1.button() : "") + '<button class="btn icon" data-act="split" title="' + PR.t("並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
       (PR.overview ? '<button class="btn icon" data-act="overview" title="' + PR.t("所有分頁（⌘⇧A）") + '">' + PR.icon("layers", "sm") + (far.length ? '<i class="far-dot"></i>' : "") + "</button>" : "") +
-      (PR.stylePicker ? '<button class="btn icon" data-act="style" title="' + PR.t("換風格") + '"><i class="style-dot"></i></button>' : "") + (PR.dock ? PR.dock.button() : "");
+      (PR.stylePicker ? '<button class="btn icon" data-act="style" title="' + PR.t("風格") + '"><i class="style-dot"></i></button>' : "") + (PR.dock ? PR.dock.button() : "");
     if (tabsEnd._html !== end) { tabsEnd._html = end; tabsEnd.innerHTML = end; }
     const on = strip.querySelector(".tab.on");
     if (on && strip.scrollWidth > strip.clientWidth + 2) on.scrollIntoView({ block: "nearest", inline: "nearest" });  // 分頁多到要捲：目前這個一定看得到
@@ -536,7 +536,7 @@
     else if (d.type === "missing" && from) {  // 這一格打開才發現自己的文件已經不在了：收掉，說一聲
       const name = from.title;
       closeDocs([paperOf(from.url)]);
-      PR.toast(name ? PR.t("「{t}」已經不在文獻庫裡，分頁關掉了", { t: PR.esc(name) }) : PR.t("那份文件已經不在文獻庫裡，分頁關掉了"), null, 5200);
+      PR.toast(name ? PR.t("「{t}」已從文獻庫移除，分頁已關閉", { t: PR.esc(name) }) : PR.t("文件已從文獻庫移除，分頁已關閉"), null, 5200);
     }
     else if (d.type === "close-papers") {  // 文獻庫要換位置了：論文分頁全部收掉（它們開著時後端不讓換）
       for (const t of st.tabs.filter((x) => x.kind === "paper")) { dropFrame(t.id); M.close(st, t.id); }
@@ -613,7 +613,7 @@
       { label: PR.t("關閉其他分頁"), disabled: !others, fn: () => drop(M.closeOthers(st, id)) },
       lib ? null : { label: PR.t("關閉右邊的分頁"), disabled: !right, fn: () => drop(M.closeRight(st, id)) },
       "-",
-      { label: PR.t("重新開啟關掉的分頁"), icon: "undo", kbd: "⌘⇧T", disabled: !closed.length, fn: reopen },
+      { label: PR.t("重新開啟關閉的分頁"), icon: "undo", kbd: "⌘⇧T", disabled: !closed.length, fn: reopen },
     ].filter(Boolean));
   });
   // 選單開著時點進某一格（iframe 裡的點擊外殼收不到）：焦點一離開外殼就收掉

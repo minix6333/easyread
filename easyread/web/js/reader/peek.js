@@ -293,8 +293,8 @@
         ? '<button class="pk-lib" data-pk="open" title="' + PR.esc(PR.t("在旁邊打開")) + '">' + PR.icon("book", "sm") + "<span>" + PR.esc(match.short_zh || match.title_en || match.title_zh || "") + "</span>" + PR.icon("linkout", "sm") + "</button>"
         : "";
       return '<div class="pk pk-ref">' + head(label || word) + '<div class="pk-text">' + hl + "</div>" + libRow +
-        '<div class="pk-acts">' + btn("ask", "sparkle", PR.t("問 AI：這裡為什麼引用它")) + btn("copy", "copy", PR.t("複製這一筆")) + btn("note", "notebook", PR.t("加到筆記")) +
-        btn("scholar", "websearch", PR.t("用 Google Scholar 找這篇")) + (match ? "" : btn("import", "download", PR.t("匯入文獻庫（不翻譯）"))) + "</div></div>";
+        '<div class="pk-acts">' + btn("ask", "sparkle", PR.t("詢問 AI：引用原因")) + btn("copy", "copy", PR.t("複製這一筆")) + btn("note", "notebook", PR.t("加入筆記")) +
+        btn("scholar", "websearch", PR.t("在 Google Scholar 搜尋")) + (match ? "" : btn("import", "download", PR.t("匯入文獻庫（不翻譯）"))) + "</div></div>";
     }
     const box = PR.peekRegion(lines, l, kind, label);
     c.box = box;
@@ -308,10 +308,10 @@
     const name = label ? (/^\d/.test(label) ? word + " " + label : label) : word;
     return '<div class="pk pk-fig">' + head(name) +
       '<div class="pk-view" style="height:' + h + 'px"><img src="' + PR.esc(img) + '" alt="" decoding="async" draggable="false" style="width:' + Math.round(pageW) + "px;aspect-ratio:1/" + aspect.toFixed(4) + '"></div>' +
-      '<div class="pk-acts">' + btn("pin", "pin", PR.t("釘在旁邊：往下讀的時候它一直在")) + btn("askfig", "sparkle", PR.t("把這一塊附給問 AI")) + "</div></div>";
+      '<div class="pk-acts">' + btn("pin", "pin", PR.t("釘在旁邊：往下讀的時候它一直在")) + btn("askfig", "sparkle", PR.t("附加至提問")) + "</div></div>";
   }
 
-  const QUESTION = () => ({ figure: PR.t("這張圖在說什麼？"), table: PR.t("這張表的重點是什麼？"), algorithm: PR.t("這個演算法每一步在做什麼？"), equation: PR.t("這個式子每一項是什麼意思？"), section: PR.t("這一節在講什麼？"), theorem: PR.t("這個定理在說什麼？為什麼成立？") });
+  const QUESTION = () => ({ figure: PR.t("說明這張圖的內容。"), table: PR.t("說明這張表的重點。"), algorithm: PR.t("說明這個演算法的每個步驟。"), equation: PR.t("說明這個公式各項的意義。"), section: PR.t("說明這一節的內容。"), theorem: PR.t("說明這個定理的內容與證明概念。") });
   async function act(e, c) {
     const b = e.target.closest("[data-pk]");
     if (!b) return;
@@ -325,12 +325,12 @@
     if (k === "pin" && c.box) { PR.hidePopover(); cur = null; return PR.pinRegion(l.to, c.box.slice()); }
     if (k === "askfig" && c.box) {
       PR.hidePopover(); cur = null;
-      return PR.chatAsk({ anchor: "", page: l.to, region: c.box.slice(), draft: QUESTION()[c.kind] || PR.t("這一段在說什麼？") });
+      return PR.chatAsk({ anchor: "", page: l.to, region: c.box.slice(), draft: QUESTION()[c.kind] || PR.t("說明這一段的內容。") });
     }
     const ref = c.ref;
     if (!ref) return;
     if (k === "copy") {
-      try { await navigator.clipboard.writeText(ref.text); PR.toast(PR.t("已複製"), null, 1200); } catch (err) { PR.toast(PR.t("沒複製成")); }
+      try { await navigator.clipboard.writeText(ref.text); PR.toast(PR.t("已複製"), null, 1200); } catch (err) { PR.toast(PR.t("複製失敗")); }
       return;
     }
     if (k === "scholar") return window.open("https://scholar.google.com/scholar?q=" + encodeURIComponent(ref.info.title || ref.text.slice(0, 220)), "_blank", "noopener");
@@ -341,22 +341,22 @@
     }
     if (k === "ask") {
       PR.hidePopover(); cur = null;
-      const who = (c.src.inside || "").replace(/[\s,;:.\[(]+$|^[\s,;:\[(]+/g, "") || ref.info.title || PR.t("這篇");
-      return PR.chatAsk({ anchor: "", page: c.n, quote: c.src.near, draft: PR.t("這裡引用「{who}」（{title}）是為了說明什麼？", { who, title: ref.info.title || ref.text.slice(0, 80) }) });
+      const who = (c.src.inside || "").replace(/[\s,;:.\[(]+$|^[\s,;:\[(]+/g, "") || ref.info.title || PR.t("本篇方法");
+      return PR.chatAsk({ anchor: "", page: c.n, quote: c.src.near, draft: PR.t("說明這裡引用「{who}」（{title}）的目的。", { who, title: ref.info.title || ref.text.slice(0, 80) }) });
     }
     if (k === "note" && PR.excerptMenu) return PR.excerptMenu({ quote: ref.text, page: l.to, side: "pdf" }, b);
     if (k === "import") {
       const want = ref.info.arxiv || ref.info.doi || ref.info.title;
-      if (!want) return PR.toast(PR.t("這一筆看不出標題，用 Google Scholar 找找看"));
+      if (!want) return PR.toast(PR.t("無法辨識標題，請在 Google Scholar 搜尋"));
       b.disabled = true;
       try {
         const tags = ((S.item || {}).tags || []).slice(0, 4);
         const r = await PR.api("/api/import-url", { method: "POST", body: { ref: want, translate: false, tags } });
         lib = null;
         PR.hidePopover(); cur = null;
-        PR.toast(r.new ? PR.t("已加進文獻庫，正在準備頁面") : PR.t("這篇已經在文獻庫裡"), { label: PR.t("打開"), fn: () => { const sh = PR.framed && window.parent.easyreadShell; if (sh) sh.open("/read/" + r.id, "", true); else PR.navigate("/read/" + r.id); } }, 5200);
+        PR.toast(r.new ? PR.t("已加入文獻庫，頁面準備中") : PR.t("這篇已經在文獻庫裡"), { label: PR.t("打開"), fn: () => { const sh = PR.framed && window.parent.easyreadShell; if (sh) sh.open("/read/" + r.id, "", true); else PR.navigate("/read/" + r.id); } }, 5200);
         if (PR.notesChanged) PR.notesChanged();
-      } catch (err) { b.disabled = false; PR.toast(PR.t("沒匯入成：{msg}", { msg: PR.esc(err.message) })); }
+      } catch (err) { b.disabled = false; PR.toast(PR.t("匯入失敗：{msg}", { msg: PR.esc(err.message) })); }
     }
   }
 })(window.PR);

@@ -15,12 +15,12 @@
       root, title: title(), here: PR.pdfPage ? PR.pdfPage() : 0,
       thumb: (p) => PR.pageImg(p, 400),
       open: (n) => { if (PR.rememberPdfSpot) PR.rememberPdfSpot(); PR.goToPage(n.p); },
-      ask: (n, path) => PR.chatAsk({ anchor: "", page: n.p || PR.pdfPage(), quote: "", draft: PR.t("「{t}」是什麼？它和「{up}」是什麼關係？", { t: n.t, up: path[path.length - 2] || path[0] }) }),
+      ask: (n, path) => PR.chatAsk({ anchor: "", page: n.p || PR.pdfPage(), quote: "", draft: PR.t("說明「{t}」以及它與「{up}」的關係。", { t: n.t, up: path[path.length - 2] || path[0] }) }),
       more: async (n, path) => { const d = await PR.buildInsight("map", { op: "grow", path }); return d && d.root; },
       items: [
-        { icon: "notes", label: PR.t("存成一份筆記"), fn: async (r) => { try { const n = await PR.api("/api/notes", { method: "POST", body: { title: title() + " " + PR.t("心智圖"), body: PR.mindMarkdown(r, link).replace(/^# [^\n]*\n+/, ""), papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已存成獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); } catch (e) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(e.message) })); } } },
+        { icon: "notes", label: PR.t("儲存為筆記"), fn: async (r) => { try { const n = await PR.api("/api/notes", { method: "POST", body: { title: title() + " " + PR.t("心智圖"), body: PR.mindMarkdown(r, link).replace(/^# [^\n]*\n+/, ""), papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已儲存為獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); } catch (e) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(e.message) })); } } },
         { icon: "copy", label: PR.t("複製成大綱"), fn: (r) => { navigator.clipboard.writeText(PR.mindMarkdown(r)); PR.toast(PR.t("已复制"), null, 1200); } },
-        { icon: "redo2", label: PR.t("整張重畫"), fn: async (r, close) => { close(); const d = await PR.buildInsight("map", { redo: true }); if (d && d.root) PR.openMind(); } },
+        { icon: "redo2", label: PR.t("重新產生"), fn: async (r, close) => { close(); const d = await PR.buildInsight("map", { redo: true }); if (d && d.root) PR.openMind(); } },
       ],
     });
   };

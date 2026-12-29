@@ -139,20 +139,20 @@ def _cache(root: Path, name: str) -> Path:
 def stars(lib, ws=None, work: str = "", fresh: bool = False) -> dict:
     name = ws.id if ws else work
     if not ws and not _WORK.fullmatch(work):
-        raise ValueError(tr("沒有這一篇"))
+        raise ValueError(tr("找不到這篇論文"))
     f = _cache(lib.root, name)
     data = read_json(f, {}) or {}
     if fresh or data.get("v") != 1 or time.time() - data.get("at", 0) > KEEP:
         try:
             w = find((ws.load("paper") or {}).get("meta") or {}) if ws else _get(f"{OA}/{work}?select={FIELDS},referenced_works,related_works")
             if not w:
-                raise ValueError(tr("學術資料庫裡找不到這一篇（還沒收錄，或標題對不上）"))
+                raise ValueError(tr("學術資料庫尚未收錄這篇論文"))
             data = around(w)
         except sources.SourceError as e:
             if data.get("v") == 1:  # 連不上：先用舊的
                 log.info("星圖：連不上，用舊的 %s", e)  # i18n-ok 記錄
             else:
-                raise ValueError(tr("連不上學術資料庫，等一下再試")) from e
+                raise ValueError(tr("無法連線到學術資料庫，請稍後再試")) from e
         else:
             f.parent.mkdir(parents=True, exist_ok=True)
             write_json_atomic(f, data)

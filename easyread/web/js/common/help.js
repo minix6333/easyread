@@ -7,15 +7,15 @@
   const t = PR.t, esc = PR.esc, K = (s) => (PR.kbd ? PR.kbd(s) : s);
   const ROWS = [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="], ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"], ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'"], ["z", "x", "c", "v", "b", "n", "m", ",", ".", "/"]];
   const SETS = () => ({
-    lib: [[t("找和開"), [["/", t("搜尋")], ["↑ ↓", t("上一份、下一份")], ["↵", t("打開")], [t("空格"), t("快速檢視")], ["I", t("詳細資訊")], ["S", t("星標")]]],
-      [t("加進來"), [["⌘V", t("貼上連結、DOI、PDF 就匯入")], [t("拖進來"), t("PDF 拖到視窗任何地方")]]],
-      [t("一次好幾份"), [["⌘ " + t("點"), t("多選")], ["⇧ " + t("點"), t("選一整段")], ["⌘A", t("全選")]]]],
-    note: [[t("打字的時候"), [["/", t("插入任何東西")], ["[[", t("連到文件或筆記")], ["@", t("日期、提到誰")], ["#", t("標籤；# 加空格是標題")], ["⌘↵", t("問 AI")], ["⌘/", t("換成別種段落")]]],
+    lib: [[t("搜尋與開啟"), [["/", t("搜尋")], ["↑ ↓", t("上一份、下一份")], ["↵", t("打開")], [t("空格"), t("快速檢視")], ["I", t("詳細資訊")], ["S", t("星標")]]],
+      [t("加入"), [["⌘V", t("貼上連結、DOI 或 PDF 以匯入")], [t("拖曳匯入"), t("將 PDF 拖曳至視窗")]]],
+      [t("多份文件"), [["⌘ " + t("點"), t("多選")], ["⇧ " + t("點"), t("選取整段")], ["⌘A", t("全選")]]]],
+    note: [[t("輸入時"), [["/", t("插入內容")], ["[[", t("連到文件或筆記")], ["@", t("日期與提及")], ["#", t("標籤；# 加空格是標題")], ["⌘↵", t("問 AI")], ["⌘/", t("變更段落類型")]]],
       [t("樣式"), [["⌘B", t("粗體")], ["⌘I", t("斜體")], ["⌘U", t("底線")], ["⌘⇧B", t("螢光")], ["⌘⇧C", t("程式碼")], ["⌘⇧E", t("公式")], ["⌘⇧-", t("刪除線")], ["⌘K", t("連結")]]],
-      [t("段落"), [["⌘⌥1–3", t("標題")], ["⌘⇧7", t("編號清單")], ["⌘⇧8", t("項目清單")], ["⌘⇧9", t("待辦")], ["⌘⌥↑ ⌘⌥↓", t("搬這一段")], ["⌘D", t("複製這一段")]]],
-      [t("整份"), [["⌘F", t("在這份裡找")], ["⌘⇧F", t("專注模式")], ["⌘⇧P", t("放映")], ["⌘⇧G", t("關聯圖")], ["⌘⇧Y", t("版本")], ["⌘Z", t("復原")]]]],
-    win: [[t("到哪裡都能用"), [["⌘K", t("快速開啟：找、做、算")], ["⌘J", t("快速記事：紙散開來寫")], ["⌘⇧A", t("所有分頁")], ["⌘\\", t("並排")]]],
-      [t("分頁"), [["⌘T", t("開一個")], ["⌘W", t("關掉")], ["⌘⇧T", t("重新開啟關掉的")], ["⌘1–9", t("第幾個分頁")], ["⌃Tab", t("下一個分頁")]]]],
+      [t("段落"), [["⌘⌥1–3", t("標題")], ["⌘⇧7", t("編號清單")], ["⌘⇧8", t("項目清單")], ["⌘⇧9", t("待辦")], ["⌘⌥↑ ⌘⌥↓", t("移動段落")], ["⌘D", t("複製這一段")]]],
+      [t("整份"), [["⌘F", t("在文件中搜尋")], ["⌘⇧F", t("專注模式")], ["⌘⇧P", t("放映")], ["⌘⇧G", t("關聯圖")], ["⌘⇧Y", t("版本")], ["⌘Z", t("復原")]]]],
+    win: [[t("全域"), [["⌘K", t("快速開啟")], ["⌘J", t("快速記事")], ["⌘⇧A", t("所有分頁")], ["⌘\\", t("並排")]]],
+      [t("分頁"), [["⌘T", t("開啟")], ["⌘W", t("關閉")], ["⌘⇧T", t("重新開啟關閉的分頁")], ["⌘1–9", t("分頁順序")], ["⌃Tab", t("下一個分頁")]]]],
   });
   let dlg = null, tab = "", q = "";
   const here = () => (/^\/note\//.test(location.pathname) ? "note" : document.querySelector(".pv-scroll") ? "read" : "lib");
@@ -28,10 +28,10 @@
     const names = [t("黃"), t("綠"), t("藍"), t("紅"), t("紫"), t("橙"), t("青"), t("灰")];
     const cap = (k) => {
       const a = by[k], n = +k, hl = !a && n >= 1 && n <= 8;
-      return '<button type="button" class="kc' + (a ? " on" : hl ? " hl" : "") + '" data-k="' + esc(k) + '"' + (a ? ' data-run="' + a.id + '" data-say="' + esc(a.label) + '" style="--c:var(--ch-' + a.c + ')"' : hl ? ' data-say="' + esc(t("選了字之後：第 {n} 色畫線", { n })) + '" style="--c:var(--nc-' + ((PR.HL_COLORS || [])[n - 1] || ["yellow"])[0] + ')"' : "") + "><b>" + esc(k.toUpperCase()) + "</b>" + (a ? "<small>" + esc(a.label.replace(/[（(].*/, "")) + "</small>" : hl ? "<i></i>" : "") + "</button>";
+      return '<button type="button" class="kc' + (a ? " on" : hl ? " hl" : "") + '" data-k="' + esc(k) + '"' + (a ? ' data-run="' + a.id + '" data-say="' + esc(a.label) + '" style="--c:var(--ch-' + a.c + ')"' : hl ? ' data-say="' + esc(t("選取後：第 {n} 色畫線", { n })) + '" style="--c:var(--nc-' + ((PR.HL_COLORS || [])[n - 1] || ["yellow"])[0] + ')"' : "") + "><b>" + esc(k.toUpperCase()) + "</b>" + (a ? "<small>" + esc(a.label.replace(/[（(].*/, "")) + "</small>" : hl ? "<i></i>" : "") + "</button>";
     };
     return '<div class="kbd">' + ROWS.map((r, i) => '<div class="kr r' + i + '">' + r.map(cap).join("") + "</div>").join("") + '</div><div class="kb-say"><span></span></div><div class="kb-lg">' + Array.from(g).map(([name, n]) => '<span style="--c:var(--ch-' + n + ')">' + esc(name) + "</span>").join("") +
-      '<span class="grow"></span>' + (PR.openSettings ? '<button type="button" class="btn sm line" data-hk="edit">' + PR.icon("sliders", "sm") + t("改按鍵") + "</button>" : "") + "</div>";
+      '<span class="grow"></span>' + (PR.openSettings ? '<button type="button" class="btn sm line" data-hk="edit">' + PR.icon("sliders", "sm") + t("變更按鍵") + "</button>" : "") + "</div>";
   }
   function list(secs) {
     const hit = (r) => !q || (r[0] + " " + r[1]).toLowerCase().includes(q.toLowerCase());
@@ -81,7 +81,7 @@
       }, true);
     }
     tab = here(); q = "";
-    dlg.querySelector(".dialog").innerHTML = '<header class="hk-h">' + (PR.logo ? PR.logo("hero sm") : "") + "<h2>" + t("快捷鍵") + '</h2><div class="hk-t">' + TABS().map(([k, icon, l]) => '<button type="button" data-ht="' + k + '">' + PR.icon(icon, "sm") + l + "</button>").join("") + '</div><label class="hk-q">' + PR.icon("search", "sm") + '<input spellcheck="false" autocomplete="off" placeholder="' + esc(t("找快捷鍵")) + '"></label><button type="button" class="btn icon" data-hk="x" title="' + esc(t("关闭")) + '">' + PR.icon("x", "sm") + '</button></header><div class="hk-b"></div>';
+    dlg.querySelector(".dialog").innerHTML = '<header class="hk-h">' + (PR.logo ? PR.logo("hero sm") : "") + "<h2>" + t("快捷鍵") + '</h2><div class="hk-t">' + TABS().map(([k, icon, l]) => '<button type="button" data-ht="' + k + '">' + PR.icon(icon, "sm") + l + "</button>").join("") + '</div><label class="hk-q">' + PR.icon("search", "sm") + '<input spellcheck="false" autocomplete="off" placeholder="' + esc(t("搜尋快捷鍵")) + '"></label><button type="button" class="btn icon" data-hk="x" title="' + esc(t("关闭")) + '">' + PR.icon("x", "sm") + '</button></header><div class="hk-b"></div>';
     paint();
     dlg.classList.add("open");
   };

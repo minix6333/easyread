@@ -65,7 +65,7 @@
   PR.openSheets = function (o) { const s = outer(); if (s) return s.open(o || {}); location.href = "/sheets?open=1" + (o && o.id ? "&id=" + o.id : ""); };
   /* 隨手記一行：今天那張「隨手記」的最後面；沒有就開一張。from：打字的那個框，字從那裡飛過去 */
   L.jot = async function (text, from) {
-    const d = new Date(), head = t("隨手記") + " " + (d.getMonth() + 1) + "/" + d.getDate(), todo = /^(?:\[ ?\]|【】|［］)\s*(.+)$/.exec(text), line = todo ? "- [ ] " + todo[1] : text;
+    const d = new Date(), head = t("快速記事") + " " + (d.getMonth() + 1) + "/" + d.getDate(), todo = /^(?:\[ ?\]|【】|［］)\s*(.+)$/.exec(text), line = todo ? "- [ ] " + todo[1] : text;
     let s = L.sheets.find((x) => !x.archived && !x.deleted && x.text.startsWith("# " + head));
     const at = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     if (s) { const n = PR.blocksParse ? PR.blocksParse(s.text).length : (s.text.match(/\S.*(\n|$)/g) || []).length; const times = (s.times || []).slice(); while (times.length < n) times.push(""); times[n] = at; s = Object.assign({}, s, { text: s.text.replace(/\s+$/, "") + (todo && /\n\s*- \[.\][^\n]*$/.test(s.text) ? "\n" : "\n\n") + line, times }); }

@@ -21,10 +21,10 @@
   if (typeof document === "undefined" || !document.body || !PR.$ || !PR.dockAI) return;
   const KEY = "easyread-dock-prompts", MULTI = "easyread-dock-multi";
   const DEF = () => [
-    { id: "explain", icon: "bulb", name: PR.t("解釋"), text: PR.t("用白話解釋{what}在講什麼：先說結論，再說為什麼，最後舉一個具體的例子。有公式的話，每個符號代表什麼都說清楚。") },
+    { id: "explain", icon: "bulb", name: PR.t("解釋"), text: PR.t("說明{what}的內容：依序說明結論、原因與具體範例；若有公式，說明每個符號的意義。") },
     { id: "points", icon: "list", name: PR.t("重點"), text: PR.t("把{what}整理成 3 到 5 個重點，一點一句話；一定要記住的那幾個標出來。") },
     { id: "example", icon: "flow", name: PR.t("舉例"), text: PR.t("針對{what}舉一個有數字的具體例子，一步一步算給我看。") },
-    { id: "quiz", icon: "question", name: PR.t("考我"), text: PR.t("根據{what}出 3 題考我，由易到難。先不要給答案，等我回答之後再批改、講解。") },
+    { id: "quiz", icon: "question", name: PR.t("測驗"), text: PR.t("根據{what}出三題測驗，由易到難。待我回答後再批改並說明。") },
     { id: "trans", icon: "en", name: PR.t("翻譯"), text: PR.t("把{what}翻成繁體中文，專有名詞後面括號附上英文。") },
   ];
   const store = () => Object.assign({ mine: [], hide: [], edit: {} }, PR.ls.get(KEY, null) || {});
@@ -44,12 +44,12 @@
     const d = PR.dockAI.doc(), on = !a.noPage, now = [a.id, d ? d.id + d.page + (d.sel ? "s" : "") : "", on, running].join("|");
     if (!force && now === sig) return;
     sig = now;
-    const label = !d ? PR.t("沒開文件") : d.sel ? PR.t("選的字") : PR.t("第 {p} 頁", { p: d.page });
-    const tip = !d ? PR.t("在左邊打開一份文件，它才讀得到") : on ? PR.t("問問題時會附上正在讀的這一頁；點一下關掉") : PR.t("現在不會附上這一頁；點一下打開");
+    const label = !d ? PR.t("未開啟文件") : d.sel ? PR.t("選取文字") : PR.t("第 {p} 頁", { p: d.page });
+    const tip = !d ? PR.t("請先開啟文件") : on ? PR.t("附上目前頁面：開") : PR.t("附上目前頁面：關");
     if (!bar.firstElementChild || force || bar._app !== a.id) {
       bar._app = a.id;
       bar.innerHTML = '<button class="da-doc"></button><div class="da-chips">' + list().map((p) => '<button class="da-c" data-ask="' + PR.esc(p.id) + '" title="' + PR.esc(p.text.replace(/\{what\}/g, PR.t("這一頁")).slice(0, 160)) + '">' + PR.icon(p.icon, "sm") + "<span>" + PR.esc(p.name) + "</span></button>").join("") +
-        '</div><button class="da-add" title="' + PR.esc(PR.t("加一個自己常用的提問")) + '">' + PR.icon("plus", "sm") + '</button><button class="da-all" title="' + PR.esc(PR.t("同時問好幾個 AI")) + '">' + PR.icon("layers", "sm") + "</button>";
+        '</div><button class="da-add" title="' + PR.esc(PR.t("新增自訂提問")) + '">' + PR.icon("plus", "sm") + '</button><button class="da-all" title="' + PR.esc(PR.t("同時提問多個 AI")) + '">' + PR.icon("layers", "sm") + "</button>";
     }
     const doc = bar.querySelector(".da-doc");
     doc.className = "da-doc" + (on && d ? " on" : "");
@@ -76,17 +76,17 @@
         await PR.dockAI.submit(v);
         if (apps.length > 1) for (let i = 0; i < 90 && (await PR.dockAI.sending(v)); i++) await sleep(150);  // 附好、送出去了才換下一個
       }
-      if (apps.length > 1) { await PR.dock.select(first.id); if (failed.length || !cmp) PR.toast(failed.length ? PR.t("{names} 沒有問成，其他的都送出了", { names: PR.esc(failed.join(PR.t("、"))) }) : PR.t("{n} 個 AI 都問了，點上面的圖示切換比較", { n: apps.length }), null, 4000); }
+      if (apps.length > 1) { await PR.dock.select(first.id); if (failed.length || !cmp) PR.toast(failed.length ? PR.t("部分提問未送出：{names}", { names: PR.esc(failed.join(PR.t("、"))) }) : PR.t("已送出給 {n} 個 AI", { n: apps.length }), null, 4000); }
     } finally { running = false; paint(true); }
   }
   async function edit(p) {
-    const text = await PR.promptText({ title: p ? PR.t("改「{name}」要說的話", { name: p.name }) : PR.t("新的快速提問：要說什麼"), value: p ? p.text.replace(/\{what\}/g, "{對象}") : "", ok: PR.t("存起來"), max: 800, at: bar, body: PR.t("可以寫 {對象}（這一頁或選的字）、{頁}、{標題}") });  // i18n-ok 使用者寫的代號
+    const text = await PR.promptText({ title: p ? PR.t("改「{name}」要說的話", { name: p.name }) : PR.t("新的快速提問：要說什麼"), value: p ? p.text.replace(/\{what\}/g, "{對象}") : "", ok: PR.t("儲存"), max: 800, at: bar, body: PR.t("可以寫 {對象}（這一頁或選的字）、{頁}、{標題}") });  // i18n-ok 使用者寫的代號
     if (!text || !text.trim()) return;
     const s = store();
     if (p && !p.mine) s.edit[p.id] = text.trim();
     else if (p) s.mine = s.mine.map((m) => (m.id === p.id ? Object.assign({}, m, { text: text.trim() }) : m));
     else {
-      const name = await PR.promptText({ title: PR.t("按鈕上寫什麼（幾個字）"), value: text.trim().replace(/\{[^}]*\}/g, "").slice(0, 4), ok: PR.t("加入"), max: 12, at: bar });
+      const name = await PR.promptText({ title: PR.t("按鈕名稱"), value: text.trim().replace(/\{[^}]*\}/g, "").slice(0, 4), ok: PR.t("加入"), max: 12, at: bar });
       if (!name) return;
       s.mine.push({ id: "m" + Date.now().toString(36), name: name.trim(), text: text.trim() });
     }
@@ -102,8 +102,8 @@
     const on = new Set(all.filter((a) => (saved.length ? saved.includes(a.id) : true)).map((a) => a.id)), d = PR.dockAI.doc();
     pop = PR.el("div", { class: "da-pop" });
     pop.innerHTML = '<div class="da-who">' + all.map((a) => '<button data-who="' + PR.esc(a.id) + '" class="' + (on.has(a.id) ? "on" : "") + '">' + PR.dock.icon(a) + "<span>" + PR.esc(a.name) + "</span></button>").join("") + "</div>" +
-      (all.length < 2 ? '<p class="da-hint">' + PR.t("先按上面的「＋」多加一個 AI，才能同時問、比較答案。") + "</p>" : "") +
-      '<div class="da-box"><textarea rows="2" placeholder="' + PR.esc(d ? PR.t("同一個問題問這幾個，會附上第 {p} 頁…", { p: d.page }) : PR.t("同一個問題問這幾個…")) + '"></textarea><button class="da-send ch-send" title="' + PR.t("送出（Enter）") + '">' + PR.icon("arrowUp", "sm") + "</button></div>";
+      (all.length < 2 ? '<p class="da-hint">' + PR.t("請先新增其他 AI") + "</p>" : "") +
+      '<div class="da-box"><textarea rows="2" placeholder="' + PR.esc(d ? PR.t("同時提問，附上第 {p} 頁…", { p: d.page }) : PR.t("同時提問…")) + '"></textarea><button class="da-send ch-send" title="' + PR.t("送出（Enter）") + '">' + PR.icon("arrowUp", "sm") + "</button></div>";
     bar.append(pop);
     const ta = pop.querySelector("textarea");
     ta.focus();
@@ -127,24 +127,24 @@
     if (e.target.closest(".da-all")) return openPop();
     if (e.target.closest(".da-add")) return edit(null);
     if (e.target.closest(".da-doc")) {
-      if (!PR.dockAI.doc()) return PR.toast(PR.t("先在左邊打開一份文件"));
+      if (!PR.dockAI.doc()) return PR.toast(PR.t("請先開啟文件"));
       const v = await PR.dock.ready(a.id, 8000);
       if (v) await PR.dockAI.auto(v, a, !!a.noPage);
       return paint(true);
     }
     if (!c) return;
     const d = PR.dockAI.doc(), p = list().find((x) => x.id === c.dataset.ask);
-    if (!d) return PR.toast(PR.t("先在左邊打開一份文件，才知道要問哪一頁"));
+    if (!d) return PR.toast(PR.t("請先開啟文件"));
     if (p) ask(PR.askText(p.text, d), [a]);
   });
   bar.addEventListener("contextmenu", (e) => {
     const c = e.target.closest("[data-ask]"), p = c && list().find((x) => x.id === c.dataset.ask);
     if (!p) return;
     e.preventDefault();
-    PR.menu({ x: e.clientX, y: e.clientY }, [{ label: PR.t("改要說的話…"), icon: "edit", fn: () => edit(p) },
+    PR.menu({ x: e.clientX, y: e.clientY }, [{ label: PR.t("編輯內容…"), icon: "edit", fn: () => edit(p) },
       p.changed ? { label: PR.t("還原成預設"), icon: "undo", fn: () => { const s = store(); delete s.edit[p.id]; keep(s); } } : null,
-      store().hide.length ? { label: PR.t("把藏起來的放回來"), icon: "redo", fn: () => { const s = store(); s.hide = []; keep(s); } } : null, "-",
-      { label: p.mine ? PR.t("删除") : PR.t("藏起來"), icon: p.mine ? "trash" : "x", danger: !!p.mine, fn: () => { const s = store(); if (p.mine) s.mine = s.mine.filter((m) => m.id !== p.id); else s.hide.push(p.id); keep(s); } }]);
+      store().hide.length ? { label: PR.t("還原隱藏的項目"), icon: "redo", fn: () => { const s = store(); s.hide = []; keep(s); } } : null, "-",
+      { label: p.mine ? PR.t("删除") : PR.t("隱藏"), icon: p.mine ? "trash" : "x", danger: !!p.mine, fn: () => { const s = store(); if (p.mine) s.mine = s.mine.filter((m) => m.id !== p.id); else s.hide.push(p.id); keep(s); } }]);
   });
   // 翻頁、選字、換分頁：標籤跟著（只讀幾個值，沒變就什麼都不畫；欄沒開、視窗沒在看時不做）
   setInterval(() => { if (document.visibilityState === "visible" && PR.dock && PR.dock.isOpen()) paint(); }, 600);

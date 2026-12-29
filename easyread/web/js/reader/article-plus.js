@@ -83,8 +83,8 @@
     if (!mode && !j) { if (bar) { const b = bar; bar = null; b.classList.remove("open"); setTimeout(() => b.remove(), 240); } return; }
     if (!bar) { bar = PR.el("div", { class: "gist-bar" }); body.append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
     const b = (k, name, title) => '<button data-gm="' + k + '" class="' + (mode === k ? "on" : "") + '" title="' + PR.esc(title) + '">' + name + "</button>";
-    bar.innerHTML = j ? '<i class="orb busy"></i><span>' + (j.total > 1 ? PR.t("AI 正在讀：{n} / {total} 段", { n: j.n, total: j.total }) : PR.t("AI 正在讀整份…")) + '</span><button data-gm="stop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>"
-      : b("note", PR.t("眉批"), PR.t("每段上面一句話")) + b("fold", PR.t("收合"), PR.t("整篇只剩每段一句話，點開才看全文")) + '<button data-gm="more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + '</button><button data-gm="" title="' + PR.t("關掉") + '">' + PR.icon("x", "sm") + "</button>";
+    bar.innerHTML = j ? '<i class="orb busy"></i><span>' + (j.total > 1 ? PR.t("讀取中：{n} / {total}", { n: j.n, total: j.total }) : PR.t("讀取文件中…")) + '</span><button data-gm="stop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>"
+      : b("note", PR.t("眉批"), PR.t("段落摘要")) + b("fold", PR.t("收合"), PR.t("每段一句摘要，點選展開全文")) + '<button data-gm="more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + '</button><button data-gm="" title="' + PR.t("關閉") + '">' + PR.icon("x", "sm") + "</button>";
   }
   function setGist(mode) {
     const keep = PR.readingBlock && document.getElementById("b-" + PR.readingBlock()), y = keep && keep.getBoundingClientRect().top;
@@ -104,7 +104,7 @@
   PR.on("insight", (k) => { if (k === "gist") drawGist(); if (k === "skim") artSkim(); });
   document.addEventListener("click", (e) => {
     const m = e.target.closest && e.target.closest("[data-gm]"), g = e.target.closest && e.target.closest(".blk > .gist");
-    if (m) { const k = m.dataset.gm; if (k === "stop") return PR.stopInsight("gist"); if (k === "more") return PR.menu(m, [{ label: PR.t("全部重做一次"), icon: "redo2", fn: () => PR.buildInsight("gist", { redo: true }) }, { label: PR.t("複製這份摘要"), icon: "copy", fn: () => { const g0 = gists(), out = []; for (const b of S.paper.blocks) { if (b.type === "heading") out.push("\n## " + PR.plain(PR.textFor(b.id) || b.zh || b.en || "")); else if (g0[b.id]) out.push("- " + g0[b.id]); } navigator.clipboard.writeText(out.join("\n").trim()).then(() => PR.toast(PR.t("已复制"), null, 1200)); } }]); return setGist(k); }
+    if (m) { const k = m.dataset.gm; if (k === "stop") return PR.stopInsight("gist"); if (k === "more") return PR.menu(m, [{ label: PR.t("全部重做"), icon: "redo2", fn: () => PR.buildInsight("gist", { redo: true }) }, { label: PR.t("複製這份摘要"), icon: "copy", fn: () => { const g0 = gists(), out = []; for (const b of S.paper.blocks) { if (b.type === "heading") out.push("\n## " + PR.plain(PR.textFor(b.id) || b.zh || b.en || "")); else if (g0[b.id]) out.push("- " + g0[b.id]); } navigator.clipboard.writeText(out.join("\n").trim()).then(() => PR.toast(PR.t("已复制"), null, 1200)); } }]); return setGist(k); }
     if (g && st.gist === "fold") { e.stopPropagation(); const b = g.parentElement, on = b.classList.toggle("gist-open"); if (on && b.animate) PR.$$(":scope > :not(.gist)", b).forEach((x) => x.animate([{ opacity: 0, translate: "0 -8px" }, { opacity: 1, translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.22,1,.3,1)" })); PR.refitMargin && PR.refitMargin(); }
   }, true);
 
@@ -166,7 +166,7 @@
       const id = (blk || { dataset: {} }).dataset.id || "", kind = b.dataset.fx;
       if (kind === "copy") return navigator.clipboard.writeText(tex).then(() => PR.toast(PR.t("已复制"), null, 1200));
       if (kind === "page") return PR.goToPage(+b.dataset.p);
-      PR.chatAsk({ anchor: id, quote: "$" + tex + "$", text: kind === "derive" ? PR.t("把這條式子一步一步推給我看。") : PR.t("這條式子在算什麼？每一項是什麼意思？") });
+      PR.chatAsk({ anchor: id, quote: "$" + tex + "$", text: kind === "derive" ? PR.t("逐步推導這條公式。") : PR.t("說明這條公式的用途與各項意義。") });
     };
   });
 
@@ -210,7 +210,7 @@
     const en = PR.readingView && PR.readingView() === "original", m = from >= 0 && from < stop ? PR.minutesLeft(bs.slice(from, stop).filter((b) => b.type === "para" || b.type === "list").map((b) => (b.type === "list" ? (b.items || []).map((x) => (x && (en ? x.en : x.zh || x.en)) || "").join(" ") : en ? b.en : b.zh || b.en))) : 0;
     let e = w.querySelector(".wl");
     if (m < 0.8) { if (e) e.remove(); return; }
-    const t = PR.t("還要 {n} 分", { n: Math.round(m) });
+    const t = PR.t("約 {n} 分鐘", { n: Math.round(m) });
     if (!e) { e = PR.el("span", { class: "wl" }); w.append(e); }
     if (e.textContent !== t) e.textContent = t;
   }

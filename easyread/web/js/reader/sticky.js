@@ -111,7 +111,7 @@
     mountBox(h.host);
     const body = (((S.reader || {}).page_notes || {})[cur.page] || {}).body || "";
     box.innerHTML = '<div class="card mine psheet editing"><div class="hd"><span class="ic">' + PR.icon("notebook", "sm") + '</span><span class="lbl">' + PR.t("本頁筆記") + '</span><span class="where on">p.' + cur.page + '</span><span class="grow"></span><span class="acts on">' +
-      act("sheetpanel", "panelright", PR.t("在右側面板打開")) + act("sheetclose", "x", PR.t("收起（Esc）")) + "</span></div>" + PR.mdEd('<textarea rows="1" placeholder="' + PR.esc(PR.t("這一頁的重點、想法…")) + '">' + PR.esc(body) + "</textarea>") + "</div>";
+      act("sheetpanel", "panelright", PR.t("在右側面板打開")) + act("sheetclose", "x", PR.t("收合（Esc）")) + "</span></div>" + PR.mdEd('<textarea rows="1" placeholder="' + PR.esc(PR.t("本頁筆記…")) + '">' + PR.esc(body) + "</textarea>") + "</div>";
     PR.prepCard(box.firstChild);
     place();
   }
@@ -302,7 +302,7 @@
     const q = t.sel.quote || "";
     box.innerHTML = '<div class="card tr"><div class="hd"><span class="ic">' + PR.icon("en", "sm") + '</span><span class="lbl">' + PR.t("翻譯") + '</span><span class="meta on">' + PR.esc(t.model || "") + "</span>" +
       (t.streaming ? '<span class="spin"></span>' : "") + '<span class="grow"></span><span class="acts on">' +
-      (t.streaming ? act("trstop", "stop", PR.t("停止")) : (t.text ? act("trcopy", "copy", PR.t("复制")) + act("trsave", "note", PR.t("存成筆記")) : "") + act("trredo", "redo", PR.t("重譯"))) +
+      (t.streaming ? act("trstop", "stop", PR.t("停止")) : (t.text ? act("trcopy", "copy", PR.t("复制")) + act("trsave", "note", PR.t("儲存為筆記")) : "") + act("trredo", "redo", PR.t("重新翻譯"))) +
       act("trclose", "x", PR.t("关闭")) + "</span></div>" +
       '<div class="quote" lang="en">' + PR.esc(q.length > 160 ? q.slice(0, 160) + "…" : q) + "</div>" +
       '<div class="body">' + (t.error ? '<p class="err">' + PR.esc(t.error) + "</p>" : t.text ? PR.mdBlocks(t.text, t.streaming ? { live: true } : null) : '<p class="thinking"><i class="orb busy"></i></p>') + "</div></div>";
@@ -341,7 +341,7 @@
         }
       }
     } catch (e) {
-      if (e.name !== "AbortError") t.error = PR.t("沒能翻譯：{msg}", { msg: e.message });
+      if (e.name !== "AbortError") t.error = PR.t("翻譯失敗：{msg}", { msg: e.message });
     }
     t.streaming = false; t.ctrl = null;
     if (cur === mine) renderTr();
@@ -376,7 +376,7 @@
       PR.closeSticky();
       PR.saveNote(note);
       PR.renderPdfMarks(page);
-      PR.toast(PR.t("已存成筆記"), { label: PR.t("撤销"), fn: () => { PR.commit({ op: "note_del", id: note.id }); PR.renderPdfMarks(page); } }, 3200);
+      PR.toast(PR.t("已儲存為筆記"), { label: PR.t("撤销"), fn: () => { PR.commit({ op: "note_del", id: note.id }); PR.renderPdfMarks(page); } }, 3200);
     }
   }
 

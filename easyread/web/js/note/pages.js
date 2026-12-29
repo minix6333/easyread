@@ -22,7 +22,7 @@
     const ed = PR.blockEditor(el, Object.assign({}, base, {
       value: page.md,
       onChange: (md) => { page.md = md; save(); },  // 不能用「和 page.md 一樣就不存」來省：value() 會先把 page.md 對到最新，那樣剛打的字就漏存了。有沒有變由 app.js 比（和上次存的整份比）
-      pages: () => N.pages.map((p, i) => ({ label: i + 1 + " · " + PR.pageName(p, i), current: p === page, take: (md) => { put(p, md); PR.toast(t("已移到「{t}」", { t: PR.esc(PR.pageName(p, i)) }), { label: t("去看"), fn: () => N.go(i) }, 4000); } })),
+      pages: () => N.pages.map((p, i) => ({ label: i + 1 + " · " + PR.pageName(p, i), current: p === page, take: (md) => { put(p, md); PR.toast(t("已移到「{t}」", { t: PR.esc(PR.pageName(p, i)) }), { label: t("前往"), fn: () => N.go(i) }, 4000); } })),
       splitPage: (md) => { const i = N.pages.indexOf(page), m = /^#{1,3}\s+(.+)$/.exec(md.split("\n")[0]); N.add(i + 1, { title: "", md }, true); if (m) paintStrip(); },
       folds: { get: () => (saved.folds || {})[fk()] || [], set: (l) => { saved.folds = saved.folds || {}; if (l.length) saved.folds[fk()] = l; else delete saved.folds[fk()]; keep(); } },
     }));
@@ -35,7 +35,7 @@
   /* ---------- 畫版面 ---------- */
   function head(page) {
     const i = N.pages.indexOf(page);
-    return '<header class="pg-h"><b>' + (i + 1) + '</b><input class="pg-name" spellcheck="false" value="' + PR.esc(page.title || "") + '" placeholder="' + PR.esc(PR.pageName({ title: "", md: page.md }, i)) + '">' + (N.mode === "two" ? '<button type="button" data-pg="pick" title="' + t("換成別頁") + '">' + ic("chevron") + "</button>" : "") + '<button type="button" data-pg="more" title="' + t("更多") + '">' + ic("more") + "</button></header>";
+    return '<header class="pg-h"><b>' + (i + 1) + '</b><input class="pg-name" spellcheck="false" value="' + PR.esc(page.title || "") + '" placeholder="' + PR.esc(PR.pageName({ title: "", md: page.md }, i)) + '">' + (N.mode === "two" ? '<button type="button" data-pg="pick" title="' + t("更換頁面") + '">' + ic("chevron") + "</button>" : "") + '<button type="button" data-pg="more" title="' + t("更多") + '">' + ic("more") + "</button></header>";
   }
   function mountPane(page, lazy) {
     const el = PR.el("section", { class: "pg-pane" }, (N.mode === "one" ? "" : head(page)) + '<div class="pg-ed"></div>'), p = { el, page, ed: null };
@@ -76,7 +76,7 @@
       host.append(panes[0].el);
       if (dir && panes[0].el.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) panes[0].el.animate([{ opacity: 0, transform: "translateX(" + dir * 46 + "px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22,1,.3,1)" });
     }
-    const foot = PR.el("button", { type: "button", class: "pg-new" }, ic("plus") + "<span>" + t("新的一頁") + "</span>");
+    const foot = PR.el("button", { type: "button", class: "pg-new" }, ic("plus") + "<span>" + t("新增頁面") + "</span>");
     foot.addEventListener("click", () => N.add(m === "all" ? n : N.cur + 1, null, true));
     host.append(foot);
     setActive(m === "all" ? panes[N.cur] : panes[0]);
@@ -93,8 +93,8 @@
     if (strip.dataset.k === k || strip.querySelector("input")) return;
     strip.dataset.k = k;
     const keepX = strip.querySelector(".pg-ts") ? strip.querySelector(".pg-ts").scrollLeft : 0;
-    strip.innerHTML = '<div class="pg-ts" role="tablist">' + N.pages.map((p, i) => '<button type="button" role="tab" class="pg-t' + (i === N.cur ? " on" : N.mode === "two" && i === N.other ? " on2" : "") + '" data-i="' + i + '"><b>' + (i + 1) + "</b><span>" + PR.esc(PR.pageName(p, i)) + "</span></button>").join("") + '<button type="button" class="pg-add" data-pg="add" title="' + t("新的一頁") + '">' + ic("plus") + '</button></div><div class="pg-v"><button type="button" data-pg="grid" title="' + t("全部頁面一覽") + '">' + ic("grid") + "</button>" +
-      [["one", "page", t("一頁一頁看")], ["two", "cols2", t("兩頁並排")], ["all", "rows", t("接成一長條")]].map(([v, icn, tip]) => '<button type="button" data-view="' + v + '" class="' + (N.mode === v ? "on" : "") + '" title="' + tip + '">' + ic(PR.hasIcon(icn) ? icn : "doc") + "</button>").join("") + "</div>";
+    strip.innerHTML = '<div class="pg-ts" role="tablist">' + N.pages.map((p, i) => '<button type="button" role="tab" class="pg-t' + (i === N.cur ? " on" : N.mode === "two" && i === N.other ? " on2" : "") + '" data-i="' + i + '"><b>' + (i + 1) + "</b><span>" + PR.esc(PR.pageName(p, i)) + "</span></button>").join("") + '<button type="button" class="pg-add" data-pg="add" title="' + t("新增頁面") + '">' + ic("plus") + '</button></div><div class="pg-v"><button type="button" data-pg="grid" title="' + t("全部頁面一覽") + '">' + ic("grid") + "</button>" +
+      [["one", "page", t("逐頁檢視")], ["two", "cols2", t("兩頁並排")], ["all", "rows", t("合併為長圖")]].map(([v, icn, tip]) => '<button type="button" data-view="' + v + '" class="' + (N.mode === v ? "on" : "") + '" title="' + tip + '">' + ic(PR.hasIcon(icn) ? icn : "doc") + "</button>").join("") + "</div>";
     const ts = strip.querySelector(".pg-ts"), on = ts.querySelector(".on");
     ts.scrollLeft = keepX;
     if (on && (on.offsetLeft < ts.scrollLeft || on.offsetLeft + on.offsetWidth > ts.scrollLeft + ts.clientWidth)) ts.scrollTo({ left: on.offsetLeft - 60, behavior: "smooth" });
@@ -115,9 +115,9 @@
       { label: t("在右邊並排打開"), icon: "cols2", disabled: n < 2, fn: () => { if (i === N.cur) { N.other = i; N.cur = i > 0 ? i - 1 : i + 1; } else N.other = i; N.mode = "two"; layout(); } },
       { label: t("複製一份"), icon: PR.hasIcon("duplicate") ? "duplicate" : "copy", fn: () => { N.value(); N.add(i + 1, { title: p.title ? p.title + " " + t("副本") : "", md: p.md }, true); } },
       { label: t("往左移"), icon: "back", disabled: i === 0, fn: () => move(i, i - 1) }, { label: t("往右移"), icon: "next", disabled: i === n - 1, fn: () => move(i, i + 1) },
-      { label: t("和下一頁合在一起"), icon: PR.hasIcon("merge") ? "merge" : "layers", disabled: i === n - 1, fn: () => { N.value(); const q = N.pages[i + 1]; const h = q.title ? "## " + q.title + "\n\n" : ""; p.md = (p.md.trim() ? p.md + "\n\n" : "") + h + q.md; N.pages.splice(i + 1, 1); N.cur = i; layout(); save(); } },
+      { label: t("與下一頁合併"), icon: PR.hasIcon("merge") ? "merge" : "layers", disabled: i === n - 1, fn: () => { N.value(); const q = N.pages[i + 1]; const h = q.title ? "## " + q.title + "\n\n" : ""; p.md = (p.md.trim() ? p.md + "\n\n" : "") + h + q.md; N.pages.splice(i + 1, 1); N.cur = i; layout(); save(); } },
       base.moveOut ? { label: t("移成新筆記"), icon: PR.hasIcon("newdoc") ? "newdoc" : "notes", disabled: n < 2, fn: async () => { N.value(); if (await base.moveOut((p.title ? "# " + p.title + "\n\n" : "") + p.md)) drop(i, true); } } : null, "-",
-      { label: t("刪掉這一頁"), icon: "trash", danger: true, disabled: n < 2, fn: () => drop(i) },
+      { label: t("刪除此頁"), icon: "trash", danger: true, disabled: n < 2, fn: () => drop(i) },
     ].filter(Boolean));
   }
   function move(from, to) { N.value(); const cur = N.pages[N.cur], oth = N.pages[N.other]; N.pages.splice(to, 0, N.pages.splice(from, 1)[0]); N.cur = N.pages.indexOf(cur); N.other = Math.max(0, N.pages.indexOf(oth)); if (N.mode === "all") layout(); else { strip.dataset.k = ""; paintStrip(); } save(); keep(); }
@@ -127,7 +127,7 @@
     N.pages.splice(i, 1);
     if (N.cur >= i && N.cur > 0) N.cur--;
     layout(-1); save();
-    if (!quiet) PR.toast(t("刪掉了「{t}」", { t: PR.esc(PR.pageName(p, i)) }), { label: t("復原"), fn: () => { N.value(); N.pages.splice(i, 0, p); N.cur = was.cur; layout(); save(); } }, 8000);
+    if (!quiet) PR.toast(t("已刪除「{t}」", { t: PR.esc(PR.pageName(p, i)) }), { label: t("復原"), fn: () => { N.value(); N.pages.splice(i, 0, p); N.cur = was.cur; layout(); save(); } }, 8000);
   }
   function wireStrip() {
     let dragT = null;
@@ -184,9 +184,9 @@
     return p;
   };
   N.view = function (v) { if (N.pages.length < 2 && v !== "one") { N.mode = v; N.add(1, null, true); return; } if (N.mode === v) return; N.value(); N.mode = v; layout(); };
-  N.byHeading = function () { const v = N.value(), ps = N.pages.length === 1 ? PR.pagesByHeading(v) : null; if (!ps) return PR.toast(t("至少要有兩個同一級的標題才能拆")); const old = N.pages; N.pages = ps; N.cur = 0; layout(1); save(); PR.toast(t("拆成 {n} 頁了", { n: ps.length }), { label: t("復原"), fn: () => { N.pages = old; N.cur = 0; layout(); save(); } }, 8000); };
+  N.byHeading = function () { const v = N.value(), ps = N.pages.length === 1 ? PR.pagesByHeading(v) : null; if (!ps) return PR.toast(t("至少需要兩個同級標題")); const old = N.pages; N.pages = ps; N.cur = 0; layout(1); save(); PR.toast(t("已分為 {n} 頁", { n: ps.length }), { label: t("復原"), fn: () => { N.pages = old; N.cur = 0; layout(); save(); } }, 8000); };
   N.load = function (md) { N.pages = PR.pagesSplit(md); layout(); save(); };
-  N.mergeAll = () => { const v = N.value(), old = N.pages; N.pages = [{ title: "", md: old.map((p, i) => "# " + PR.pageName(p, i) + "\n\n" + p.md).join("\n\n") }]; N.cur = 0; N.mode = "one"; layout(); save(); PR.toast(t("合成一頁了"), { label: t("復原"), fn: () => N.load(v) }, 8000); };
+  N.mergeAll = () => { const v = N.value(), old = N.pages; N.pages = [{ title: "", md: old.map((p, i) => "# " + PR.pageName(p, i) + "\n\n" + p.md).join("\n\n") }]; N.cur = 0; N.mode = "one"; layout(); save(); PR.toast(t("已合併為一頁"), { label: t("復原"), fn: () => N.load(v) }, 8000); };
   /* 全部頁面的縮圖：點了打開、拖著換順序 */
   N.overview = function () {
     N.value();
@@ -194,7 +194,7 @@
     document.body.append(box);
     const close = () => { document.removeEventListener("keydown", kd, true); box.classList.remove("open"); setTimeout(() => box.remove(), 240); };
     const paint = () => {
-      box.innerHTML = '<div class="po-g">' + N.pages.map((p, i) => '<div class="po-c' + (i === N.cur ? " on" : "") + '" data-i="' + i + '" style="--i:' + i + '"><div class="po-p"><div class="po-in"></div></div><b>' + (i + 1) + "</b><span>" + PR.esc(PR.pageName(p, i)) + "</span></div>").join("") + '<button type="button" class="po-c add"><div class="po-p">' + ic("plus") + "</div><span>" + t("新的一頁") + "</span></button></div>";
+      box.innerHTML = '<div class="po-g">' + N.pages.map((p, i) => '<div class="po-c' + (i === N.cur ? " on" : "") + '" data-i="' + i + '" style="--i:' + i + '"><div class="po-p"><div class="po-in"></div></div><b>' + (i + 1) + "</b><span>" + PR.esc(PR.pageName(p, i)) + "</span></div>").join("") + '<button type="button" class="po-c add"><div class="po-p">' + ic("plus") + "</div><span>" + t("新增頁面") + "</span></button></div>";
       box.querySelectorAll(".po-c:not(.add)").forEach((c, i) => { PR.blockEditor(c.querySelector(".po-in"), Object.assign({}, base, { value: N.pages[i].md, readonly: true })); });
     };
     const kd = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } };

@@ -29,7 +29,7 @@ def api_kinds() -> list[tuple[str, str]]:
 
 def _hint(code: int) -> str:
     return {401: tr("（Key 不对或过期了）"), 402: tr("（余额不足）"), 403: tr("（没有权限用这个模型）"),
-            404: tr("（地址、模型名或接口格式不对）"), 429: tr("（被限流了，稍后重试或换个模型）")}.get(code, "")
+            404: tr("（位址、模型名稱或 API 格式不正確）"), 429: tr("（請求過於頻繁，請稍後重試或更換模型）")}.get(code, "")
 
 
 _SESSION = f"easyread-{uuid.uuid4()}"  # 每次启动一个，整个进程内不变
@@ -42,7 +42,7 @@ def kind(o: dict) -> str:
 def _base(o: dict) -> str:
     base = (o.get("base_url") or "").strip().rstrip("/")
     if not base or not o.get("model"):
-        raise EngineError(tr("API 没填地址或模型（设置 → 模型）"))
+        raise EngineError(tr("API 未設定位址或模型（設定 → 模型）"))
     return base
 
 
@@ -179,7 +179,7 @@ def _responses_text(res) -> str:
 
 
 def _truncated() -> EngineError:
-    return EngineError(tr("模型输出被截断了（超过它的输出长度上限）。在设置里把“每次交给模型的页数”调成 1 页再试。"))
+    return EngineError(tr("模型輸出超過長度上限。請在設定將每批頁數改為 1 頁後重試。"))
 
 
 def _check_finish(reason) -> None:
@@ -374,7 +374,7 @@ def models(o: dict) -> list[str]:
     """GET {base}/models，返回模型名（排好序）。"""
     base = (o.get("base_url") or "").strip().rstrip("/")
     if not base:
-        raise EngineError(tr("先填接口地址"))
+        raise EngineError(tr("請先填寫 API 位址"))
     req = urllib.request.Request(base + "/models", headers=_headers(o))
     try:
         with http.urlopen(req, timeout=20) as r:
@@ -386,7 +386,7 @@ def models(o: dict) -> list[str]:
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
         raise EngineError(tr("连不上接口：{err}", err=e))
     except json.JSONDecodeError:
-        raise EngineError(tr("这个地址不提供模型列表，手填模型名"))
+        raise EngineError(tr("此位址未提供模型清單，請手動輸入"))
     items = res.get("data") if isinstance(res, dict) else res
     if not isinstance(items, list):  # Gemini 的旧格式是 {"models": [...]}
         items = (res or {}).get("models") or []

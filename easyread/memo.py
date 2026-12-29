@@ -14,9 +14,9 @@ from .store import Workspace, dir_lock, now_iso, read_json, write_json_atomic
 
 DUE = .84   # 掉到這裡就該回想了
 GRADE = (
-    "讀者在沒有看原文的情況下，憑記憶寫下他還記得的《{title}》。請對照這五個重點，看他抓到了哪些。用{lang}。\n"  # i18n-ok 提示詞
-    "輸出 {{\"got\": [完全講到的是第幾點，從 0 數], \"part\": [只講到一部分的], \"wrong\": 記錯的地方（四十字以內，沒有就空字串）, \"say\": 對他說的話（六十字以內：先說他記得最好的是哪一點，再說最值得補回來的是哪一點、怎麼記比較不會忘）}}\n"  # i18n-ok 提示詞
-    "意思對就算，用字不同、沒講數字沒關係；沒寫到的就是沒寫到，不要替他補。\n\n重點：\n"  # i18n-ok 提示詞
+    "以下是讀者憑記憶寫下的《{title}》重點。對照列出的重點，判斷掌握的程度。用{lang}。\n"  # i18n-ok 提示詞
+    "輸出 {{\"got\": [完整掌握的重點編號，從 0 起算], \"part\": [部分掌握的重點編號], \"wrong\": 錯誤之處（四十字以內，沒有則為空字串）, \"say\": 評語（五十字以內：指出掌握的重點與最需要補強的部分）}}\n"  # i18n-ok 提示詞
+    "語意正確即可，用字不同或未列數字不影響判定；未提及的重點不可視為掌握。" + aistream.STYLE + "\n\n重點：\n"  # i18n-ok 提示詞
 )
 
 
@@ -29,20 +29,20 @@ def points(see: dict) -> list[dict]:
     """五個重點：以前卡在哪、關鍵的改動、怎麼做、換來什麼、代價。"""
     out = []
     if see.get("stuck"):
-        out.append({"t": tr("以前卡在哪"), "s": see["stuck"]})
+        out.append({"t": tr("研究問題"), "s": see["stuck"]})
     if see.get("key"):
-        out.append({"t": tr("關鍵的改動"), "s": see["key"]})
+        out.append({"t": tr("核心想法"), "s": see["key"]})
     steps = [s for s in see.get("now") or [] if s.get("t")]
     if steps:
-        out.append({"t": tr("怎麼做"), "s": " → ".join(s["t"] for s in steps)})
+        out.append({"t": tr("方法"), "s": " → ".join(s["t"] for s in steps)})
     got = see.get("got") or []
     if got:
         g = got[0]
         num = lambda v: str(int(v)) if float(v).is_integer() else str(v)  # noqa: E731
-        out.append({"t": tr("換來什麼"), "s": f"{g['t']} {num(g['from'])} → {num(g['to'])}{g.get('unit') or ''}"})
+        out.append({"t": tr("結果"), "s": f"{g['t']} {num(g['from'])} → {num(g['to'])}{g.get('unit') or ''}"})
     if see.get("cost"):
-        out.append({"t": tr("代價"), "s": see["cost"][0]})
-    return out[:5] or [{"t": tr("這篇在做什麼"), "s": see.get("one") or ""}]
+        out.append({"t": tr("限制"), "s": see["cost"][0]})
+    return out[:5] or [{"t": tr("摘要"), "s": see.get("one") or ""}]
 
 
 def _days(stamp: str, now: datetime | None = None) -> float:
@@ -100,7 +100,7 @@ def overview(lib) -> dict:
 def parse(text: str, n: int, fix) -> dict:
     g = aijson.first(text, "{")
     if not isinstance(g, dict) or not isinstance(g.get("got"), list):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     pick = lambda k: sorted({i for i in g.get(k) or [] if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n})  # noqa: E731
     got = pick("got")
     part = [i for i in pick("part") if i not in got]
@@ -110,7 +110,7 @@ def parse(text: str, n: int, fix) -> dict:
 def recall(lib, ws: Workspace, body: dict, cancel, send) -> None:
     text = str(body.get("text") or "").strip()[:4000]
     if len(text) < 4:
-        raise ValueError(tr("寫一點你還記得的，一句也可以"))
+        raise ValueError(tr("請先輸入內容"))
     see = xray.load(ws).get("see")
     if not see:
         see = xray.see(lib, ws, body, cancel, send)

@@ -103,7 +103,7 @@ class Session:
     def __init__(self, c: dict, cwd: Path, tools: str | None = "Read", system_prompt: str | None = None, read_dirs=None):
         exe = engines.claude_path(c)
         if not exe:
-            raise engines.EngineError(tr("找不到 Claude Code 命令（先装好并登录 Claude Code）"))
+            raise engines.EngineError(tr("找不到 Claude Code 命令，請先安裝並登入"))
         self.key = key_of(c, cwd, tools, system_prompt, read_dirs)
         args = [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                 "--include-partial-messages", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]

@@ -145,13 +145,13 @@
       '<button data-pen="underline" class="' + (pen === "underline" ? "on" : "") + '" title="' + PR.t("下划线") + '">' + PR.icon("underline", "sm") + "</button></span>" +
       '<span class="dots pen-' + pen + '">' + PR.HL_COLORS.map(([c, name], i) =>
       '<button data-s="highlight" data-color="' + c + '" class="dot-' + c + '" title="' + (pen === "underline" ? PR.t("{color}色下划线", { color: name }) : PR.t("{color}色荧光笔", { color: name })) + key(i + 1) + '"></button>').join("") + "</span>" +
-      btn("note", "note", PR.t("笔记") + key("N")) +
+      btn("note", "note", PR.t("筆記") + key("N")) +
       (pdf && canAsk ? btn("translate", "en", PR.t("翻譯") + key("T")) : "") +
       (pendingSel.side ? "" : btn("en", "en", PR.t("看这段英文"))) +
       btn("copy", "copy", PR.t("复制")) +
-      (pdf && PR.openFind && pendingSel.quote.length < 80 && !/\n/.test(pendingSel.quote) ? btn("find", "search", PR.t("在這份文件裡找這個詞") + key("⌘F")) : "") +
-      (PR.lexMatch && PR.lexMatch(pendingSel.quote) ? btn("term", "type", PR.t("術語：在這份文件裡是什麼意思")) : "") +
-      (PR.store.mode === "server" && PR.excerptMenu ? btn("excerpt", "notebook", PR.t("加到筆記（可以直接拖進旁邊開著的筆記）") + key("E")) : "") +
+      (pdf && PR.openFind && pendingSel.quote.length < 80 && !/\n/.test(pendingSel.quote) ? btn("find", "search", PR.t("在文件中搜尋") + key("⌘F")) : "") +
+      (PR.lexMatch && PR.lexMatch(pendingSel.quote) ? btn("term", "type", PR.t("術語說明")) : "") +
+      (PR.store.mode === "server" && PR.excerptMenu ? btn("excerpt", "notebook", PR.t("加入筆記") + key("E")) : "") +
       (canAsk && PR.chatOpen && PR.chatOpen() ? btn("chat", "quote", PR.t("引用到对话")) : "") +
       (side ? btn("dockai", "panelright", PR.esc(PR.t("問右邊的 {name}", { name: side.name }))) : "") +
       (canAsk ? btn("question", "sparkle", PR.t("問 AI") + key("Q"), "primary") : btn("question", "l-message-circle", PR.t("提问") + key("Q")));
@@ -233,7 +233,7 @@
     PR.popover(m, '<div class="hd">' + PR.t("我的划线") + '</div><div class="hl-edit"><span class="pens"><button data-hl-style="marker" class="' + (ul ? "" : "on") + '" title="' + PR.t("荧光笔") + '">' + PR.icon("marker", "sm") + '</button><button data-hl-style="underline" class="' + (ul ? "on" : "") + '" title="' + PR.t("下划线") + '">' + PR.icon("underline", "sm") + "</button></span>" +
       '<span class="dots pen-' + (ul ? "underline" : "marker") + '">' + PR.HL_COLORS.map(([c, name]) =>
       '<button data-hl-color="' + c + '" title="' + name + '" class="dot-' + c + ((n.color || "yellow") === c ? " on" : "") + '"></button>').join("") + "</span></div>" +
-      '<div style="display:flex;gap:6px"><button class="btn sm line" data-hl="note">' + PR.icon("note", "sm") + PR.t("笔记") + '</button><button class="btn sm line" data-hl="question">' + PR.icon("sparkle", "sm") + PR.t("提问") + '</button><span style="flex:1"></span><button class="btn sm danger" data-hl="del">' + PR.icon("trash", "sm") + PR.t("删除") + '</button></div>', { sticky: true });
+      '<div style="display:flex;gap:6px"><button class="btn sm line" data-hl="note">' + PR.icon("note", "sm") + PR.t("筆記") + '</button><button class="btn sm line" data-hl="question">' + PR.icon("sparkle", "sm") + PR.t("提问") + '</button><span style="flex:1"></span><button class="btn sm danger" data-hl="del">' + PR.icon("trash", "sm") + PR.t("删除") + '</button></div>', { sticky: true });
     PR.$("#popover").onclick = (ev) => {
       const c = ev.target.closest("[data-hl-color]"), b = ev.target.closest("[data-hl]");
       const scope = PR.blockById[n.anchor] ? n.anchor : undefined;  // PDF 上沒對到段落的：整頁重畫

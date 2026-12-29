@@ -21,38 +21,38 @@ from .prompts import localize
 from .store import Workspace, dir_lock, now_iso, read_json, write_json_atomic
 
 WHATS = ("see", "new", "field")
-SYSTEM = "你是很會把論文講清楚的研究者：只根據給你的內容，不誇大、不客套，只輸出要求的 JSON，不要別的文字、不要程式碼區塊。"  # i18n-ok 提示詞
+SYSTEM = "你是協助研究者整理論文的助理：只根據提供的內容，不誇大，只輸出要求的 JSON，不要其他文字或程式碼區塊。"  # i18n-ok 提示詞
 SEE = (
-    "讀者想用一分鐘看懂{noun}《{title}》到底在做什麼。用{lang}，講給聰明但不是這一行的人聽：用日常的字，第一次出現的術語要順便說它是什麼。輸出：\n"  # i18n-ok 提示詞
-    "{{\"one\": 一句話說它做了什麼（四十字以內，寫清楚：給它什麼、它吐出什麼、好在哪；不要寫「提出一個新框架」這種空話）,\n"  # i18n-ok 提示詞
-    " \"like\": 像生活裡的什麼（四十字以內，一個具體的比喻，要抓到關鍵的那個改動）,\n"  # i18n-ok 提示詞
-    " \"stuck\": 以前的做法卡在哪（四十字以內）,\n"  # i18n-ok 提示詞
-    " \"old\": 以前的做法拆成三到五步 [{{\"t\": 步驟名（八字以內）, \"s\": 這一步做什麼（二十五字以內）}}],\n"  # i18n-ok 提示詞
-    " \"now\": 這篇的做法拆成三到六步 [{{\"t\", \"s\", \"new\": 這一步是不是這篇新加或換掉的（true／false）, \"p\": 講這一步的頁碼}}]——和以前一樣的步驟，名字要寫得和 old 裡一模一樣，讀者才看得出換了哪裡；新的一到三步,\n"  # i18n-ok 提示詞
-    " \"key\": 最關鍵的那個改動、為什麼這樣就有用（七十字以內）,\n"  # i18n-ok 提示詞
-    " \"got\": 換來什麼 [{{\"t\": 比什麼（十四字以內）, \"from\": 之前最好的數字, \"to\": 這篇的數字, \"unit\": 單位, \"up\": 越大越好就 true, \"p\": 頁碼}}] 最多三個，數字照抄內文，沒有數字就給空的,\n"  # i18n-ok 提示詞
-    " \"cost\": 代價、限制、沒解決的 [三十字以內] 最多三個,\n"  # i18n-ok 提示詞
-    " \"beats\": 整篇的故事線 [{{\"t\": 這一段在幹嘛（六字以內，例如「問題」「以前的路」「關鍵想法」「怎麼做」「證據」「限制」）, \"s\": 一句話（三十字以內）, \"p\": 從第幾頁開始}}] 五到七段，照頁碼}}\n"  # i18n-ok 提示詞
+    "整理{noun}《{title}》的內容，用{lang}，讀者是同領域的研究生。輸出：\n"  # i18n-ok 提示詞
+    "{{\"one\": 一句話摘要（四十五字以內：處理什麼問題、用什麼方法、得到什麼結果）,\n"  # i18n-ok 提示詞
+    " \"stuck\": 既有方法的瓶頸（四十字以內）,\n"  # i18n-ok 提示詞
+    " \"old\": 既有方法的三到五個步驟 [{{\"t\": 步驟名稱（八字以內，用領域慣用的說法）, \"s\": 這一步的作用（二十五字以內）}}],\n"  # i18n-ok 提示詞
+    " \"now\": 本篇方法的三到六個步驟 [{{\"t\", \"s\", \"new\": 是否為本篇新增或取代的步驟（true／false）, \"p\": 頁碼}}]；與既有方法相同的步驟，名稱必須和 old 完全一致；新的步驟一到三個,\n"  # i18n-ok 提示詞
+    " \"key\": 核心改動與有效的原因（七十字以內）,\n"  # i18n-ok 提示詞
+    " \"got\": 主要結果 [{{\"t\": 指標或資料集（十四字以內）, \"from\": 先前最佳數值, \"to\": 本篇數值, \"unit\": 單位, \"up\": 數值越大越好則為 true, \"p\": 頁碼}}] 最多三個，數字必須取自內文；沒有數字則為空陣列,\n"  # i18n-ok 提示詞
+    " \"cost\": 限制或未解決的問題 [三十字以內] 最多三個,\n"  # i18n-ok 提示詞
+    " \"beats\": 論文結構 [{{\"t\": 段落名稱（六字以內，例如「研究問題」「相關研究」「核心想法」「方法」「實驗」「限制」）, \"s\": 該段落的重點（三十字以內）, \"p\": 起始頁碼}}] 五到七段，依頁碼排序}}\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "\n"
 )
 CLAIMS = (
-    "下面是{what}。挑出它主張的二到四個貢獻或新點子（真的有內容的，不是「做了實驗」），每一個想兩到三組英文搜尋字，用來找「比它早、想法一樣或很像」的論文。\n"  # i18n-ok 提示詞
-    "輸出 {{\"claims\": [{{\"c\": 用{lang}說這個點子（四十字以內，說清楚做法，不要用它自己取的名字）, \"q\": [三到七個英文字的搜尋字，用領域裡通用的說法，不要用它自己取的名字]}}]}}\n\n"  # i18n-ok 提示詞
+    "以下是{what}。列出二到四個主要貢獻（具體的方法或觀點，不含「進行實驗」這類項目），並為每一個貢獻提供兩到三組英文搜尋詞，用於尋找較早發表、方法相同或相近的論文。\n"  # i18n-ok 提示詞
+    "輸出 {{\"claims\": [{{\"c\": 用{lang}描述貢獻（四十字以內，說明具體做法，不使用論文自訂的名稱）, \"q\": [三到七個英文字的搜尋詞，使用領域通用術語]}}]}}\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 JUDGE = (
-    "{what}主張了下面幾個點子。旁邊是從學術資料庫查到、比它早的論文（代號、年份、標題、摘要）。一項一項比：以前有沒有人做過一樣的事？用{lang}。\n"  # i18n-ok 提示詞
-    "輸出 {{\"verdict\": 一句話結論（五十字以內：哪裡真的新、哪裡其實已經有人做過）, \"claims\": [照順序，每一個 {{\"lv\": \"new\"（查到的都沒有這樣做）、\"part\"（有人做過一部分）或 \"known\"（已經有人做過幾乎一樣的）, "  # i18n-ok 提示詞
-    "\"why\": 為什麼這樣判斷（六十字以內，要講到具體的做法）, \"near\": 最像的一到三篇 [{{\"id\": 代號, \"same\": 哪裡一樣（二十五字以內）, \"diff\": 哪裡不一樣（二十五字以內）}}]}}], "  # i18n-ok 提示詞
-    "\"line\": 這個點子一路怎麼長出來的 [{{\"id\": 代號, \"w\": 那一篇多走了哪一步（十六字以內）}}] 二到五篇，由早到晚}}\n"  # i18n-ok 提示詞
-    "只能用名單裡的代號。看標題像、但摘要看得出做法不同的，不要說一樣。資料不夠判斷就說查到的裡面沒看到，不要說「第一個」。\n\n"  # i18n-ok 提示詞
+    "以下是{what}的主要貢獻，以及學術資料庫中較早發表的論文（代號、年份、標題、摘要）。逐項比對既有研究的涵蓋程度，用{lang}。\n"  # i18n-ok 提示詞
+    "輸出 {{\"verdict\": 結論（五十字以內：說明哪些部分較新、哪些部分已有研究）, \"claims\": [照順序，每一個 {{\"lv\": \"new\"（名單中沒有相同做法）、\"part\"（部分已有研究）或 \"known\"（已有幾乎相同的研究）, "  # i18n-ok 提示詞
+    "\"why\": 判斷依據（六十字以內，指出具體方法）, \"near\": 最相近的一到三篇 [{{\"id\": 代號, \"same\": 相同處（二十五字以內）, \"diff\": 差異（二十五字以內）}}]}}], "  # i18n-ok 提示詞
+    "\"line\": 此研究方向的發展歷程 [{{\"id\": 代號, \"w\": 該篇的貢獻（十六字以內）}}] 二到五篇，由早到晚}}\n"  # i18n-ok 提示詞
+    "只能使用名單中的代號。標題相似但摘要顯示做法不同者，不可視為相同。資料不足以判斷時，說明名單中未見相同做法，不可宣稱為首創。\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 FIELD = (
-    "讀者剛讀到《{title}》（{year}），想從這一篇弄清楚整個領域。下面是它引用的、引用它的、內容相近的論文（代號、年份、被引用次數、標題、摘要開頭）。用{lang}畫出這個領域的路線圖：\n"  # i18n-ok 提示詞
-    "{{\"q\": 這個領域一直在解的那個問題（三十字以內，白話）,\n"  # i18n-ok 提示詞
-    " \"lines\": 三到五條路線，每一條是一種「解這個問題的想法」 [{{\"n\": 路線名（十字以內）, \"s\": 這條路的想法是什麼、強在哪弱在哪（四十五字以內）, \"st\": [{{\"id\": 代號, \"w\": 這一站做到什麼（十六字以內，說進步在哪）}}] 三到七站，由早到晚}}]，同一篇可以同時在兩條線上（轉乘站）,\n"  # i18n-ok 提示詞
-    " \"here\": 《{title}》接在第幾條線上（從 0 數，可以兩條） [數字], \"w\": 它帶來什麼（二十字以內）,\n"  # i18n-ok 提示詞
-    " \"path\": 想弄懂這個領域該照什麼順序讀 [{{\"id\": 代號, \"why\": 為什麼先讀它（二十四字以內）}}] 四到六篇，從最該先懂的開始,\n"  # i18n-ok 提示詞
-    " \"open\": 還沒解決的問題 [三十字以內] 最多三個}}\n"  # i18n-ok 提示詞
-    "只能用名單裡的代號，不要自己加論文。和這個領域無關的（資料集、工具、別的主題）不要放。\n\n"  # i18n-ok 提示詞
+    "以《{title}》（{year}）為起點，整理所屬研究領域的發展脈絡，用{lang}。以下是它的參考文獻、引用它的論文與相關論文（代號、年份、被引用次數、標題、摘要開頭）。輸出：\n"  # i18n-ok 提示詞
+    "{{\"q\": 這個領域的核心問題（三十字以內，直述句）,\n"  # i18n-ok 提示詞
+    " \"lines\": 三到五個研究方向 [{{\"n\": 方向名稱（十字以內，使用領域慣用術語）, \"s\": 主要方法與優缺點（四十五字以內）, \"st\": [{{\"id\": 代號, \"w\": 該篇的主要進展（十六字以內）}}] 三到七篇，由早到晚}}]，同一篇可同時屬於兩個方向,\n"  # i18n-ok 提示詞
+    " \"here\": 《{title}》所屬的方向（從 0 起算，最多兩個） [數字], \"w\": 本篇的貢獻（二十字以內）,\n"  # i18n-ok 提示詞
+    " \"path\": 建議閱讀順序 [{{\"id\": 代號, \"why\": 閱讀理由（二十四字以內）}}] 四到六篇，由基礎到進階,\n"  # i18n-ok 提示詞
+    " \"open\": 待解問題 [三十字以內，直述句] 最多三個}}\n"  # i18n-ok 提示詞
+    "只能使用名單中的代號，不可自行加入論文；排除與此領域無關的項目（資料集、工具、其他主題）。\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 
 
@@ -94,7 +94,7 @@ def _ctx(ws: Workspace | None):
 def parse_see(text: str, pages: int, fix) -> dict:
     g = aijson.first(text, "{")
     if not isinstance(g, dict) or not _s(g.get("one"), 200):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
 
     def rows(v, keys: dict, most: int) -> list[dict]:
         out = []
@@ -115,7 +115,7 @@ def parse_see(text: str, pages: int, fix) -> dict:
         got.append({"t": _s(r["t"], 40, fix), "from": a, "to": b, "unit": _s(r.get("unit"), 10), "up": r.get("up") is not False, **({"p": r["p"]} if isinstance(r.get("p"), int) and 1 <= r["p"] <= pages else {})})
     beats = rows(g.get("beats"), {"t": 16, "s": 90}, 8)
     beats = sorted((b for b in beats if b.get("p")), key=lambda b: b["p"])
-    return {**{k: _s(g.get(k), n, fix) for k, n in (("one", 120), ("like", 120), ("stuck", 120), ("key", 200))}, "old": rows(g.get("old"), {"t": 24, "s": 80}, 6), "now": rows(g.get("now"), {"t": 24, "s": 80}, 7),
+    return {**{k: _s(g.get(k), n, fix) for k, n in (("one", 120), ("stuck", 120), ("key", 200))}, "old": rows(g.get("old"), {"t": 24, "s": 80}, 6), "now": rows(g.get("now"), {"t": 24, "s": 80}, 7),
             "got": got[:3], "cost": [_s(c, 90, fix) for c in g.get("cost") or [] if _s(c, 90)][:3], "beats": beats}
 
 
@@ -144,7 +144,7 @@ def parse_claims(text: str, fix) -> list[dict]:
         if isinstance(r, dict) and _s(r.get("c"), 200) and qs:
             out.append({"c": _s(r["c"], 120, fix), "q": qs[:3]})
     if not out:
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     return out[:4]
 
 
@@ -198,7 +198,7 @@ def search(queries: list[str], before: str = "") -> list[dict]:
     found = sum(len(g) for g in got)
     ax = _arxiv(queries, before) if len(got) < len(queries) or found < 16 else []
     if not found and not ax:
-        raise ValueError(tr("連不上學術資料庫，等一下再試"))
+        raise ValueError(tr("無法連線到學術資料庫，請稍後再試"))
     lanes, out, seen = [*got, ax[::2], ax[1::2]], [], set()
     for k in range(max((len(x) for x in lanes), default=0)):
         for lane in lanes:
@@ -215,7 +215,7 @@ def _rows(nodes: list[dict], n: int) -> str:
 def parse_judge(text: str, claims: list[dict], pool: dict[str, dict], fix) -> dict:
     g = aijson.first(text, "{")
     if not isinstance(g, dict) or not isinstance(g.get("claims"), list):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     out, used = [], {}
     for c, r in zip(claims, g["claims"]):
         r = r if isinstance(r, dict) else {}
@@ -250,7 +250,7 @@ def _compare(what: str, claims_from: str, before: str, me: str, extra: list[dict
             seen.add(n["id"])
             nodes.append(n)
     if not nodes:
-        raise ValueError(tr("學術資料庫裡沒查到相關的論文"))
+        raise ValueError(tr("找不到相關論文"))
     send({"step": "judge", "n": len(nodes)})
     ask = JUDGE.format(what=what, lang=lang) + "它的點子：\n" + "\n".join(f"{i + 1}. {c['c']}" for i, c in enumerate(claims)) + "\n\n查到的論文：\n" + _rows(nodes, 620)  # i18n-ok 提示詞
     pool = {n["id"]: _slim(n) for n in nodes}
@@ -280,7 +280,7 @@ def new(lib, ws: Workspace, body: dict, cancel, send) -> dict:
 def parse_field(text: str, pool: dict[str, dict], fix) -> dict:
     g = aijson.first(text, "{")
     if not isinstance(g, dict):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     lines, used = [], {}
     for ln in g.get("lines") or []:
         st = []
@@ -292,7 +292,7 @@ def parse_field(text: str, pool: dict[str, dict], fix) -> dict:
             lines.append({"n": _s(ln["n"], 24, fix), "s": _s(ln.get("s"), 120, fix), "st": st[:7]})
             used.update({x["id"]: pool[x["id"]] for x in st[:7]})
     if len(lines) < 2:
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     lines = lines[:5]
     path = []
     for x in g.get("path") or []:
@@ -326,7 +326,7 @@ def field(lib, ws: Workspace, body: dict, cancel, send) -> dict:
             seen.add(n["id"])
             nodes.append(n)
     if len(nodes) < 6:
-        raise ValueError(tr("查得到的相關論文太少，畫不出路線圖"))
+        raise ValueError(tr("相關論文太少，無法建立脈絡圖"))
     send({"step": "lines", "n": len(nodes)})
     ask = FIELD.format(title=title, year=d["center"].get("y") or meta.get("year") or "", lang=langs.reply_lang(meta)) + f"《{title}》的摘要：{(d['center'].get('abs') or meta.get('abstract_en') or '')[:1200]}\n\n名單：\n" + "\n".join(f"{x['id']}｜{x.get('y') or '?'}｜{x['c']}｜{x['t'][:150]}｜{(x.get('abs') or '')[:230]}" for x in nodes)  # i18n-ok 提示詞
     got = parse_field(aistream.ask(ecfg, say(ask), ws.root, cancel, say(SYSTEM)), {n["id"]: _slim(n) for n in nodes}, fix)
@@ -382,7 +382,7 @@ def idea(handler, lib, body: dict) -> None:
         return handler._json(200, {"items": _ideas(lib.root, lambda xs: [x for x in xs if x["id"] != body.get("id")])})
     text = str(body.get("text") or "").strip()[:3000]
     if len(text) < 8:
-        raise ValueError(tr("再多寫幾個字：想做什麼、打算怎麼做"))
+        raise ValueError(tr("內容太短，請補充主題與方法"))
 
     def work(cancel, send):
         meta, _code, fix, say = _ctx(None)

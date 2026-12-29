@@ -22,11 +22,11 @@
 
   function paint() {
     const tabs = S().tabs().filter((t) => t.kind !== "library"), here = new Set(tabs.map((t) => t.doc));
-    let h = sec(PR.t("開著的分頁"), String(tabs.length || ""), tabs.map((t) => card({ id: t.doc, kind: t.kind, page: S().pageOf(t.doc), title: t.title, on: t.on, tab: t.id })));
-    for (const d of S().far()) h += sec(PR.t("在「{name}」開著", { name: d.name }), ago(d.at), d.tabs.map((t) => card({ id: t.id, kind: t.kind, page: t.page, title: t.title })));
+    let h = sec(PR.t("已開啟的分頁"), String(tabs.length || ""), tabs.map((t) => card({ id: t.doc, kind: t.kind, page: S().pageOf(t.doc), title: t.title, on: t.on, tab: t.id })));
+    for (const d of S().far()) h += sec(PR.t("已在「{name}」開啟", { name: d.name }), ago(d.at), d.tabs.map((t) => card({ id: t.id, kind: t.kind, page: t.page, title: t.title })));
     const seen = new Set(here), gone = S().recent().map((t) => ({ m: /^\/(read|note)\/([^/?#]+)/.exec(t.url || ""), title: t.title })).filter((t) => t.m && !seen.has(t.m[2]) && seen.add(t.m[2]));
-    h += sec(PR.t("最近關掉的"), "", gone.slice(0, 8).map((t) => card({ id: t.m[2], kind: t.m[1] === "note" ? "note" : "paper", title: t.title, page: S().pageOf(t.m[2]) })));
-    PR.$(".ov-body", box).innerHTML = h || '<div class="ov-none">' + (q ? PR.t("沒有符合的分頁") : PR.t("還沒有開著的分頁")) + "</div>";
+    h += sec(PR.t("最近關閉"), "", gone.slice(0, 8).map((t) => card({ id: t.m[2], kind: t.m[1] === "note" ? "note" : "paper", title: t.title, page: S().pageOf(t.m[2]) })));
+    PR.$(".ov-body", box).innerHTML = h || '<div class="ov-none">' + (q ? PR.t("沒有符合的分頁") : PR.t("沒有開啟的分頁")) + "</div>";
     mark(Math.min(at, Math.max(0, cards().length - 1)));
   }
   const cards = () => PR.$$(".ov-card", box);
@@ -46,7 +46,7 @@
   function show() {
     if (!box) {
       box = PR.el("div", { id: "ov", hidden: "", role: "dialog", "aria-label": PR.t("所有分頁") });
-      box.innerHTML = '<label class="ov-find">' + PR.icon("search", "sm") + '<input type="text" spellcheck="false" autocomplete="off" placeholder="' + PR.t("找分頁") + '"></label><div class="ov-body"></div>';
+      box.innerHTML = '<label class="ov-find">' + PR.icon("search", "sm") + '<input type="text" spellcheck="false" autocomplete="off" placeholder="' + PR.t("搜尋分頁") + '"></label><div class="ov-body"></div>';
       document.body.append(box);
       PR.$("input", box).addEventListener("input", (e) => { q = e.target.value.trim(); at = 0; moved = !!q; paint(); });
       box.addEventListener("click", (e) => {

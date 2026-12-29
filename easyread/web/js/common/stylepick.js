@@ -17,8 +17,8 @@
   };
   const seg = (attr, list, now) => '<div class="seg">' + list.map(([v, l]) => '<button type="button" ' + attr + '="' + v + '"' + (v === now ? ' class="on"' : "") + ">" + l + "</button>").join("") + "</div>";
   const theme = () => { const v = PR.sharedPrefs().theme; return ["dark", "light", "clock"].includes(v) ? v : "auto"; };
-  PR.themeSeg = () => seg("data-look-theme", [["light", t("浅色")], ["dark", t("深色")], ["auto", t("跟随系统")], ["clock", t("照時間")]], theme());
-  PR.flowSeg = () => seg("data-look-flow", [["react", t("有動作才流")], ["live", t("一直流")], ["still", t("靜止")]], PR.look().flow);
+  PR.themeSeg = () => seg("data-look-theme", [["light", t("浅色")], ["dark", t("深色")], ["auto", t("跟随系统")], ["clock", t("依時間")]], theme());
+  PR.flowSeg = () => seg("data-look-flow", [["react", t("互動時")], ["live", t("持續")], ["still", t("靜止")]], PR.look().flow);
   PR.fontSeg = () => seg("data-look-font", PR.UIFONTS, PR.look().uifont);
 
   /* ---------- 成套 ---------- */
@@ -56,7 +56,7 @@
 
   /* ---------- 面板的內容（設定 → 外觀也用） ---------- */
   const nameOf = (id) => (PR.FLUX.concat(PR.SKINS).find((x) => x[0] === id) || ["", ""])[1];
-  const setCard = (s, k, mine) => '<button type="button" class="sc' + (same(s, k) ? " on" : "") + '" data-set="' + (mine != null ? "m" + mine : s.id) + '"><span class="sc-p sk-scope" data-skin="' + esc(s.skin || "graphite") + '" data-s="' + s.surface + '" data-c="' + s.corner + '" data-f="' + s.uifont + '"><i class="sc-w"><b>' + t("永") + "a</b><em></em><em></em><u></u></i><i class=\"sc-w b\"></i></span><span class=\"sc-n\">" + esc(s.name) + "</span>" + (mine != null ? '<i class="sc-x" data-unset="' + mine + '" title="' + t("拿掉") + '">' + PR.icon("x", "sm") + "</i>" : "") + "</button>";
+  const setCard = (s, k, mine) => '<button type="button" class="sc' + (same(s, k) ? " on" : "") + '" data-set="' + (mine != null ? "m" + mine : s.id) + '"><span class="sc-p sk-scope" data-skin="' + esc(s.skin || "graphite") + '" data-s="' + s.surface + '" data-c="' + s.corner + '" data-f="' + s.uifont + '"><i class="sc-w"><b>' + t("永") + "a</b><em></em><em></em><u></u></i><i class=\"sc-w b\"></i></span><span class=\"sc-n\">" + esc(s.name) + "</span>" + (mine != null ? '<i class="sc-x" data-unset="' + mine + '" title="' + t("移除") + '">' + PR.icon("x", "sm") + "</i>" : "") + "</button>";
   const thumbs = (k) => '<div class="scs">' + PR.FLUX.map(([id, name]) => '<button type="button" class="scn' + (k.skin === id ? " on" : "") + '" data-skin-pick="' + id + '"><span class="sk-scope" data-skin="' + id + '"></span><em>' + esc(name) + "</em></button>").join("") + "</div>";
   const slide = (key, l, min, max, v, cls) => '<label class="tu"><span>' + l + '</span><input type="range" class="look-range ' + (cls || "") + '" data-tune="' + key + '" min="' + min + '" max="' + max + '" value="' + v + '" style="--p:' + Math.round((v - min) / (max - min) * 100) + "%;--h:" + ((v + 360) % 360) + '"><b>' + (key === "h" ? v + "°" : v) + "</b></label>";
   const tiles = (attr, list, now, face) => '<div class="lk-g">' + list.map(([v, l]) => '<button type="button" data-lk="' + attr + '" data-v="' + v + '" class="' + (now === v ? "on" : "") + '">' + face(v) + "<em>" + l + "</em></button>").join("") + "</div>";
@@ -66,15 +66,15 @@
   PR.styleBody = function () {
     const k = PR.look(), p = PR.sharedPrefs(), mine = Array.isArray(p.looks) ? p.looks : [], u = k.tune, flux = /^flux-/.test(k.skin), dark = PR.isDark(p.theme), tuned = Object.keys(PR.TUNE0).some((x) => u[x] !== PR.TUNE0[x]);
     return sec("set", t("成套"), '<div class="scg">' + PR.LOOKSETS.map((s) => setCard(s, k)).join("") + "</div>" + (mine.length ? '<div class="scg mine">' + mine.map((s, i) => setCard(s, k, i)).join("") + "</div>" : ""),
-      '<span class="grow"></span><button type="button" data-ld="save" title="' + t("把現在的樣子存起來") + '">' + PR.icon("download", "sm") + '</button><button type="button" data-ld="dice" title="' + t("擲骰子，隨機配一套") + '">' + PR.icon("l-dice-5", "sm") + "</button>") +
+      '<span class="grow"></span><button type="button" data-ld="save" title="' + t("儲存目前風格") + '">' + PR.icon("download", "sm") + '</button><button type="button" data-ld="dice" title="' + t("隨機風格") + '">' + PR.icon("l-dice-5", "sm") + "</button>") +
       sec("scene", t("場景"), thumbs(k)) +
       sec("acc", t("強調色"), PR.accentPick(k)) +
-      (flux ? sec("tune", t("微調"), '<div class="tus">' + slide("h", t("色相"), -180, 180, u.h, "hue") + slide("s", t("濃淡"), 0, 180, u.s) + slide("b", t("明暗"), 60, 130, u.b) + slide("z", t("遠近"), 55, 190, u.z) + slide("g", t("顆粒"), 0, 260, u.g) + slide("v", t("快慢"), 25, 250, u.v) + "</div>", tuned ? '<span class="grow"></span><button type="button" data-ld="untune" title="' + t("回到原來的樣子") + '">' + PR.icon("restore", "sm") + "</button>" : "") : "") +
+      (flux ? sec("tune", t("微調"), '<div class="tus">' + slide("h", t("色相"), -180, 180, u.h, "hue") + slide("s", t("濃淡"), 0, 180, u.s) + slide("b", t("明暗"), 60, 130, u.b) + slide("z", t("縮放"), 55, 190, u.z) + slide("g", t("顆粒"), 0, 260, u.g) + slide("v", t("速度"), 25, 250, u.v) + "</div>", tuned ? '<span class="grow"></span><button type="button" data-ld="untune" title="' + t("還原預設") + '">' + PR.icon("restore", "sm") + "</button>" : "") : "") +
       sec("mat", t("材質"), tiles("surface", PR.SURFACES, k.surface, (v) => '<i class="f-mat ' + v + '"><u></u></i>')) +
       sec("cor", t("邊角"), tiles("corner", PR.CORNERS, k.corner, (v) => '<i class="f-cor ' + v + '"></i>')) +
       sec("font", t("字"), tiles("uifont", PR.UIFONTS, k.uifont, (v) => '<i class="f-ft ' + v + '">' + t("永") + "Aa</i>")) +
       sec("tex", t("紙紋"), tiles("tex", PR.TEXES, k.tex, (v) => '<i class="f-tx" data-tx="' + v + '"></i>')) +
-      sec("day", t("深淺"), PR.themeSeg() + '<label class="lk-r"><span>' + t("白天和晚上各用一款") + (k.pair ? "<small>" + t("白天：{a}　晚上：{b}", { a: esc(nameOf(k.skinL == null ? p.skin || "" : k.skinL)), b: esc(nameOf(k.skinD == null ? p.skin || "" : k.skinD)) }) + "</small>" : "") + '</span><input type="checkbox" class="switch" data-ld="pair"' + (k.pair ? " checked" : "") + "></label>" + (k.pair ? '<p class="lk-h">' + (dark ? t("現在是晚上這一款") : t("現在是白天這一款")) + "</p>" : "")) +
+      sec("day", t("深淺"), PR.themeSeg() + '<label class="lk-r"><span>' + t("白天與晚上使用不同風格") + (k.pair ? "<small>" + t("白天：{a}　晚上：{b}", { a: esc(nameOf(k.skinL == null ? p.skin || "" : k.skinL)), b: esc(nameOf(k.skinD == null ? p.skin || "" : k.skinD)) }) + "</small>" : "") + '</span><input type="checkbox" class="switch" data-ld="pair"' + (k.pair ? " checked" : "") + "></label>" + (k.pair ? '<p class="lk-h">' + (dark ? t("目前：晚上") : t("目前：白天")) + "</p>" : "")) +
       (flux ? sec("flow", t("流動"), PR.flowSeg()) : "");
   };
   /* 點、拉、打開關：面板和設定共用。做了就回傳 true（呼叫的人重畫） */
@@ -90,7 +90,7 @@
     if (d.dataset.ld === "dice") { dice(); if (PR.burst) PR.burst(d.getBoundingClientRect(), { n: 10 }); return true; }
     if (d.dataset.ld === "untune") { PR.setLook("tune", PR.TUNE0); return true; }
     if (d.dataset.ld === "save") {
-      const name = await PR.promptText({ title: t("給這個風格取個名字"), value: nameOf(PR.look().skin), ok: t("存起來"), at: d, max: 12 });
+      const name = await PR.promptText({ title: t("風格名稱"), value: nameOf(PR.look().skin), ok: t("儲存"), at: d, max: 12 });
       if (name) PR.setLook("looks", mine.concat(Object.assign({ name }, snap())).slice(-24));
       return !!name;
     }
@@ -155,7 +155,7 @@
   function close() { if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); if (from) from.classList.remove("on"); if (live) live.stop(); } }
   PR.stylePicker = function (anchor, more) {
     if (!pop) {
-      pop = PR.el("div", { id: "stylepop", role: "dialog", "aria-label": t("換風格") });
+      pop = PR.el("div", { id: "stylepop", role: "dialog", "aria-label": t("風格") });
       document.body.append(pop);
       pop.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-sp]");

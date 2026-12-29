@@ -56,7 +56,7 @@
       return;
     }
     const now = Date.now(), pv = PR.srs.preview(c.srs, now);
-    const src = c.page || c.quote ? '<button class="rv-src" data-rv="src" title="' + PR.esc(PR.t("打開原文那一頁")) + '">' + PR.icon("page", "sm") +
+    const src = c.page || c.quote ? '<button class="rv-src" data-rv="src" title="' + PR.esc(PR.t("開啟原文頁面")) + '">' + PR.icon("page", "sm") +
       "<span>" + (c.page ? "p." + c.page : "") + (c.quote ? (c.page ? " · " : "") + PR.t("「{q}」", { q: PR.esc(String(c.quote).slice(0, 140)) + (c.quote.length > 140 ? "…" : "") }) : "") + "</span></button>" : "";
     box.innerHTML = bar() + '<div class="rv-stack">' + (st.queue.length > 2 ? '<i class="rv-u b"></i>' : "") + (st.queue.length > 1 ? '<i class="rv-u"></i>' : "") + '<div class="rv-card' + (st.flip ? " flip" : "") + '">' +
       '<div class="rv-head"><span class="rv-n">' + PR.esc(PR.t("{i}／{n}", { i: st.done + 1, n: st.total + st.again })) + '</span><span class="rv-doc">' + PR.esc(c.doc || st.opts.title || "") + '</span><span class="grow"></span>' +
@@ -94,7 +94,7 @@
     st.flip = false;
     render();
     try { await PR.api("/api/p/" + c.pid + "/cards", { method: "POST", body: { op: "review", id: c.id, srs } }); }
-    catch (e) { PR.toast(PR.t("這次複習沒存成：{msg}", { msg: PR.esc(e.message) })); }
+    catch (e) { PR.toast(PR.t("無法儲存複習結果：{msg}", { msg: PR.esc(e.message) })); }
   }
   function openSource(c) {
     if (PR.pid === c.pid && PR.openPage && c.page) { close(); return PR.openPage(c.page); }  // 就是開著的這份：翻過去

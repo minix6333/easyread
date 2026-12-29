@@ -17,10 +17,10 @@
   function el() {
     if (box) return box;
     box = PR.el("div", { id: "dockFloat", class: "dock-float", hidden: "" });
-    box.innerHTML = '<div class="df-head"><span class="df-app"></span><span class="df-hint">' + PR.esc(PR.t("接著右邊的對話問")) + '</span><span class="grow"></span>' +
+    box.innerHTML = '<div class="df-head"><span class="df-app"></span><span class="df-hint">' + PR.esc(PR.t("延續側欄對話提問")) + '</span><span class="grow"></span>' +
       '<button class="btn icon" data-f="new" title="' + PR.esc(PR.t("新對話")) + '">' + PR.icon("chatplus", "sm") + "</button>" +
       '<button class="btn icon" data-f="pin"></button>' +
-      '<button class="btn icon" data-f="close" title="' + PR.esc(PR.t("收起來（對話還在）")) + '">' + PR.icon("x", "sm") + "</button></div>" +
+      '<button class="btn icon" data-f="close" title="' + PR.esc(PR.t("收合")) + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="df-body"></div><div class="df-grip" title="' + PR.esc(PR.t("拉大小")) + '"></div>';
     document.body.append(box);
     box.addEventListener("click", (e) => {
@@ -69,7 +69,7 @@
     const p = prefs().pinned, pb = box.querySelector('[data-f="pin"]');
     pb.innerHTML = PR.icon("pin", "sm");
     pb.classList.toggle("on", p);
-    pb.title = p ? PR.t("取消釘選（點到外面就收起來）") : PR.t("釘選：點到外面也不收起來");
+    pb.title = p ? PR.t("取消釘選") : PR.t("釘選");
     box.classList.toggle("pinned", p);
     const a = box.querySelector(".df-app");
     a.textContent = app ? app.name : "";

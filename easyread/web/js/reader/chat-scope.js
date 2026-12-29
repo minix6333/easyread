@@ -35,7 +35,7 @@
   function chip(st) {
     if (!st.scope) return "";
     const n = count(st.scope);
-    return '<span class="chip-ctx scope" title="' + PR.esc(PR.t("這一問會看範圍裡的每一份（最相關的幾份看得最仔細），回答標出處")) + '">' + PR.icon(ICON(st.scope), "sm") +
+    return '<span class="chip-ctx scope" title="' + PR.esc(PR.t("依選取範圍回答並標註出處")) + '">' + PR.icon(ICON(st.scope), "sm") +
       "<span>" + PR.esc(label(st.scope)) + (n && st.scope.kind !== "docs" ? " · " + n : "") + '</span><button data-c="unscope" title="' + PR.t("只問這份文件") + '">×</button></span>';
   }
   function menu(st) {
@@ -46,7 +46,7 @@
       row(null, "page", PR.t("這份文件"), null, 'data-k="here"') +
       tags().map((t) => row({ kind: "tag", tag: t }, "folder", PR.t("分類「{tag}」", { tag: t }), count({ kind: "tag", tag: t }), 'data-k="tag" data-tag="' + PR.esc(t) + '"')).join("") +
       row({ kind: "all" }, "layers", PR.t("整個文獻庫"), count({ kind: "all" }), 'data-k="all"') +
-      '<button data-c="scope-pick" class="' + (st.scope && st.scope.kind === "docs" ? "on" : "") + '">' + PR.icon("list", "sm") + "<b>" + PR.t("挑幾份…") + "</b>" +
+      '<button data-c="scope-pick" class="' + (st.scope && st.scope.kind === "docs" ? "on" : "") + '">' + PR.icon("list", "sm") + "<b>" + PR.t("選擇文件…") + "</b>" +
       (st.scope && st.scope.kind === "docs" ? "<small>" + (st.scope.ids.length + 1) + "</small>" : "") + "</button></div>";
   }
   /* 挑幾份：一張清單（可以搜尋），這份文件一定在裡面 */
@@ -57,8 +57,8 @@
     const rows = others().filter((i) => !q || hay(i).includes(q));
     const one = (i) => '<label class="ch-pick-row" data-hay="' + PR.esc(hay(i)) + '"><input type="checkbox" data-pick="' + PR.esc(i.id) + '"' + (picked.has(i.id) ? " checked" : "") + ">" +
       '<span class="t">' + PR.esc(nameOf(i)) + '</span><span class="y">' + PR.esc(String(i.year || "")) + "</span></label>";
-    return '<div class="ch-pick"><div class="ch-pick-h"><b>' + PR.t("一起問哪幾份") + '</b><span class="grow"></span><button data-c="scope-pick-x" title="' + PR.t("取消") + '">' + PR.icon("x", "sm") + "</button></div>" +
-      '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="scope-q" placeholder="' + PR.t("找文件") + '" value="' + PR.esc(st.scopePick.q || "") + '" autocomplete="off"></label>' +
+    return '<div class="ch-pick"><div class="ch-pick-h"><b>' + PR.t("選擇文件") + '</b><span class="grow"></span><button data-c="scope-pick-x" title="' + PR.t("取消") + '">' + PR.icon("x", "sm") + "</button></div>" +
+      '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="scope-q" placeholder="' + PR.t("搜尋文件") + '" value="' + PR.esc(st.scopePick.q || "") + '" autocomplete="off"></label>' +
       '<div class="ch-pick-list"><label class="ch-pick-row here"><input type="checkbox" checked disabled><span class="t">' + PR.esc(nameOf(S.item ? Object.assign({}, S.item, (S.paper || {}).meta) : {})) + '</span><span class="y">' + PR.t("這份") + "</span></label>" +
       (items ? rows.map(one).join("") || '<p class="hint">' + PR.t("沒有對得上的文件") + "</p>" : '<p class="hint">' + PR.t("加载中…") + "</p>") + "</div>" +
       '<div class="ch-pick-f"><span>' + PR.t("已選 {n} 份", { n: picked.size + 1 }) + '</span><span class="grow"></span><button class="btn sm accent" data-c="scope-pick-ok"' + (picked.size ? "" : " disabled") + ">" + PR.t("完成") + "</button></div></div>";

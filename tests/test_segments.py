@@ -154,7 +154,7 @@ class SkipHeadTest(unittest.TestCase):
         paper = self.ws.load("paper")
         self.assertEqual({b["zh"] for b in paper["blocks"]}, {"误差线"})
         self.assertEqual(paper["glossary"], [{"en": "error bar", "zh": "误差线"}])
-        self.assertIn("术语统一", (self.ws.root / "job.log").read_text(encoding="utf-8"))
+        self.assertIn("統一術語", (self.ws.root / "job.log").read_text(encoding="utf-8"))
 
     def test_only_one_references_block(self):
         cfg = {"engine": "openai", "batch_pages": 2, "concurrency": 2, "openai": {"vision": False}, "target": "zh"}

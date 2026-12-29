@@ -104,7 +104,7 @@
     try {
       const code = await guest();
       const d = doc();
-      const text = { mark: PR.t("加書籤"), unmark: PR.t("拿掉書籤"), note: PR.t("存成筆記"), ask: PR.t("問這句") };
+      const text = { mark: PR.t("加書籤"), unmark: PR.t("移除書籤"), note: PR.t("儲存為筆記"), ask: PR.t("問這句") };
       const icons = { mark: PR.icon("markadd", "sm"), markon: PR.icon("markon", "sm"), note: PR.icon("notebook", "sm"), ask: PR.icon("pip", "sm") };
       await run(v, code + "\n;window.__foliGuest && window.__foliGuest.init(" + JSON.stringify({ pages: d ? d.pages : 0, hold: !(v._app && v._app.noPage), site: siteOf(v._app && v._app.url), tools: true, aside: !v._float, text, icons }) + ")");
       v._foli = true;
@@ -157,7 +157,7 @@
     if (pathOf(v) !== m.path) {
       const since = v._setups || 0;
       v.loadURL(originOf(a.app.url) + m.path).catch(() => {});
-      if (!(await readyAgain(v, since, 15000))) return PR.toast(PR.t("那段對話打不開了"));
+      if (!(await readyAgain(v, since, 15000))) return PR.toast(PR.t("無法開啟對話"));
     }
     for (let k = 0; k < 25; k++) {  // 網站載好訊息
       const n = await run(v, "window.__foliGuest ? window.__foliGuest.count() : 0").catch(() => 0);
@@ -165,7 +165,7 @@
       await sleep(400);
     }
     const ok = await run(v, "window.__foliGuest ? window.__foliGuest.jumpTo(" + JSON.stringify(m) + ") : false").catch(() => false);
-    if (!ok) PR.toast(PR.t("找不到那一則了：可能刪掉或改過"), null, 4000);
+    if (!ok) PR.toast(PR.t("找不到該則訊息"), null, 4000);
   }
   function marksMenu(at) {
     const a = active();
@@ -180,14 +180,14 @@
       items.push({ label: path === here ? PR.t("這段對話") : ms[0].title || PR.t("另一段對話"), icon: "chats", disabled: true });
       ms.sort((x, y) => String(x.at).localeCompare(String(y.at))).forEach((m) => items.push({ label: snip(m.snippet) || PR.t("（一則訊息）"), icon: m.role === "user" ? "l-message-circle" : "markon", fn: () => jumpMark(a, m) }));
     }
-    if (groups.has(here)) items.push("-", { label: PR.t("拿掉這段對話的書籤"), icon: "trash", fn: () => { const o = allMarks(); o[a.app.id] = marksOf(a.app).filter((x) => x.path !== here); PR.ls.set(MARKS, o); pushMarks(a.v); if (PR.dock.repaint) PR.dock.repaint(); } });
+    if (groups.has(here)) items.push("-", { label: PR.t("移除對話書籤"), icon: "trash", fn: () => { const o = allMarks(); o[a.app.id] = marksOf(a.app).filter((x) => x.path !== here); PR.ls.set(MARKS, o); pushMarks(a.v); if (PR.dock.repaint) PR.dock.repaint(); } });
     PR.menu(at, items);
   }
 
   /* ---------- 回答存成筆記：改寫成筆記的樣子，存進正在讀的那一頁（閱讀頁的 PR.addAnswerAsNote） ---------- */
   function toNote(v, x) {
     const d = doc();
-    if (!d) return PR.toast(PR.t("先在左邊打開一份文件，回答才有地方存"));
+    if (!d) return PR.toast(PR.t("請先開啟文件"));
     if (!x || !String(x.md || "").trim()) return PR.toast(PR.t("這一則是空的"));
     const by = (v._app && v._app.name) || "AI";
     if (d.P.addAnswerAsNote) return d.P.addAnswerAsNote({ title: x.question || "", body: x.md, page: d.page, by });
@@ -204,7 +204,7 @@
   /* ---------- 翻頁、存回來 ---------- */
   function goPage(n) {
     const d = doc();
-    if (!d) return PR.toast(PR.t("先打開一份文件，回答裡的頁碼才連得過去"));
+    if (!d) return PR.toast(PR.t("請先開啟文件"));
     if (!(n >= 1) || (d.pages && n > d.pages)) return PR.toast(PR.t("這份文件沒有第 {n} 頁", { n }));
     if (d.P.goToPage) d.P.goToPage(n);
   }
@@ -213,8 +213,8 @@
       const r = await PR.api("/api/p/" + d.id + "/handoff", { method: "POST", body: Object.assign({ do: "qa", page: d.page }, item) });
       if (d.P.poll) d.P.poll();
       const id = r && r.note && r.note.id;
-      PR.toast(PR.t("已存到第 {p} 頁的筆記", { p: d.page }), id && d.P.goToNote ? { label: PR.t("看看"), fn: () => d.P.goToNote(id) } : null, 4000);
-    } catch (e) { PR.toast(PR.t("沒存成：{msg}", { msg: PR.esc(e.message) })); }
+      PR.toast(PR.t("已存到第 {p} 頁的筆記", { p: d.page }), id && d.P.goToNote ? { label: PR.t("檢視"), fn: () => d.P.goToNote(id) } : null, 4000);
+    } catch (e) { PR.toast(PR.t("儲存失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
 
   /* ---------- 把字放進它的輸入框（不送出） ---------- */
@@ -224,7 +224,7 @@
     try { at = await run(v, "window.__foliGuest && window.__foliGuest.focusComposer()"); } catch (e) { at = null; }
     if (!at) {
       await navigator.clipboard.writeText(text).catch(() => {});
-      PR.toast(PR.t("找不到它的輸入框，已經複製好了：點它的輸入框貼上就可以"), null, 5000);
+      PR.toast(PR.t("找不到輸入框，內容已複製，請手動貼上"), null, 5000);
       return false;
     }
     await v.insertText((at.empty ? "" : " ") + text);
@@ -249,7 +249,7 @@
     if (!h || !fresh(cur) || originOf(cur) !== originOf(h)) return;
     if (v._homing) {  // 剛換過去又回到首頁：專案不在了
       v._homing = false;
-      PR.toast(PR.t("找不到「{name}」專案了：新對話先放在一般的對話裡", { name: PR.esc(app.project.name) }), null, 5000);
+      PR.toast(PR.t("找不到「{name}」專案，新對話將建立於一般對話", { name: PR.esc(app.project.name) }), null, 5000);
       app.project = null;
       if (PR.dock && PR.dock.saveApps) PR.dock.saveApps();
       return;
@@ -348,7 +348,7 @@
       given(v, path).add(key);
       return true;
     } catch (e) {
-      if (!v._warnedChat) { v._warnedChat = true; PR.toast(PR.t("{name} 沒有收下原本那段對話的檔案：這一問沒有接著原本的對話", { name: PR.esc(name) }), null, 5000); }
+      if (!v._warnedChat) { v._warnedChat = true; PR.toast(PR.t("{name} 未接收先前的對話內容", { name: PR.esc(name) }), null, 5000); }
       return false;
     }
   }
@@ -366,7 +366,7 @@
     if (!a || !d) return;
     let ans = null;
     try { ans = await run(a.v, "window.__foliGuest && window.__foliGuest.lastAnswer()"); } catch (e) { ans = null; }
-    if (!ans || !ans.md) return PR.toast(PR.t("認不出它最後一則回答：把要存的那段選起來，按右鍵「存成筆記」"), null, 6000);
+    if (!ans || !ans.md) return PR.toast(PR.t("無法辨識最後一則回答，請選取內容後從右鍵選單儲存"), null, 6000);
     toNote(a.v, { md: ans.md, question: ans.question });
   }
 
@@ -393,7 +393,7 @@
       let body = (tr.msgs || []).map((m) => "## " + who(m.role) + "\n\n" + String(m.md || "").trim()).join("\n\n");
       if (body.length > 150000) body = "…\n\n" + body.slice(-150000);  // 很長的對話：留最後面的
       return "# " + PR.t("原本的對話：{title}", { title: tr.title || name }) + "\n\n" +
-        PR.t("這是我在另一個視窗和 {name} 的對話。我現在另外問一個問題：請接著這段對話的內容回答，不用重講一遍。", { name }) + "\n\n" + body + "\n";
+        PR.t("以下是先前與 {name} 的對話，請依據對話內容回答新的問題，不需重述。", { name }) + "\n\n" + body + "\n";
     },
     doc,
     typeInto: (v, text) => typeInto(v, text),
@@ -412,7 +412,7 @@
     reskin: (v, app) => { if (app) v._app = app; return skin(v); },
     /* 標題列上那顆迴紋針（dock.js 的 paintHead 放） */
     button: (app) => (desktop && app && app.kind !== "app" && isAI(app.url)
-      ? (marksOf(app).length ? '<button class="btn icon" data-d="marks" title="' + PR.esc(PR.t("書籤：跳回標起來的那一則")) + '">' + PR.icon("mark", "sm") + "</button>" : "") +
+      ? (marksOf(app).length ? '<button class="btn icon" data-d="marks" title="' + PR.esc(PR.t("前往書籤")) + '">' + PR.icon("mark", "sm") + "</button>" : "") +
         '<button class="btn icon" data-d="float" title="' + PR.esc(PR.t("開一個漂浮的小視窗另外問（接著這段對話）")) + '">' + PR.icon("pip", "sm") + "</button>" +
         '<button class="btn icon" data-d="ai" title="' + PR.esc(PR.t("讓 {name} 讀正在看的文件", { name: app.name })) + '">' + PR.icon("clip", "sm") + "</button>" : ""),
     async menu(at) {
@@ -422,20 +422,20 @@
       let here = null;
       if (siteOf(app.url)) { try { here = await run(a.v, "window.__foliGuest && window.__foliGuest.projectHere()"); } catch (e) { here = null; } }
       const proj = !siteOf(app.url) ? [] : [
-        app.project ? { label: PR.t("新對話放進「{name}」專案", { name: app.project.name }), icon: "folder", checked: !app.noProject, fn: () => PR.dockAI.project(a.v, app, !!app.noProject) }
-          : { label: PR.t("沒找到叫 FOLI 的專案（在 {name} 建一個就會自動用）", { name: app.name }), icon: "folder", disabled: true },
+        app.project ? { label: PR.t("新對話建立於「{name}」專案", { name: app.project.name }), icon: "folder", checked: !app.noProject, fn: () => PR.dockAI.project(a.v, app, !!app.noProject) }
+          : { label: PR.t("找不到 FOLI 專案（在 {name} 建立後自動使用）", { name: app.name }), icon: "folder", disabled: true },
         here && here.path && (!app.project || app.project.path !== here.path)
-          ? { label: PR.t("新對話改放進這個專案（「{name}」）", { name: here.name || "?" }), icon: "folder", fn: () => PR.dockAI.project(a.v, app, true, here) } : null,
+          ? { label: PR.t("新對話將建立於「{name}」專案", { name: here.name || "?" }), icon: "folder", fn: () => PR.dockAI.project(a.v, app, true, here) } : null,
       ];
       PR.menu(at, [
-        { label: d ? PR.t("《{title}》", { title: d.title.length > 24 ? d.title.slice(0, 23) + "…" : d.title }) : PR.t("先在左邊打開一份文件"), disabled: true },
+        { label: d ? PR.t("《{title}》", { title: d.title.length > 24 ? d.title.slice(0, 23) + "…" : d.title }) : PR.t("請先開啟文件"), disabled: true },
         { label: PR.t("附上整份 PDF"), icon: "pdf", disabled: none, fn: () => attach("pdf") },
         { label: d ? PR.t("附上這一頁（第 {p} 頁的圖）", { p: d.page }) : PR.t("附上這一頁"), icon: "image", disabled: none, fn: () => attach("page") },
         { label: PR.t("貼上在文件裡選的字"), icon: "quote", disabled: none || !d.sel, fn: () => d && ask(d.sel) },
         "-",
-        { label: PR.t("把它最後一則回答存成筆記"), icon: "notebook", disabled: none, fn: saveLast },
+        { label: PR.t("將最後一則回答儲存為筆記"), icon: "notebook", disabled: none, fn: saveLast },
         "-",
-        { label: PR.t("問問題時附上正在讀的這一頁"), icon: "l-zap", checked: !a.app.noPage, fn: () => PR.dockAI.auto(a.v, a.app, !!a.app.noPage) },
+        { label: PR.t("提問時附上目前頁面"), icon: "l-zap", checked: !a.app.noPage, fn: () => PR.dockAI.auto(a.v, a.app, !!a.app.noPage) },
       ].concat(proj));
     },
     /* 「新對話放進專案」開關；p：改用這個專案（{ path, name }） */
@@ -465,7 +465,7 @@
         const r = await window.easyreadDesktop.embedFiles(a.v.getWebContentsId(), [file.path], at);
         if (!r || !r.ok) throw new Error((r && r.error) || "");
       } catch (e) { PR.toast(PR.t("{name} 沒有收下檔案：{msg}", { name: PR.esc(a.app.name), msg: PR.esc(e.message) }), null, 5000); return false; }
-      return typeInto(a.v, line || PR.t("這是《{title}》第 {p} 頁的一塊。", { title: d.title, p: page }));
+      return typeInto(a.v, line || PR.t("這是《{title}》第 {p} 頁的局部區域。", { title: d.title, p: page }));
     },
     /* 閱讀頁選字時那顆「問右邊的…」要不要出現、叫什麼 */
     target() { const a = active(); return a ? { name: a.app.name } : null; },
@@ -489,7 +489,7 @@
       if (!v) return;
       if (msg.action === "page") return goPage(+msg.page);
       if (msg.action === "aside") return PR.dockFloat && PR.dockFloat.open(v._app, { quote: String(msg.text || "") });
-      if (!d) return PR.toast(PR.t("先在左邊打開一份文件"));
+      if (!d) return PR.toast(PR.t("請先開啟文件"));
       if (msg.action === "find") { if (d.P.openFind) d.P.openFind(String(msg.text || "").slice(0, 120)); return; }
       if (msg.action === "save") {
         let sel = null;

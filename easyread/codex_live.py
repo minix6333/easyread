@@ -56,7 +56,7 @@ def _is_busy(err: dict | str) -> bool:
 
 def busy_message(model: str, detail: str) -> str:
     """試了幾次還是太擠：說清楚不是讀者的問題、可以怎麼辦。"""
-    return tr("{model} 現在太擠（OpenAI 那邊暫時接不了，不是你的額度用完）。等一下再問，或在輸入框下面換一個模型、打開 Fast。", model=model or "Codex") + "\n" + detail
+    return tr("{model} 目前使用量過高，請稍後再試、更換模型或啟用 Fast。", model=model or "Codex") + "\n" + detail
 
 
 def tier_of(c: dict):
@@ -120,7 +120,7 @@ class Client:
     def __init__(self, c: dict):
         exe = engines.codex_path(c)
         if not exe:
-            raise Unavailable(tr("找不到 Codex 命令：{cmd}（先装好并登录 Codex CLI）", cmd=c.get("command") or "codex"))
+            raise Unavailable(tr("找不到 Codex 命令：{cmd}，請先安裝並登入", cmd=c.get("command") or "codex"))
         args = [exe, "app-server", *codex_lean.args(tools=True), *list(c.get("extra_args") or [])]  # 工具給不給由每個對話的設定決定（thread_config）
         self.proc = engines._popen(args, Path(tempfile.gettempdir()))
         self.lock = threading.Lock()

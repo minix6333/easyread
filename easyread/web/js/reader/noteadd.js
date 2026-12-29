@@ -97,15 +97,15 @@
   /* 外部工具欄的 AI 的回答 → 這一頁的筆記（本頁筆記，接在最後）。item：{title, body, page, by} */
   PR.addAnswerAsNote = async function (item) {
     const page = item.page || (PR.pdfMain && PR.pdfMain() && PR.pdfPage ? PR.pdfPage() : (PR.blockById[PR.readingBlock && PR.readingBlock()] || {}).page || 0);
-    if (!page) { PR.toast(PR.t("找不到要存到哪一頁")); return false; }
+    if (!page) { PR.toast(PR.t("找不到目標頁面")); return false; }
     working(PR.t("正在把 {by} 的回答整理成筆記…", { by: PR.esc(item.by || "AI") }));
     const r = await PR.asNote(Object.assign({}, item, { page: 0 }));
     const pn = (S.reader.page_notes || {})[page] || {}, was = pn.body || "";
     const body = (was.trim() ? was.replace(/\s+$/, "") + "\n\n" : "") + r.md;
     PR.commit(Object.assign({ op: "page_note", page, body }, pn.star ? { star: true } : {}));
     afterChange();
-    PR.toast(r.ai ? PR.t("已整理成筆記，存在第 {page} 頁", { page }) : PR.t("已存到第 {page} 頁的筆記（AI 沒能整理，先照原樣）", { page }), [
-      { label: PR.t("看看"), fn: () => { if (PR.goToPage) PR.goToPage(page); PR.toggleNotesPanel(true, "page"); } },
+    PR.toast(r.ai ? PR.t("已整理成筆記，存在第 {page} 頁", { page }) : PR.t("已儲存至第 {page} 頁筆記（未經 AI 整理）", { page }), [
+      { label: PR.t("檢視"), fn: () => { if (PR.goToPage) PR.goToPage(page); PR.toggleNotesPanel(true, "page"); } },
       { label: PR.t("撤销"), fn: () => { PR.commit(Object.assign({ op: "page_note", page, body: was }, pn.star ? { star: true } : {})); afterChange(); } }], 6000);
     return true;
   };
@@ -123,7 +123,7 @@
     PR.saveNote(Object.assign({}, n, { deleted: true }));
     const redraw = () => { if (PR.renderMargin) PR.renderMargin(); if (PR.applyMarks) PR.applyMarks(); afterChange(); };
     redraw();
-    PR.toast(r.ai ? PR.t("已改成筆記") : PR.t("已改成筆記（AI 沒能整理，先照原樣）"), { label: PR.t("撤销"), fn: () => { PR.saveNote(Object.assign({}, note, { deleted: true })); PR.saveNote(Object.assign({}, n, { deleted: false })); redraw(); } }, 5000);
+    PR.toast(r.ai ? PR.t("已轉為筆記") : PR.t("已轉為筆記（未經 AI 整理）"), { label: PR.t("撤销"), fn: () => { PR.saveNote(Object.assign({}, note, { deleted: true })); PR.saveNote(Object.assign({}, n, { deleted: false })); redraw(); } }, 5000);
   };
   function afterChange() {
     if (PR.notesPanelOpen && PR.notesPanelOpen() && PR.renderNotesPanel) PR.renderNotesPanel();
@@ -137,7 +137,7 @@
       const was = (S.reader.paper_note || {}).body || "";  // 整理完才讀：等的時候可能又改過
       PR.commit({ op: "paper_note", body: PR.noteInsert(was, category, withPage(r.md, page)) });
       afterChange();
-      PR.toast(r.ai ? PR.t("已整理成筆記，加到「{c}」", { c: PR.esc(category) }) : PR.t("已加到筆記的「{c}」（AI 沒能整理，先照原樣）", { c: PR.esc(category) }),
+      PR.toast(r.ai ? PR.t("已整理並加入「{c}」", { c: PR.esc(category) }) : PR.t("已加入筆記的「{c}」（未經 AI 整理）", { c: PR.esc(category) }),
         { label: PR.t("撤销"), fn: () => { PR.commit({ op: "paper_note", body: was }); afterChange(); } }, 5000);
     };
     const items = PR.noteCategories((S.reader.paper_note || {}).body).map((c) => ({ label: c, icon: "tag", fn: () => put(c) }));
@@ -153,7 +153,7 @@
         const body = (was.trim() ? was.replace(/\s+$/, "") + "\n\n" : "") + r.md;
         PR.commit(Object.assign({ op: "page_note", page, body }, pn.star ? { star: true } : {}));
         afterChange();
-        PR.toast(r.ai ? PR.t("已整理成筆記，存在第 {page} 頁", { page }) : PR.t("已存到第 {page} 頁的筆記（AI 沒能整理，先照原樣）", { page }),
+        PR.toast(r.ai ? PR.t("已整理成筆記，存在第 {page} 頁", { page }) : PR.t("已儲存至第 {page} 頁筆記（未經 AI 整理）", { page }),
           { label: PR.t("撤销"), fn: () => { PR.commit(Object.assign({ op: "page_note", page, body: was }, pn.star ? { star: true } : {})); afterChange(); } }, 5000);
       } });
     }
@@ -172,7 +172,7 @@
       const ed = PR.notesEditor && PR.notesEditor("paper");
       if (ed) ed.setValue(body);
       afterChange();
-      PR.toast(PR.t("已加到總結的「{c}」", { c: PR.esc(category) }), { label: PR.t("撤销"), fn: () => { PR.commit({ op: "paper_note", body: was }); if (ed) ed.setValue(was); afterChange(); } }, 5000);
+      PR.toast(PR.t("已加入總結的「{c}」", { c: PR.esc(category) }), { label: PR.t("撤销"), fn: () => { PR.commit({ op: "paper_note", body: was }); if (ed) ed.setValue(was); afterChange(); } }, 5000);
     };
     const items = PR.noteCategories((S.reader.paper_note || {}).body).map((c) => ({ label: c, icon: "tag", fn: () => put(c) }));
     items.push({ label: PR.t("新分類…"), icon: "plus", fn: async () => {

@@ -50,7 +50,7 @@ def view(job: dict | None) -> dict | None:
     out = dict(job)
     name = job.get("device_name") or tr("另一台電腦")
     if stale(job):
-        out.update(state="error", message=tr("另一台電腦（{name}）的翻譯沒有做完（它那邊可能關掉了）；可以在這裡重新開始。", name=name))
+        out.update(state="error", message=tr("另一台電腦（{name}）的翻譯已中斷，可在此重新開始。", name=name))
     else:
         out["message"] = tr("另一台電腦（{name}）正在翻譯：{msg}", name=name, msg=job.get("message") or "")
         out["remote"] = True
@@ -89,9 +89,9 @@ class Jobs:
         def apply(job):
             if job.get("state") in ("queued", "running"):
                 if foreign(job) and not stale(job):
-                    raise ValueError(tr("另一台電腦（{name}）正在翻譯這篇，等它做完再試。", name=job.get("device_name") or "?"))
+                    raise ValueError(tr("另一台電腦（{name}）正在翻譯這篇，請稍後再試。", name=job.get("device_name") or "?"))
                 if not foreign(job):
-                    raise ValueError(tr("这篇论文已有任务在排队或运行，请等它结束，或先取消再重试。"))
+                    raise ValueError(tr("這篇論文已有執行中的任務，請等待完成或取消後重試。"))
             job.update(type="read" if read and translate_after else "translate" if translate_after else "prepare",
                        state="queued", message=tr("排队中"), pages=pages, scope=scope or "all", translate=translate_after, read=read, model=model or "",
                        confirmed=confirmed is True, target=target, cap_check=cap_check is True, focus=focus,
@@ -163,7 +163,7 @@ class Jobs:
         preread.auto(ws)  # 匯入、翻譯時就讓 AI 在背景把整份讀過一遍（設定可關；已經讀過就不重複）
         read = bool(job.get("read"))
         if not job.get("translate") or cfg.get("engine") == "none":
-            self._write(ws, state="done", message=tr("已导入（没有可用的模型，先放原页）") if read else tr("已导入（未开启自动翻译）") if job.get("translate") else tr("已导入"))
+            self._write(ws, state="done", message=tr("已匯入（沒有可用的模型，顯示原頁）") if read else tr("已导入（未开启自动翻译）") if job.get("translate") else tr("已导入"))
             return
         paper = ws.load("paper")
         all_pages = [p["n"] for p in paper["meta"]["pages"]]
@@ -208,8 +208,8 @@ class Jobs:
         if failed:
             first = next(iter(failed.values()))
             self._write(ws, state="partial", failed={str(k): v for k, v in failed.items()}, error=first,
-                        message=(tr("{ok} 页好了，", ok=len(pages) - len(failed)) if len(failed) < len(pages) else "")
-                        + (tr("{n} 页没整理成功", n=len(failed)) if read else tr("{n} 页没译成功", n=len(failed))))
+                        message=(tr("{ok} 頁完成，", ok=len(pages) - len(failed)) if len(failed) < len(pages) else "")
+                        + (tr("{n} 頁整理失敗", n=len(failed)) if read else tr("{n} 頁翻譯失敗", n=len(failed))))
         else:
             self._write(ws, state="done", failed={}, error="",
                         message=tr("原文整理完成（{n} 页，用时约 {m} 分钟）", n=len(pages), m=minutes) if read

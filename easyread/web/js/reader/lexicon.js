@@ -36,12 +36,12 @@
     const can = PR.canChat && PR.canChat();
     const tabs = '<div class="seg lx-seg">' + [["term", PR.t("術語"), terms.length], ["symbol", PR.t("符號"), syms.length]].concat(hasGloss ? [["gloss", PR.t("譯名"), S.paper.glossary.length]] : [])
       .map(([k, l, n]) => '<button data-lxseg="' + k + '" class="' + (seg === k ? "on" : "") + '">' + PR.esc(l) + (n ? '<i class="n">' + n + "</i>" : "") + "</button>").join("") + "</div>";
-    const head = '<div class="lx-head">' + (seg === "gloss" ? "" : '<label class="lx-find">' + PR.icon("search", "sm") + '<input data-lxq placeholder="' + PR.t("找術語") + '" value="' + PR.esc(query) + '" autocomplete="off"></label>') +
+    const head = '<div class="lx-head">' + (seg === "gloss" ? "" : '<label class="lx-find">' + PR.icon("search", "sm") + '<input data-lxq placeholder="' + PR.t("搜尋術語") + '" value="' + PR.esc(query) + '" autocomplete="off"></label>') +
       (can && items().length ? '<button class="btn icon sm" data-lx="build" title="' + PR.t("請 AI 重新整理一次") + '"' + (building ? " disabled" : "") + ">" + PR.icon("sparkle", "sm") + "</button>" : "") + "</div>";
     if (seg === "gloss") return '<div class="lx">' + tabs + glossaryHtml() + "</div>";
     if (building) return '<div class="lx">' + tabs + '<div class="lx-busy"><span class="spin"></span>' + PR.esc(PR.t("AI 正在讀整份、整理術語和符號…")) + '<button class="btn sm line" data-lx="stop">' + PR.t("停止") + "</button></div></div>";
     if (!items().length) {
-      return '<div class="lx">' + (hasGloss ? tabs : "") + '<div class="lx-empty">' + PR.art("search") + "<p>" + PR.esc(PR.t("整理一份這份文件的術語和符號：每一個在這裡是什麼意思、在第幾頁定義的。")) + "</p>" +
+      return '<div class="lx">' + (hasGloss ? tabs : "") + '<div class="lx-empty">' + PR.art("search") + "<p>" + PR.esc(PR.t("整理文件中的術語與符號，包含意義與定義頁碼。")) + "</p>" +
         (can ? '<button class="btn sm accent" data-lx="build">' + PR.icon("sparkle", "sm") + PR.t("請 AI 整理") + "</button><small>" + PR.esc(PR.t("讀一次整份，大約半分鐘到一分鐘")) + "</small>" : "") + "</div></div>";
     }
     const q = norm(query), list = (seg === "symbol" ? syms : terms).filter((x) => !q || norm(x.t + " " + x.def).includes(q));
@@ -50,7 +50,7 @@
       '<div class="lx-d">' + PR.esc(x.def) + "</div>" + (x.quote ? '<div class="lx-q">' + PR.esc(x.quote) + "</div>" : "") +
       '<div class="lx-acts">' + (PR.cardsPanel ? '<button data-lx="card" title="' + PR.t("做成複習卡") + '">' + PR.icon("l-brain", "sm") + "</button>" : "") +
       (can ? '<button data-lx="ask" title="' + PR.t("問 AI") + '">' + PR.icon("sparkle", "sm") + "</button>" : "") +
-      '<button data-lx="del" title="' + PR.t("拿掉這一條") + '">' + PR.icon("trash", "sm") + "</button></div></div>").join("") || '<p class="hint">' + PR.t("沒有對得上的") + "</p>") + "</div></div>";
+      '<button data-lx="del" title="' + PR.t("移除") + '">' + PR.icon("trash", "sm") + "</button></div></div>").join("") || '<p class="hint">' + PR.t("沒有對得上的") + "</p>") + "</div></div>";
   };
 
   async function build() {
@@ -63,21 +63,21 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
       lex = d;
-      PR.toast(PR.t("整理好了：{n} 條", { n: items().length }), null, 1800);
-    } catch (e) { if (e.name !== "AbortError") PR.toast(PR.t("沒整理成：{msg}", { msg: PR.esc(e.message) })); }
+      PR.toast(PR.t("已整理 {n} 條", { n: items().length }), null, 1800);
+    } catch (e) { if (e.name !== "AbortError") PR.toast(PR.t("整理失敗：{msg}", { msg: PR.esc(e.message) })); }
     if (building === ctrl) building = null;
     repaint();
   }
   const byT = (t) => items().find((x) => x.t === t);
   async function toCard(x) {
     try {
-      await PR.api("/api/p/" + PR.pid + "/cards", { method: "POST", body: { op: "add", cards: [{ q: PR.t("「{t}」在這份文件裡是什麼意思？", { t: x.k === "symbol" ? "$" + x.t + "$" : x.t }), a: x.def, page: x.page, quote: x.quote }] } });
+      await PR.api("/api/p/" + PR.pid + "/cards", { method: "POST", body: { op: "add", cards: [{ q: PR.t("說明「{t}」在這份文件中的意思。", { t: x.k === "symbol" ? "$" + x.t + "$" : x.t }), a: x.def, page: x.page, quote: x.quote }] } });
       if (PR.cardsPanel && PR.cardsPanel.reload) PR.cardsPanel.reload();
       PR.toast(PR.t("已做成複習卡"), null, 1500);
-    } catch (e) { PR.toast(PR.t("沒做成：{msg}", { msg: PR.esc(e.message) })); }
+    } catch (e) { PR.toast(PR.t("執行失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
   function ask(x) {
-    PR.chatAsk({ anchor: "", page: x.page || (PR.pdfPage ? PR.pdfPage() : 1), quote: x.quote || "", draft: PR.t("「{t}」在這裡是什麼意思？和一般的用法有什麼不同？", { t: x.k === "symbol" ? "$" + x.t + "$" : x.t }) });
+    PR.chatAsk({ anchor: "", page: x.page || (PR.pdfPage ? PR.pdfPage() : 1), quote: x.quote || "", draft: PR.t("說明「{t}」在此處的意思，以及與一般用法的差異。", { t: x.k === "symbol" ? "$" + x.t + "$" : x.t }) });
   }
   function act(k, x, at) {
     if (k === "go" && x.page) { PR.toggleDrawer && PR.toggleDrawer(false); return PR.openPage(x.page); }

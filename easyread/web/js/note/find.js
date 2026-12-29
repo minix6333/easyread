@@ -11,7 +11,7 @@
 
   function build() {
     bar = PR.el("div", { id: "noteFind", class: "note-find" },
-      PR.icon("search", "sm") + '<input type="search" placeholder="' + PR.t("在這份筆記裡找") + '" autocomplete="off" spellcheck="false">' +
+      PR.icon("search", "sm") + '<input type="search" placeholder="' + PR.t("在筆記中搜尋") + '" autocomplete="off" spellcheck="false">' +
       '<span class="nf-n"></span><button type="button" data-nf="prev" title="' + PR.kbd(PR.t("上一處（⇧Enter）")) + '">' + PR.icon("arrowUp", "sm") + "</button>" +
       '<button type="button" data-nf="next" title="' + PR.t("下一處（Enter）") + '">' + PR.icon("arrowUp", "sm") + '</button><button type="button" data-nf="close" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button>");
     document.body.appendChild(bar);

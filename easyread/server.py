@@ -532,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"items": notes.versions(lib.root, bits[3])})
             if bits[4] == "history":
                 body = notes.version(lib.root, bits[3], bits[5])
-                return self._json(200, {"body": body}) if body is not None else self._json(404, {"error": tr("沒有這個版本")})
+                return self._json(200, {"body": body}) if body is not None else self._json(404, {"error": tr("找不到這個版本")})
             if bits[4] == "export.zip":
                 d = notes.note_dir(lib.root, bits[3])
                 if not d:
@@ -775,7 +775,7 @@ class Handler(BaseHTTPRequestHandler):
         if act == "ai":  # AI 整理：和筆記同一套（notehelp.py），把這張紙當一份小筆記給它
             s = sheets.get(lib.root, a)
             if not s:
-                raise ValueError(tr("沒有這張紙"))
+                raise ValueError(tr("找不到這張記事"))
             return notehelp.handle_note(self, body, {"id": a, "title": sheets.title(s), "body": sheets.with_times(s), "papers": []}, sheets.folder(lib.root))
         return self._json(200, {"sheet": sheets.patch(lib.root, a, body), "version": sheets.version(lib.root)})
 

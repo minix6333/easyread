@@ -45,11 +45,11 @@
     const want = ruler || rolling;
     if (!want) { if (pill) { const p = pill; pill = null; p.classList.remove("open"); setTimeout(() => p.remove(), 240); } return; }
     if (!pill) { pill = PR.el("div", { class: "fr-pill" }); (pdf() ? PR.$("#pageview") : body).append(pill); requestAnimationFrame(() => pill && pill.classList.add("open")); }
-    const step = (k, v, title) => '<span class="fr-step" title="' + PR.esc(title) + '"><button data-fr="' + k + '-" aria-label="' + PR.esc(PR.t("少一點")) + '">−</button><b>' + v + '</b><button data-fr="' + k + '+" aria-label="' + PR.esc(PR.t("多一點")) + '">+</button></span>';
-    pill.innerHTML = (ruler ? PR.icon("rulerline", "sm") + step("rows", PR.t("{n} 行", { n: st.rows }), PR.t("一次亮幾行")) + '<input type="range" class="look-range" data-fr="dark" min="20" max="92" value="' + st.dark + '" style="--p:' + Math.round((st.dark - 20) / 0.72) + '%" title="' + PR.esc(PR.t("其他地方壓多暗")) + '">' : "") +
+    const step = (k, v, title) => '<span class="fr-step" title="' + PR.esc(title) + '"><button data-fr="' + k + '-" aria-label="' + PR.esc(PR.t("較少")) + '">−</button><b>' + v + '</b><button data-fr="' + k + '+" aria-label="' + PR.esc(PR.t("較多")) + '">+</button></span>';
+    pill.innerHTML = (ruler ? PR.icon("rulerline", "sm") + step("rows", PR.t("{n} 行", { n: st.rows }), PR.t("顯示行數")) + '<input type="range" class="look-range" data-fr="dark" min="20" max="92" value="' + st.dark + '" style="--p:' + Math.round((st.dark - 20) / 0.72) + '%" title="' + PR.esc(PR.t("周圍亮度")) + '">' : "") +
       (ruler && rolling ? "<s></s>" : "") +
-      (rolling ? '<button data-fr="pause" title="' + PR.esc(rollHold === Infinity ? PR.t("繼續") : PR.t("暫停")) + '">' + PR.icon(rollHold === Infinity ? "play" : "pause", "sm") + "</button>" + step("speed", st.speed + "×", PR.t("捲多快")) : "") +
-      '<button data-fr="off" title="' + PR.esc(PR.t("關掉（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
+      (rolling ? '<button data-fr="pause" title="' + PR.esc(rollHold === Infinity ? PR.t("繼續") : PR.t("暫停")) + '">' + PR.icon(rollHold === Infinity ? "play" : "pause", "sm") + "</button>" + step("speed", st.speed + "×", PR.t("捲動速度")) : "") +
+      '<button data-fr="off" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest(".fr-pill button[data-fr]");
@@ -215,7 +215,7 @@
     const r = root();
     if (r) r.classList.toggle("zen", on);
     if (!on) { if (PR.zenNav) { PR.zenNav = false; PR.toggleNav(); } if (PR.zenSide) PR.openSide(PR.zenSide); PR.zenSide = null; }
-    if (on) PR.toast(PR.t("沉浸閱讀：按 <kbd>Z</kbd> 或 <kbd>Esc</kbd> 離開"), null, 2200);
+    if (on) PR.toast(PR.t("專注模式：按 <kbd>Z</kbd> 或 <kbd>Esc</kbd> 離開"), null, 2200);
     PR.emit("tools");
     requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   };

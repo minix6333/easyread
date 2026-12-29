@@ -145,7 +145,7 @@
     u.rate = Math.max(0.5, Math.min(3, st.rate));
     u.onboundary = (e) => { if (my === seq && (!e.name || e.name === "word")) paint(PR.wordAt(s.text, e.charIndex, e.charLength)); };
     u.onend = () => { if (my === seq && playing) next(1); };
-    u.onerror = (e) => { if (my === seq && playing && !/interrupted|canceled/.test(e.error || "")) { playing = false; draw(); PR.toast(PR.t("這個聲音唸不出來，換一個試試")); } };
+    u.onerror = (e) => { if (my === seq && playing && !/interrupted|canceled/.test(e.error || "")) { playing = false; draw(); PR.toast(PR.t("無法使用此語音")); } };
     synth.speak(u);
   }
   async function next(d) {
@@ -159,7 +159,7 @@
   }
   PR.speaking = () => on;
   PR.toggleSpeak = async function () {
-    if (!synth) return PR.toast(PR.t("這台電腦沒有可以用的語音"));
+    if (!synth) return PR.toast(PR.t("這台電腦沒有可用的語音"));
     if (on) { playing = !playing; if (playing) say(); else { seq++; synth.cancel(); draw(); } return; }
     let from = null;
     const sel = pdf() && PR.pdfSelection ? PR.pdfSelection() : null;
@@ -168,7 +168,7 @@
       from = list.findIndex((s) => { const c = chars[s.map.find((k) => k >= 0)]; return c && c[2] >= top; });  // 從畫面上看得到的第一句開始
     } }
     else { const id = (PR.currentBlock && PR.currentBlock()) || PR.readingBlock(), bs = blocks(); block = bs.find((b) => b.dataset.id === id) || bs.find((b) => b.getBoundingClientRect().bottom > 80) || bs[0]; list = block ? loadBlock(block) : []; if (!list.length && block) list = (await more(1)) || []; }
-    if (!list.length) { if (pdf()) { const l = await more(1); if (!l) return PR.toast(PR.t("這一頁沒有可以唸的文字")); list = l; } else return PR.toast(PR.t("這一頁沒有可以唸的文字")); }
+    if (!list.length) { if (pdf()) { const l = await more(1); if (!l) return PR.toast(PR.t("本頁沒有可朗讀的文字")); list = l; } else return PR.toast(PR.t("本頁沒有可朗讀的文字")); }
     i = Math.max(0, from || 0); on = playing = true;
     getSelection().removeAllRanges();
     document.body.classList.add("speaking");
@@ -190,7 +190,7 @@
     const b = (k, icon, title) => '<button data-say="' + k + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>", s = list[i];
     bar.innerHTML = '<span class="say-w' + (playing ? " on" : "") + '"><i></i><i></i><i></i><i></i></span><span class="say-t">' + PR.esc(s ? s.text : "") + "</span>" +
       b("prev", "sback", PR.t("上一句（←）")) + '<button data-say="play" class="go" title="' + PR.esc((playing ? PR.t("暫停") : PR.t("繼續")) + "（R）") + '">' + PR.icon(playing ? "pause" : "play", "sm") + "</button>" + b("next", "sfwd", PR.t("下一句（→）")) +  // i18n-ok 標點
-      '<button data-say="rate" class="say-r" title="' + PR.esc(PR.t("唸多快")) + '">' + st.rate + "×</button>" + b("voice", "speak", PR.t("換聲音")) + b("stop", "x", PR.t("關掉（Esc）"));
+      '<button data-say="rate" class="say-r" title="' + PR.esc(PR.t("朗讀速度")) + '">' + st.rate + "×</button>" + b("voice", "speak", PR.t("語音")) + b("stop", "x", PR.t("關閉（Esc）"));
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-say]");

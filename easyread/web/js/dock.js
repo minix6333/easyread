@@ -147,7 +147,7 @@
   const root = document.documentElement;
   const dock = PR.el("aside", { id: "dock", "aria-label": PR.t("外部工具") });
   const grip = PR.el("div", { id: "dockGrip", title: PR.t("拖動調整寬度（雙擊回預設）") });
-  const drop = PR.el("div", { id: "dockDrop" }, "<span>" + PR.icon("plus") + "<b>" + PR.t("放開，嵌在右邊") + "</b></span>");
+  const drop = PR.el("div", { id: "dockDrop" }, "<span>" + PR.icon("plus") + "<b>" + PR.t("放開以貼齊右側") + "</b></span>");
   document.body.append(dock, grip, drop);
   const views = {};  // app id → <webview>
   const active = () => st.apps.find((a) => a.id === st.active) || null;
@@ -220,7 +220,7 @@
       const sig = (a.icon || "") + "\n" + a.name;
       if (el.dataset.sig !== sig) {
         el.dataset.sig = sig;
-        el.innerHTML = appIcon(a) + "<b>" + PR.esc(a.name) + '</b><span class="x" data-x="' + PR.esc(a.id) + '" title="' + PR.t("拿掉") + '">' + PR.icon("x", "sm") + "</span>";
+        el.innerHTML = appIcon(a) + "<b>" + PR.esc(a.name) + '</b><span class="x" data-x="' + PR.esc(a.id) + '" title="' + PR.t("移除") + '">' + PR.icon("x", "sm") + "</span>";
       }
       el.title = a.kind === "app" ? PR.t("把「{name}」的視窗貼在旁邊", { name: a.name }) : a.title || a.name;
       el.classList.toggle("on", isOn(a));
@@ -230,7 +230,7 @@
     const nav = PR.$(".dock-nav", head);
     const html = cur && cur.kind !== "app" ? (PR.dockAI ? PR.dockAI.button(cur) : "") + '<button class="btn icon" data-d="back" title="' + PR.t("上一頁") + '"' + (canBack ? "" : " disabled") + ">" + PR.icon("back", "sm") + "</button>" +
       '<button class="btn icon" data-d="reload" title="' + PR.t("重新載入") + '">' + PR.icon("redo", "sm") + "</button>" +
-      '<button class="btn icon" data-d="wide" title="' + (wide ? PR.t("縮回原本的寬度") : PR.t("放大：看長回答")) + '">' + PR.icon(wide ? "shrink" : "expand", "sm") + "</button>" +
+      '<button class="btn icon" data-d="wide" title="' + (wide ? PR.t("還原寬度") : PR.t("放大")) + '">' + PR.icon(wide ? "shrink" : "expand", "sm") + "</button>" +
       '<button class="btn icon" data-d="more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</button>" : "";
     if (nav._html !== html) { nav._html = html; nav.innerHTML = html; }
     nav.hidden = !html;
@@ -243,7 +243,7 @@
     let html = "";
     if (empty) {
       // 說明只留網址列裡那一句；「它有自己的登入、讀不到 FOLI 的內容」「可以拖 App 進來」放在滑鼠提示裡
-      const more = PR.t("它有自己的登入，讀不到 FOLI 裡的內容。") + (native ? " " + PR.t("電腦上的程式（例如 ChatGPT）也可以：把它的圖示從「應用程式」拖到這裡，視窗會貼在 FOLI 右邊。") : "");
+      const more = PR.t("使用獨立登入，不會讀取 FOLI 的內容。") + (native ? " " + PR.t("將應用程式的圖示拖曳至此，視窗會貼齊於右側。") : "");
       html = '<div class="dock-empty" title="' + PR.esc(more) + '">' +
         '<form class="dock-url" title="">' + PR.icon("link", "sm") + '<input type="text" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="' + PR.t("要嵌的網址") + '" placeholder="' + PR.t("輸入網址，或把連結拖進來") + '">' +
         '<button type="submit" class="go" title="' + PR.t("加入") + '">' + PR.icon("arrowUp", "sm") + "</button></form>" +
@@ -252,7 +252,7 @@
         (native ? '<button data-d="pickapp" title="">' + PR.icon("panel", "sm") + "<span>" + PR.t("貼齊一個 App…") + "</span></button>" : "") + "</div>" +
         (cur && cur.kind === "app" ? '<p class="again">' + PR.t("要再把「{name}」貼在旁邊：點上面它的圖示。", { name: PR.esc(cur.name) }) + "</p>" : "") + "</div>";
     } else if (cur.failed) {
-      html = '<div class="dock-empty fail"><h3>' + PR.t("這一頁沒載入") + "</h3><p>" + PR.esc(cur.failed) + '</p><button class="btn" data-d="reload">' + PR.icon("redo", "sm") + PR.t("再試一次") + "</button></div>";
+      html = '<div class="dock-empty fail"><h3>' + PR.t("頁面未載入") + "</h3><p>" + PR.esc(cur.failed) + '</p><button class="btn" data-d="reload">' + PR.icon("redo", "sm") + PR.t("再試一次") + "</button></div>";
     }
     if (html && box._html !== html) { box._html = html; box.innerHTML = html; }
     box.hidden = !html;
@@ -271,11 +271,11 @@
   dock.innerHTML = '<div class="dock-head"></div><div class="dock-body"><div class="dock-state" hidden></div></div>';
 
   /* ---------- 貼齊電腦上的應用程式（macOS） ---------- */
-  const WHY = { fullscreen: PR.t("全螢幕時沒辦法貼齊，先離開全螢幕。"), narrow: PR.t("視窗太窄，放不下兩個並排；把 FOLI 的視窗拉寬一點再試。"), nowindow: PR.t("那個程式沒有開出視窗。"),
-    launch: PR.t("那個程式開不起來。"), path: PR.t("找不到那個程式。"), platform: PR.t("貼齊別的程式的視窗目前只有 macOS 版做得到。"), helper: PR.t("貼齊用的幫手程式沒有回應。"), timeout: PR.t("等太久了，那個程式沒有回應。") };
+  const WHY = { fullscreen: PR.t("全螢幕時無法貼齊視窗。"), narrow: PR.t("視窗太窄，放不下兩個並排；把 FOLI 的視窗拉寬一點再試。"), nowindow: PR.t("應用程式沒有開啟視窗。"),
+    launch: PR.t("無法開啟應用程式。"), path: PR.t("找不到應用程式。"), platform: PR.t("貼齊別的程式的視窗目前只有 macOS 版做得到。"), helper: PR.t("視窗貼齊功能沒有回應。"), timeout: PR.t("應用程式沒有回應。") };
   async function permissionGuide(app, at) {
-    const ok = await PR.confirm({ title: PR.t("要先允許 FOLI「輔助使用」"), ok: PR.t("打開系統設定"), at,
-      body: PR.t("macOS 不讓一個程式把別的程式的視窗放進自己裡面。FOLI 能做的是讓出右邊，請系統把「{name}」的視窗貼在旁邊、跟著一起移動——這需要你在「系統設定 → 隱私權與安全性 → 輔助使用」把 FOLI 打開。開好之後回來，再點一次它的圖示。", { name: app.name }) });
+    const ok = await PR.confirm({ title: PR.t("需要允許 FOLI 使用「輔助使用」"), ok: PR.t("打開系統設定"), at,
+      body: PR.t("要將「{name}」的視窗貼齊於右側，請在「系統設定 → 隱私權與安全性 → 輔助使用」允許 FOLI，再重新點選圖示。", { name: app.name }) });
     if (!ok) return;
     try { await native("request"); await native("settings"); } catch (e) { PR.toast(PR.esc(e.message)); }
   }
@@ -352,8 +352,8 @@
     addApp: (path) => addNative(path, PR.$('#tabs [data-act="dock"]')),
     /* 分頁列右邊的按鈕；貼著別的程式時欄收起來了，切換用的圖示也放在這裡 */
     button: () => (nativeOn ? '<span class="dock-rail">' + st.apps.map((a) => '<button class="dock-app' + (isOn(a) ? " on" : "") + '" data-dockapp="' + PR.esc(a.id) + '" title="' + PR.esc(a.title || a.name) + '">' + appIcon(a) + "</button>").join("") +
-        '<button class="btn icon" data-dockadd title="' + PR.t("換成網頁工具：挑一個或輸入網址") + '">' + PR.icon("plus", "sm") + "</button></span>" : "") +
-      '<button class="btn icon' + (st.open || nativeOn ? " on" : "") + '" data-act="dock" title="' + (nativeOn ? PR.t("收回：不再貼在旁邊（再按一次打開網頁工具欄）") : PR.t("外部工具：把 ChatGPT 之類的網頁或程式放在右邊")) + '">' + dockFace() + "</button>",
+        '<button class="btn icon" data-dockadd title="' + PR.t("選擇網頁工具或輸入網址") + '">' + PR.icon("plus", "sm") + "</button></span>" : "") +
+      '<button class="btn icon' + (st.open || nativeOn ? " on" : "") + '" data-act="dock" title="' + (nativeOn ? PR.t("取消貼齊") : PR.t("外部 AI")) + '">' + dockFace() + "</button>",
   };
 
   /* ---------- 按鈕 ---------- */
@@ -390,12 +390,12 @@
       PR.menu(b, [
         { label: PR.t("回到首頁"), icon: "back", fn: () => { if (v && v.loadURL) v.loadURL(cur.url); else if (v) v.src = cur.url; } },
         { label: PR.t("用瀏覽器開這一頁"), icon: "popout", fn: () => window.open(here(), "_blank", "noopener") },
-        PR.dockAI && PR.dockAI.isAI(cur.url) ? { label: PR.t("換成 FOLI 的底色"), icon: "palette", checked: !cur.plain, fn: () => { cur.plain = !cur.plain; save(); if (v) PR.dockAI.reskin(v, cur); } } : null,
+        PR.dockAI && PR.dockAI.isAI(cur.url) ? { label: PR.t("套用 FOLI 背景色"), icon: "palette", checked: !cur.plain, fn: () => { cur.plain = !cur.plain; save(); if (v) PR.dockAI.reskin(v, cur); } } : null,
         { label: PR.t("複製這一頁的網址"), icon: "copy", fn: () => navigator.clipboard.writeText(here()).then(() => PR.toast(PR.t("已复制"), null, 1200)) },
         "-",
-        { label: PR.t("從這一欄拿掉"), icon: "x", fn: () => { M.remove(st, cur.id); render(); } },
+        { label: PR.t("移除"), icon: "x", fn: () => { M.remove(st, cur.id); render(); } },
         desktop && !window.easyreadDesktop.clearEmbedData ? null : { label: PR.t("登出並清除所有外部工具的資料…"), icon: "trash", fn: async () => {
-          if (!(await PR.confirm({ title: PR.t("清除外部工具的資料？"), body: PR.t("嵌在這一欄的網站會全部登出，快取也會清掉；FOLI 自己的論文和筆記不受影響。"), ok: PR.t("清除"), danger: true, at: b }))) return;
+          if (!(await PR.confirm({ title: PR.t("清除外部工具資料"), body: PR.t("側欄中的網站將登出並清除快取，論文與筆記不受影響。"), ok: PR.t("清除"), danger: true, at: b }))) return;
           try { if (desktop && window.easyreadDesktop.clearEmbedData) await window.easyreadDesktop.clearEmbedData(); } catch (err) { return PR.toast(PR.esc(err.message)); }
           for (const id of Object.keys(views)) { views[id].remove(); delete views[id]; }
           render();

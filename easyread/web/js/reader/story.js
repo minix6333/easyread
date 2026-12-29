@@ -16,7 +16,7 @@
     if (!beats.length) { box.hidden = true; return; }
     const k = PR.beatAt(beats, now()); if (k === at && !box.hidden) return; at = k; box.hidden = false;
     const b = beats[Math.max(0, k)], cls = (i) => (i === k ? "on" : i < k ? "was" : "");
-    box.innerHTML = '<button type="button" aria-label="' + PR.t("講到哪了") + '"><span class="dt">' + beats.map((_, i) => '<i class="' + cls(i) + '"></i>').join("") + "</span><b>" + esc(b.t) + "</b><span>" + PR.md(b.s) + '</span></button><div class="sy">' + beats.map((x, i) => '<button type="button" class="' + cls(i) + '" data-sy="' + x.p + '"><i></i><b>' + esc(x.t) + "</b><em>p." + x.p + "</em><span>" + PR.md(x.s) + "</span></button>").join("") + "</div>";
+    box.innerHTML = '<button type="button" aria-label="' + PR.t("論文結構") + '"><span class="dt">' + beats.map((_, i) => '<i class="' + cls(i) + '"></i>').join("") + "</span><b>" + esc(b.t) + "</b><span>" + PR.md(b.s) + '</span></button><div class="sy">' + beats.map((x, i) => '<button type="button" class="' + cls(i) + '" data-sy="' + x.p + '"><i></i><b>' + esc(x.t) + "</b><em>p." + x.p + "</em><span>" + PR.md(x.s) + "</span></button>").join("") + "</div>";
   }
   box.addEventListener("click", (e) => { const b = e.target.closest("[data-sy]"); if (b) { if (PR.rememberPdfSpot) PR.rememberPdfSpot(); PR.goToPage(+b.dataset.sy); b.blur(); } });
   const load = (d) => { beats = (d && d.see && d.see.beats) || []; at = -2; draw(); };

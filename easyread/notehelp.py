@@ -307,7 +307,7 @@ def handle(handler, ws: Workspace, body: dict) -> None:
     if mode in ("review", "revise") and not note.strip():
         raise ValueError(tr("笔记还是空的"))
     if mode == "edit" and not str(body.get("selection") or "").strip():
-        raise ValueError(tr("先選要改的那幾塊"))
+        raise ValueError(tr("請先選取要編輯的區塊"))
     _check(mode, body)
     ecfg, m = chat_models.engine_cfg(config.load(), body.get("model"))
     images = []
@@ -342,9 +342,9 @@ def _check(mode: str, body: dict) -> None:
     """auto 要有編好號的筆記（可以是空的）和要求；asnote 要有回答。"""
     if mode == "auto":
         if not isinstance(body.get("blocks"), list) or len(body["blocks"]) > 600:
-            raise ValueError(tr("blocks 要是筆記一塊一塊的 Markdown（最多 600 塊）"))
+            raise ValueError(tr("blocks 必須是 Markdown 區塊陣列（最多 600 個）"))
         if not str(body.get("ask") or "").strip():
-            raise ValueError(tr("先說要怎麼改"))
+            raise ValueError(tr("請輸入編輯指示"))
     if mode == "asnote" and not str(body.get("answer") or "").strip():
         raise ValueError(tr("沒有要收進筆記的回答"))
 
@@ -453,13 +453,13 @@ def handle_note(handler, body: dict, note: dict, cwd) -> None:
     mode = body.get("mode")
     if mode == "tidy":
         if not str(note.get("body") or "").strip():
-            raise ValueError(tr("這張紙還是空的"))
+            raise ValueError(tr("記事沒有內容"))
         ecfg, m = chat_models.engine_cfg(config.load(), body.get("model"))
         return _stream(handler, ecfg, m, tidy_prompt(note), cwd, [], langs.reply_code(None))
     if mode not in ("edit", "write", "auto", "asnote"):
         raise ValueError(tr("mode 只能是 edit / write / auto"))
     if mode == "edit" and not str(body.get("selection") or "").strip():
-        raise ValueError(tr("先選要改的那幾塊"))
+        raise ValueError(tr("請先選取要編輯的區塊"))
     _check(mode, body)
     ecfg, m = chat_models.engine_cfg(config.load(), body.get("model"))
     web = mode != "asnote" and _web(body, ecfg)

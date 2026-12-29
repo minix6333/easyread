@@ -71,7 +71,7 @@ window.PR = window.PR || {};
   PR.dueHtml = function (d) {
     const a = new Date(d + "T00:00"), n = new Date(), k = Math.round((a - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5), md = a.getMonth() + 1 + "/" + a.getDate();
     if (isNaN(k)) return "@" + d;
-    const s = k === 0 ? PR.t("今天") : k === 1 ? PR.t("明天") : k === -1 ? PR.t("昨天") : k > 1 && k < 7 ? md + " · " + PR.t("{n} 天後", { n: k }) : k < 0 ? md + " · " + PR.t("過了 {n} 天", { n: -k }) : (a.getFullYear() === n.getFullYear() ? "" : a.getFullYear() + "/") + md;
+    const s = k === 0 ? PR.t("今天") : k === 1 ? PR.t("明天") : k === -1 ? PR.t("昨天") : k > 1 && k < 7 ? md + " · " + PR.t("{n} 天後", { n: k }) : k < 0 ? md + " · " + PR.t("逾期 {n} 天", { n: -k }) : (a.getFullYear() === n.getFullYear() ? "" : a.getFullYear() + "/") + md;
     return '<time class="due' + (k < 0 ? " late" : k === 0 ? " now" : k < 3 ? " soon" : "") + '" datetime="' + d + '">' + PR.icon("calendar", "sm") + s + "</time>";
   };
   PR.relTime = function (iso) {
@@ -120,7 +120,7 @@ window.PR = window.PR || {};
     if (!s) return "";
     if (s.kind === "search") return s.query ? PR.t("搜尋「{q}」", { q: s.query }) : PR.t("上網搜尋");
     if (s.kind === "open") return PR.t("讀 {site}", { site: s.domain || s.url || "" });
-    if (s.kind === "find") return PR.t("在 {site} 裡找「{q}」", { site: s.domain || "", q: s.pattern || "" });
+    if (s.kind === "find") return PR.t("在 {site} 搜尋「{q}」", { site: s.domain || "", q: s.pattern || "" });
     if (s.kind === "note" && s.text) return s.text.length > 60 ? s.text.slice(0, 58) + "…" : s.text;  // 模型動手前說的那句（「我會去查…」）
     // 看圖讀頁（pagevision.py）：整頁是圖的那幾頁先請模型看過才回答
     if (s.kind === "vision") {
@@ -257,10 +257,10 @@ window.PR = window.PR || {};
   /* 外觀（設定 → 外觀）：強調色、紙張色調、視窗染色、螢光筆濃度。都存在 easyread-prefs；點了就套到畫面上，不用按儲存。
      強調色、紙張掛在 <html data-accent／data-paper>，染色和濃度是 --tint、--hl-k 兩個變數；顏色本身在 css/craft.css */
   /* 每個都是三個停點的漸層（css/accent.css）；代號沿用以前存的（violet＝不另外挑，跟著底圖自己的顏色） */
-  PR.ACCENTS = [["violet", PR.t("跟著風格")], ["blue", PR.t("電光")], ["teal", PR.t("深海")], ["green", PR.t("翡翠")], ["acid", PR.t("酸綠")], ["gold", PR.t("液金")], ["orange", PR.t("熔岩")], ["red", PR.t("珊瑚")], ["pink", PR.t("霓虹")], ["iris", PR.t("虹彩")], ["uv", PR.t("紫外")], ["ice", PR.t("冰川")], ["graphite", PR.t("鉻色")]];
+  PR.ACCENTS = [["violet", PR.t("預設")], ["blue", PR.t("電光")], ["teal", PR.t("深海")], ["green", PR.t("翡翠")], ["acid", PR.t("酸綠")], ["gold", PR.t("液金")], ["orange", PR.t("熔岩")], ["red", PR.t("珊瑚")], ["pink", PR.t("霓虹")], ["iris", PR.t("虹彩")], ["uv", PR.t("紫外")], ["ice", PR.t("冰川")], ["graphite", PR.t("鉻色")]];
   PR.PAPERS = [["white", PR.t("白")], ["warm", PR.t("暖")], ["cool", PR.t("冷")], ["green", PR.t("绿")]];
   /* 背景：整個視窗後面的一張圖（像 Craft 文件的背景）。內建幾張漸層；"image" 是自選的圖片（存在伺服器，見 backdrop.py），"none" 是不放（桌面版就是透出桌面） */
-  PR.BACKDROPS = [["auto", PR.t("跟著主題")], ["none", PR.t("無")], ["mist", PR.t("霧")], ["dawn", PR.t("晨")], ["sea", PR.t("海")], ["forest", PR.t("林")], ["dusk", PR.t("暮")]];
+  PR.BACKDROPS = [["auto", PR.t("依主題")], ["none", PR.t("無")], ["mist", PR.t("霧")], ["dawn", PR.t("晨")], ["sea", PR.t("海")], ["forest", PR.t("林")], ["dusk", PR.t("暮")]];
   /* 主題（2.1.0-tw.12）：一組配色（紙、字、材質、畫布、強調色、背景，淺深各一份），顏色寫在 css/themes.css。"" 是原色（不加 data-skin）；
      custom 是自己調的：色調（h）、濃淡（c，0–100）、強調色的色相（a），PR.customSkin 算成 CSS 變數 */
   /* 流體的六款（3.0）：配色在 css/flux.css，底圖是外殼最底下那張會流動的 WebGL（common/flux.js）；data-flux 是場景的名字 */

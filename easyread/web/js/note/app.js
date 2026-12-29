@@ -18,17 +18,17 @@
   /* 「整理」：只動排版、不動字句（和閱讀頁筆記面板的同一句）。沒選幾塊就整份 */
   const TIDY = () => PR.t("把這段筆記重新排版成好讀的結構：該分段的分段，需要的話加簡短的小標題（用筆記裡原本的用字）；並列的重點改成條列，有先後的步驟改成編號清單，要做的事改成待辦清單，適合對照的內容排成表格，公式寫成 $…$ 或 $$…$$。原本的字句、數字、公式、引用、連結和頁碼一個都不能改、不能刪；除了小標題，不要加任何新的內容或說明。只動排版。");
   const QUICK = () => [[PR.t("整理"), TIDY(), "tidy"], [PR.t("補充說明"), PR.t("把這段補充完整：定義、原因、例子。")],
-    [PR.t("改短"), PR.t("把這段改短一半，只留關鍵。")], [PR.t("改成表格"), PR.t("把這段的內容整理成一個 Markdown 表格。")], [PR.t("潤飾"), PR.t("把這段的語句理順，意思不變。")]];
+    [PR.t("改短"), PR.t("把這段改短一半，只留關鍵。")], [PR.t("轉為表格"), PR.t("把這段的內容整理成一個 Markdown 表格。")], [PR.t("潤飾"), PR.t("把這段的語句理順，意思不變。")]];
 
   /* 「更多」：一次做一大件的（輸出是表格的那幾種，第一行的 <!-- table: … --> 讓編輯器直接畫成翻卡、時間軸、看板） */
   const MORE = () => [[PR.t("摘要"), "summary", PR.t("用三到五點條列說完這份筆記的重點，前面加一行「> [!note] 摘要」，條列放在同一個說明框裡（每行前面加 > ）。")],
-    [PR.t("變成翻卡"), "cards", PR.t("把內容變成 6 到 12 張背誦用的翻卡。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: cards -->，接著表頭「| 正面 | 背面 |」，每一列一題，正面是問題、背面是簡短的答案。")],
-    [PR.t("變成時間軸"), "timeline", PR.t("把內容裡有先後的事情整理成時間軸。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: timeline -->，接著表頭「| 時間 | 事情 | 說明 |」，照時間先後排；沒有日期就寫第幾步。")],
-    [PR.t("變成待辦看板"), "kanban", PR.t("把內容裡要做的事整理成看板。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: kanban -->，接著表頭「| 要做 | 在做 | 做完 |」，一格一件事，短短的。")],
+    [PR.t("轉換為翻卡"), "cards", PR.t("把內容變成 6 到 12 張背誦用的翻卡。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: cards -->，接著表頭「| 正面 | 背面 |」，每一列一題，正面是問題、背面是簡短的答案。")],
+    [PR.t("轉換為時間軸"), "timeline", PR.t("把內容裡有先後的事情整理成時間軸。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: timeline -->，接著表頭「| 時間 | 事情 | 說明 |」，照時間先後排；沒有日期就寫第幾步。")],
+    [PR.t("轉換為看板"), "kanban", PR.t("將待辦事項整理為看板。只輸出一個 Markdown 表格：第一行原樣寫 <!-- table: kanban -->，接著表頭「| 待辦 | 進行中 | 完成 |」，每格一項，文字精簡。")],
     [PR.t("畫成流程圖"), "flow", PR.t("把內容畫成一張 Mermaid 流程圖。只輸出一個 {code} 程式碼區塊，節點的字用繁體中文、每個不超過 12 個字。", { code: "\x60\x60\x60flow" })], "-",
     [PR.t("翻成英文"), "langs", PR.t("把這段翻成自然的學術英文，排版和標記照原樣留著。")], [PR.t("翻成中文"), "langs", PR.t("把這段翻成台灣用語的繁體中文，專有名詞保留英文，排版和標記照原樣留著。")],
-    [PR.t("挑毛病"), "qmark", PR.t("像嚴格的指導老師一樣看這份筆記：哪裡講不清楚、哪裡可能是錯的、還缺什麼。用待辦清單列出來（- [ ] 開頭），每一條講明是哪一句。寫在原文後面，不要改原文。")],
-    [PR.t("還可以想的問題"), "bulb", PR.t("根據這份筆記，列出五個值得繼續想下去的問題，由淺到深，寫成編號清單。寫在原文後面，不要改原文。")]];
+    [PR.t("檢討"), "qmark", PR.t("審閱這份筆記，指出不清楚、可能有誤與缺漏之處。以待辦清單（- [ ] 開頭）列出並註明對應的句子。寫在原文後面，不要改原文。")],
+    [PR.t("延伸問題"), "bulb", PR.t("根據這份筆記列出五個延伸問題，由淺到深，以編號清單呈現。寫在原文後面，不要改原文。")]];
 
   $("#backBtn").innerHTML = PR.icon("back");
   $("#noteMore").innerHTML = PR.icon("more", "sm");
@@ -40,7 +40,7 @@
   function setState(s, msg) {
     const el = $("#noteState");
     el.dataset.s = s;
-    el.title = s === "error" ? PR.t("沒存進去：{msg}", { msg: msg || "" }) : s === "saving" ? PR.t("儲存中…") : PR.t("已儲存");
+    el.title = s === "error" ? PR.t("儲存失敗：{msg}", { msg: msg || "" }) : s === "saving" ? PR.t("儲存中…") : PR.t("已儲存");
   }
   const LIST_KEYS = ["title", "icon", "color", "folder", "star", "banner"];  // 文獻庫的清單上看得到的：改了要叫它重新取
   const flushSoon = PR.debounce(flush, 400);
@@ -110,7 +110,7 @@
       if (PR.notesChanged) PR.notesChanged();
       PR.toast(PR.t("已移成新筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 6000);
       return true;
-    } catch (e) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(e.message) })); return false; }
+    } catch (e) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(e.message) })); return false; }
   }
 
   /* ---------- 標題那一排：圖示、標題；右上角的收藏 ---------- */
@@ -138,8 +138,8 @@
     banner.hidden = !a;
     banner.className = "note-banner" + (a ? " " + a.cls : "");
     banner.setAttribute("style", a ? a.style.replace(/&quot;/g, '"') : "");
-    banner.innerHTML = a ? '<div class="nb-acts"><button type="button" class="nb-btn" data-nb="pick" title="' + PR.t("換封面") + '">' + PR.icon("image", "sm") + "</button>" +
-      '<button type="button" class="nb-btn" data-nb="off" title="' + PR.t("拿掉封面") + '">' + PR.icon("x", "sm") + "</button></div>" : "";
+    banner.innerHTML = a ? '<div class="nb-acts"><button type="button" class="nb-btn" data-nb="pick" title="' + PR.t("更換封面") + '">' + PR.icon("image", "sm") + "</button>" +
+      '<button type="button" class="nb-btn" data-nb="off" title="' + PR.t("移除封面") + '">' + PR.icon("x", "sm") + "</button></div>" : "";
   }
   PR.noteBanner = function (anchor) {  // 換封面的小框（封面上的鈕、檢閱器、更多選單都叫這個）
     PR.pickBanner(anchor, { value: st.note.banner || "", onChange: (v) => patch({ banner: v }), upload });
@@ -188,8 +188,8 @@
     const qi = [PR.hasIcon("wand") ? "wand" : "sparkle", "plus", "type", PR.hasIcon("table") ? "table" : "grid", "sparkle"];  // 整理、補充、改短、表格、潤飾
     $("#noteAi").innerHTML = '<div class="nai"><div class="nai-quick">' + QUICK().map(([l, q, k], i) => '<button data-nai="' + (k || "quick") + '" data-q="' + PR.esc(q) + '"' + (busy ? " disabled" : "") + ">" + PR.icon(qi[i] || "sparkle", "sm") + "<span>" + PR.esc(l) + "</span></button>").join("") + '<button data-nai="morequick" title="' + PR.t("更多") + '"' + (busy ? " disabled" : "") + ">" + PR.icon("more", "sm") + "</button></div>" +
       chip() +
-      '<div class="nai-box"><textarea class="nai-in" rows="1" placeholder="' + PR.t("想怎麼改？例如：把這段排版排好、改成待辦、整份加上小標題") + '"' + (busy ? " disabled" : "") + ">" + PR.esc(st.draft) + "</textarea>" +
-      '<button class="nai-model" data-nai="model" title="' + PR.t("换模型") + '"><span>' + PR.esc(modelLabel()) + "</span>" + PR.icon("chevron", "sm") + "</button>" +
+      '<div class="nai-box"><textarea class="nai-in" rows="1" placeholder="' + PR.t("輸入編輯指示，例如：整理排版、改為待辦") + '"' + (busy ? " disabled" : "") + ">" + PR.esc(st.draft) + "</textarea>" +
+      '<button class="nai-model" data-nai="model" title="' + PR.t("更換模型") + '"><span>' + PR.esc(modelLabel()) + "</span>" + PR.icon("chevron", "sm") + "</button>" +
       (busy ? '<button class="nai-send stop" data-nai="stop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>" : '<button class="nai-send" data-nai="send" title="' + PR.t("送出（Enter）") + '">' + PR.icon("sparkle", "sm") + "</button>") + "</div></div>";
     if (focused && !busy) { const t2 = $("#noteAi .nai-in"); t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); }
   }
@@ -234,8 +234,8 @@
     o = o || {};
     text = (text || "").trim();
     if (st.streaming || !st.ed) return;
-    if (!text) return PR.toast(PR.t("先說要怎麼改，或要寫什麼"));
-    if (o.tidy && !st.ed.getValue().trim()) return PR.toast(PR.t("還沒有筆記可以整理"));
+    if (!text) return PR.toast(PR.t("請輸入編輯指示"));
+    if (o.tidy && !st.ed.getValue().trim()) return PR.toast(PR.t("沒有可整理的筆記"));
     const sc = st.scope || PR.noteAi.capture(st.ed);
     st.draft = "";
     const ta0 = $("#noteAi .nai-in");
@@ -300,7 +300,7 @@
     PR.autosize(title);
     paintHead();
     // 編輯器由 note/pages.js 開（一份筆記可以有好幾頁）；PR.note.ed、PR.noteEd（檢查腳本用）永遠是正在寫的那一頁
-    PR.notePages.mount($("#noteEd"), st.note.body || "", { placeholder: PR.t("寫點什麼，或按「/」選區塊…"), upload, moveOut, onAi: (r) => openAi(r),
+    PR.notePages.mount($("#noteEd"), st.note.body || "", { placeholder: PR.t("輸入內容，或按「/」插入區塊…"), upload, moveOut, onAi: (r) => openAi(r),
       onEdge: () => { title.focus(); title.setSelectionRange(title.value.length, title.value.length); } },  // 正文最上面再往上：回到標題
     (md) => { if (md === st.note.body) return; st.note.body = md; queue({ body: md }); });
     setState("saved");
@@ -308,7 +308,7 @@
     if (!(st.note.title || "").trim() && !(st.note.body || "").trim()) title.focus();
     document.body.classList.add("note-ready");
     if (PR.restoreDrafts) PR.restoreDrafts({ upload, swap: (ref, src, bg) => PR.swapPicture($("#noteEd"), ref, src, bg), add: (md) => PR.noteEd.insert(md),
-      said: (k, src) => PR.toast(k === "board" ? PR.t("上次沒收好的白板，放回筆記裡了") : PR.t("上次沒收好的語音，放回筆記裡了"), { label: PR.t("看看"), fn: () => {
+      said: (k, src) => PR.toast(k === "board" ? PR.t("已還原未儲存的白板") : PR.t("已還原未儲存的語音"), { label: PR.t("檢視"), fn: () => {
         const e = $('#noteEd [data-src="' + CSS.escape(src) + '"]');
         if (e) e.scrollIntoView({ block: "center", behavior: "smooth" });
       } }, 6000) });

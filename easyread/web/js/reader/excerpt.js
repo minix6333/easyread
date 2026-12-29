@@ -42,9 +42,9 @@
         if (n && !have.includes(PR.pid)) w.PR.note.patch({ papers: have.concat(PR.pid) });
       } else await PR.api("/api/notes/" + note.id + "/append", { method: "POST", body: { md, paper: PR.pid } });
       PR.ls.set(LAST, note.id);
-      PR.toast(PR.t("已加到「{t}」", { t: PR.esc(note.title || PR.t("未命名筆記")) }), live ? null : { label: PR.t("打開"), fn: () => PR.navigate("/note/" + note.id) }, 3600);
+      PR.toast(PR.t("已加入「{t}」", { t: PR.esc(note.title || PR.t("未命名筆記")) }), live ? null : { label: PR.t("打開"), fn: () => PR.navigate("/note/" + note.id) }, 3600);
       if (!live && PR.notesChanged) PR.notesChanged();
-    } catch (e) { PR.toast(PR.t("沒加成：{msg}", { msg: PR.esc(e.message) })); }
+    } catch (e) { PR.toast(PR.t("加入失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
   async function create(md, region) {
     try {
@@ -52,8 +52,8 @@
       if (region) await PR.api("/api/notes/" + n.id + "/append", { method: "POST", body: { md: await cutIn(n.id, md, region), paper: PR.pid } });
       PR.ls.set(LAST, n.id);
       if (PR.notesChanged) PR.notesChanged();
-      PR.toast(PR.t("已建一份筆記，摘錄放進去了"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 5200);
-    } catch (e) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(e.message) })); }
+      PR.toast(PR.t("已建立筆記並加入摘錄"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 5200);
+    } catch (e) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
 
   /* 挑要加到哪一份：at 是選單出現的地方（選的字底下）。opts：{md: 直接給要放的內容, region: {page, rect}（md 裡用 region:0 代表那張圖）} */
@@ -67,7 +67,7 @@
     const rank = (n) => (open.has(n.id) ? 2 : 0) + (n.id === last ? 1 : 0);
     notes.sort((a, b) => rank(b) - rank(a) || String(b.updated).localeCompare(String(a.updated)));
     const icon = (n) => (n.icon && PR.hasIcon("l-" + n.icon) ? "l-" + n.icon : PR.hasIcon("notes") ? "notes" : "notebook");
-    PR.menu(at, [{ head: PR.t("加到筆記") }, { label: PR.t("新筆記"), icon: "plus", fn: () => create(md, region) }].concat(
+    PR.menu(at, [{ head: PR.t("加入筆記") }, { label: PR.t("新筆記"), icon: "plus", fn: () => create(md, region) }].concat(
       notes.length ? ["-"] : [],
       notes.slice(0, 8).map((n) => ({ label: n.title || PR.t("未命名筆記"), icon: icon(n), checked: open.has(n.id), fn: () => addTo(n, md, region) }))));
   };

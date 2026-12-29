@@ -127,14 +127,14 @@
     const ed = o.ed, blocks = ed.blocksMd(), sc = o.scope || {}, ctrl = new AbortController();
     const at = sc.from != null ? { from: sc.from, to: sc.to } : { from: blocks.length, to: blocks.length - 1 };
     let shownAt = null, out = "", model = "";
-    const title = (p) => (p && p.do ? t("AI 的建議：{what}", { what: p.do.replace(/\s*[;；]\s*/g, "、") }) : o.title || t("AI 正在想…"));  // i18n-ok 標點
-    ed.preview(at.from, at.to, "", { streaming: true, label: o.title || t("AI 正在想…"), stop: () => ctrl.abort() });
+    const title = (p) => (p && p.do ? t("AI 的建議：{what}", { what: p.do.replace(/\s*[;；]\s*/g, "、") }) : o.title || t("AI 思考中…"));  // i18n-ok 標點
+    ed.preview(at.from, at.to, "", { streaming: true, label: o.title || t("AI 思考中…"), stop: () => ctrl.abort() });
     const show = () => {  // 流的時候：最後一段修改的內容直接看
       const p = parse(out), h = p.hunks[p.hunks.length - 1];
       if (!h) { ed.updatePreview(p.loose, { streaming: true, label: title(p) }); return; }
       const where = h.op === "replace" || h.op === "delete" || h.op === "move" ? { from: h.a - 1, to: h.op === "move" ? h.a - 2 : h.b - 1 } : { from: h.after, to: h.after - 1 };
       const key = where.from + ":" + where.to;
-      if (key !== shownAt && where.from >= 0 && where.from <= blocks.length) { shownAt = key; ed.preview(where.from, where.to, h.md || "", { streaming: true, label: title(p), stop: () => ctrl.abort(), note: h.op === "delete" ? t("刪掉這幾塊") : h.op === "move" ? t("搬動這幾塊") : "" }); }
+      if (key !== shownAt && where.from >= 0 && where.from <= blocks.length) { shownAt = key; ed.preview(where.from, where.to, h.md || "", { streaming: true, label: title(p), stop: () => ctrl.abort(), note: h.op === "delete" ? t("刪除區塊") : h.op === "move" ? t("移動區塊") : "" }); }
       else ed.updatePreview(h.md || "", { streaming: true, label: title(p) });
     };
     const done = (async () => {
@@ -167,13 +167,13 @@
       const now = ed.blocksMd();
       if (now.length !== blocks.length || now.some((x, k) => x !== blocks[k])) { ed.rejectPreview(); PR.toast(t("AI 改的時候筆記變了：再問一次")); return null; }
       const sp = span(blocks, splitBlocks(PR, next));
-      if (!sp) { ed.rejectPreview(); PR.toast(t("AI 覺得不用改：{what}", { what: p.do || "—" }), null, 3500); return null; }
-      const note = !sp.added ? t("刪掉這幾塊") : "";
+      if (!sp) { ed.rejectPreview(); PR.toast(t("AI 未做變更：{what}", { what: p.do || "—" }), null, 3500); return null; }
+      const note = !sp.added ? t("刪除區塊") : "";
       ed.preview(sp.from, sp.to, sp.md, { streaming: false, label: title(p) + (model ? " · " + model : ""), note });
       return sp;
     })().catch((e) => {
       ed.rejectPreview();
-      if (e.name !== "AbortError") PR.toast(t("没能回答：{msg}", { msg: PR.esc(e.message) }), null, 6000);
+      if (e.name !== "AbortError") PR.toast(t("回答失敗：{msg}", { msg: PR.esc(e.message) }), null, 6000);
       return null;
     });
     return { ctrl, done };

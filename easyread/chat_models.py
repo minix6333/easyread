@@ -150,12 +150,12 @@ def listing(cfg: dict) -> dict:
         if e in ("claude", "codex"):
             ready = bool(found.get(e, {}).get("found"))
             source = "Claude Code" if e == "claude" else "Codex CLI"
-            hint = "" if ready else tr("本机没找到 {source}", source=source)
+            hint = "" if ready else tr("本機找不到 {source}", source=source)
         else:
             p = next((x for x in PRESETS if x["id"] == m.get("preset")), None)
             ready = bool(_key(cfg, m.get("preset") or "")) or not needs_key({"preset": m.get("preset"), "base_url": m.get("base_url", "")})
-            source = p["name"] if p else tr("自定义地址")
-            hint = "" if ready else tr("还没填 {source} 的 Key（设置 → 模型 → 点这张卡片 → 修改）", source=source)
+            source = p["name"] if p else tr("自訂位址")
+            hint = "" if ready else tr("尚未設定 {source} 的 API 金鑰（設定 → 模型）", source=source)
         try:  # 能不能上網查（頁面上那顆地球）：Codex、Claude Code、OpenAI 官方的 Responses 可以
             web = webtools.supported(engine_cfg(cfg, m.get("id"))[0])
         except Exception:  # noqa: BLE001

@@ -20,31 +20,32 @@ from .store import dir_lock, now_iso, read_json, write_json_atomic
 DIR = "_exams"
 KINDS = ("choice", "multi", "tf", "short")
 LEVELS = {
-    "easy": "基礎：看懂定義、知道每個名詞在說什麼就答得出來",  # i18n-ok 提示詞
-    "mid": "期中考的程度：要會比較、會判斷什麼時候用哪一個、會解釋為什麼",  # i18n-ok 提示詞
-    "hard": "有鑑別度：換一個情境考、把兩個觀念合起來考、小的計算或推導，光背不夠",  # i18n-ok 提示詞
+    "easy": "基礎：定義與名詞的理解",  # i18n-ok 提示詞
+    "mid": "中等：比較不同方法、判斷適用情境、說明原因",  # i18n-ok 提示詞
+    "hard": "進階：情境應用、結合多個觀念、簡單計算或推導",  # i18n-ok 提示詞
 }
 BUDGET = 42000   # 全部資料最多給幾個字
 MAX_ITEMS = 30
 _ID = re.compile(r"[a-z0-9]{8,20}")
-SYSTEM = "你是出考卷、改考卷的老師：只根據給你的資料，只輸出要求的 JSON，不要別的文字、不要程式碼區塊。"  # i18n-ok 提示詞
+SYSTEM = "你是負責命題與批改的研究所教師：只根據提供的資料，只輸出要求的 JSON，不要其他文字或程式碼區塊。"  # i18n-ok 提示詞
 
 MAKE = (
-    "請用{lang}替讀{noun}的學生出一份考卷：{n} 題，難度是「{level}」。題型：{types}。\n"  # i18n-ok 提示詞
-    "輸出 {{\"title\": 考卷名稱（十五字以內，寫範圍，不要寫「考卷」）, \"items\": [題目]}}，每一題：\n"  # i18n-ok 提示詞
-    "- 單選 {{\"k\": \"choice\", \"q\": 題目, \"opts\": [四個選項], \"a\": 正解是第幾個（從 0 數）, \"why\": 為什麼, \"d\": 資料代號, \"p\": 頁碼}}\n"  # i18n-ok 提示詞
-    "- 多選 {{\"k\": \"multi\", … \"a\": [正解]}}；是非 {{\"k\": \"tf\", \"q\": 一句要判斷的話, \"a\": true 或 false, …}}\n"  # i18n-ok 提示詞
-    "- 簡答 {{\"k\": \"short\", \"q\": 題目, \"a\": 參考答案（三句以內）, \"pts\": [二到四個給分重點，每個十五字以內], \"why\": 常見的誤會, …}}\n"  # i18n-ok 提示詞
-    "出題的規矩：\n"  # i18n-ok 提示詞
-    "- 題目要單獨看得懂：不要寫「這份講義」「作者」「上面」，要寫出是哪個方法、哪個概念。\n"  # i18n-ok 提示詞
-    "- 考觀念，不考記數字、人名、年份、章節名。同一個觀念不要出兩題。整份資料的重點都要考到，不要集中在前面。\n"  # i18n-ok 提示詞
-    "- 錯的選項要像真的：是學生真的會搞混的東西，長度和正解差不多，不要「以上皆是」，正解的位置要分散。\n"  # i18n-ok 提示詞
-    "- why 兩句以內，說清楚為什麼對、最像的那個錯在哪。數學用 $TeX$。p 是資料裡標的頁碼。\n"  # i18n-ok 提示詞
+    "根據{noun}內容，用{lang}命題：{n} 題，難度為「{level}」。題型：{types}。\n"  # i18n-ok 提示詞
+    "輸出 {{\"title\": 測驗名稱（十五字以內，寫出範圍，不要包含「測驗」）, \"items\": [題目]}}，每一題：\n"  # i18n-ok 提示詞
+    "- 單選 {{\"k\": \"choice\", \"q\": 題目, \"opts\": [四個選項], \"a\": 正解是第幾個（從 0 數）, \"why\": 解析, \"d\": 資料代號, \"p\": 頁碼}}\n"  # i18n-ok 提示詞
+    "- 多選 {{\"k\": \"multi\", … \"a\": [正解]}}；是非 {{\"k\": \"tf\", \"q\": 待判斷的敘述, \"a\": true 或 false, …}}\n"  # i18n-ok 提示詞
+    "- 簡答 {{\"k\": \"short\", \"q\": 題目, \"a\": 參考答案（三句以內）, \"pts\": [二到四個給分重點，每個十五字以內], \"why\": 常見錯誤, …}}\n"  # i18n-ok 提示詞
+    "命題原則：\n"  # i18n-ok 提示詞
+    "- 題目需能獨立理解：不要寫「這份講義」「作者」「上述」，要寫出具體的方法或概念。\n"  # i18n-ok 提示詞
+    "- 著重觀念，不考數字、人名、年份或章節名稱。同一個觀念不重複命題，題目平均涵蓋整份資料。\n"  # i18n-ok 提示詞
+    "- 錯誤選項需合理且容易混淆，長度與正解相近，不使用「以上皆是」，正解位置要分散。\n"  # i18n-ok 提示詞
+    "- why 兩句以內，說明正解的依據與最相近選項的錯誤。數學用 $TeX$。p 是資料裡標的頁碼。\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "題目採正式的試題寫法（例如「下列何者正確」「說明…的原因」）。\n"  # i18n-ok 提示詞
 )
 TYPES = {"choice": "單選", "multi": "多選", "tf": "是非", "short": "簡答"}  # i18n-ok 提示詞
 GRADE = (
-    "學生寫了幾題簡答。請照給分重點批改，用{lang}寫批語。輸出一個陣列，每一題 {{\"i\": 題號, \"s\": 得分比例（0 到 1，抓到幾個重點就給幾分，意思對就算，用字不同沒關係）, \"say\": 批語}}。\n"  # i18n-ok 提示詞
-    "批語像老師用紅筆寫在旁邊：三十字以內，說少了什麼、哪裡想錯；全對就說哪一點寫得好。沒寫的給 0 分，批語寫這題該從哪裡想起。\n\n"  # i18n-ok 提示詞
+    "依給分重點批改簡答題，用{lang}撰寫批語。輸出一個陣列，每一題 {{\"i\": 題號, \"s\": 得分比例（0 到 1，依符合的重點給分，語意正確即可）, \"say\": 批語}}。\n"  # i18n-ok 提示詞
+    "批語三十字以內，指出缺少的重點或錯誤；全對則指出正確之處。未作答給 0 分，批語提示作答方向。" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 
 
@@ -54,14 +55,14 @@ def folder(root: Path) -> Path:
 
 def _path(root: Path, eid: str) -> Path:
     if not _ID.fullmatch(str(eid or "")):
-        raise ValueError(tr("沒有這份考卷"))
+        raise ValueError(tr("找不到這份測驗"))
     return folder(root) / f"{eid}.json"
 
 
 def get(root: Path, eid: str) -> dict:
     d = read_json(_path(root, eid), None)
     if not isinstance(d, dict) or not isinstance(d.get("items"), list):
-        raise ValueError(tr("沒有這份考卷"))
+        raise ValueError(tr("找不到這份測驗"))
     return d
 
 
@@ -108,7 +109,7 @@ def answer(root: Path, eid: str, body: dict) -> dict:
 
 
 def _again(title: str) -> str:
-    tail = tr("（錯的再考）")
+    tail = tr("（錯題）")
     return title if title.endswith(tail) else title + tail
 
 
@@ -206,7 +207,7 @@ def make(lib, body: dict, cancel, send) -> None:
     if cancel.is_set():
         return
     if not items:
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     first = meta.get("short_zh") or meta.get("title_zh") or meta.get("title_en") or ""
     d = {"id": _new(), "title": title or first[:40], "docs": [w.id for w in spaces], "level": level, "model": chat_models.label(m), "created": now_iso(), "items": items}
     send({"done": True, "data": _write(lib.root, d)})
@@ -263,7 +264,7 @@ def grade(lib, eid: str, body: dict, cancel, send) -> None:
         if cancel.is_set():
             return
         if len(got) < len(shorts):
-            raise ValueError(tr("簡答沒改完，再交一次就好（作答都在）"))
+            raise ValueError(tr("簡答題批改未完成，請重新提交"))
         result.update({str(i): v for i, v in got.items()})
     d.update(result=result, graded=now_iso(), score=round(sum(v["s"] for v in result.values()) / max(1, len(d["items"])) * 100))
     send({"done": True, "data": _write(root, d)})

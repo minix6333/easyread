@@ -36,7 +36,7 @@ test("兩台都在線：綠燈，每台一行，對方確認收到才說雙向�
 test("只有這台：不亮燈，提示另一台會自己找到；對方很久沒出現算不在線", () => {
   const PR = load();
   assert.equal(PR.syncView({ enabled: true, path: "/d/EasyRead", papers: 1, devices: [me] }, rel).tone, "idle");
-  assert.match(PR.syncView({ enabled: true, path: "/d/EasyRead", papers: 1, devices: [me] }, rel).hint, /還沒有別的電腦/);
+  assert.match(PR.syncView({ enabled: true, path: "/d/EasyRead", papers: 1, devices: [me] }, rel).hint, /沒有其他裝置/);
   const v = PR.syncView({ enabled: true, path: "/d/EasyRead", papers: 1, devices: [me, { id: "b", name: "PC", platform: "win32", state: "away", at: "t" }] }, rel);
   assert.equal(v.tone, "idle");
   assert.match(v.lines[1].text, /上次上線/);
@@ -50,7 +50,7 @@ test("這台在本機、雲端已有文獻庫：橘燈，建議改用它", () =>
   assert.equal(v.tone, "warn");
   assert.equal(v.action.kind, "join");
   assert.match(v.action.text, /Google Drive 裡已經有文獻庫（8 篇）/);
-  assert.match(v.action.text, /這台的 2 篇會一起併過去/);
+  assert.match(v.action.text, /此裝置的 2 篇將一併合併/);
 });
 
 test("雲端硬碟裡還有別的 EasyRead 資料夾：建議合併；舊版裝置說明要更新；有衝突副本也亮橘燈", () => {

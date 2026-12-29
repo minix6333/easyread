@@ -9,30 +9,30 @@
 
   /* [id, 名字, 默认开关, 说明] */
   PR.FEATURES = [
-    ["chat", PR.t("问 AI"), true, PR.t("阅读页右侧边读边问；段落操作条、选中文字、笔记卡片上的“问 AI”")],
-    ["edit", PR.t("改译文"), true, PR.t("段落操作条里的“改译文”（快捷键 E）")],
-    ["en", PR.t("展开英文原文"), true, PR.t("段落操作条里的“原文”")],
-    ["pages", PR.t("原页面板"), true, PR.t("右上角“原页”，对照 PDF 原页")],
-    ["retranslate", PR.t("让模型重译一段"), false, PR.t("会花 token，容易误点，默认关；开了之后在段落的“⋯”菜单里")],
+    ["chat", PR.t("问 AI"), true, PR.t("對話面板，以及段落、選取文字與筆記的提問按鈕")],
+    ["edit", PR.t("改译文"), true, PR.t("段落操作列的「改譯文」（E）")],
+    ["en", PR.t("展开英文原文"), true, PR.t("段落操作列的「原文」")],
+    ["pages", PR.t("原页面板"), true, PR.t("對照 PDF 原頁")],
+    ["retranslate", PR.t("重新翻譯段落"), false, PR.t("會使用模型額度，預設關閉。啟用後顯示於段落選單。")],
   ];
   /* [id, 名字, 默认键, 分组, 依赖的功能] */
   PR.KEY_ACTIONS = [
     ["next", PR.t("下一段"), "j", PR.t("阅读")], ["prev", PR.t("上一段"), "k", PR.t("阅读")],
     ["mode", PR.t("单语 / 双语"), "b", PR.t("阅读")], ["toc", PR.t("目录"), "t", PR.t("阅读")],
-    ["fontUp", PR.t("字号变大"), "=", PR.t("阅读")], ["fontDown", PR.t("字号变小"), "-", PR.t("阅读")], ["fontReset", PR.t("恢复默认字号"), "0", PR.t("阅读")],
+    ["fontUp", PR.t("放大字體"), "=", PR.t("阅读")], ["fontDown", PR.t("縮小字體"), "-", PR.t("阅读")], ["fontReset", PR.t("還原預設大小"), "0", PR.t("阅读")],
     ["notes", PR.t("笔记面板"), "m", PR.t("面板")], ["chat", PR.t("问 AI（带当前段）"), "a", PR.t("面板"), "chat"],
     ["pages", PR.t("原页面板"), "o", PR.t("面板"), "pages"], ["pagePrev", PR.t("原页上一页"), "[", PR.t("面板"), "pages"], ["pageNext", PR.t("原页下一页"), "]", PR.t("面板"), "pages"],
     ["layout", PR.t("PDF 優先／文章優先"), "l", PR.t("面板"), "pages"],
-    ["region", PR.t("框選（問 AI、寫筆記）"), "s", PR.t("面板"), "pages"], ["write", PR.t("在頁面上寫字"), "w", PR.t("面板"), "pages"], ["ink", PR.t("在頁面上畫（按住：只畫這一下）"), "d", PR.t("面板"), "pages"],
-    ["toolkit", PR.t("工具盤"), "x", PR.t("工具")], ["present", PR.t("放映"), "v", PR.t("工具")], ["wall", PR.t("頁面牆"), "g", PR.t("工具")],
+    ["region", PR.t("框選（問 AI、寫筆記）"), "s", PR.t("面板"), "pages"], ["write", PR.t("文字"), "w", PR.t("面板"), "pages"], ["ink", PR.t("畫筆（按住暫時使用）"), "d", PR.t("面板"), "pages"],
+    ["toolkit", PR.t("工具"), "x", PR.t("工具")], ["present", PR.t("放映"), "v", PR.t("工具")], ["wall", PR.t("頁面總覽"), "g", PR.t("工具")],
     ["guide", PR.t("AI 逐頁導讀"), "i", PR.t("工具")], ["skim", PR.t("AI 畫重點"), "h", PR.t("工具")], ["mind", PR.t("心智圖"), "u", PR.t("工具")],
     ["gist", PR.t("精簡檢視（文章）"), "/", PR.t("工具")],
-    ["circle", PR.t("圈起來問（按住 ⌥ 拖也行；PDF 上按 C）"), "", PR.t("工具")], ["tour", PR.t("帶看這一頁"), ";", PR.t("工具")], ["xray", PR.t("透視"), "'", PR.t("工具")], ["clip", PR.t("夾住這一頁"), ",", PR.t("工具")], ["clipback", PR.t("翻回夾住的地方"), ".", PR.t("工具")],
+    ["circle", PR.t("圈選（PDF：C，或按住 ⌥ 拖曳）"), "", PR.t("工具")], ["tour", PR.t("頁面導覽"), ";", PR.t("工具")], ["xray", PR.t("論文分析"), "'", PR.t("工具")], ["clip", PR.t("暫存目前頁面"), ",", PR.t("工具")], ["clipback", PR.t("切換到暫存頁面"), ".", PR.t("工具")],
     ["recall", PR.t("背誦模式：蓋住畫線"), "\\", PR.t("工具")],
-    ["speak", PR.t("朗讀"), "r", PR.t("工具")], ["ruler", PR.t("閱讀尺"), "f", PR.t("工具")], ["zen", PR.t("沉浸閱讀"), "z", PR.t("工具")],
+    ["speak", PR.t("朗讀"), "r", PR.t("工具")], ["ruler", PR.t("閱讀尺"), "f", PR.t("工具")], ["zen", PR.t("專注模式"), "z", PR.t("工具")],
     ["note", PR.t("给当前段写笔记"), "n", PR.t("当前段")], ["question", PR.t("给当前段提问"), "q", PR.t("当前段")],
     ["en", PR.t("展开这段英文"), "y", PR.t("当前段"), "en"], ["edit", PR.t("改译文"), "e", PR.t("当前段"), "edit"],
-    ["redo", PR.t("让模型重译这段"), "", PR.t("当前段"), "retranslate"],
+    ["redo", PR.t("重新翻譯這段"), "", PR.t("当前段"), "retranslate"],
     ["page", PR.t("看这段的原页"), "p", PR.t("当前段"), "pages"], ["copy", PR.t("复制这段译文"), "c", PR.t("当前段")],
   ];
   const DEF_KEYS = Object.fromEntries(PR.KEY_ACTIONS.map(([id, , k]) => [id, k]));

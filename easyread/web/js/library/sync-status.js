@@ -28,13 +28,13 @@
         const name = x.legacy ? PR.t("另一台電腦") : x.name + (os ? " · " + os : "");  // 舊版只留下一串代號，不拿來當名字
         let text, dot;
         if (x.me) { text = PR.t("這台"); dot = "me"; }
-        else if (x.legacy) { text = PR.t("舊版 FOLI，最後寫入 {t}（更新後這裡才看得到它的狀態）", { t: rel(x.at) }); dot = "away"; }
+        else if (x.legacy) { text = PR.t("舊版 FOLI，最後寫入：{t}", { t: rel(x.at) }); dot = "away"; }
         else if (x.state === "ok") { text = PR.t("{t}上線 · 雙向同步正常", { t: rel(x.at) }); dot = "ok"; }
         else if (x.state === "waiting") { text = PR.t("{t}上線", { t: rel(x.at) }); dot = "ok"; }
         else { text = PR.t("上次上線 {t}", { t: rel(x.at) }); dot = "away"; }
         v.lines.push({ dot, name, text });
       }
-      if (!others.length) v.hint = PR.t("還沒有別的電腦連上這個文獻庫。在另一台打開 FOLI（要是同一版），它會自己找到這裡。");
+      if (!others.length) v.hint = PR.t("沒有其他裝置。請在另一台電腦開啟相同版本的 FOLI。");
       else if (d.last_remote_at) v.hint = PR.t("上次收到別台的修改：{t}", { t: rel(d.last_remote_at) });
     } else {
       v.title = PR.t("這台的文獻庫在本機資料夾，不會同步");
@@ -42,17 +42,17 @@
     if (a && a.kind === "join") {
       const who = (a.devices || []).join(", ");
       v.tone = "warn";
-      v.action = { kind: "join", label: PR.t("改用它"),
+      v.action = { kind: "join", label: PR.t("使用"),
         text: (a.split ? PR.t("這台和另一台用的不是同一個資料夾。") : "") +
           PR.t("{label} 裡已經有文獻庫（{n} 篇）。", { label: a.label, n: a.count }) +
-          (a.mine ? PR.t("這台的 {n} 篇會一起併過去。", { n: a.mine }) : "") };
+          (a.mine ? PR.t("此裝置的 {n} 篇將一併合併。", { n: a.mine }) : "") };
     } else if (a && a.kind === "absorb") {
       v.tone = "warn";
       v.action = { kind: "absorb", label: PR.t("合併進來"),
         text: PR.t("雲端硬碟裡還有 {k} 個 EasyRead 資料夾（共 {n} 篇，其中 {m} 篇這裡沒有）。", { k: (a.paths || []).length, n: a.count, m: a.new }) +
-          PR.t("另一台電腦可能正在用那邊，所以兩邊對不起來。") };
+          PR.t("另一台電腦可能使用不同的文獻庫。") };
     } else if (a && a.kind === "start") {
-      v.action = { kind: "start", label: PR.t("放進 {label}", { label: a.label }), text: PR.t("把文獻庫放進 {label}，另一台電腦登入同一個帳號就能接著讀，筆記會自動合併。", { label: a.label }) };
+      v.action = { kind: "start", label: PR.t("移至 {label}", { label: a.label }), text: PR.t("將文獻庫移至 {label}，即可在多台電腦同步閱讀進度與筆記。", { label: a.label }) };
     }
     if ((d.conflicts || []).length) { v.tone = "warn"; v.conflicts = d.conflicts.length; }
     return v;
@@ -86,7 +86,7 @@
     }
     node.innerHTML = '<span class="ic">' + PR.icon("cloud", "sm") + "</span><span class=\"tx\">" + PR.esc(v.action.text) + "</span>" +
       '<button class="btn sm accent" data-sync="' + v.action.kind + '"' + (busy ? " disabled" : "") + ">" + (busy ? '<span class="spin"></span>' : "") + PR.esc(v.action.label) + "</button>" +
-      '<button class="btn sm" data-sync="later">' + PR.t("稍後") + "</button>";
+      '<button class="btn sm" data-sync="later">' + PR.t("稍後閱讀") + "</button>";
   }
 
   function pop(v) {
@@ -111,7 +111,7 @@
       (v.lines.length ? '<div class="sp-devs">' + v.lines.map((l) => '<div class="sp-dev"><i class="dot ' + l.dot + '"></i><span class="nm">' + PR.esc(l.name) + '</span><span class="st">' + PR.esc(l.text) + "</span></div>").join("") + "</div>" : "") +
       (v.hint ? '<p class="sp-hint">' + PR.esc(v.hint) + "</p>" : "") +
       (v.action ? '<div class="sp-act"><p>' + PR.esc(v.action.text) + '</p><button class="btn sm accent" data-sync="' + v.action.kind + '"' + (busy ? " disabled" : "") + ">" + (busy ? '<span class="spin"></span>' : "") + PR.esc(v.action.label) + "</button></div>" : "") +
-      (v.conflicts ? '<p class="sp-hint warn">' + PR.t("雲端硬碟產生了 {n} 個衝突副本（檔名帶 (1) 或 conflict），可以在資料夾裡刪掉多的那份。", { n: v.conflicts }) + "</p>" : "") +
+      (v.conflicts ? '<p class="sp-hint warn">' + PR.t("雲端硬碟有 {n} 個衝突副本（檔名含 (1) 或 conflict），可手動刪除。", { n: v.conflicts }) + "</p>" : "") +
       '<div class="sp-foot"><button class="linkish" data-sync="settings">' + PR.t("文獻庫位置設定…") + "</button></div>";
   }
 
@@ -122,7 +122,7 @@
     const key = "easyread-sync-followed", id = n.from + ">" + n.to;
     if (PR.ls.get(key, "") === id) return;
     PR.ls.set(key, id);
-    PR.toast(PR.t("文獻庫已經併到雲端硬碟的 EasyRead 資料夾，這台已自動改用它。"), null, 7000);
+    PR.toast(PR.t("文獻庫已合併至雲端硬碟的 EasyRead 資料夾。"), null, 7000);
   }
 
   async function load() {
@@ -150,19 +150,19 @@
         return;
       }
       if (kind === "absorb") {
-        if (!(await PR.confirm({ title: PR.t("把別的 EasyRead 資料夾合併進來？"), ok: PR.t("合併"), at,
-          body: PR.t("那邊有、這裡沒有的論文會複製過來；兩邊都有的，筆記、對話會併在一起。舊資料夾不會刪，只留一個路標：還在用舊資料夾的電腦，下次打開 FOLI 會自己換到這裡。") }))) return;
+        if (!(await PR.confirm({ title: PR.t("合併其他 EasyRead 資料夾"), ok: PR.t("合併"), at,
+          body: PR.t("複製缺少的論文並合併重複論文的筆記與對話。舊資料夾會保留。") }))) return;
         busy = true; paint();
         const r = await PR.api("/api/sync/absorb", { method: "POST", body: {} });
         data = r;
         if (PR.lib && PR.lib.load) await PR.lib.load();
-        PR.toast(PR.t("合併好了：複製 {a} 篇，併入筆記 {b} 篇。另一台電腦更新 FOLI 後會自己跟過來。", { a: r.copied || 0, b: r.merged || 0 }), null, 8000);
+        PR.toast(PR.t("合併完成：複製 {a} 篇，合併 {b} 篇的筆記。", { a: r.copied || 0, b: r.merged || 0 }), null, 8000);
         return;
       }
       if (kind === "join" || kind === "start") {
         const mode = kind === "start" ? "copy" : a.mode;
-        if (!(await PR.confirm({ title: kind === "start" ? PR.t("把文獻庫放進雲端硬碟？") : PR.t("改用雲端硬碟裡的文獻庫？"), ok: kind === "start" ? PR.t("放進去") : PR.t("改用它"), at,
-          body: (mode === "use" ? PR.t("以後這台直接用那裡的論文和筆記。") : mode === "merge" ? PR.t("這台的論文會複製過去（那邊已經有的跳過，筆記併在一起），以後兩台用同一個資料夾。") : PR.t("這台的論文會複製過去，以後都存在那裡。")) +
+        if (!(await PR.confirm({ title: kind === "start" ? PR.t("將文獻庫移至雲端硬碟") : PR.t("使用雲端硬碟的文獻庫"), ok: kind === "start" ? PR.t("加入") : PR.t("使用"), at,
+          body: (mode === "use" ? PR.t("此裝置將使用該位置的論文與筆記。") : mode === "merge" ? PR.t("此裝置的論文將複製到該資料夾（重複的略過，筆記合併）。") : PR.t("此裝置的論文將複製到該位置並存放於此。")) +
             PR.t("原來的資料夾保留不刪。完成後 FOLI 會重新啟動。") }))) return;
         busy = true; paint();
         // 換文獻庫位置前別的閱讀頁要先關：在分頁外殼裡就請它把論文分頁收掉（shell.js），等它們斷線
@@ -171,7 +171,7 @@
           : await PR.api("/api/library/move", { method: "POST", body: { path: a.path, mode } });
         if (r.ok === false) throw new Error(r.message);
         if (window.easyreadDesktop && window.easyreadDesktop.relaunch) await window.easyreadDesktop.relaunch();
-        else { if (PR.libraryLocationNotice) PR.libraryLocationNotice({ library_status: "restart_required" }); PR.toast(PR.t("請關掉 FOLI 再重新打開"), null, 8000); }
+        else { if (PR.libraryLocationNotice) PR.libraryLocationNotice({ library_status: "restart_required" }); PR.toast(PR.t("請重新啟動 FOLI"), null, 8000); }
         return;
       }
     } catch (e) {

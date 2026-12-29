@@ -9,7 +9,7 @@
   let q = null, pin = true;
   const kb = (s) => (PR.kbd ? PR.kbd(s) : s);
   function bar() {
-    const b = PR.el("div", { class: "fl-t" }, [["paper", "palette", t("換一種紙")], ["todo", "todo", t("待辦（打「[] 」也行）")], ["clock", "clock", t("開會：每一段記下時間")], ["new", "plus", t("再一張（⌘↩）")]].concat(D ? [["pin", "pin", t("一直在最上面")]] : [], [["home", "sheets", t("回桌面")], ["close", "x", t("收起來（Esc）")]])
+    const b = PR.el("div", { class: "fl-t" }, [["paper", "palette", t("紙張樣式")], ["todo", "todo", t("待辦（[]）")], ["clock", "clock", t("會議：記錄時間")], ["new", "plus", t("新增一張（⌘↩）")]].concat(D ? [["pin", "pin", t("置於最上層")]] : [], [["home", "sheets", t("回桌面")], ["close", "x", t("關閉（Esc）")]])
       .map(([a, i, l]) => '<button type="button" class="btn icon" data-a="' + a + '" title="' + kb(l) + '">' + ic(i) + "</button>").join(""));
     b.addEventListener("mousedown", (e) => e.preventDefault());
     b.addEventListener("click", (e) => { const x = e.target.closest("[data-a]"); if (x) run(x.dataset.a, x); });

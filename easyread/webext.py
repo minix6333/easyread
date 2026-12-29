@@ -159,13 +159,13 @@ def add(app, pid: str, body: dict, data: bytes | None = None) -> dict:
     """加入文獻庫。data 是 PDF（沒交過來過的話要有）；body：tags、meta、kind、reader（網頁上的筆記，和 reader.json 一樣的樣子）、name。"""
     lib: Library = app.lib
     if app.location.status != "idle":
-        raise ValueError(tr("文獻庫正在搬移，等一下再加"))
+        raise ValueError(tr("文獻庫移動中，請稍後再試"))
     guest = lib.guest(pid)
     if data is None:
         own = lib.own(pid)
         src = (own or guest).root / "source.pdf" if (own or guest) else None
         if not src or not src.exists():
-            raise ValueError(tr("還沒收到這份 PDF"))
+            raise ValueError(tr("尚未收到 PDF"))
         data = src.read_bytes()
     meta = clean_meta(body.get("meta"))
     kind = meta.pop("kind", "") or str(body.get("kind") or "")
@@ -175,7 +175,7 @@ def add(app, pid: str, body: dict, data: bytes | None = None) -> dict:
         kind = kind or old.get("kind", "")
     ws, fresh = lib.create_from_pdf(data, str(body.get("name") or "paper.pdf")[:200], meta)
     if ws.id != pid:
-        raise ValueError(tr("PDF 的內容和編號對不上"))
+        raise ValueError(tr("PDF 內容與編號不符"))
     tags = [str(t).strip()[:60] for t in body.get("tags") or [] if str(t).strip()][:12]
     have = (ws.load("item") or {}).get("tags") or []
     ws.patch_item({"tags": have + [t for t in tags if t not in have], "from_web": now_iso()} if tags else {"from_web": now_iso()})
@@ -273,7 +273,7 @@ def take(app, pid: str) -> dict:
         return add(app, pid, {})
     row = next((r for r in (read_json(folder() / "recent.json") or {}).get("items") or [] if r["id"] == pid), None)
     if not row:
-        raise ValueError(tr("找不到這一篇"))
+        raise ValueError(tr("找不到這篇論文"))
     data, name, meta = app.lib.fetch(row["url"])
     ws, fresh = app.lib.create_from_pdf(data, name, {**{"title_en": row["title"], "authors": row["authors"], "year": row["year"]}, **{k: v for k, v in meta.items() if v}})
     ws.patch_item({"from_web": now_iso()})

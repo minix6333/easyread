@@ -97,7 +97,7 @@ def build(handler, ws: Workspace, body: dict) -> dict:
     pages = int(meta.get("page_count") or len(meta.get("pages") or []) or 0) or len(docmap.page_texts(ws))
     got = parse(text, pages, tw.is_tw(langs.reply_code(meta)))
     if not got:
-        raise ValueError(tr("AI 沒整理出術語（可能是文字太少，或模型沒照格式回答）"))
+        raise ValueError(tr("無法產生術語表"))
     data = {"v": 1, "at": now_iso(), "model": chat_models.label(m), "items": got}
     with dir_lock(paths.lock_dir(ws.root)):  # 和 delete 排隊：不會一邊整理好、一邊被拿掉一條時用舊的那份蓋回去
         write_json_atomic(ws.root / "lexicon.json", data)

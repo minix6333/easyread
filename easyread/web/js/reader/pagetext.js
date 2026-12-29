@@ -49,9 +49,9 @@
     const el = PR.el("div", { class: "pt editing c-" + (note.color || "blue"), "data-note": note.id });
     el.style.cssText = style(note);
     el.innerHTML = '<div class="pt-bar">' + COLORS.map((c) => '<button class="pt-c c-' + c + ((note.color || "blue") === c ? " on" : "") + '" data-pc="' + c + '"></button>').join("") + "<s></s>" +
-      '<button data-pt="less" title="' + PR.t("字小一點") + '">A</button><button data-pt="more" class="big" title="' + PR.t("字大一點") + '">A</button><s></s>' +
+      '<button data-pt="less" title="' + PR.t("縮小文字") + '">A</button><button data-pt="more" class="big" title="' + PR.t("放大文字") + '">A</button><s></s>' +
       '<button data-pt="card" title="' + PR.t("改成便利貼") + '">' + PR.icon(PR.hasIcon("sticky") ? "sticky" : "note", "sm") + '</button><button data-pt="del" title="' + PR.t("删除") + '">' + PR.icon("trash", "sm") + "</button></div>" +
-      '<div class="pt-in" contenteditable="plaintext-only" spellcheck="false" data-ph="' + PR.esc(PR.t("寫在這裡…")) + '"></div>';
+      '<div class="pt-in" contenteditable="plaintext-only" spellcheck="false" data-ph="' + PR.esc(PR.t("輸入文字…")) + '"></div>';
     layer.append(el);
     cur.el = el;
     const box = el.querySelector(".pt-in");
@@ -103,7 +103,7 @@
     mode = next;
     document.body.classList.toggle("text-mode", mode);
     PR.$$('[data-fab="text"]').forEach((b) => b.classList.toggle("on", mode));
-    if (mode) { if (PR.toggleRegion) PR.toggleRegion(false); finish(); PR.toast(PR.t("點頁面上要寫字的地方　Esc 取消"), null, 2400); }
+    if (mode) { if (PR.toggleRegion) PR.toggleRegion(false); finish(); PR.toast(PR.t("點選位置以輸入文字　Esc 取消"), null, 2400); }
   };
   const at = (e) => {
     const p = e.target.closest && e.target.closest(".pv-page");

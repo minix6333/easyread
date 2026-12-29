@@ -22,7 +22,7 @@
     const labels = { checking: PR.t("正在检查…"), downloading: PR.t("正在下载 {p}%", { p: pct }), downloaded: PR.t("重启并更新"), installing: PR.t("正在重启…"), error: PR.t("重试"), current: PR.t("已经是最新版") };
     const off = ["checking", "downloading", "installing", "current"].includes(phase);
     foot.innerHTML = (n.error ? '<p class="hint up-err">' + PR.esc(n.error) + "</p>" : "") +
-      '<button class="btn" data-close>' + PR.t("稍后") + '</button><button class="btn accent" data-native-update' + (off ? " disabled" : "") + ">" + (labels[phase] || PR.t("更新")) + "</button>";
+      '<button class="btn" data-close>' + PR.t("稍後閱讀") + '</button><button class="btn accent" data-native-update' + (off ? " disabled" : "") + ">" + (labels[phase] || PR.t("更新")) + "</button>";
   }
   function acceptNativeUpdate(state) { nativeUpdate = state; renderNativeUpdate(); }
   /* 点一次“更新”：下载完直接重启安装（等下载那次调用返回再装，主进程那时才空出来）；
@@ -70,7 +70,7 @@
   }
 
   function howTo() {
-    return desktop ? PR.t("下载对应系统的安装包，装上就会覆盖旧版本，论文和设置都还在。")
+    return desktop ? PR.t("下載對應系統的安裝檔以更新，論文與設定不受影響。")
       : PR.t("从源码运行的：下载新版 zip 解压后双击 start.cmd（macOS / Linux 运行 ./start.sh），或者在项目目录里 git pull；用 pip 装的：pip install -U easyread。论文和设置在数据目录里，不受影响。");
   }
 
@@ -80,10 +80,10 @@
     chip.hidden = !on;
     if (!on) return;
     chip.innerHTML = '<span class="dot"></span><span>' + PR.t("新版本 {v}", { v: PR.esc(u.latest) }) + "</span>";
-    chip.title = PR.t("FOLI {v} 已发布，点开看更新了什么", { v: u.latest });
+    chip.title = PR.t("FOLI {v} 已發布，查看更新內容", { v: u.latest });
     if (PR.ls.get(SEEN, "") !== u.latest) {  // 每个新版本只弹一次
       PR.ls.set(SEEN, u.latest);
-      PR.toast(PR.t("FOLI {v} 发布了", { v: PR.esc(u.latest) }), { label: PR.t("看看更新了什么"), fn: PR.openUpdate }, 9000);
+      PR.toast(PR.t("FOLI {v} 发布了", { v: PR.esc(u.latest) }), { label: PR.t("更新內容"), fn: PR.openUpdate }, 9000);
     }
   }
 
@@ -94,7 +94,7 @@
     dlg.querySelector(".dialog").innerHTML =
       '<div class="help-head">' + PR.logo("hero sm") + "<div><h2>FOLI " + PR.esc(u.latest) + (u.newer ? PR.t(" 可以更新了") : "") + '</h2><div class="hint">' + PR.t("你现在用的是 {v}", { v: PR.esc(u.current) }) +
       (u.published ? PR.t(" · {date} 发布", { date: PR.esc(u.published.slice(0, 10)) }) : "") + "</div></div></div>" +
-      '<div class="update-notes">' + (notesHtml(u.notes) || '<p class="hint">' + PR.t("这次没写更新说明。") + "</p>") + "</div>" +
+      '<div class="update-notes">' + (notesHtml(u.notes) || '<p class="hint">' + PR.t("沒有更新說明。") + "</p>") + "</div>" +
       (u.newer ? '<div class="up-status" id="upStatus" hidden></div><div class="actions up-foot" id="upFoot"></div>'
         : '<div class="actions"><button class="btn" data-close>' + PR.t("关闭") + '</button><a class="btn accent" href="' + PR.esc(u.url) + '" target="_blank" rel="noopener">' + PR.t("在 GitHub 上看") + "</a></div>");
     dlg.classList.add("open");
@@ -130,7 +130,7 @@
     b.disabled = true; msg.textContent = PR.t("正在检查…");
     try {
       const u = await PR.checkUpdate(true);
-      msg.innerHTML = u.latest ? updateLine() : PR.t("没连上 GitHub，稍后再试");
+      msg.innerHTML = u.latest ? updateLine() : PR.t("無法連線到 GitHub，請稍後再試");
     } catch (err) { msg.textContent = PR.t("检查失败：") + err.message; }
     b.disabled = false;
   });

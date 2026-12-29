@@ -62,7 +62,7 @@
   let dz = null, over = 0;
   function show() {
     if (!dz) {
-      dz = PR.el("div", { id: "dz" }, '<div class="dz-c"><div class="dz-r"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><span class="dz-p"><i></i><i></i><i></i>' + PR.icon("upload") + "</span></div><b>" + PR.t("放開就匯入") + "</b><span>" + PR.t("可以一次放好幾份 PDF") + "</span></div>");
+      dz = PR.el("div", { id: "dz" }, '<div class="dz-c"><div class="dz-r"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><span class="dz-p"><i></i><i></i><i></i>' + PR.icon("upload") + "</span></div><b>" + PR.t("放開以匯入") + "</b><span>" + PR.t("支援多個 PDF") + "</span></div>");
       document.body.append(dz);
       dz.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; over = Date.now(); });
       dz.addEventListener("dragleave", (e) => { if (!e.relatedTarget) hide(); });
@@ -85,7 +85,7 @@
       if (!(P && P.importFiles && P.lib && P.token)) { if (++n > 80) clearInterval(t); return; }
       clearInterval(t);
       const r = await P.importFiles(pdfs, true);
-      if (!r || !r.last) return PR.toast(PR.t("沒匯入成功：{msg}", { msg: PR.esc((r && r.error) || "") }));
+      if (!r || !r.last) return PR.toast(PR.t("匯入失敗：{msg}", { msg: PR.esc((r && r.error) || "") }));
       PR.toast(PR.t("已匯入 {n} 份", { n: r.count }), { label: PR.t("打開"), fn: () => S.open("/read/" + r.last, "") }, 9000);
       const lib = PR.$("#tabs .tab.lib");
       if (PR.burst && lib) PR.burst(lib);

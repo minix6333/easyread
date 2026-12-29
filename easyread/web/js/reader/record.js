@@ -42,10 +42,10 @@
   async function start() {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { return PR.toast(e.name === "NotFoundError" ? PR.t("找不到麥克風") : PR.t("沒有麥克風的權限：到系統設定的「隱私權與安全性 → 麥克風」打開 FOLI"), null, 7000); }
+    catch (e) { return PR.toast(e.name === "NotFoundError" ? PR.t("找不到麥克風") : PR.t("沒有麥克風權限，請在系統設定的「隱私權與安全性 → 麥克風」允許 FOLI"), null, 7000); }
     stopPlay();
     const type = ["audio/webm;codecs=opus", "audio/webm"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-    if (!type) { stream.getTracks().forEach((t) => t.stop()); return PR.toast(PR.t("這個瀏覽器不能錄音")); }
+    if (!type) { stream.getTracks().forEach((t) => t.stop()); return PR.toast(PR.t("此瀏覽器不支援錄音")); }
     const mr = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 40000 });
     rec = { id: PR.uid("r").replace(/[^a-z0-9]/g, "").slice(0, 20), mr, stream, at: PR.nowIso(), t0: performance.now(), held: 0, marks: [[0, nowPage()]], clock: [[Date.now(), 0]], stars: [], size: 0, queue: Promise.resolve(), name: "", saved: 0 };
     const me = rec;
@@ -81,10 +81,10 @@
     await done; await me.queue;
     try {
       items = (await post({ op: "finish", id: me.id, meta: m })).items; loading = Promise.resolve(); chips();
-      PR.toast(PR.t("錄好了：{t}", { t: mmss(m.dur) }), { label: PR.t("聽聽看"), fn: () => PR.playRec(me.id) }, 6000);
-    } catch (e) { PR.toast(PR.t("錄音還在，但沒收好：{msg}", { msg: PR.esc(e.message) }), null, 6000); }
+      PR.toast(PR.t("錄音完成：{t}", { t: mmss(m.dur) }), { label: PR.t("試聽"), fn: () => PR.playRec(me.id) }, 6000);
+    } catch (e) { PR.toast(PR.t("錄音已保留，但儲存失敗：{msg}", { msg: PR.esc(e.message) }), null, 6000); }
   }
-  function star() { if (!rec) return; rec.stars.push(+elapsed().toFixed(1)); const b = live && live.querySelector('[data-rc="star"]'); if (b && b.animate) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.5) rotate(18deg)" }, { transform: "scale(1)" }], { duration: 340, easing: "cubic-bezier(.3,1.6,.5,1)" }); PR.toast(PR.t("標起來了：{t}", { t: mmss(elapsed()) }), null, 1000); }
+  function star() { if (!rec) return; rec.stars.push(+elapsed().toFixed(1)); const b = live && live.querySelector('[data-rc="star"]'); if (b && b.animate) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.5) rotate(18deg)" }, { transform: "scale(1)" }], { duration: 340, easing: "cubic-bezier(.3,1.6,.5,1)" }); PR.toast(PR.t("已標記：{t}", { t: mmss(elapsed()) }), null, 1000); }
   let seenP = 0, seenT = 0;
   function tick() {
     if (!rec) return;
@@ -102,7 +102,7 @@
     if (!live) { live = PR.el("div", { class: "rec-live" }); body.append(live); requestAnimationFrame(() => live && live.classList.add("open")); }
     const b = (k, icon, title) => '<button data-rc="' + k + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
     live.classList.toggle("held", !rec.t0);
-    live.innerHTML = '<i class="dot"></i><span class="t">' + mmss(elapsed()) + '</span><span class="lv"><i></i><i></i><i></i><i></i><i></i></span>' + b("star", "star", PR.t("標一下：之後在時間軸上看得到")) + b("pause", rec.t0 ? "pause" : "play", rec.t0 ? PR.t("暫停") : PR.t("繼續")) + b("stop", "stopc", PR.t("停止，存起來"));
+    live.innerHTML = '<i class="dot"></i><span class="t">' + mmss(elapsed()) + '</span><span class="lv"><i></i><i></i><i></i><i></i><i></i></span>' + b("star", "star", PR.t("加入時間標記")) + b("pause", rec.t0 ? "pause" : "play", rec.t0 ? PR.t("暫停") : PR.t("繼續")) + b("stop", "stopc", PR.t("停止並儲存"));
   }
   PR.toggleRecord = async function () {
     if (!server()) return;
@@ -110,7 +110,7 @@
     await load();
     if (!items.length) return start();
     const b = PR.$('[data-act="tools"]');
-    PR.menu(b && b.offsetParent ? b : { x: innerWidth / 2, y: 80 }, [{ label: PR.t("開始錄音"), icon: "mic", fn: start }, { head: PR.t("錄過的") }].concat(items.slice(0, 12).map((r) => ({ label: nameOf(r), count: mmss(r.dur), icon: "play", fn: () => PR.playRec(r.id) }))));
+    PR.menu(b && b.offsetParent ? b : { x: innerWidth / 2, y: 80 }, [{ label: PR.t("開始錄音"), icon: "mic", fn: start }, { head: PR.t("錄音紀錄") }].concat(items.slice(0, 12).map((r) => ({ label: nameOf(r), count: mmss(r.dur), icon: "play", fn: () => PR.playRec(r.id) }))));
   };
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-rc]");
@@ -133,7 +133,7 @@
     stopPlay();
     const au = new Audio(), me = play = { r, au, spans: PR.recSpans(r.marks, r.dur), url: "", at: -1 };
     drawPlay();
-    try { me.url = URL.createObjectURL(await (await fetch("/p/" + PR.pid + "/audio/" + id + ".webm")).blob()); } catch (e) { stopPlay(); return PR.toast(PR.t("這段錄音打不開")); }
+    try { me.url = URL.createObjectURL(await (await fetch("/p/" + PR.pid + "/audio/" + id + ".webm")).blob()); } catch (e) { stopPlay(); return PR.toast(PR.t("無法開啟錄音")); }
     if (play !== me) return URL.revokeObjectURL(me.url);
     au.src = me.url; au.preservesPitch = true;
     await new Promise((ok) => { au.onloadedmetadata = ok; au.onerror = ok; });
@@ -165,7 +165,7 @@
     const b = (k, icon, title, cls) => '<button data-rp="' + k + '" class="' + (cls || "") + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
     bar.innerHTML = b("back", "back10", PR.t("倒退 10 秒（←）")) + b("play", au.paused ? "play" : "pause", au.paused ? PR.t("播放") : PR.t("暫停"), "go") + b("fwd", "fwd10", PR.t("快轉 10 秒（→）")) + '<span class="t">' + mmss(au.currentTime || 0) + "</span>" +
       '<div class="rl"><div class="rl-bar">' + spans.map((s, i) => '<i class="rl-s' + (i % 2 ? " odd" : "") + '" style="left:' + (s.a / d * 100).toFixed(3) + "%;width:" + ((s.b - s.a) / d * 100).toFixed(3) + '%"></i>').join("") + '<i class="rl-done"></i></div>' + (r.stars || []).map((x) => '<i class="rl-star" style="left:' + (x / d * 100).toFixed(3) + '%"></i>').join("") + '<i class="rl-at"></i><div class="rl-tip"></div></div>' +
-      '<span class="d">' + mmss(d) + '</span><button data-rp="rate" class="say-r" title="' + PR.esc(PR.t("播放速度")) + '">' + st.rate + "×</button>" + b("follow", "follow", st.follow ? PR.t("頁面跟著翻：開") : PR.t("頁面跟著翻：關"), st.follow ? "on" : "") + b("more", "more", PR.t("更多")) + b("close", "x", PR.t("關掉（Esc）"));
+      '<span class="d">' + mmss(d) + '</span><button data-rp="rate" class="say-r" title="' + PR.esc(PR.t("播放速度")) + '">' + st.rate + "×</button>" + b("follow", "follow", st.follow ? PR.t("同步翻頁：開") : PR.t("同步翻頁：關"), st.follow ? "on" : "") + b("more", "more", PR.t("更多")) + b("close", "x", PR.t("關閉（Esc）"));
     play.at = -1; moved();
   }
   function stopPlay() { if (!play) return; const p = play; play = null; p.au.pause(); p.au.src = ""; if (p.url) URL.revokeObjectURL(p.url); drawPlay(); }
@@ -183,9 +183,9 @@
     if (k === "close") stopPlay();
     if (k === "follow") { st.follow = !st.follow; PR.ls.set(KEY, st); drawPlay(); }
     if (k === "rate") PR.menu(b, [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5].map((v) => ({ label: v + "×", checked: v === st.rate, fn: () => { st.rate = v; au.playbackRate = v; PR.ls.set(KEY, st); drawPlay(); } })));
-    if (k === "more") PR.menu(b, [{ label: PR.t("改名"), icon: "edit", fn: async () => { const name = await PR.promptText({ title: PR.t("這段錄音叫什麼"), value: r.name || "", ok: PR.t("改名"), at: b, empty: true }); if (name != null) { items = (await post({ op: "rename", id: r.id, name })).items; r.name = name; } } },
-      { label: PR.t("另存一份"), icon: "download", fn: () => { const a = PR.el("a", { href: play.url, download: nameOf(r).replace(/[\\/:*?"<>|]/g, "-") + ".webm" }); body.append(a); a.click(); a.remove(); } }, "-",
-      { label: PR.t("刪掉這段錄音"), icon: "trash", danger: true, fn: async () => { if (!(await PR.confirm({ title: PR.t("刪掉這段錄音？"), body: PR.t("「{name}」，{t}。刪掉就找不回來了。", { name: nameOf(r), t: mmss(r.dur) }), ok: PR.t("刪掉"), danger: true, at: b }))) return; stopPlay(); items = (await post({ op: "delete", id: r.id })).items; chips(); } }]);
+    if (k === "more") PR.menu(b, [{ label: PR.t("改名"), icon: "edit", fn: async () => { const name = await PR.promptText({ title: PR.t("錄音名稱"), value: r.name || "", ok: PR.t("改名"), at: b, empty: true }); if (name != null) { items = (await post({ op: "rename", id: r.id, name })).items; r.name = name; } } },
+      { label: PR.t("另存新檔"), icon: "download", fn: () => { const a = PR.el("a", { href: play.url, download: nameOf(r).replace(/[\\/:*?"<>|]/g, "-") + ".webm" }); body.append(a); a.click(); a.remove(); } }, "-",
+      { label: PR.t("刪除錄音"), icon: "trash", danger: true, fn: async () => { if (!(await PR.confirm({ title: PR.t("刪除這段錄音"), body: PR.t("「{name}」（{t}）刪除後無法復原。", { name: nameOf(r), t: mmss(r.dur) }), ok: PR.t("刪除"), danger: true, at: b }))) return; stopPlay(); items = (await post({ op: "delete", id: r.id })).items; chips(); } }]);
   }, true);
   /* 時間軸：點、拖都行；滑過去看得到那時在第幾頁 */
   const onLine = (e) => e.target.closest && e.target.closest(".rl");
@@ -215,7 +215,7 @@
     if (!items || !items.length || !PR.pageNodes) return;
     const best = new Map();
     for (const r of items) for (const s of PR.recSpans(r.marks, r.dur)) { const len = s.b - s.a, o = best.get(s.p); if (len > 4 && (!o || r.at > o.at)) best.set(s.p, { id: r.id, t: s.a, at: r.at, len }); }
-    best.forEach((o, p) => { const e = PR.pageNodes()[p - 1]; if (e) e.node.append(PR.el("button", { class: "pv-rec", "data-r": o.id, "data-t": o.t, title: PR.t("聽講這一頁的時候（{t}）", { t: mmss(o.t) }) }, PR.icon("play", "sm") + "<span>" + mmss(o.len) + "</span>")); });
+    best.forEach((o, p) => { const e = PR.pageNodes()[p - 1]; if (e) e.node.append(PR.el("button", { class: "pv-rec", "data-r": o.id, "data-t": o.t, title: PR.t("播放本頁錄音（{t}）", { t: mmss(o.t) }) }, PR.icon("play", "sm") + "<span>" + mmss(o.len) + "</span>")); });
   }
   PR.recChips = chips;
   /* 寫這則筆記時錄到哪：[錄音 id, 第幾秒]（筆記選單用；往前十秒，聽得到寫之前講的） */

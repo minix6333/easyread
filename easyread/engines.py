@@ -106,7 +106,7 @@ def run_claude(c: dict, prompt: str, cwd: Path, cancel=None, meter=None, images:
     由调用方（translate._one_batch）换成让模型自己 Read 的提示词再来一次。"""
     exe = claude_path(c)
     if not exe:
-        raise EngineError(tr("找不到 Claude Code 命令：{cmd}（先装好并登录 Claude Code）", cmd=c.get("command") or "claude"))
+        raise EngineError(tr("找不到 Claude Code 命令：{cmd}，請先安裝並登入", cmd=c.get("command") or "claude"))
     if images:
         from . import claude_live
         if claude_live.enabled():
@@ -141,7 +141,7 @@ def run_claude(c: dict, prompt: str, cwd: Path, cancel=None, meter=None, images:
     if res.get("is_error") or res.get("subtype", "success") != "success":
         msg = str(res.get("result") or res.get("terminal_reason") or res.get("subtype"))
         if "limit" in msg.lower():
-            msg += tr("（用量到上限了，等额度恢复后点“重试”，或在设置里换个引擎）")
+            msg += tr("（已達用量上限，請於額度恢復後重試或更換引擎）")
         raise EngineError(tr("Claude Code 出错：{msg}", msg=msg))
     return res.get("result") or ""
 
@@ -151,7 +151,7 @@ def run_codex(c: dict, prompt: str, cwd: Path, images: list[Path], cancel=None, 
     这些覆盖参数让 Codex 报配置错误时，去掉它们照旧再调一次。"""
     exe = codex_path(c)
     if not exe:
-        raise EngineError(tr("找不到 Codex 命令：{cmd}（先装好并登录 Codex CLI）", cmd=c.get("command") or "codex"))
+        raise EngineError(tr("找不到 Codex 命令：{cmd}，請先安裝並登入", cmd=c.get("command") or "codex"))
     lean = codex_lean.args() if c.get("lean") else []
     try:
         text, out = _codex_once(exe, c, prompt, cwd, images, cancel, lean)
@@ -302,7 +302,7 @@ def test(cfg: dict) -> dict:
     if engine in ("claude", "codex"):
         exe = (claude_path if engine == "claude" else codex_path)(cfg[engine])
         if not exe:
-            return {"ok": False, "message": tr("找不到 {engine} 命令，先安装并登录", engine=engine)}
+            return {"ok": False, "message": tr("找不到 {engine} 命令，請先安裝並登入", engine=engine)}
     if engine == "none":
         return {"ok": True, "message": tr("未启用自动翻译")}
     try:

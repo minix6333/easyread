@@ -127,7 +127,7 @@ def settle(ws: Workspace, later: WaitPrev, lock, retry=None, note=lambda m: None
     err = tr("模型没有整理出任何内容") if later.read else tr("模型没有译出任何内容")
     if not retry:
         return err
-    note(tr("核对不是上一段的续文，再译一次"))
+    note(tr("確認非上一段的續文後重新翻譯"))
     try:
         retry()
         return ""

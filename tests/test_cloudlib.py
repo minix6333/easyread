@@ -182,7 +182,7 @@ print(json.dumps({"errors": errors, "times": times, "status": location.status, "
                 self.assertLogs("easyread", level="WARNING"):
             result = self.migrate()
         self.assert_successful_switch_is_read_only(result)
-        self.assertIn("临时目录", result["message"])
+        self.assertIn("暫存資料夾", result["message"])
 
     def test_marker_cleanup_error_reports_success_and_new_library_can_open(self):
         paper(self.src, "paper001")

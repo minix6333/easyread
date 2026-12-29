@@ -524,7 +524,7 @@ if (!app.requestSingleInstanceLock()) {
   Menu.setApplicationMenu(process.platform === "darwin"
     ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "window", submenu: [
         { label: zhMenu ? "關閉分頁" : "Close Tab", accelerator: "CmdOrCtrl+W", click: shellKey("w", false) },
-        { label: zhMenu ? "重新開啟關掉的分頁" : "Reopen Closed Tab", accelerator: "CmdOrCtrl+Shift+T", click: shellKey("t", true) },
+        { label: zhMenu ? "重新開啟關閉的分頁" : "Reopen Closed Tab", accelerator: "CmdOrCtrl+Shift+T", click: shellKey("t", true) },
         { type: "separator" }, { role: "minimize" }, { role: "zoom" }, { type: "separator" }, { role: "front" }] }])
     : null);
   // macOS 用 open-url 傳連結，可能早於 ready

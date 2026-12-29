@@ -3,7 +3,7 @@
 (function (PR) {
   "use strict";
   const S = PR.state;
-  const NAMES = { review: PR.t("AI 点评"), revise: PR.t("AI 改过的笔记"), draft: PR.t("AI 起的草稿") };
+  const NAMES = { review: PR.t("AI 点评"), revise: PR.t("AI 編輯的筆記"), draft: PR.t("AI 起的草稿") };
   const ai = { mode: null, text: "", model: "", streaming: false, error: "", ctrl: null };
   const noteNow = () => { const ed = PR.notesEditor && PR.notesEditor("paper"); return ed ? ed.getValue() : (S.reader.paper_note || {}).body || ""; };
 
@@ -17,7 +17,7 @@
     // 圖示鈕（字在滑鼠提示裡）：空的時候「起草稿」，有字了「點評」「幫我改」
     const b = (k, icon, label) => '<button class="btn icon" data-nh="' + k + '" title="' + PR.esc(label) + '" aria-label="' + PR.esc(label) + '"' + dis + ">" + PR.icon(icon, "sm") + "</button>";
     return '<span class="nh-btns">' + (empty ? b("draft", PR.hasIcon("wand") ? "wand" : "sparkle", PR.t("AI 起个草稿"))
-      : b("review", PR.hasIcon("chats") ? "chats" : "sparkle", PR.t("AI 点评")) + b("revise", "edit", PR.t("AI 帮我改"))) + "</span>";
+      : b("review", PR.hasIcon("chats") ? "chats" : "sparkle", PR.t("AI 点评")) + b("revise", "edit", PR.t("AI 編輯"))) + "</span>";
   };
 
   PR.noteHelpBox = function () {
@@ -25,8 +25,8 @@
     const apply = ai.mode === "review" ? '<button class="btn sm" data-nh="append">' + PR.t("追加到笔记末尾") + "</button>"
       : '<button class="btn sm accent" data-nh="replace">' + PR.t("替换我的笔记") + '</button><button class="btn sm" data-nh="append">' + PR.t("追加到末尾") + "</button>";
     return '<div class="np-ai"><div class="np-ai-head"><b>' + NAMES[ai.mode] + "</b>" + (ai.model ? "<small>" + PR.esc(ai.model) + "</small>" : "") + '<span class="grow"></span>' +
-      (ai.streaming ? '<button class="btn sm" data-nh="stop">' + PR.t("停止") + "</button>" : '<button class="btn icon" data-nh="close" title="' + PR.t("丢掉") + '">×</button>') + "</div>" +
-      '<div class="np-ai-body">' + (ai.text ? PR.mdBlocks(ai.text, ai.streaming ? { live: true } : null) : ai.streaming ? '<p class="hint"><span class="spin"></span> ' + PR.t("正在想…") + "</p>" : "") +
+      (ai.streaming ? '<button class="btn sm" data-nh="stop">' + PR.t("停止") + "</button>" : '<button class="btn icon" data-nh="close" title="' + PR.t("捨棄") + '">×</button>') + "</div>" +
+      '<div class="np-ai-body">' + (ai.text ? PR.mdBlocks(ai.text, ai.streaming ? { live: true } : null) : ai.streaming ? '<p class="hint"><span class="spin"></span> ' + PR.t("思考中…") + "</p>" : "") +
       (ai.error ? '<p class="err">' + PR.esc(ai.error) + "</p>" : "") + "</div>" +
       (!ai.streaming && ai.text ? '<div class="np-ai-acts">' + apply + "</div>" : "") + "</div>";
   };
@@ -63,7 +63,7 @@
         }
       }
     } catch (e) {
-      if (e.name !== "AbortError") ai.error = PR.t("没能完成：{msg}", { msg: e.message });
+      if (e.name !== "AbortError") ai.error = PR.t("無法完成：{msg}", { msg: e.message });
     }
     ai.streaming = false; ai.ctrl = null;
     PR.renderNotesPanel();

@@ -49,14 +49,14 @@
       L.notes.unshift(Object.assign({ preview: "", chars: 0, cover: "" }, n));
       L.render();
       if (PR.navigate) PR.navigate("/note/" + n.id); else location.href = "/note/" + n.id;
-    } catch (err) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(err.message) })); }
+    } catch (err) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(err.message) })); }
   }
   L.newNote = () => create(L.tag ? { folder: L.tag } : null);
   /* ---------- 從範本新增（「新筆記」那張卡片下面的「範本」）：做研究、上課常用的幾種骨架，圖示、顏色、封面都配好，之後都可以改 ---------- */
   const today = () => { const d = new Date(); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); };
   L.NOTE_TEMPLATES = () => [
     { k: "paper", label: PR.t("論文閱讀筆記"), icon: "book-open", color: "blue", banner: "mist", title: "",
-      body: ["## " + PR.t("一句話總結"), "", "## " + PR.t("研究問題"), PR.t("這篇想解決什麼？為什麼重要？"), "", "## " + PR.t("方法"), "- ", "", "## " + PR.t("主要結果"), "- ", "", "## " + PR.t("限制與疑問"), "- [ ] ", "", "## " + PR.t("我的想法"), ""].join("\n") },
+      body: ["## " + PR.t("一句話總結"), "", "## " + PR.t("研究問題"), PR.t("說明這篇要解決的問題與重要性。"), "", "## " + PR.t("方法"), "- ", "", "## " + PR.t("主要結果"), "- ", "", "## " + PR.t("限制與疑問"), "- [ ] ", "", "## " + PR.t("我的想法"), ""].join("\n") },
     { k: "class", label: PR.t("課堂筆記"), icon: "graduation-cap", color: "purple", banner: "dusk", title: PR.t("課堂筆記") + " " + today(),
       body: ["## " + PR.t("今天的主題"), "", "## " + PR.t("重點"), "- ", "", "## " + PR.t("例題"), "", "## " + PR.t("還不懂的地方"), "- ", "", "## " + PR.t("要複習／要做的"), "- [ ] "].join("\n") },
     { k: "meeting", label: PR.t("會議記錄"), icon: "users", color: "teal", banner: "sea", title: PR.t("會議記錄") + " " + today(),
@@ -64,24 +64,24 @@
     { k: "lab", label: PR.t("實驗紀錄"), icon: "flask-conical", color: "green", banner: "forest", title: PR.t("實驗紀錄") + " " + today(),
       body: ["## " + PR.t("目的"), "", "## " + PR.t("設定"), "- " + PR.t("資料："), "- " + PR.t("模型與參數："), "", "## " + PR.t("結果"), "| " + PR.t("設定") + " | " + PR.t("指標") + " | " + PR.t("備註") + " |", "| --- | --- | --- |", "|  |  |  |", "", "## " + PR.t("觀察"), "", "## " + PR.t("下一步"), "- [ ] "].join("\n") },
     { k: "idea", label: PR.t("研究想法"), icon: "lightbulb", color: "yellow", banner: "sand", title: "",
-      body: ["## " + PR.t("想法"), "", "> [!tip] " + PR.t("為什麼值得做"), "", "## " + PR.t("相關的論文"), "- ", "", "## " + PR.t("可以怎麼驗證"), "- [ ] "].join("\n") },
+      body: ["## " + PR.t("想法"), "", "> [!tip] " + PR.t("研究價值"), "", "## " + PR.t("相關的論文"), "- ", "", "## " + PR.t("驗證方式"), "- [ ] "].join("\n") },
     { k: "cornell", label: PR.t("康乃爾筆記"), icon: "school", color: "teal", banner: "sea", title: "",
-      body: ["::: cols 1 2.4", "", "### " + PR.t("線索"), "", "- " + PR.t("關鍵字、問題"), "", "::: next", "", "### " + PR.t("筆記"), "", "", "", "::: end", "", "> [!note teal] " + PR.t("總結"), "> " + PR.t("用兩三句話說完")].join("\n") },
+      body: ["::: cols 1 2.4", "", "### " + PR.t("線索"), "", "- " + PR.t("關鍵字、問題"), "", "::: next", "", "### " + PR.t("筆記"), "", "", "", "::: end", "", "> [!note teal] " + PR.t("總結"), "> " + PR.t("摘要")].join("\n") },
     { k: "thesis", label: PR.t("論文寫作（五頁）"), icon: "feather", color: "purple", banner: "dusk", title: "",
-      body: [[PR.t("緒論"), "## " + PR.t("研究背景") + "\n\n\n\n## " + PR.t("研究問題") + "\n\n\n\n## " + PR.t("貢獻") + "\n\n1. "], [PR.t("相關研究"), "| " + [PR.t("論文"), PR.t("做法"), PR.t("和我們的差別")].join(" | ") + " |\n| --- | --- | --- |\n|  |  |  |"], [PR.t("方法"), "## " + PR.t("整體架構") + "\n\n\n\n## " + PR.t("細節")], [PR.t("實驗"), "## " + PR.t("設定") + "\n\n\n\n## " + PR.t("主要結果") + "\n\n<!-- table: bar -->\n| " + PR.t("方法") + " | " + PR.t("準確率") + " |\n| --- | --- |\n| Baseline | 80 |\n| Ours | 86 |"], [PR.t("結論"), "\n\n## " + PR.t("還沒做的") + "\n\n- [ ] "]].map(([h, b]) => "<!-- page: " + h + " -->\n\n" + b).join("\n\n") },
+      body: [[PR.t("緒論"), "## " + PR.t("研究背景") + "\n\n\n\n## " + PR.t("研究問題") + "\n\n\n\n## " + PR.t("貢獻") + "\n\n1. "], [PR.t("相關研究"), "| " + [PR.t("論文"), PR.t("做法"), PR.t("差異")].join(" | ") + " |\n| --- | --- | --- |\n|  |  |  |"], [PR.t("方法"), "## " + PR.t("整體架構") + "\n\n\n\n## " + PR.t("細節")], [PR.t("實驗"), "## " + PR.t("設定") + "\n\n\n\n## " + PR.t("主要結果") + "\n\n<!-- table: bar -->\n| " + PR.t("方法") + " | " + PR.t("準確率") + " |\n| --- | --- |\n| Baseline | 80 |\n| Ours | 86 |"], [PR.t("結論"), "\n\n## " + PR.t("未完成") + "\n\n- [ ] "]].map(([h, b]) => "<!-- page: " + h + " -->\n\n" + b).join("\n\n") },
     { k: "review", label: PR.t("考前複習"), icon: "target", color: "red", banner: "rose", title: "",
-      body: ["[[progress]]", "", "- [ ] " + PR.t("第一章"), "- [ ] " + PR.t("第二章"), "", "## " + PR.t("容易忘的"), "", "<!-- table: cards -->", "| " + PR.t("正面") + " | " + PR.t("背面") + " |", "| --- | --- |", "| " + PR.t("問題一") + " | " + PR.t("答案一") + " |", "", "## " + PR.t("錯過的題目"), ""].join("\n") },
+      body: ["[[progress]]", "", "- [ ] " + PR.t("第一章"), "- [ ] " + PR.t("第二章"), "", "## " + PR.t("注意事項"), "", "<!-- table: cards -->", "| " + PR.t("正面") + " | " + PR.t("背面") + " |", "| --- | --- |", "| " + PR.t("問題一") + " | " + PR.t("答案一") + " |", "", "## " + PR.t("錯題"), ""].join("\n") },
     { k: "week", label: PR.t("這一週"), icon: "calendar", color: "blue", banner: "aurora", title: PR.t("這一週") + " " + today(),
-      body: ["<!-- table: kanban -->", "| " + [PR.t("要做"), PR.t("在做"), PR.t("做完")].join(" | ") + " |", "| --- | --- | --- |", "| " + PR.t("第一件事") + " |  |  |", "", "## " + PR.t("想到就記"), "- "].join("\n") },
+      body: ["<!-- table: kanban -->", "| " + [PR.t("待辦"), PR.t("進行中"), PR.t("完成")].join(" | ") + " |", "| --- | --- | --- |", "| " + PR.t("第一項") + " |  |  |", "", "## " + PR.t("空白筆記"), "- "].join("\n") },
     { k: "slides", label: PR.t("報告（可以放映）"), icon: "presentation", color: "orange", banner: "dawn", title: "",
-      body: ["## " + PR.t("為什麼做這個"), "", "- ", "", "---", "", "## " + PR.t("怎麼做的"), "", "::: cols 1 1", "", "- " + PR.t("重點"), "", "::: next", "", "> [!note] " + PR.t("放一張圖"), "", "::: end", "", "---", "", "## " + PR.t("結果"), "", "<!-- table: bar -->", "| " + PR.t("方法") + " | " + PR.t("準確率") + " |", "| --- | --- |", "| A | 72 |", "| B | 85 |", "", "---", "", "## " + PR.t("帶走一句話"), ""].join("\n") },
+      body: ["## " + PR.t("研究動機"), "", "- ", "", "---", "", "## " + PR.t("方法"), "", "::: cols 1 1", "", "- " + PR.t("重點"), "", "::: next", "", "> [!note] " + PR.t("插入圖片"), "", "::: end", "", "---", "", "## " + PR.t("結果"), "", "<!-- table: bar -->", "| " + PR.t("方法") + " | " + PR.t("準確率") + " |", "| --- | --- |", "| A | 72 |", "| B | 85 |", "", "---", "", "## " + PR.t("結語"), ""].join("\n") },
   ];
   /* 自己存的範本在筆記頁「更多 → 存成範本」存的，放在偏好 ui.note_templates */
   L.templateMenu = async function (at) {
     let mine = [];
     try { mine = ((await PR.loadPrefs()).ui || {}).note_templates || []; } catch (e) { /* 讀不到就只有內建的 */ }
     const use = (t) => create(Object.assign({ title: t.title || "", body: t.body, icon: t.icon, color: t.color, banner: t.banner }, L.tag ? { folder: L.tag } : {})), ic = (t) => (t.icon && PR.hasIcon("l-" + t.icon) ? "l-" + t.icon : "note");
-    PR.menu(at, (mine.length ? [{ head: PR.t("我的範本") }].concat(mine.map((t) => ({ label: t.label, icon: ic(t), fn: () => use(t) })), [{ label: PR.t("整理我的範本"), icon: "trash", sub: mine.map((t) => ({ label: PR.t("刪掉「{t}」", { t: t.label }), icon: "trash", danger: true, fn: async () => { await PR.savePrefs("ui", { note_templates: mine.filter((x) => x !== t) }, true); PR.toast(PR.t("刪掉了"), null, 1500); } })) }, "-"]) : [])
+    PR.menu(at, (mine.length ? [{ head: PR.t("我的範本") }].concat(mine.map((t) => ({ label: t.label, icon: ic(t), fn: () => use(t) })), [{ label: PR.t("整理我的範本"), icon: "trash", sub: mine.map((t) => ({ label: PR.t("刪除「{t}」", { t: t.label }), icon: "trash", danger: true, fn: async () => { await PR.savePrefs("ui", { note_templates: mine.filter((x) => x !== t) }, true); PR.toast(PR.t("已刪除"), null, 1500); } })) }, "-"]) : [])
       .concat(L.NOTE_TEMPLATES().map((t) => ({ label: t.label, icon: ic(t), fn: () => use(t) }))));
   };
   async function duplicate(id) {
@@ -89,7 +89,7 @@
       const n = await PR.api("/api/notes/" + encodeURIComponent(id) + "/duplicate", { method: "POST", body: {} });
       await L.loadNotes();
       PR.toast(PR.t("已複製一份"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 5000);
-    } catch (e) { PR.toast(PR.t("沒複製成：{msg}", { msg: PR.esc(e.message) })); }
+    } catch (e) { PR.toast(PR.t("複製失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
   function undoToast(name, title) {
     PR.toast(PR.t("已把「{t}」移到回收站", { t: PR.esc(title) }), { label: PR.t("復原"), fn: async () => {
@@ -166,7 +166,7 @@
     const notes = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated)));
     const SHORT = 6, shown = notes.slice(0, ui.open ? 40 : SHORT);
     return sec("notes", PR.t("筆記"), shown.map(sideRow).join("") +
-      (notes.length > SHORT ? '<button class="srow toggle-more" data-notes-more>' + (ui.open ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(notes.length, 40) - SHORT })) + "</button>" : ""), '<button class="h-add" data-newnote title="' + PR.t("新筆記") + '">' + PR.icon("plus", "sm") + "</button>");
+      (notes.length > SHORT ? '<button class="srow toggle-more" data-notes-more>' + (ui.open ? PR.t("收合") : PR.t("展开更多（{n}）", { n: Math.min(notes.length, 40) - SHORT })) + "</button>" : ""), '<button class="h-add" data-newnote title="' + PR.t("新筆記") + '">' + PR.icon("plus", "sm") + "</button>");
   };
 
   /* ---------- 主畫面的筆記卡片 ---------- */
@@ -240,6 +240,6 @@
     const to = row.dataset.cat || "", n = byId(id);
     if (!n || (n.folder || "") === to) return;
     save(id, { folder: to });
-    PR.toast(to ? PR.t("已放进“{name}”", { name: PR.esc(to) }) : PR.t("已移出分類"));
+    PR.toast(to ? PR.t("已加入「{name}」", { name: PR.esc(to) }) : PR.t("已移出分類"));
   }, true);
 })(window.PR);

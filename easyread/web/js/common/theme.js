@@ -8,7 +8,7 @@ window.PR = window.PR || {};
 
   function paint(btn) {
     btn.innerHTML = PR.icon(dark() ? "sun" : "moon");
-    btn.title = dark() ? PR.t("换成浅色") : PR.t("换成深色");
+    btn.title = dark() ? PR.t("淺色模式") : PR.t("深色模式");
   }
 
   PR.toggleTheme = function () {

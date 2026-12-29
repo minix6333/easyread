@@ -125,7 +125,7 @@
       if (pnPages.includes(p)) h += pnHtml(p);
       for (const it of list) if (it.page === p) h += PR.cardHtml(it, editing);
     }
-    if (!pages.length) h = '<div class="np-empty">' + PR.art(filter === "all" && !query && !color ? "notes" : "search") + "<p>" + (filter === "all" && !query && !color ? PR.t("選取文字就能畫線、寫筆記、問 AI") : PR.t("这个分类下没有内容。")) + "</p></div>";
+    if (!pages.length) h = '<div class="np-empty">' + PR.art(filter === "all" && !query && !color ? "notes" : "search") + "<p>" + (filter === "all" && !query && !color ? PR.t("選取文字後可畫線、新增筆記或詢問 AI") : PR.t("这个分类下没有内容。")) + "</p></div>";
     return h;
   }
 
@@ -145,16 +145,16 @@
         : '<div class="np-bk page" id="npPageEd" data-page="' + p + '"></div>') +
       '<div class="np-ptools">' +
       (writing ? '<button class="btn icon" data-np-act="pwstop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>"
-        : canWrite ? '<button class="btn icon" data-np-act="pwrite"' + (pw ? " disabled" : "") + ' title="' + PR.t("幫這頁寫筆記：AI 把這一頁講明白，寫進這一頁的筆記（接在你寫的後面）") + '">' + PR.icon(PR.hasIcon("wand") ? "wand" : "sparkle", "sm") + "</button>" : "") +
+        : canWrite ? '<button class="btn icon" data-np-act="pwrite"' + (pw ? " disabled" : "") + ' title="' + PR.t("產生本頁筆記") + '">' + PR.icon(PR.hasIcon("wand") ? "wand" : "sparkle", "sm") + "</button>" : "") +
       (canAsk() ? '<button class="btn icon" data-np-act="explain" title="' + PR.t("解釋這一頁") + '">' + PR.icon("bulb", "sm") + "</button>" : "") +
-      (pdf() ? '<button class="btn icon" data-np-act="region" title="' + PR.t("框選一塊問 AI 或寫筆記") + '">' + PR.icon("region", "sm") + "</button>" : "") + "</div>" +
+      (pdf() ? '<button class="btn icon" data-np-act="region" title="' + PR.t("框選區域") + '">' + PR.icon("region", "sm") + "</button>" : "") + "</div>" +
       (items.length ? '<div class="np-sub">' + PR.icon("highlighter", "sm") + "<span>" + items.length + "</span></div>" : "") +
       '<div class="np-list">' + items.map((it) => PR.cardHtml(it, editing)).join("") + "</div>" +
       (PR.notesAi ? PR.notesAi.bar("page") : "") + "</div>";
   }
 
   const TEMPLATES = {
-    paper: () => ["## " + PR.t("這篇在解決什麼問題"), "", "## " + PR.t("方法的關鍵"), "", "## " + PR.t("主要結果"), "", "## " + PR.t("限制與疑問"), "", "## " + PR.t("我的想法／可以用在哪"), ""].join("\n"),
+    paper: () => ["## " + PR.t("研究問題"), "", "## " + PR.t("方法的關鍵"), "", "## " + PR.t("主要結果"), "", "## " + PR.t("限制與疑問"), "", "## " + PR.t("想法與應用"), ""].join("\n"),
     class: () => ["## " + PR.t("這堂課的重點"), "", "## " + PR.t("還不懂的地方"), "", "## " + PR.t("要複習／要做的"), ""].join("\n"),
   };
   function paperHtml() {
@@ -169,13 +169,13 @@
     for (const it of all) { const k = KEEP(it); for (const key of ["mine", "hl", "q", "agent", "star"]) if (k[key]) count[key]++; const tg = it.src === "mine" && PR.noteTag ? PR.noteTag(it.data) : ""; if (tg && !(tg === "todo" && it.data.ui.done)) count["t:" + tg] = (count["t:" + tg] || 0) + 1; }
     const used = new Set(all.filter((it) => it.src === "mine" && it.data.kind !== "question" && (it.data.quote || it.data.region)).map((it) => it.data.color || "yellow"));
     // 篩選：一排圖示＋條數（全部、筆記、畫線、提問、AI、重點頁），字在滑鼠提示裡
-    const chips = [["all", PR.t("全部"), "layers"], ["mine", PR.t("笔记"), "sticky"], ["hl", PR.t("划线"), "highlighter"], ["q", PR.t("提問"), "l-message-circle"], ["agent", "AI", "sparkle"], ["star", PR.t("重點頁"), "star"]]
+    const chips = [["all", PR.t("全部"), "layers"], ["mine", PR.t("筆記"), "sticky"], ["hl", PR.t("划线"), "highlighter"], ["q", PR.t("提問"), "l-message-circle"], ["agent", "AI", "sparkle"], ["star", PR.t("重點頁"), "star"]]
       .concat((PR.NOTE_TAGS || []).map(([k, ic, name]) => ["t:" + k, name, ic]))
       .filter(([k]) => k === "all" || count[k] || filter === k)
       .map(([k, l, ic]) => '<button data-nf="' + k + '" class="' + (filter === k ? "on" : "") + (k.startsWith("t:") ? " nt-" + k.slice(2) : "") + '" title="' + PR.esc(l) + '" aria-label="' + PR.esc(l) + '">' + PR.icon(PR.hasIcon(ic) ? ic : "note", "sm") + (k !== "all" && count[k] ? '<i class="n">' + count[k] + "</i>" : "") + "</button>").join("");
     const dots = used.size > 1 || color ? '<span class="dots">' + PR.HL_COLORS.filter(([c]) => used.has(c) || color === c).map(([c, name]) => '<button data-nc="' + c + '" class="dot-' + c + (color === c ? " on" : "") + '" title="' + name + '"></button>').join("") + "</span>" : "";
     return '<div class="np-search">' + PR.icon("search", "sm") + '<input id="npSearch" placeholder="' + PR.t("搜尋筆記…") + '" value="' + PR.esc(query) + '">' +
-      '<button class="btn icon sm np-sort' + (sortBy === "recent" ? " on" : "") + '" data-np-act="sort" title="' + (sortBy === "recent" ? PR.t("現在照時間排（最新的在前）；點一下改成照頁") : PR.t("現在照頁排；點一下改成照時間（最新的在前）")) + '">' + PR.icon(sortBy === "recent" ? "clock" : "sort", "sm") + "</button>" +
+      '<button class="btn icon sm np-sort' + (sortBy === "recent" ? " on" : "") + '" data-np-act="sort" title="' + (sortBy === "recent" ? PR.t("依時間排序") : PR.t("依頁碼排序")) + '">' + PR.icon(sortBy === "recent" ? "clock" : "sort", "sm") + "</button>" +
       (pdf() ? "" : '<button class="btn icon sm" data-np-act="add" title="' + PR.t("在現在這一段加一條筆記") + '">' + PR.icon("plus", "sm") + "</button>") + "</div>" +
       '<div class="np-filters">' + chips + '<span class="grow"></span>' + dots + '</div><div class="np-list' + (sortBy === "recent" ? " flat" : "") + '">' + listHtml() + "</div>";
   }
@@ -258,7 +258,7 @@
       if (tpl) tpl.hidden = !!md.trim();
       const btns = PR.$("#notespanel .nh-btns");  // 笔记从空变成有内容（或反过来）：“起草稿”换成“点评 / 帮我改”
       if (btns && (btns.querySelector('[data-nh="draft"]') ? 1 : 0) !== (md.trim() ? 0 : 1)) btns.outerHTML = PR.noteHelpButtons();
-    }, PR.t("整篇的重點、想法、待辦…"));
+    }, PR.t("輸入筆記…"));
   }
 
   /* ---------- 本頁筆記：打字就存；換頁、重畫之前先把還沒存的寫進去 ---------- */
@@ -322,7 +322,7 @@
         }
       }
     } catch (e) {
-      if (e.name !== "AbortError") mine.error = PR.t("没能完成：{msg}", { msg: e.message });
+      if (e.name !== "AbortError") mine.error = PR.t("無法完成：{msg}", { msg: e.message });
     }
     pw = null;
     const text = mine.text.trim();
@@ -490,7 +490,7 @@
       if (a === "pwrite") writePage();
       if (a === "pwstop" && pw) pw.ctrl.abort();
       if (a === "explain") {  // 整頁當成一個框選的提問：頁面的圖和文字一起給模型
-        const note = { id: PR.uid("n"), side: "pdf", page: panelPage, region: [0, 0, 1, 1], kind: "question", body: PR.t("解釋這一頁在講什麼、重點是什麼。"), created: PR.nowIso() };
+        const note = { id: PR.uid("n"), side: "pdf", page: panelPage, region: [0, 0, 1, 1], kind: "question", body: PR.t("說明這一頁的內容與重點。"), created: PR.nowIso() };
         PR.saveNote(note);
         PR.renderNotesPanel(null);
         PR.askModel(note.id);

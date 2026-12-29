@@ -21,7 +21,7 @@
   if (!PR.$ || !PR.$(".pv-scroll")) return;
   const scroller = PR.$(".pv-scroll"), KEY = "foli-clips-" + PR.pid, still = () => matchMedia("(prefers-reduced-motion: reduce)").matches, pdf = () => PR.pdfMain && PR.pdfMain();
   let list = PR.ls.get(KEY, []), from = null, box = null;
-  const PIN = '<svg class="pc-i" viewBox="0 0 20 44"><path d="M5 15v17a5 5 0 0 0 10 0V9a3.4 3.4 0 0 0-6.8 0v21.500a1.700 1.700 0 0 0 3.400 0V14"/></svg>';
+  const PIN = '<svg class="clp-i" viewBox="0 0 20 44"><path d="M5 15v17a5 5 0 0 0 10 0V9a3.4 3.4 0 0 0-6.8 0v21.500a1.700 1.700 0 0 0 3.400 0V14"/></svg>';
   const spot = () => { const n = PR.pdfPage(), node = (PR.pageNodes()[n - 1] || {}).node; if (!node) return { p: n, y: 0 }; const r = node.getBoundingClientRect(), s = scroller.getBoundingClientRect(); return { p: n, y: +Math.max(0, Math.min(0.96, (s.top + s.height * 0.22 - r.top) / r.height)).toFixed(4) }; };
   const save = () => { PR.ls.set(KEY, list); draw(); PR.emit && PR.emit("tools"); };
   PR.clips = () => list.slice();
@@ -41,7 +41,7 @@
     const now = PR.pdfPage(), d = to - now, host = scroller.getBoundingClientRect(), node = PR.pageNodes()[now - 1] && PR.pageNodes()[now - 1].node;
     const land = () => { PR.pdfGoto(to); const t = PR.pageNodes()[to - 1]; if (t) scroller.scrollTo({ top: Math.max(0, t.node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + y * t.node.offsetHeight - scroller.clientHeight * 0.22), behavior: "auto" }); };  // 馬上到，不跟著滑
     if (!d || still() || !node) return land();
-    const r = node.getBoundingClientRect(), n = Math.min(6, Math.abs(d)), lay = PR.el("div", { class: "pc-flip", "aria-hidden": "true" });
+    const r = node.getBoundingClientRect(), n = Math.min(6, Math.abs(d)), lay = PR.el("div", { class: "clp-flip", "aria-hidden": "true" });
     Object.assign(lay.style, { left: host.left + "px", top: host.top + "px", width: host.width + "px", height: host.height + "px" });
     for (let i = 0; i < n; i++) {
       const p = i ? now + Math.sign(d) * Math.round((Math.abs(d) * i) / n) : now, s = PR.el("i", {}); s.style.cssText = "left:" + (r.left - host.left) + "px;top:" + (r.top - host.top) + "px;width:" + r.width + "px;height:" + r.height + "px;z-index:" + (n - i) + ";background-image:url('" + (i ? PR.pageImg(p, 480) : (node.querySelector("img") || {}).currentSrc || PR.pageImg(p, 480)) + "')";
@@ -56,18 +56,18 @@
   PR.clipBack = function () {
     if (!pdf()) return;
     const c = PR.clipNext(list, PR.pdfPage(), from);
-    if (!c) { PR.toast(list.length ? PR.t("還沒有別的地方可以翻回去") : PR.t("先按 , 夾住這一頁，再翻去別的地方")); return; }
+    if (!c) { PR.toast(list.length ? PR.t("沒有其他暫存頁面") : PR.t("尚未暫存頁面（按 , 暫存）")); return; }
     PR.clipGo(c);
   };
   function draw() {
     if (!list.length || !pdf()) { if (box) { box.remove(); box = null; } return; }
-    if (!box) { box = PR.el("div", { class: "pclips", role: "navigation", "aria-label": PR.t("夾住的頁") }); (PR.$("#pageview") || document.body).append(box); }
-    const now = PR.pdfPage(), html = list.map((c, i) => '<a href="#page=' + c.p + '" class="pc' + (c.p === now ? " on" : "") + '" data-p="' + c.p + '" style="--i:' + i + ';--r:' + ((i * 37) % 7 - 3) + 'deg" aria-label="' + PR.t("第 {page} 頁", { page: c.p }) + '">' + PIN + "<i style=\"background-image:url('" + PR.pageImg(c.p, 320) + "')\"></i><b>" + c.p + "</b></a>").join("");
+    if (!box) { box = PR.el("div", { class: "pclips", role: "navigation", "aria-label": PR.t("暫存的頁面") }); (PR.$("#pageview") || document.body).append(box); }
+    const now = PR.pdfPage(), html = list.map((c, i) => '<a href="#page=' + c.p + '" class="clp' + (c.p === now ? " on" : "") + '" data-p="' + c.p + '" style="--i:' + i + ';--r:' + ((i * 37) % 7 - 3) + 'deg" aria-label="' + PR.t("第 {page} 頁", { page: c.p }) + '">' + PIN + "<i style=\"background-image:url('" + PR.pageImg(c.p, 320) + "')\"></i><b>" + c.p + "</b></a>").join("");
     if (box._h !== html) { box._h = html; box.innerHTML = html; }
   }
-  document.addEventListener("click", (e) => { const a = box && e.target.closest && e.target.closest(".pc"); if (!a || !box.contains(a)) return; e.preventDefault(); e.stopPropagation(); if (a._drag) { a._drag = false; return; } PR.clipGo(list.find((c) => c.p === +a.dataset.p)); }, true);
+  document.addEventListener("click", (e) => { const a = box && e.target.closest && e.target.closest(".clp"); if (!a || !box.contains(a)) return; e.preventDefault(); e.stopPropagation(); if (a._drag) { a._drag = false; return; } PR.clipGo(list.find((c) => c.p === +a.dataset.p)); }, true);
   document.addEventListener("pointerdown", (e) => {  // 往外拖：丟掉
-    const a = box && e.button === 0 && e.target.closest && e.target.closest(".pc"); if (!a || !box.contains(a)) return;
+    const a = box && e.button === 0 && e.target.closest && e.target.closest(".clp"); if (!a || !box.contains(a)) return;
     e.preventDefault(); a.setPointerCapture(e.pointerId); let dx = 0, dy = 0;
     const mv = (ev) => { dx = ev.clientX - e.clientX; dy = ev.clientY - e.clientY; if (Math.hypot(dx, dy) > 6) { a._drag = true; a.classList.add("drag"); a.style.translate = dx + "px " + dy + "px"; a.style.setProperty("--spin", dx / 9 + "deg"); } };
     const up = () => {

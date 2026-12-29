@@ -15,7 +15,7 @@
   };
   if (!PR.$ || !document.body) return;
   const t = PR.t, esc = PR.esc, still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const TABS = [["see", "xray", t("看懂")], ["new", "idea", t("新不新")], ["field", "metro", t("領域")], ["memo", "l-brain", t("記住")]];
+  const TABS = [["see", "xray", t("概覽")], ["new", "idea", t("相關研究比對")], ["field", "metro", t("研究脈絡")], ["memo", "l-brain", t("記憶複習")]];
   let el = null, S = null;
   const pane = () => el.querySelector(".xr-p");
 
@@ -24,12 +24,12 @@
   PR.openXray = async function (o) {
     if (el || (PR.store && PR.store.mode === "static")) return;
     S = { doc: o.doc, title: o.title || "", tab: o.tab || PR.ls.get("foli-xray-tab", "see"), d: {}, run: {}, idea: false };
-    shell(TABS.map(([k, i, l]) => '<button type="button" data-xt="' + k + '" title="' + l + '">' + PR.icon(i) + "<span>" + l + "</span></button>").join(""));
+    shell(TABS.map(([k, i, l]) => '<button type="button" data-xt="' + k + '" title="' + l + '" aria-label="' + l + '">' + PR.icon(i) + "</button>").join(""));
     try { const [d, m] = await Promise.all([PR.api("/api/p/" + S.doc + "/xray"), PR.api("/api/p/" + S.doc + "/memo"), PR.mathReady ? PR.mathReady() : 0]); if (!el) return; S.d = d; S.memo = m; } catch (e) { if (el) PR.toast(esc(e.message)); }
     if (el) go(S.tab, true);
   };
   function shell(tabs) {
-    el = PR.el("div", { id: "xray", class: "xr", role: "dialog", "aria-modal": "true", "aria-label": t("透視") }, '<header class="xr-h"><b>' + esc(S.title) + '</b><nav class="xr-t"><i></i>' + tabs + '</nav><span class="grow"></span><button type="button" data-xr="redo" title="' + t("重新看一次") + '" hidden>' + PR.icon("redo") + '</button><button type="button" class="x" data-xr="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button></header><div class="xr-s"><div class="xr-p"></div></div>');
+    el = PR.el("div", { id: "xray", class: "xr", role: "dialog", "aria-modal": "true", "aria-label": t("論文分析") }, '<header class="xr-h"><b>' + esc(S.title) + '</b><nav class="xr-t"><i></i>' + tabs + '</nav><span class="grow"></span><button type="button" data-xr="redo" title="' + t("重新分析") + '" hidden>' + PR.icon("redo") + '</button><button type="button" class="x" data-xr="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button></header><div class="xr-s"><div class="xr-p"></div></div>');
     document.body.append(el); document.body.classList.add("xray-on"); requestAnimationFrame(() => el && el.classList.add("on"));
   }
   function close() { if (!el) return; for (const c of Object.values(S.run)) c.abort(); if (PR.memoLeave) PR.memoLeave(); const e = el; el = S = null; document.body.classList.remove("xray-on"); e.classList.remove("on"); setTimeout(() => e.remove(), still() ? 0 : 260); PR.emit && PR.emit("xray"); }
@@ -43,7 +43,7 @@
     if (S.d[tab]) return show(tab); if (S.run[tab]) return waiting(tab); run(tab);
   }
   /* ---------- 請 AI 做：中間每一步都看得到 ---------- */
-  const STEP = { read: t("正在讀"), claims: t("先找出它說自己新在哪"), search: t("拿去學術資料庫查"), judge: t("一篇一篇比"), stars: t("找出前後相關的論文"), lines: t("分成幾條路線") };
+  const STEP = { read: t("讀取內容"), claims: t("整理主要貢獻"), search: t("搜尋學術資料庫"), judge: t("逐篇比對"), stars: t("取得引用資料"), lines: t("整理研究脈絡") };
   function waiting(tab) {
     const r = S.run[tab] || {}, ev = r.ev || {}; if (S.tab !== tab) return;
     pane().innerHTML = '<div class="xr-w"><div class="scan">' + "<i></i>".repeat(5) + '<u></u></div><p class="xr-st">' + (STEP[ev.step] || STEP.read) + (ev.n ? "<em>" + t("{n} 篇", { n: ev.n }) + "</em>" : "") + "</p>" + (r.claims ? '<ol class="xr-cl">' + r.claims.map((c, i) => '<li style="--i:' + i + '">' + esc(c) + "</li>").join("") + "</ol>" : "") + (r.q && ev.step === "search" ? '<div class="xr-q">' + r.q.map((q, i) => '<span style="--i:' + i + '">' + PR.icon("search", "sm") + esc(q) + "</span>").join("") + "</div>" : "") + "</div>";
@@ -60,17 +60,17 @@
   const page = (p) => (p ? '<button type="button" class="pg" data-xp="' + p + '">p.' + p + "</button>" : "");
   function see(d, fresh) {
     const num = (n) => (Number.isInteger(n) ? n : +n.toFixed(2));
-    pane().innerHTML = '<section class="xv"><h1>' + PR.md(d.one) + "</h1>" + (d.like ? '<p class="xv-l">' + PR.icon("bulb") + "<span>" + PR.md(d.like) + "</span></p>" : "") + "</section>" +
-      '<section class="xf"><div class="xf-h"><div class="seg xf-s"><button type="button" data-xw="old">' + t("以前") + '</button><button type="button" data-xw="now" class="on">' + t("這篇") + '</button></div><p class="xf-w"></p></div><div class="xf-b"></div></section>' +
-      '<section class="xk"><div class="xk-k"><b>' + t("為什麼這樣就有用") + "</b><p>" + PR.md(d.key) + "</p></div>" + (d.got.length ? '<div class="xk-g">' + d.got.map((g) => { const hi = Math.max(Math.abs(g.from), Math.abs(g.to)) || 1, good = g.up ? g.to >= g.from : g.to <= g.from; return '<div class="xg-r"><span>' + esc(g.t) + page(g.p) + '</span><div class="xg-t"><i class="a" style="--w:' + (Math.abs(g.from) / hi * 100).toFixed(1) + '%"></i><i class="b' + (good ? "" : " no") + '" style="--w:' + (Math.abs(g.to) / hi * 100).toFixed(1) + '%"></i></div><b><small>' + num(g.from) + "</small>" + PR.icon("next", "sm") + num(g.to) + "<small>" + esc(g.unit || "") + "</small></b></div>"; }).join("") + "</div>" : "") + (d.cost.length ? '<div class="xk-c"><b>' + t("代價") + "</b><ul>" + d.cost.map((c) => "<li>" + PR.md(c) + "</li>").join("") + "</ul></div>" : "") + "</section>" +
-      (d.beats.length ? '<section class="xb"><div class="xb-l">' + d.beats.map((b, i) => '<button type="button" data-xp="' + b.p + '" style="--i:' + i + '"><i></i><b>' + esc(b.t) + "</b><span>" + PR.md(b.s) + "</span><em>p." + b.p + "</em></button>").join("") + "</div></section>" : "");
+    pane().innerHTML = '<section class="xv"><h1>' + PR.md(d.one) + "</h1>" + "</section>" +
+      '<section class="xf"><div class="xf-h"><div class="seg xf-s"><button type="button" data-xw="old">' + t("既有方法") + '</button><button type="button" data-xw="now" class="on">' + t("本篇方法") + '</button></div><p class="xf-w"></p></div><div class="xf-b"></div></section>' +
+      '<section class="xk"><div class="xk-k"><b>' + t("關鍵原因") + "</b><p>" + PR.md(d.key) + "</p></div>" + (d.got.length ? '<div class="xk-g">' + d.got.map((g) => { const hi = Math.max(Math.abs(g.from), Math.abs(g.to)) || 1, good = g.up ? g.to >= g.from : g.to <= g.from; return '<div class="xg-r"><span>' + esc(g.t) + page(g.p) + '</span><div class="xg-t"><i class="a" style="--w:' + (Math.abs(g.from) / hi * 100).toFixed(1) + '%"></i><i class="b' + (good ? "" : " no") + '" style="--w:' + (Math.abs(g.to) / hi * 100).toFixed(1) + '%"></i></div><b><small>' + num(g.from) + "</small>" + PR.icon("next", "sm") + num(g.to) + "<small>" + esc(g.unit || "") + "</small></b></div>"; }).join("") + "</div>" : "") + (d.cost.length ? '<div class="xk-c"><b>' + t("限制") + "</b><ul>" + d.cost.map((c) => "<li>" + PR.md(c) + "</li>").join("") + "</ul></div>" : "") + "</section>" +
+      (d.beats.length ? '<section class="xbt"><div class="xb-l">' + d.beats.map((b, i) => '<button type="button" data-xp="' + b.p + '" style="--i:' + i + '"><i></i><b>' + esc(b.t) + "</b><span>" + PR.md(b.s) + "</span><em>p." + b.p + "</em></button>").join("") + "</div></section>" : "");
     S.way = fresh && !still() ? "old" : "now"; flow(true); if (fresh && !still()) setTimeout(() => S && S.tab === "see" && S.way === "old" && way("now"), 2300);
   }
   function way(w) { S.way = w; el.querySelectorAll("[data-xw]").forEach((b) => b.classList.toggle("on", b.dataset.xw === w)); flow(false); }
   /* 一排積木：留著的滑到新位置、拿掉的掉下去、新的從上面落進來 */
   function flow(first) {
     const d = S.d.see, box = el.querySelector(".xf-b"), steps = S.way === "old" ? d.old : d.now, df = PR.stepDiff(d.old, d.now), was = {};
-    el.querySelector(".xf-w").innerHTML = S.way === "old" ? (d.stuck ? '<span class="bad">' + t("卡在") + "</span>" + PR.md(d.stuck) : "") : "";
+    el.querySelector(".xf-w").innerHTML = S.way === "old" ? (d.stuck ? '<span class="bad">' + t("瓶頸") + "</span>" + PR.md(d.stuck) : "") : "";
     el.querySelectorAll("[data-xw]").forEach((b) => b.classList.toggle("on", b.dataset.xw === S.way));
     box.querySelectorAll(".xb-k").forEach((k) => { was[k.dataset.k] = k.getBoundingClientRect(); });
     const key = (j) => (S.way === "old" ? "o" + j : (df.keep.find(([, b]) => b === j) || []).length ? "o" + df.keep.find(([, b]) => b === j)[0] : "n" + j), ghosts = Array.from(box.querySelectorAll(".xb-k")).filter((k) => !steps.some((_, j) => key(j) === k.dataset.k)), base = box.getBoundingClientRect();
@@ -83,25 +83,25 @@
   }
 
   /* ---------- 新不新 ---------- */
-  const LV = { new: [t("沒查到有人這樣做"), 8], part: [t("有人做過一部分"), 50], known: [t("已經有人做過"), 92] };
-  PR.workRow = (n, extra) => '<div class="wk" data-w="' + n.id + '"><span class="y">' + (n.y || "?") + '</span><div><b>' + esc(n.t) + "</b><small>" + esc((n.a || []).slice(0, 2).join(", ")) + (n.c ? "　" + t("被引用 {n} 次", { n: n.c.toLocaleString() }) : "") + "</small>" + (extra || "") + '</div><span class="wk-a">' + (n.lib ? '<button type="button" data-wk="open" title="' + t("打開") + '">' + PR.icon("book", "sm") + "</button>" : (n.arxiv || n.doi || n.pdf ? '<button type="button" data-wk="add" title="' + t("加入文獻庫") + '">' + PR.icon("plus", "sm") + "</button>" : "")) + (n.arxiv || n.doi || n.pdf ? '<button type="button" data-wk="web" title="' + t("在瀏覽器看") + '">' + PR.icon("browser", "sm") + "</button>" : "") + "</span></div>";
+  const LV = { new: [t("未找到相同做法"), 8], part: [t("部分已有研究"), 50], known: [t("已有相近研究"), 92] };
+  PR.workRow = (n, extra) => '<div class="wk" data-w="' + n.id + '"><span class="y">' + (n.y || "?") + '</span><div><b>' + esc(n.t) + "</b><small>" + esc((n.a || []).slice(0, 2).join(", ")) + (n.c ? "　" + t("被引用 {n} 次", { n: n.c.toLocaleString() }) : "") + "</small>" + (extra || "") + '</div><span class="wk-a">' + (n.lib ? '<button type="button" data-wk="open" title="' + t("打開") + '">' + PR.icon("book", "sm") + "</button>" : (n.arxiv || n.doi || n.pdf ? '<button type="button" data-wk="add" title="' + t("加入文獻庫") + '">' + PR.icon("plus", "sm") + "</button>" : "")) + (n.arxiv || n.doi || n.pdf ? '<button type="button" data-wk="web" title="' + t("在瀏覽器開啟") + '">' + PR.icon("browser", "sm") + "</button>" : "") + "</span></div>";
   function fresh_(d) {
     S.works = d.works || {};
-    pane().innerHTML = '<section class="xn"><h1>' + PR.md(d.verdict || "") + '</h1><p class="xn-n">' + t("比過 {n} 篇更早的論文", { n: d.n }) + "</p>" + d.claims.map((c, i) => '<article class="xc lv-' + c.lv + '" style="--i:' + i + '"><header><h3>' + PR.md(c.c) + '</h3><div class="gg" title="' + LV[c.lv][0] + '"><i style="--g:' + LV[c.lv][1] + '%"></i><span>' + t("全新") + "</span><span>" + t("有人做過") + "</span></div></header><p>" + PR.md(c.why) + "</p>" + c.near.map((x) => PR.workRow(d.works[x.id], '<p class="sd">' + (x.same ? '<span class="sm">' + PR.icon("check", "sm") + esc(x.same) + "</span>" : "") + (x.diff ? '<span class="df">' + PR.icon("swap", "sm") + esc(x.diff) + "</span>" : "") + "</p>")).join("") + "</article>").join("") +
-      (d.line.length ? '<div class="xl-h">' + t("這個點子一路怎麼長出來的") + '</div><div class="xl-n">' + d.line.map((x, i) => { const w = d.works[x.id]; return '<button type="button" data-w="' + x.id + '" style="--i:' + i + '"><em>' + (w.y || "?") + "</em><i></i><b>" + esc(w.t) + "</b><span>" + esc(x.w) + "</span></button>"; }).join("") + (S.idea ? "" : '<div class="me"><em></em><i></i><b>' + esc(S.title) + "</b></div>") + "</div>" : "") + "</section>";
+    pane().innerHTML = '<section class="xn"><h1>' + PR.md(d.verdict || "") + '</h1><p class="xn-n">' + t("已比對 {n} 篇較早發表的論文", { n: d.n }) + "</p>" + d.claims.map((c, i) => '<article class="xc lv-' + c.lv + '" style="--i:' + i + '"><header><h3>' + PR.md(c.c) + '</h3><div class="gg" title="' + LV[c.lv][0] + '"><i style="--g:' + LV[c.lv][1] + '%"></i><span>' + t("較新") + "</span><span>" + t("已有研究") + "</span></div></header><p>" + PR.md(c.why) + "</p>" + c.near.map((x) => PR.workRow(d.works[x.id], '<p class="sd">' + (x.same ? '<span class="sm">' + PR.icon("check", "sm") + esc(x.same) + "</span>" : "") + (x.diff ? '<span class="df">' + PR.icon("swap", "sm") + esc(x.diff) + "</span>" : "") + "</p>")).join("") + "</article>").join("") +
+      (d.line.length ? '<div class="xl-h">' + t("發展歷程") + '</div><div class="xl-n">' + d.line.map((x, i) => { const w = d.works[x.id]; return '<button type="button" data-w="' + x.id + '" style="--i:' + i + '"><em>' + (w.y || "?") + "</em><i></i><b>" + esc(w.t) + "</b><span>" + esc(x.w) + "</span></button>"; }).join("") + (S.idea ? "" : '<div class="me"><em></em><i></i><b>' + esc(S.title) + "</b></div>") + "</div>" : "") + "</section>";
   }
 
   /* ---------- 點子檢查 ---------- */
   PR.openIdea = async function (text) {
-    if (el) return; S = { idea: true, title: t("點子檢查"), tab: "new", d: {}, run: {}, works: {} }; shell("");
-    pane().innerHTML = '<section class="xi-n"><div class="xi-p"><textarea placeholder="' + t("想做什麼、打算怎麼做？寫兩三句就好") + '" maxlength="3000">' + esc(text || "") + '</textarea><footer><span></span><button type="button" class="btn accent" data-xr="idea">' + PR.icon("search", "sm") + t("有沒有人做過？") + '</button></footer></div><div class="xi-l"></div></section>';
+    if (el) return; S = { idea: true, title: t("研究想法比對"), tab: "new", d: {}, run: {}, works: {} }; shell("");
+    pane().innerHTML = '<section class="xi-n"><div class="xi-p"><textarea placeholder="' + t("輸入研究主題與方法") + '" maxlength="3000">' + esc(text || "") + '</textarea><footer><span></span><button type="button" class="btn accent" data-xr="idea">' + PR.icon("search", "sm") + t("搜尋相關研究") + '</button></footer></div><div class="xi-l"></div></section>';
     const ta = pane().querySelector("textarea"); ta.focus();
     try { const [d] = await Promise.all([PR.api("/api/ideas"), PR.mathReady ? PR.mathReady() : 0]); if (!el || !S.idea) return; S.ideas = d.items; const l = pane().querySelector(".xi-l"); if (l) l.innerHTML = d.items.map((x) => '<div class="xi-i" data-xi="' + x.id + '" role="button" tabindex="0"><b>' + esc(x.text.slice(0, 90)) + "</b><span>" + (x.got.claims || []).map((c) => '<i class="lv-' + c.lv + '" title="' + LV[c.lv][0] + '"></i>').join("") + esc(PR.relTime(x.at)) + '</span><button type="button" data-xid="' + x.id + '" title="' + t("删除") + '">' + PR.icon("trash", "sm") + "</button></div>").join(""); } catch (e) { /* 沒有以前的 */ }
   };
   function idea() {
-    const text = pane().querySelector("textarea").value.trim(), c = new AbortController(), mine = S; if (text.length < 8) return PR.toast(t("再多寫幾個字：想做什麼、打算怎麼做"));
+    const text = pane().querySelector("textarea").value.trim(), c = new AbortController(), mine = S; if (text.length < 8) return PR.toast(t("內容太短，請補充主題與方法"));
     S.run.new = c; S.text = text; waiting("new");
-    PR.aiJob("/api/ideas", { text }, { signal: c.signal, on: (ev) => { if (S !== mine) return; if (ev.claims) c.claims = ev.claims; if (ev.q) c.q = ev.q; if (ev.step) c.ev = ev; waiting("new"); } }).then((d) => { if (S !== mine) return; S.title = t("這個點子"); fresh_(d.got); }).catch((e) => { if (S !== mine || e.name === "AbortError") return; PR.toast(esc(e.message)); close(); PR.openIdea(text); });
+    PR.aiJob("/api/ideas", { text }, { signal: c.signal, on: (ev) => { if (S !== mine) return; if (ev.claims) c.claims = ev.claims; if (ev.q) c.q = ev.q; if (ev.step) c.ev = ev; waiting("new"); } }).then((d) => { if (S !== mine) return; S.title = t("研究想法"); fresh_(d.got); }).catch((e) => { if (S !== mine || e.name === "AbortError") return; PR.toast(esc(e.message)); close(); PR.openIdea(text); });
   }
 
   /* ---------- 論文的小動作（三個畫面共用） ---------- */

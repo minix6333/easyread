@@ -87,7 +87,7 @@
   PR.asideClose = close;
   const focusInput = () => setTimeout(() => { const t = a && a.box.querySelector("textarea"); if (t) t.focus(); }, 60);
 
-  const CHIPS = () => [[PR.t("這是什麼意思？"), ""], [PR.t("舉個例子"), ""], [PR.t("推導"), "derive"], [PR.t("圖解"), "diagram"]];
+  const CHIPS = () => [[PR.t("說明這段內容。"), ""], [PR.t("舉個例子"), ""], [PR.t("推導"), "derive"], [PR.t("圖解"), "diagram"]];
   function msgHtml(m) {
     if (m.role === "user") return '<div class="cm user"><div class="bubble">' + PR.md(m.content, { cite: false, xref: false }) + "</div></div>";
     const live = a.streaming && a.streaming.msg === m;
@@ -104,7 +104,7 @@
       '<button class="btn icon" data-ca="close" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="ca-body">' + (a.msgs.length ? a.msgs.map(msgHtml).join("")
         : '<div class="qchips">' + CHIPS().map(([l, m]) => '<button data-cq="' + PR.esc(l) + '"' + (m ? ' data-mode="' + m + '"' : "") + ">" + l + "</button>").join("") + "</div>") + "</div>" +
-      '<div class="ca-compose"><textarea rows="1" placeholder="' + PR.t("想問什麼？") + '">' + PR.esc(a.draft) + "</textarea>" +
+      '<div class="ca-compose"><textarea rows="1" placeholder="' + PR.t("輸入問題") + '">' + PR.esc(a.draft) + "</textarea>" +
       (a.streaming ? '<button class="ch-send stop" data-ca="stop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>"
         : '<button class="ch-send" data-ca="send" title="' + PR.t("发送（Enter）；换行用 Shift+Enter") + '">' + PR.icon("arrowUp", "sm") + "</button>") + "</div>";
     const body = a.box.querySelector(".ca-body");
@@ -160,7 +160,7 @@
       }
     } catch (e) {
       if (e.name === "AbortError") msg.content += "\n\n" + PR.t("（已停止）");
-      else msg.error = PR.t("没能回答：{msg}", { msg: e.message });
+      else msg.error = PR.t("回答失敗：{msg}", { msg: e.message });
     }
     if (a !== mine) return;  // 已經關掉或換了一個
     a.streaming = null;

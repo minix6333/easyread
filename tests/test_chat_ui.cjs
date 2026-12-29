@@ -198,7 +198,7 @@ test("the selected model and mode return together when switching back to a conve
   await r.selectThread("second");
   await r.selectThread("first");
   assert.equal(r.nodes.get("#chatAnswerStyle").value, "ste100");
-  assert.ok(r.panel.innerHTML.includes('title="换模型和思考强度">Other model'));
+  assert.ok(r.panel.innerHTML.includes('title="模型與思考強度">Other model'));
 });
 
 test("a streamed conversation cannot be deleted; stopping enables a new normal conversation", async () => {

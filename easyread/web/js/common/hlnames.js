@@ -25,7 +25,7 @@
     const c = d && (d.dataset.color || d.dataset.hlName || d.dataset.c);
     if (!c || !BASE[c]) return;
     e.preventDefault(); e.stopPropagation();
-    const name = await PR.promptText({ title: PR.t("{color}的畫線代表什麼？", { color: BASE[c] }), value: names[c] || "", placeholder: PR.t("例如：定義、重點、看不懂"), ok: PR.t("好"), at: d, empty: true });
-    if (name != null) { PR.setHlName(c, name); PR.toast(name ? PR.t("之後{color}就是「{name}」", { color: BASE[c], name: PR.esc(name) }) : PR.t("名字拿掉了"), null, 1800); }
+    const name = await PR.promptText({ title: PR.t("{color}畫線的名稱", { color: BASE[c] }), value: names[c] || "", placeholder: PR.t("例如：定義、重點"), ok: PR.t("好"), at: d, empty: true });
+    if (name != null) { PR.setHlName(c, name); PR.toast(name ? PR.t("{color}已命名為「{name}」", { color: BASE[c], name: PR.esc(name) }) : PR.t("已移除名稱"), null, 1800); }
   }, true);
 })(window.PR);

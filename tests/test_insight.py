@@ -85,7 +85,7 @@ class Insight(unittest.TestCase):
         self.assertEqual(self.asked, [])  # 都看過了：不再花額度
 
     def test_map_and_grow(self):
-        self.answer = lambda t: '[{"t": "細節", "p": 2}, {"t": "已有"}]' if "再往下拆細" in t else '{"t": "主題", "c": [{"t": "A", "p": 1, "s": "是什麼", "c": [{"t": "已有"}]}, {"t": "B", "p": 999}]}'
+        self.answer = lambda t: '[{"t": "細節", "p": 2}, {"t": "已有"}]' if "新增下層節點" in t else '{"t": "主題", "c": [{"t": "A", "p": 1, "s": "是什麼", "c": [{"t": "已有"}]}, {"t": "B", "p": 999}]}'
         root = self.go("map")[-1]["data"]["root"]
         self.assertEqual(root["c"][0]["p"], 1)
         self.assertNotIn("p", root["c"][1])

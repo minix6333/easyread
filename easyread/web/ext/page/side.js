@@ -25,7 +25,7 @@
   function paint() {
     const d = D(), key = d ? d.id + d.page + d.title : "-"; if (bar._k === key) return; bar._k = key;
     bar.classList.toggle("none", !d);
-    bar.innerHTML = d ? '<img src="/p/' + d.id + '/cover.webp" alt=""><span><b>' + PR.esc(d.title || t("這一份")) + "</b><small>" + t("第 {p} / {n} 頁", { p: d.page, n: d.pages || "?" }) + "</small></span>" : PR.icon("l-book-open", "sm") + "<span><b>" + t("還沒有開著的論文") + "</b><small>" + t("打開一份 PDF，問的時候就會附上那一頁") + "</small></span>";
+    bar.innerHTML = d ? '<img src="/p/' + d.id + '/cover.webp" alt=""><span><b>' + PR.esc(d.title || t("目前文件")) + "</b><small>" + t("第 {p} / {n} 頁", { p: d.page, n: d.pages || "?" }) + "</small></span>" : PR.icon("l-book-open", "sm") + "<span><b>" + t("沒有開啟的論文") + "</b><small>" + t("開啟 PDF 後，提問會附上目前頁面") + "</small></span>";
     bar.title = d ? d.title : "";
   }
   bar.addEventListener("click", front);

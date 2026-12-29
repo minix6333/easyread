@@ -140,7 +140,7 @@ app.whenReady().then(async () => {
   await click("#notespanel .nai-in");
   await ask("刪掉這一塊");
   const p5 = await settle("#npPageEd");
-  check("選最後一塊 →「刪掉」：建議寫著「刪掉這幾塊」，那一塊淡掉", p5.ok && /刪除/.test(p5.label) && /刪掉這幾塊/.test(p5.body) && p5.old.length === 1, p5);
+  check("選最後一塊 →「刪掉」：建議寫著「刪除區塊」，那一塊淡掉", p5.ok && /刪除/.test(p5.label) && /刪除區塊/.test(p5.body) && p5.old.length === 1, p5);
   await click("#npPageEd [data-bk=pv-accept]");
   await sleep(500);
   check("採用：最後一塊不見了", (await js(ED + ".count()")) === n5 - 1 && !/太大會發散/.test(await val()), await val());

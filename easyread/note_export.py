@@ -425,7 +425,7 @@ def long_png(pdf: bytes) -> bytes:
                     pics.append(bm.to_pil().convert("RGB"))
                 page.close()
     if not pics:
-        raise ValueError(tr("沒有內容可以存"))
+        raise ValueError(tr("沒有可儲存的內容"))
     h = min(sum(p.height for p in pics), 60000)
     sheet = Image.new("RGB", (max(p.width for p in pics), h), "white")
     y = 0

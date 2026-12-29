@@ -74,12 +74,12 @@
       const name = (el._app && el._app.name) || host().replace(/^www\./, "").split(".")[0], on = !!win;
       const c = make("div");
       c.className = "xv-card" + (on ? " on" : "");
-      c.innerHTML = (PR.brand && PR.brand(url) ? '<span class="xv-ic">' + PR.brand(url) + "</span>" : "") + "<h3>" + PR.esc(on ? PR.t("{name} 開在旁邊了", { name }) : PR.t("{name} 要開在自己的視窗", { name })) + "</h3><p>" +
-        PR.esc(on ? PR.t("在那邊問就會附上這一頁；回答裡的頁碼點得回來。") : tried ? PR.t("這個網站沒有放進這一欄。貼在旁邊開，一樣讀得到你正在看的這一頁。") : PR.t("會貼在這個視窗右邊，一樣讀得到你正在看的這一頁。")) + '</p><button class="btn primary">' + PR.esc(on ? PR.t("叫到前面") : PR.t("貼在旁邊打開")) + "</button>";
+      c.innerHTML = (PR.brand && PR.brand(url) ? '<span class="xv-ic">' + PR.brand(url) + "</span>" : "") + "<h3>" + PR.esc(on ? PR.t("已在側邊開啟 {name}", { name }) : PR.t("{name} 需在獨立視窗開啟", { name })) + "</h3><p>" +
+        PR.esc(on ? PR.t("提問時附上目前頁面，回答中的頁碼可點選。") : tried ? PR.t("此網站不支援嵌入，請在側邊開啟。") : PR.t("顯示於視窗右側，可讀取目前頁面。")) + '</p><button class="btn primary">' + PR.esc(on ? PR.t("顯示視窗") : PR.t("在側邊開啟")) + "</button>";
       c.querySelector("button").addEventListener("click", async () => {
         if (win) { const t = await chrome.tabs.get(win).catch(() => null); if (t) return chrome.windows.update(t.windowId, { focused: true }); }
         const r = await api("aiwindow", { url, viewer: me(), win: +String(me()).slice(1) || 0, screen: { l: screen.availLeft || 0, t: screen.availTop || 0, w: screen.availWidth, h: screen.availHeight } });
-        if (!r.tab) return PR.toast ? PR.toast(PR.t("開不了旁邊的視窗：{msg}", { msg: PR.esc(r.error || "") })) : null;
+        if (!r.tab) return PR.toast ? PR.toast(PR.t("無法開啟側邊視窗：{msg}", { msg: PR.esc(r.error || "") })) : null;
         win = r.tab;
         el.classList.add("out");
         card();
@@ -105,7 +105,7 @@
     el._frame = () => frame;
     /* 把一個檔案交給它 */
     el._give = async function (file) {
-      if (!port) throw new Error(PR.t("還沒連上"));
+      if (!port) throw new Error(PR.t("未連線"));
       const k = ++n, done = new Promise((ok, no) => { const t = setTimeout(() => { wait.delete(k); no(new Error("timeout")); }, 60000); wait.set(k, (m) => { clearTimeout(t); m.err ? no(new Error(m.err)) : ok(m.r); }); });
       if (frame) frame.contentWindow.postMessage({ foli: "file", id: k, name: file.name, file }, new URL(url).origin);
       else {

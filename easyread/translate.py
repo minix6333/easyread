@@ -248,7 +248,7 @@ def _one_references(ws: Workspace, data: dict, batch: list[int]) -> list[str]:
 def _unify_terms(ws: Workspace, data: dict, batch: list[int], en_of: dict | None = None) -> None:
     """这批新报的术语和术语表里已有的译法不同（分段并行时几段各自先定了译法）：译文改成已有的说法。在合并锁里调。"""
     for en, mine, old in terms.unify(ws.load("paper").get("glossary", []), data, en_of):
-        journal(ws, tr("第 {page} 页起术语统一：{en} 的“{mine}”改成已有的“{old}”", page=batch[0], en=en, mine=mine, old=old))
+        journal(ws, tr("第 {page} 頁起統一術語：{en} 的「{mine}」改為「{old}」", page=batch[0], en=en, mine=mine, old=old))
 
 
 def _batches(pages: list[int], size: int, en_pages: set[int]) -> list[list[int]]:
@@ -351,7 +351,7 @@ def translate_pages(ws: Workspace, cfg: dict, pages: list[int], cancel, report, 
                     retry = None if batch[0] in en_pages else (
                         lambda: _one_batch(ws, cfg, batch, total_pages, cancel, say, meter, read, False, [q] if owner else [], False))
                     state["later"].append((e, retry))
-                journal(ws, tr("{pages} 没有新内容，等上一页译完再核对是不是上一段的续文", pages=label(e.pages)))
+                journal(ws, tr("{pages} 沒有新內容，將於上一頁完成後確認是否為續文", pages=label(e.pages)))
                 err = None
                 break
             except engines.Cancelled:
@@ -398,7 +398,7 @@ def translate_pages(ws: Workspace, cfg: dict, pages: list[int], cancel, report, 
         except engines.Cancelled:
             journal(ws, tr("术语一致性检查已取消，译文保留"))
         except Exception as e:  # noqa: BLE001
-            journal(ws, tr("术语一致性检查没做成：{err}", err=str(e)[:300]))
+            journal(ws, tr("術語一致性檢查失敗：{err}", err=str(e)[:300]))
             log.warning("术语一致性检查失败 %s: %s", ws.id, e)
     journal(ws, tr("结束，{n} 页失败：{pages}", n=len(failed), pages=sorted(failed)) if failed else tr("结束，全部成功"))
     return failed

@@ -94,9 +94,9 @@
     if (!box) return;
     const total = pages().length, b = (a, icon, title, on) => '<button data-ps="' + a + '" class="' + (on ? "on" : "") + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
     const ink = !!(PR.inkMode && PR.inkMode());
-    box.querySelector(".ps-bar").innerHTML = b("prev", "back", PR.t("上一頁（←）")) + '<button data-ps="wall" class="ps-n" title="' + PR.esc(PR.t("挑一頁（G）")) + '"><b>' + n + "</b> / " + total + "</button>" + b("next", "next", PR.t("下一頁（→）")) + "<s></s>" +
+    box.querySelector(".ps-bar").innerHTML = b("prev", "back", PR.t("上一頁（←）")) + '<button data-ps="wall" class="ps-n" title="' + PR.esc(PR.t("選擇頁面（G）")) + '"><b>' + n + "</b> / " + total + "</button>" + b("next", "next", PR.t("下一頁（→）")) + "<s></s>" +
       b("laser", "wand", PR.t("雷射筆（L）"), tool === "laser" && !ink) + b("spot", "spot", PR.t("聚光燈（S），滾輪調大小"), tool === "spot" && !ink) + b("draw", "pen", PR.t("畫筆（D）"), ink) + b("zoom", "zoomIn", PR.t("放大（Z，或點兩下）"), zoom > 1) + "<s></s>" +
-      '<button data-ps="time" class="ps-t' + (t0 ? " on" : "") + '" title="' + PR.esc(PR.t("計時：點一下暫停，長按歸零（T）")) + '">' + PR.icon("timer", "sm") + "<span>" + mmss(elapsed()) + "</span></button>" + b("notes", "notepen", PR.t("這一頁的筆記（N）"), notesOn) + b("black", "moon", PR.t("黑幕（B）"), black) + "<s></s>" + b("exit", "shrink", PR.t("離開（Esc）"));
+      '<button data-ps="time" class="ps-t' + (t0 ? " on" : "") + '" title="' + PR.esc(PR.t("計時器（T）")) + '">' + PR.icon("timer", "sm") + "<span>" + mmss(elapsed()) + "</span></button>" + b("notes", "notepen", PR.t("本頁筆記（N）"), notesOn) + b("black", "moon", PR.t("黑幕（B）"), black) + "<s></s>" + b("exit", "shrink", PR.t("離開（Esc）"));
     box.querySelector(".ps-line i").style.transform = "scaleX(" + (n / Math.max(1, total)).toFixed(4) + ")";
     box.className = "ps open t-" + (ink ? "ink" : tool) + (notesOn ? " with-notes" : "") + (black ? " black" : "") + (box.classList.contains("busy") ? " busy" : "");
     if (notesOn) paintNotes();
@@ -107,7 +107,7 @@
     const el = box.querySelector(".ps-notes");
     if (el.dataset.sig === n + html) return;
     el.dataset.sig = n + html;
-    el.innerHTML = html || '<p class="ps-none">' + PR.t("這一頁沒有筆記") + "</p>";
+    el.innerHTML = html || '<p class="ps-none">' + PR.t("本頁沒有筆記") + "</p>";
   }
   const tick = () => { const s = box && box.querySelector(".ps-t span"); if (s) s.textContent = mmss(elapsed()); };
   function clock(on) { if (on === !!t0) return; if (on) t0 = performance.now(); else { held = elapsed(); t0 = 0; } paint(); }

@@ -5,9 +5,9 @@
   const dlg = PR.$("#importDlg");
   const SCOPES = [["all", PR.t("全文")], ["body", PR.t("正文（到参考文献为止）")], ["range", PR.t("指定页")]];
   // 导入后做什么：翻译成中文 / 只读英文原文（模型把版面排好，不翻译）/ 只放原页图
-  const AFTER = [["translate", PR.t("翻译成"), PR.t("后台逐页翻译，随时对照原文；译成哪种语言在右边选")],
-    ["read", PR.t("读英文原文"), PR.t("不翻译：模型只把公式、表格、段落排好，正文就是英文，比翻译省用量；想看译文了随时点“翻译成{lang}”", { lang: PR.targetName(PR.target) })],
-    ["none", PR.t("先不处理"), PR.t("不用模型，阅读页先放原页图片")]];
+  const AFTER = [["translate", PR.t("翻译成"), PR.t("背景逐頁翻譯，可對照原文")],
+    ["read", PR.t("读英文原文"), PR.t("僅整理公式、表格與段落，不翻譯內文", { lang: PR.targetName(PR.target) })],
+    ["none", PR.t("先不处理"), PR.t("不使用模型，僅顯示原頁")]];
   // 文件類型：決定模型怎麼整理（投影片一頁一張、講義按章節）；自動＝橫向頁或每頁字很少就當投影片，其餘當論文
   const KINDS = [["auto", PR.t("自動判斷")], ["paper", PR.t("論文")], ["slides", PR.t("投影片")], ["notes", PR.t("講義")]];
 
@@ -35,11 +35,11 @@
       '<label class="field"><span>' + PR.t("链接、arXiv 编号、DOI 或论文标题") + '</span><div class="inline"><input class="input" id="arxivRef" placeholder="' + PR.t("2411.00640 · 10.18653/v1/N19-1423 · 论文网页链接 · 论文标题") + '">' +
       '<button class="btn accent" id="arxivGo">' + PR.t("导入") + "</button></div></label>" +
       '<div class="imp-opts"><span class="imp-lbl">' + PR.t("导入后") + '</span><div class="seg" id="afterSeg">' + AFTER.map(([k, l, tip]) => '<button data-after="' + k + '" title="' + PR.esc(tip) + '" class="' + (after === k ? "on" : "") + '"' + (off && k !== "none" ? " disabled" : "") + ">" + l + "</button>").join("") + "</div>" +
-        '<select class="input imp-target" id="impTarget" title="' + PR.t("译成哪种语言") + '"' + (after === "translate" ? "" : " hidden") + ">" + PR.opt(PR.TARGETS, PR.target) + "</select></div>" +
-      '<p class="hint" id="originalModelHint"' + (after === "read" ? "" : " hidden") + '>' + PR.t("读英文原文仍需可用模型整理段落、公式和表格，会消耗模型额度；只看 PDF 可选“先不处理”。") + "</p>" +
+        '<select class="input imp-target" id="impTarget" title="' + PR.t("目標語言") + '"' + (after === "translate" ? "" : " hidden") + ">" + PR.opt(PR.TARGETS, PR.target) + "</select></div>" +
+      '<p class="hint" id="originalModelHint"' + (after === "read" ? "" : " hidden") + '>' + PR.t("原文模式仍需使用模型整理段落、公式與表格。") + "</p>" +
       '<div class="imp-opts" id="kindRow"><span class="imp-lbl">' + PR.t("類型") + '</span><div class="seg" id="kindSeg">' + KINDS.map(([k, l]) => '<button data-kind="' + k + '" class="' + ((p.kind || "auto") === k ? "on" : "") + '">' + l + "</button>").join("") + "</div>" +
       '<span class="hint">' + PR.t("自動：橫向頁或字很少的當投影片") + "</span></div>" +
-      '<div class="imp-opts" id="catRow"><span class="imp-lbl">' + PR.t("分類") + '</span><select class="input imp-cat" id="impCat" title="' + PR.t("匯入後直接放進哪個分類") + '">' + catOptions(p.cat) + "</select></div>" +
+      '<div class="imp-opts" id="catRow"><span class="imp-lbl">' + PR.t("分類") + '</span><select class="input imp-cat" id="impCat" title="' + PR.t("匯入後加入分類") + '">' + catOptions(p.cat) + "</select></div>" +
       '<div class="imp-opts' + (after === "none" ? " dim" : "") + '" id="scopeRow"><span class="imp-lbl">' + PR.t("范围") + '</span><div class="seg" id="scopeSeg">' + SCOPES.map(([k, l]) => '<button data-scope="' + k + '" class="' + (p.scope === k ? "on" : "") + '">' + l + "</button>").join("") + "</div>" +
       '<span class="first-n"' + (p.scope === "range" ? "" : " hidden") + '>' + PR.t("第 {from} 到 {to} 页", { from: '<input class="input" id="pgFrom" type="number" min="1" value="' + p.from + '">', to: '<input class="input" id="pgTo" type="number" min="1" value="' + p.to + '">' }) + "</span></div>" +
       '<div class="imp-opts' + (after === "none" ? " dim" : "") + '" id="modelRow"><span class="imp-lbl">' + PR.t("模型") + '</span><select class="input" id="impModel">' +
@@ -68,7 +68,7 @@
   function catOptions(want) {
     const cats = L.cats();
     const cur = L.tag && cats.includes(L.tag) ? L.tag : cats.includes(want) ? want : "";
-    return '<option value="">' + PR.t("不放進分類") + "</option>" + cats.map((c) => '<option value="' + PR.esc(c) + '"' + (c === cur ? " selected" : "") + ">" + PR.esc(c) + "</option>").join("") +
+    return '<option value="">' + PR.t("不加入分類") + "</option>" + cats.map((c) => '<option value="' + PR.esc(c) + '"' + (c === cur ? " selected" : "") + ">" + PR.esc(c) + "</option>").join("") +
       '<option value="__new">' + PR.t("新分類…") + "</option>";
   }
   const close = () => { dlg.classList.remove("open"); chosen = null; };

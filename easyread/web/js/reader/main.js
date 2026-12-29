@@ -135,7 +135,7 @@
     fresh.forEach((e) => PR.flashCard(e.id));
     const what = PR.plain(first.title || first.q || first.body || "").slice(0, 28);
     PR.toast(PR.t("新增 {n} 条：{what}", { n: fresh.length, what: PR.esc(what) + (what.length >= 28 ? "…" : "") }), {
-      label: PR.t("去看看"), fn: () => { PR.jumpTo("b-" + PR.anchorOfEntry(first)); setTimeout(() => PR.flashCard(first.id), 400); },
+      label: PR.t("查看"), fn: () => { PR.jumpTo("b-" + PR.anchorOfEntry(first)); setTimeout(() => PR.flashCard(first.id), 400); },
     }, 7000);
   }
 
@@ -216,14 +216,14 @@
         let h = null;
         for (const x of S.paper.blocks) { if (x.type === "heading") h = x; if (x.id === b.id) break; }
         PR.toast(h ? PR.t("上次读到「{sec}」", { sec: (h.num ? h.num + " " : "") + PR.plain(PR.textFor(h.id)) }) : PR.t("上次读到第 {page} 页", { page: b.page }),
-          { label: PR.t("接着读"), fn: () => PR.jumpTo("b-" + b.id, { noBack: true }) }, 8000);
+          { label: PR.t("繼續閱讀"), fn: () => PR.jumpTo("b-" + b.id, { noBack: true }) }, 8000);
       } else if (!PR.ls.get("easyread-hint-seen", false)) {
         PR.ls.set("easyread-hint-seen", true);
         const touch = matchMedia("(pointer: coarse)").matches;  // 手机上没有右键和键盘
-        const tip = S.demo ? PR.t("在线演示：点段落、选中文字试试划线和笔记；顶栏“问 AI”里有一段真实的 AI 对话。")
-          : pdfFirst ? PR.t("選取文字就能畫線、寫筆記、問 AI")
-          : touch ? PR.t("点一下段落出现操作条；长按选中文字，可以划线、写笔记。")
-          : PR.t("点一下段落出现操作条，右键有完整菜单；选中文字可以划线、写笔记。") + (PR.keysOn ? PR.t("<kbd>=</kbd> <kbd>-</kbd> 调字号") : "");
+        const tip = S.demo ? PR.t("線上示範版本")
+          : pdfFirst ? PR.t("選取文字後可畫線、新增筆記或詢問 AI")
+          : touch ? PR.t("點選段落顯示操作列；長按選取文字可畫線與新增筆記。")
+          : PR.t("點選段落顯示操作列，右鍵開啟選單；選取文字可畫線與新增筆記。") + (PR.keysOn ? PR.t("<kbd>=</kbd> <kbd>-</kbd> 調整字體大小") : "");
         setTimeout(() => PR.toast(tip, null, 9000), 800);
       }
     }

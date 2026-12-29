@@ -35,7 +35,7 @@ def _build(tr) -> list[dict]:
         {"id": "modelscope", "region": "cn", "name": tr("魔搭 ModelScope"), "base_url": "https://api-inference.modelscope.cn/v1", "model": "Qwen/Qwen3.8-27B", "key": True, "free": True,
          "models": [_m("Qwen/Qwen3.8-27B", "Qwen3.8 27B"), _m("Qwen/Qwen3.5-122B-A10B", "Qwen3.5 122B"),
                     _m("deepseek-ai/DeepSeek-V4.1-Flash", "DeepSeek V4.1 Flash"), _m("ZhipuAI/GLM-5.2", "GLM-5.2")],
-         "key_url": "https://modelscope.cn/my/myaccesstoken", "note": tr("阿里的开源模型社区，每天有免费调用次数（要绑定阿里云账号）。")},
+         "key_url": "https://modelscope.cn/my/myaccesstoken", "note": tr("阿里雲開源模型社群，提供每日免費額度（需綁定阿里雲帳號）。")},
         # ---- 海外（国内要开梯子） ----
         {"id": "openai", "region": "intl", "name": "OpenAI", "base_url": "https://api.openai.com/v1", "model": "gpt-6-luna", "key": True, "free": False, "api": "responses",
          "models": [_m("gpt-6-luna", "GPT-6 Luna", tr("最便宜"), True), _m("gpt-6.1-sol", "GPT-6.1 Sol", tr("均衡"), True), _m("gpt-6-astra", "GPT-6 Astra", tr("最强"), True)],
@@ -43,7 +43,7 @@ def _build(tr) -> list[dict]:
         {"id": "anthropic", "region": "intl", "name": "Anthropic", "base_url": "https://api.anthropic.com/v1", "model": "claude-sonnet-5-5", "key": True, "free": False,
          "models": [_m("claude-sonnet-5-5", "Claude Sonnet 5.5", tr("均衡"), True), _m("claude-opus-5-5", "Claude Opus 5.5", tr("更强"), True),
                     _m("claude-haiku-4-5", "Claude Haiku 4.5", tr("最快最省"), True), _m("claude-fable-5-1", "Claude Fable 5.1", tr("最强、最贵"), True)],
-         "key_url": "https://platform.claude.com/settings/keys", "note": tr("Claude 的 API（按量付费，和 Claude 订阅是两回事；有订阅就用上面的 Claude Code）。")},
+         "key_url": "https://platform.claude.com/settings/keys", "note": tr("Claude API（按用量計費，與 Claude 訂閱分開）。")},
         {"id": "gemini", "region": "intl", "name": "Google Gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.8-flash", "key": True, "free": True,
          "models": [_m("gemini-3.8-flash", "Gemini 3.8 Flash", tr("有免费额度、能看图"), True), _m("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", tr("有免费额度、最快"), True),
                     _m("gemini-3.1-pro-preview", "Gemini 3.1 Pro", tr("付费、最强"), True)],
@@ -51,11 +51,11 @@ def _build(tr) -> list[dict]:
         {"id": "openrouter", "region": "intl", "name": "OpenRouter", "base_url": "https://openrouter.ai/api/v1", "model": "qwen/qwen3.8-27b:free", "key": True, "free": True,
          "models": [_m("qwen/qwen3.8-27b:free", "Qwen3.8 27B", tr("免费")), _m("google/gemma-4-31b-it:free", "Gemma 4 31B", tr("免费")),
                     _m("nvidia/nemotron-3-super-120b-a12b:free", "Nemotron 3 Super", tr("免费"))],
-         "key_url": "https://openrouter.ai/keys", "note": tr("一个 Key 用各家模型；带 :free 的免费，有频率限制，名单常变，点“获取模型列表”看最新的。")},
+         "key_url": "https://openrouter.ai/keys", "note": tr("以單一金鑰使用多家模型。標示 :free 的模型免費，但有頻率限制。")},
         {"id": "groq", "region": "intl", "name": "Groq", "base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-120b", "key": True, "free": True,
          "models": [_m("openai/gpt-oss-120b", "GPT-OSS 120B", tr("免费额度")), _m("qwen/qwen3.8-27b", "Qwen3.8 27B", tr("免费额度、预览")),
                     _m("llama-3.3-70b-versatile", "Llama 3.3 70B", tr("免费额度"))],
-         "key_url": "https://console.groq.com/keys", "note": tr("开源模型、速度很快；有每分钟频率限制，“同时翻译几批”开 1–2。")},
+         "key_url": "https://console.groq.com/keys", "note": tr("開放模型，回應速度快；有每分鐘頻率限制，建議同時翻譯 1–2 批。")},
         {"id": "cerebras", "region": "intl", "name": "Cerebras", "base_url": "https://api.cerebras.ai/v1", "model": "gpt-oss-120b", "key": True, "free": True,
          "models": [_m("gpt-oss-120b", "GPT-OSS 120B", tr("免费额度")), _m("qwen-3.8-27b", "Qwen3.8 27B", tr("免费额度"))],
          "key_url": "https://cloud.cerebras.ai", "note": tr("开源模型、速度很快。")},
@@ -66,7 +66,7 @@ def _build(tr) -> list[dict]:
          "key_url": "https://ollama.com/download", "note": tr("装好 Ollama，再在终端运行 ollama pull qwen3.5:9b。完全离线、免费。")},
         {"id": "lmstudio", "region": "local", "name": "LM Studio", "base_url": "http://127.0.0.1:1234/v1", "model": "", "key": False, "free": True,
          "models": [],
-         "key_url": "https://lmstudio.ai", "note": tr("在 LM Studio 里下载模型，打开 Developer → Start Server，再点“获取模型列表”选一个。")},
+         "key_url": "https://lmstudio.ai", "note": tr("在 LM Studio 下載模型並啟動 Developer → Start Server，再選擇模型。")},
     ]
 
 
@@ -89,9 +89,9 @@ def localized(preset_id: str | None) -> dict | None:
 
 # 这些服务在国内要开梯子才连得上（连不上时提示用户）
 NEEDS_VPN = {p["id"] for p in PRESETS if p["region"] == "intl"}
-PRESET_GROUPS = [("cn", "国内直连"), ("intl", "海外（国内要开梯子）"), ("local", "本机运行（离线、免费）")]  # i18n-ok 原样留着，显示用 preset_groups()
+PRESET_GROUPS = [("cn", "国内直连"), ("intl", "國際服務"), ("local", "本机运行（离线、免费）")]  # i18n-ok 原样留着，显示用 preset_groups()
 
 
 def preset_groups() -> list[tuple[str, str]]:
     from .i18n import tr
-    return [("cn", tr("国内直连")), ("intl", tr("海外（国内要开梯子）")), ("local", tr("本机运行（离线、免费）"))]
+    return [("cn", tr("国内直连")), ("intl", tr("國際服務")), ("local", tr("本机运行（离线、免费）"))]

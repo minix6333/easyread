@@ -103,7 +103,7 @@
   if (typeof document === "undefined" || !document.body || !PR.el) return;
 
   const ic = (n) => PR.icon(n, "sm");
-  const TOOLS = () => [["select", "pointer", PR.t("選取"), "v"], ["hand", "hand", PR.t("移動畫面（按住空白鍵）"), "h"], "-", ["pen", "pen", PR.t("筆"), "p"], ["mark", "highlighter", PR.t("螢光筆"), "m"], ["erase", "eraser", PR.t("橡皮擦"), "e"], "-", ["rect", "box", PR.t("方框"), "r"], ["oval", "oval", PR.t("圓"), "o"], ["diamond", "diamond", PR.t("菱形"), "d"], ["arrow", "arrow2", PR.t("箭頭（從圖形拉到圖形會黏住）"), "a"], ["line", "line", PR.t("線"), "l"], "-", ["text", "type", PR.t("字"), "t"], ["note", "sticky", PR.t("便利貼"), "n"], ["img", "image", PR.t("放圖片"), "i"]];
+  const TOOLS = () => [["select", "pointer", PR.t("選取"), "v"], ["hand", "hand", PR.t("平移（按住空白鍵）"), "h"], "-", ["pen", "pen", PR.t("筆"), "p"], ["mark", "highlighter", PR.t("螢光筆"), "m"], ["erase", "eraser", PR.t("橡皮擦"), "e"], "-", ["rect", "box", PR.t("方框"), "r"], ["oval", "oval", PR.t("圓形"), "o"], ["diamond", "diamond", PR.t("菱形"), "d"], ["arrow", "arrow2", PR.t("箭頭（自動連接圖形）"), "a"], ["line", "line", PR.t("線"), "l"], "-", ["text", "type", PR.t("字"), "t"], ["note", "sticky", PR.t("便利貼"), "n"], ["img", "image", PR.t("插入圖片"), "i"]];
   const pref = Object.assign({ c: "ink", sw: 2.5, f: "", tool: "pen", nc: "yellow" }, PR.ls.get("foli-board", {}) || {});
   const keepPref = () => PR.ls.set("foli-board", pref);
   let seq = 0;
@@ -113,7 +113,7 @@
   const TPL = () => {
     const R = (x, y, w, h, s, c, f) => ({ t: "rect", x, y, w, h, txt: s, c: c || "ink", f: f == null ? "soft" : f, sw: 2 }), A = (a, b) => ({ t: "arrow", a, b, x: 0, y: 0, x2: 0, y2: 0, c: "gray", sw: 2.5 });
     const flow = [R(0, 0, 170, 64, PR.t("開始"), "blue"), R(250, 0, 170, 64, PR.t("步驟"), "teal"), Object.assign(R(500, -18, 170, 100, PR.t("判斷"), "orange"), { t: "diamond" }), R(750, 0, 170, 64, PR.t("結束"), "purple")].map((e, i) => Object.assign(e, { id: "f" + i }));
-    const quad = [["blue", PR.t("重要又急")], ["teal", PR.t("重要不急")], ["orange", PR.t("急但不重要")], ["gray", PR.t("都不是")]].map(([c, s], i) => ({ t: "note", x: (i % 2) * 330, y: Math.floor(i / 2) * 230, w: 310, h: 210, c, txt: s, s: 18 }));
+    const quad = [["blue", PR.t("重要且緊急")], ["teal", PR.t("重要不緊急")], ["orange", PR.t("緊急不重要")], ["gray", PR.t("不重要不緊急")]].map(([c, s], i) => ({ t: "note", x: (i % 2) * 330, y: Math.floor(i / 2) * 230, w: 310, h: 210, c, txt: s, s: 18 }));
     const swot = [["green", PR.t("優勢")], ["red", PR.t("劣勢")], ["blue", PR.t("機會")], ["orange", PR.t("威脅")]].map(([c, s], i) => ({ t: "note", x: (i % 2) * 330, y: Math.floor(i / 2) * 230, w: 310, h: 210, c, txt: s, s: 18 }));
     const tl = [{ t: "arrow", x: 0, y: 90, x2: 860, y2: 90, c: "gray", sw: 3 }].concat([0, 1, 2, 3].flatMap((i) => [{ t: "oval", x: 70 + i * 210, y: 80, w: 20, h: 20, c: ["blue", "teal", "orange", "purple"][i], f: "solid", sw: 2 }, { t: "text", x: 20 + i * 210, y: i % 2 ? 122 : 24, w: 130, h: 30, txt: PR.t("第 {n} 步", { n: i + 1 }), s: 18, c: "ink" }]));
     return [["flow", PR.t("流程"), flow.concat([A("f0", "f1"), A("f1", "f2"), A("f2", "f3")])], ["grid", PR.t("四象限"), quad], ["target", "SWOT", swot], ["timeline", PR.t("時間線"), tl]];
@@ -124,11 +124,11 @@
     if (o.restore) data = { v: 1, paper: o.restore.paper || data.paper, els: o.restore.els || [] };  // 上次畫到一半的（drafts.js）
     else if (o.src) { try { const got = B.read(await (await fetch(o.src)).text()); if (got) data = got; } catch (e) { /* 讀不到就從空白開始 */ } }
     let bgSize = null;
-    if (o.bg) { const im = new Image(); im.src = o.bg; try { await im.decode(); } catch (e) { return o.quiet ? null : PR.toast(PR.t("這張圖打不開")); } bgSize = [im.naturalWidth, im.naturalHeight]; }
+    if (o.bg) { const im = new Image(); im.src = o.bg; try { await im.decode(); } catch (e) { return o.quiet ? null : PR.toast(PR.t("無法開啟圖片")); } bgSize = [im.naturalWidth, im.naturalHeight]; }
     let els = data.els.map((e) => Object.assign({ id: nid() }, e)), tool = o.bg ? "pen" : els.length ? "select" : pref.tool, sel = new Set(), undo = [], redo = [], view = { x: 0, y: 0, z: 1 }, space = false, act = null, clipb = null, dirty = !!o.restore, field = null;
     const dark = () => data.paper === "dark";
     const box = PR.el("div", { class: "bd bk-keep", role: "dialog", "aria-label": o.title || PR.t("白板") });
-    box.innerHTML = '<div class="bd-top"><button type="button" data-b="more" title="' + PR.t("更多") + '">' + ic("more") + '</button><b>' + PR.esc(o.title || PR.t("白板")) + '</b><span class="grow"></span><button type="button" data-b="undo" title="' + PR.kbd(PR.t("復原（⌘Z）")) + '">' + ic("undo2") + '</button><button type="button" data-b="redo" title="' + PR.kbd(PR.t("重做（⇧⌘Z）")) + '">' + ic("redo2") + '</button><s></s><button type="button" data-b="zo">' + ic("minus") + '</button><button type="button" class="z" data-b="fit" title="' + PR.t("看全部") + '">100%</button><button type="button" data-b="zi">' + ic("plus") + '</button><s></s><button type="button" class="ok" data-b="done">' + PR.t("完成") + "</button></div>" +
+    box.innerHTML = '<div class="bd-top"><button type="button" data-b="more" title="' + PR.t("更多") + '">' + ic("more") + '</button><b>' + PR.esc(o.title || PR.t("白板")) + '</b><span class="grow"></span><button type="button" data-b="undo" title="' + PR.kbd(PR.t("復原（⌘Z）")) + '">' + ic("undo2") + '</button><button type="button" data-b="redo" title="' + PR.kbd(PR.t("重做（⇧⌘Z）")) + '">' + ic("redo2") + '</button><s></s><button type="button" data-b="zo">' + ic("minus") + '</button><button type="button" class="z" data-b="fit" title="' + PR.t("顯示全部") + '">100%</button><button type="button" data-b="zi">' + ic("plus") + '</button><s></s><button type="button" class="ok" data-b="done">' + PR.t("完成") + "</button></div>" +
       '<svg class="bd-c" tabindex="-1"><g class="bd-v"><g class="bd-bg"></g><g class="bd-e"></g><g class="bd-g"></g><g class="bd-s"></g></g></svg><div class="bd-tools">' + TOOLS().map((x) => (x === "-" ? "<s></s>" : '<button type="button" data-tool="' + x[0] + '" title="' + PR.esc(x[2]) + " · " + x[3].toUpperCase() + '">' + ic(x[1]) + "</button>")).join("") + '</div><div class="bd-opt"></div><div class="bd-tpl"></div>';
     document.body.append(box);
     const svg = box.querySelector(".bd-c"), V = box.querySelector(".bd-v"), E = box.querySelector(".bd-e"), S = box.querySelector(".bd-s"), G = box.querySelector(".bd-g"), opt = box.querySelector(".bd-opt");
@@ -348,7 +348,7 @@
       } catch (e) {
         if (o.quiet) { if (draft) draft.stop(); return leave(); }  // 放不回去（伺服器連不上）：草稿留著，下次再放
         leaving = false;
-        return PR.toast(PR.t("沒存進去：{msg}", { msg: PR.esc(e.message) }));
+        return PR.toast(PR.t("儲存失敗：{msg}", { msg: PR.esc(e.message) }));
       }
       if (draft) draft.done();
       leave();
@@ -399,11 +399,11 @@
       if (k === "front") order(true); else if (k === "back") order(false); else if (k === "dup") dup(chosen(), 18); else if (k === "del") del(); else if (k === "dash") style({ dash: chosen()[0].dash ? 0 : 1 });
       else if (k === "undo") back(undo, redo); else if (k === "redo") back(redo, undo); else if (k === "zi") zoomAt(view.z * 1.25); else if (k === "zo") zoomAt(view.z / 1.25); else if (k === "fit") fit(); else if (k === "done") close(true);
       else if (k === "more") PR.menu(b, [
-        o.bg ? null : { label: dark() ? PR.t("換成白底") : PR.t("換成黑底"), icon: dark() ? "sun" : "moon", fn: () => { data.paper = dark() ? "white" : "dark"; dirty = true; opt.dataset.k = ""; paint(); } },
-        { label: PR.t("存成圖片"), icon: "image", disabled: !els.length, fn: async () => save(await toPng(2), "board.png") },
-        o.bg ? null : { label: PR.t("存成 SVG"), icon: "download", disabled: !els.length, fn: () => save(new Blob([B.svg({ paper: data.paper, els })], { type: "image/svg+xml" }), "board.svg") }, "-",
-        { label: PR.t("全部清掉"), icon: "eraser", disabled: !els.length, fn: () => { snap(); els = []; sel.clear(); paint(); } },
-        { label: PR.t("不存，離開"), icon: "x", danger: true, fn: () => close(false) }].filter(Boolean), { align: "left" });
+        o.bg ? null : { label: dark() ? PR.t("白色背景") : PR.t("黑色背景"), icon: dark() ? "sun" : "moon", fn: () => { data.paper = dark() ? "white" : "dark"; dirty = true; opt.dataset.k = ""; paint(); } },
+        { label: PR.t("儲存為圖片"), icon: "image", disabled: !els.length, fn: async () => save(await toPng(2), "board.png") },
+        o.bg ? null : { label: PR.t("儲存為 SVG"), icon: "download", disabled: !els.length, fn: () => save(new Blob([B.svg({ paper: data.paper, els })], { type: "image/svg+xml" }), "board.svg") }, "-",
+        { label: PR.t("全部清除"), icon: "eraser", disabled: !els.length, fn: () => { snap(); els = []; sel.clear(); paint(); } },
+        { label: PR.t("不儲存"), icon: "x", danger: true, fn: () => close(false) }].filter(Boolean), { align: "left" });
     });
     box._board = { get els() { return els; }, close, setTool, fit, view };  // 測試、放回草稿用
     if (o.quiet) return box;  // 只是要把草稿收好：不出現在畫面上

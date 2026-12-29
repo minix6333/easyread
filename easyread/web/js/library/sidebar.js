@@ -66,7 +66,7 @@
   L.renameCat = function (from, to) {
     to = (to || "").trim().slice(0, 30);
     if (!to || to === from) return L.render();
-    if (L.cats().includes(to)) { PR.toast(PR.t("已经有叫“{name}”的分类", { name: PR.esc(to) })); return L.render(); }
+    if (L.cats().includes(to)) { PR.toast(PR.t("分類「{name}」已存在", { name: PR.esc(to) })); return L.render(); }
     L.side.cats = L.cats().map((c) => (c === from ? to : c));
     L.side.pinned = L.side.pinned.map((k) => (k === "c:" + from ? "c:" + to : k));
     L.side.hidden = L.side.hidden.map((k) => (k === "c:" + from ? "c:" + to : k));
@@ -83,7 +83,7 @@
   }
   L.deleteCat = async function (name, at) {
     const n = L.items.filter((i) => (i.tags || []).includes(name)).length + (L.notes || []).filter((x) => x.folder === name).length;
-    if (!(await PR.confirm({ title: PR.t("删除分类“{name}”？", { name }), body: n ? PR.t("裡面的 {n} 份不會刪，只是不再屬於這個分類。", { n }) : "", ok: PR.t("删除"), danger: true, at }))) return;
+    if (!(await PR.confirm({ title: PR.t("刪除分類「{name}」", { name }), body: n ? PR.t("分類中的 {n} 份文件會保留。", { n }) : "", ok: PR.t("删除"), danger: true, at }))) return;
     L.side.cats = L.cats().filter((c) => c !== name);
     L.side.pinned = L.side.pinned.filter((k) => k !== "c:" + name);
     L.side.hidden = L.side.hidden.filter((k) => k !== "c:" + name);
@@ -125,7 +125,7 @@
   L.folderHtml = function (c) {
     const st = (L.catStyle || {})[c] || {}, its = L.inCat(c), ns = (L.notes || []).filter((n) => n.folder === c).length, pp = its.slice(0, 3).map((i) => "<i class=\"fd-p\" style=\"background-image:url('" + coverOf(i) + "')\"></i>");
     while (pp.length < Math.min(3, its.length + ns)) pp.push('<i class="fd-p fd-n"></i>');
-    return '<span class="fd' + (pp.length ? "" : " mt") + '" data-fan title="' + PR.t("攤開看看") + '"' + (st.color ? ' data-c="' + PR.esc(st.color) + '"' : "") + '><i class="fd-b"></i>' + pp.reverse().join("") + '<i class="fd-f">' + (st.icon && PR.hasIcon("l-" + st.icon) ? PR.icon("l-" + st.icon) : "") + "</i></span>";
+    return '<span class="fd' + (pp.length ? "" : " mt") + '" data-fan title="' + PR.t("展開") + '"' + (st.color ? ' data-c="' + PR.esc(st.color) + '"' : "") + '><i class="fd-b"></i>' + pp.reverse().join("") + '<i class="fd-f">' + (st.icon && PR.hasIcon("l-" + st.icon) ? PR.icon("l-" + st.icon) : "") + "</i></span>";
   };
   function viewRow(v, pinnedRow) {
     const [k, label, icon, fn] = v;
@@ -142,7 +142,7 @@
   const pct = (i) => (i.progress > 0.02 ? Math.round(i.progress * 100) + "%" : "");
   const full = (i) => PR.esc(PR.titles(i).main) + (i.last_opened ? PR.t("（{time}打开）", { time: PR.esc(PR.relTime(i.last_opened)) }) : "");
   function paperRow(i, pinnedRow) {
-    return '<a class="srow paper" href="/read/' + i.id + '" data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + full(i) + '"><i class="mc" style="background-image:url(\'' + coverOf(i) + '\')"></i><span class="t">' + PR.esc(shortTitle(i)) + "</span>" + (pct(i) ? "<em>" + pct(i) + "</em>" : "") + more + "</a>";
+    return '<a class="srow paper" href="/read/' + i.id + '" data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + full(i) + '"><i class="sdc" style="background-image:url(\'' + coverOf(i) + '\')"></i><span class="t">' + PR.esc(shortTitle(i)) + "</span>" + (pct(i) ? "<em>" + pct(i) + "</em>" : "") + more + "</a>";
   }
   /* 最近讀的：一架封面 */
   const crate = (list) => '<div class="crate" data-crate style="--n:' + list.length + '">' + list.map((i) => '<a class="cr" href="/read/' + i.id + '" data-paper="' + i.id + '" data-t="' + PR.esc(shortTitle(i)) + '" data-p="' + pct(i) + '" aria-label="' + PR.esc(shortTitle(i)) + '" style="background-image:url(\'' + coverOf(i) + '\')"' + '></a>').join("") + '</div><div class="cr-t"><b>' + PR.esc(shortTitle(list[0])) + "</b><em>" + pct(list[0]) + "</em></div>";
@@ -168,10 +168,10 @@
     }).join("");
     const fold = PR.ls.get("foli-side-fold2", { notes: true }) || {};  // 收著哪幾段
     const sec = (k, label, body, add) => '<h3 class="' + (fold[k] ? "shut" : "") + '"><button type="button" class="h-t" data-fold="' + k + '">' + label + PR.icon("chevron", "sm") + "</button>" + (add || "") + "</h3>" + (fold[k] ? "" : '<div class="sgroup g-' + k + '"' + (k === "cats" ? " data-drop-zone" : k === "notes" ? " data-notes-zone" : "") + ">" + body + "</div>");
-    const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav" data-view="' + k + '" title="' + label + '">' + PR.icon(icon) + '<span class="t">' + label + "</span>" + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
-    const go = (k, icon, label) => '<button type="button" class="srow nav" data-go="' + k + '" title="' + label + '">' + PR.icon(icon) + '<span class="t">' + label + "</span></button>";
+    const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav" data-view="' + k + '" title="' + label + '" aria-label="' + label + '">' + PR.icon(icon) + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
+    const go = (k, icon, label) => '<button type="button" class="srow nav" data-go="' + k + '" title="' + label + '" aria-label="' + label + '">' + PR.icon(icon) + "</button>";
     const now = new Date(), today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"), td = L.allTodos ? L.allTodos() : [], late = td.filter((x) => x.due && x.due <= today).length;
-    let h = '<div class="sgroup side-nav">' + nav("today", "home", PR.t("今天")) + nav("all", "pages", PR.t("文件"), L.items.length) + nav("notes", "notes", PR.t("筆記"), (L.notes || []).length) + nav("todos", "checks", PR.t("要做的"), late || td.length, late ? "due" : "") + go("sheets", "sheets", PR.t("記事")) + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("radar", "radar", PR.t("雷達")) + go("exam", "todo", PR.t("考卷")) + nav("stats", "chart", PR.t("統計")) + "</div>";
+    let h = '<div class="sgroup side-nav">' + nav("today", "home", PR.t("今天")) + nav("all", "pages", PR.t("文件"), L.items.length) + nav("notes", "notes", PR.t("筆記"), (L.notes || []).length) + nav("todos", "checks", PR.t("待辦"), late || td.length, late ? "due" : "") + go("sheets", "sheets", PR.t("快速記事")) + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("radar", "radar", PR.t("最新論文")) + go("exam", "todo", PR.t("測驗")) + nav("stats", "chart", PR.t("統計")) + "</div>";
     if (pinned) h += sec("pin", PR.t("置顶"), pinned);
     const smart = L.side.smart || [];
     h += sec("cats", PR.t("分类"), BUILTIN.filter(([k]) => k !== "all" && !L.side.hidden.includes(k) && !isPinned("v:" + k)).map((v) => viewRow(v)).join("") +
@@ -197,7 +197,7 @@
     if (row.dataset.view) {
       const k = row.dataset.view, key = "v:" + k;
       const items = [{ label: isPinned(key) ? PR.t("取消置顶") : PR.t("置顶"), icon: "pin", fn: () => L.togglePin(key) }];
-      if (k !== "all") items.push({ label: PR.t("在侧栏隐藏"), icon: "x", fn: () => { L.setHidden(k, true); PR.toast(PR.t("已隐藏“{name}”，可以在 设置 → 侧边栏 里再打开", { name: row.textContent.trim().replace(/\d+$/, "") })); } });
+      if (k !== "all") items.push({ label: PR.t("在侧栏隐藏"), icon: "x", fn: () => { L.setHidden(k, true); PR.toast(PR.t("已隱藏「{name}」，可在設定 → 側邊欄重新顯示", { name: row.textContent.trim().replace(/\d+$/, "") })); } });
       return PR.menu(where, items);
     }
     if (row.dataset.cat) {
@@ -211,7 +211,7 @@
         } },
         { label: PR.t("上移"), disabled: i <= 0, fn: () => L.moveCat(c, -1) },
         { label: PR.t("下移"), disabled: i >= L.cats().length - 1, fn: () => L.moveCat(c, 1) },
-        { label: PR.t("在侧栏隐藏"), icon: "x", fn: () => { L.setHidden("c:" + c, true); PR.toast(PR.t("已隐藏“{name}”，可以在 设置 → 侧边栏 里再打开", { name: PR.esc(c) })); } },
+        { label: PR.t("在侧栏隐藏"), icon: "x", fn: () => { L.setHidden("c:" + c, true); PR.toast(PR.t("已隱藏「{name}」，可在設定 → 側邊欄重新顯示", { name: PR.esc(c) })); } },
         "-",
         { label: PR.t("批量操作这个分类的论文"), icon: "check", fn: () => { L.tag = c; L.view = "all"; L.startPick(L.filtered().map((paper) => paper.id)); } },
         { label: PR.t("导出这个分类的引用"), icon: "copy", fn: () => PR.openCiteExport(L.items.filter((paper) => (paper.tags || []).includes(c)), c) },
@@ -232,7 +232,7 @@
   L.catMenuItems = function (id) {
     const it = L.byId(id);
     return L.cats().map((c) => ({ label: c, icon: "folder", checked: (it.tags || []).includes(c), fn: () => L.toggleInCat(id, c) }))
-      .concat({ label: PR.t("新建分类并放进去…"), icon: "plus", fn: () => { ui.adding = id; L.render(); } });
+      .concat({ label: PR.t("新增分類並加入…"), icon: "plus", fn: () => { ui.adding = id; L.render(); } });
   };
 
   /* ---------- 事件 ---------- */
@@ -248,7 +248,7 @@
     if (row && e.target.closest("[data-fan]") && L.fan && L.fan(row)) return;
     if (!row) return;
     if (row.dataset.go === "sheets") return PR.openSheets && PR.openSheets();
-    if (row.dataset.go === "exam") return PR.openExam(L.tag ? { docs: L.inCat(L.tag).map((i) => i.id), title: L.tag } : { docs: L.items.filter((i) => i.last_opened).sort(byOpened).slice(0, 4).map((i) => i.id), title: PR.t("最近讀的") });
+    if (row.dataset.go === "exam") return PR.openExam(L.tag ? { docs: L.inCat(L.tag).map((i) => i.id), title: L.tag } : { docs: L.items.filter((i) => i.last_opened).sort(byOpened).slice(0, 4).map((i) => i.id), title: PR.t("最近閱讀") });
     if (row.dataset.smart) return L.goSmart(row.dataset.smart);
     if (row.dataset.view) { if (L.smart) { L.smart = null; L.V.f = {}; } L.goView(row.dataset.view); }
     else if (row.dataset.cat) { if (L.smart) L.V.f = {}; L.goCat(row.dataset.cat); }
@@ -338,8 +338,8 @@
     else if (STATUS[v]) { L.patchMany(its.filter((i) => i.status !== v).map((i) => [i.id, { status: v }])); PR.toast(n > 1 ? PR.t("{n} 篇已标为{status}", { n, status: STATUS[v] }) : PR.t("已标为{status}", { status: STATUS[v] })); }
     else {
       const add = its.filter((i) => !(i.tags || []).includes(c));
-      if (add.length) { L.patchMany(add.map((i) => [i.id, { tags: (i.tags || []).concat(c) }])); PR.toast(n > 1 ? PR.t("已把 {n} 篇放进“{name}”", { n, name: PR.esc(c) }) : PR.t("已放进“{name}”", { name: PR.esc(c) })); }
-      else PR.toast(PR.t("已经在“{name}”里了", { name: PR.esc(c) }));
+      if (add.length) { L.patchMany(add.map((i) => [i.id, { tags: (i.tags || []).concat(c) }])); PR.toast(n > 1 ? PR.t("已將 {n} 篇加入「{name}」", { n, name: PR.esc(c) }) : PR.t("已加入「{name}」", { name: PR.esc(c) })); }
+      else PR.toast(PR.t("已在「{name}」", { name: PR.esc(c) }));
     }
   });
 })(window.PR);

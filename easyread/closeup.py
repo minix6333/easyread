@@ -28,18 +28,20 @@ COPY = (
     "只抄看得到的，看不清楚的字寫 □，不要補內容、不要解釋。TeX 裡的反斜線在 JSON 字串裡要寫成兩條。\n"  # i18n-ok 提示詞
 )
 PARTS = (
-    "讀者想弄懂{noun}《{title}》第 {page} 頁上的這條公式。把它拆成幾個有意義的部分，用{lang}講給沒學過這條公式的人聽。\n"  # i18n-ok 提示詞
-    "輸出 {{\"tex\": 整條公式的 TeX, \"say\": 一句話說整條公式在做什麼（二十五字以內，說意思，不要唸符號）, \"parts\": [{{\"tex\": 這一部分的 TeX, \"name\": 名字（八字以內）, \"say\": 這一部分管什麼、為什麼要有它（四十字以內）}}]}}。\n"  # i18n-ok 提示詞
+    "解析{noun}《{title}》第 {page} 頁的公式，將它分成數個有意義的部分，用{lang}說明。\n"  # i18n-ok 提示詞
+    "輸出 {{\"tex\": 整條公式的 TeX, \"say\": 公式的用途（二十五字以內）, \"parts\": [{{\"tex\": 這一部分的 TeX, \"name\": 名稱（八字以內，使用標準術語）, \"say\": 作用與必要性（四十字以內）}}]}}。\n"  # i18n-ok 提示詞
     "- parts 照公式裡由左到右的順序，三到八個；每一個的 tex 接起來要剛好等於整條公式（等號、加號這種連接的也要算進某一個部分裡），不要重複、不要漏。\n"  # i18n-ok 提示詞
     "- 一個部分要自己就能排版（括號要成對；\\\\frac、\\\\sum 這種結構整個放在同一個部分）。\n"  # i18n-ok 提示詞
     "- 說明要接著這份文件的脈絡：這個符號在這裡代表什麼。文件裡沒說的，就說一般的意思。TeX 裡的反斜線在 JSON 字串裡要寫成兩條。\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "\n"
 )
 TOUR = (
-    "你站在讀者旁邊，用手指著{noun}《{title}》第 {page} 頁（共 {n} 頁），帶他把這一頁看懂。挑三到六個最值得停下來的地方，照看的順序，用{lang}說。\n"  # i18n-ok 提示詞
+    "為{noun}《{title}》第 {page} 頁（共 {n} 頁）建立導覽，選出三到六個重點位置，依閱讀順序排列，用{lang}說明。\n"  # i18n-ok 提示詞
     "輸出 {{\"stops\": [{{\"q\": …, \"f\": …, \"t\": …, \"s\": …}}]}}：\n"  # i18n-ok 提示詞
     "- q：指著的那句話，從下面的頁面文字裡一字不差地抄（一句或半句，6 到 160 個字元，公式也可以）；指著圖或表就不要 q，用 f 填它的代號。\n"  # i18n-ok 提示詞
-    "- t：這一站的小標題，八字以內。s：像坐在旁邊講給同學聽，一到三句、九十字以內：這裡在說什麼、為什麼重要、怎麼看（圖要說先看哪裡、比什麼）。不要唸原文，不要「這一站」「我們來看」。\n"  # i18n-ok 提示詞
-    "- 最後一站要讓前面幾站接起來：這一頁到底要你記住什麼。\n"  # i18n-ok 提示詞
+    "- t：標題，八字以內。s：一到三句、九十字以內，說明內容、重要性與判讀方式（圖表需指出觀察位置與比較對象）。不要重述原文。\n"  # i18n-ok 提示詞
+    "- 最後一項總結本頁重點。\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "\n"
 )
 
 
@@ -88,7 +90,7 @@ def parse_copy(text: str) -> dict:
     if not isinstance(got, dict) or not isinstance(got.get("md"), str):
         raw = re.sub(r"^\s*```\w*\s*|\s*```\s*$", "", text or "").strip()
         if not raw:
-            raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+            raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
         got = {"kind": "mixed" if "$" in raw or "|" in raw else "text", "md": raw}
     kind, md = got.get("kind"), got["md"].strip()
     if kind not in ("tex", "table", "text", "mixed"):
@@ -96,7 +98,7 @@ def parse_copy(text: str) -> dict:
     if kind == "tex":
         md = _strip_tex(md)
     if not md:
-        raise ValueError(tr("這一塊沒有抄到東西"))
+        raise ValueError(tr("沒有可擷取的內容"))
     return {"kind": kind, "md": md[:20000]}
 
 
@@ -104,7 +106,7 @@ def copy(ws: Workspace, body: dict, cancel, send) -> None:
     page = _page(body)
     ecfg = pagevision.vision_cfg(body.get("model"))
     if not ecfg:
-        raise ValueError(tr("現在用的模型看不了圖，換一個看得了圖的再試"))
+        raise ValueError(tr("目前的模型不支援圖片，請更換模型"))
     image = ws.root / clips.region(ws.root, page, body.get("rect"))
     near = str(body.get("text") or "").strip()[:4000]
     text = COPY.format(**_fill(ws, page)) + ("\n從 PDF 抽出來的字（順序、上下標可能是亂的，拿來核對用，以圖為準）：\n" + near if near else "")  # i18n-ok 提示詞
@@ -133,7 +135,7 @@ def balanced(s: str) -> bool:
 def parse_parts(text: str, fix) -> dict:
     got = aijson.first(text, "{")
     if not isinstance(got, dict):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     parts = []
     for p in got.get("parts") or []:
         if not isinstance(p, dict):
@@ -143,7 +145,7 @@ def parse_parts(text: str, fix) -> dict:
             parts.append({"tex": tex[:600], "name": fix(_s(p.get("name"), 24)), "say": say})
     whole = _strip_tex(got["tex"]) if isinstance(got.get("tex"), str) else ""
     if not parts:
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     joined = " ".join(p["tex"] for p in parts)
     fits = all(balanced(p["tex"]) for p in parts) and (not whole or _bare(whole) == _bare(joined))
     return {"tex": (whole or joined)[:4000], "say": fix(_s(got.get("say"), 120)), "parts": parts[:12], "fits": fits}
@@ -159,7 +161,7 @@ def parts(ws: Workspace, body: dict, cancel, send) -> None:
     else:
         see = pagevision.vision_cfg(body.get("model"))
         if not see:
-            raise ValueError(tr("現在用的模型看不了圖，換一個看得了圖的再試"))
+            raise ValueError(tr("目前的模型不支援圖片，請更換模型"))
         images = [ws.root / clips.region(ws.root, page, body.get("rect"))]
         text += "\n公式就是附圖裡的那一條。\n"  # i18n-ok 提示詞
     texts = docmap.page_texts(ws)
@@ -197,7 +199,7 @@ def parse_tour(text: str, page_text: str, figs: list[dict], fix) -> list[dict]:
             stop["q"] = q
         out.append(stop)
     if not out:
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     return out[:7]
 
 

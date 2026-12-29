@@ -95,7 +95,7 @@
       const n = await PR.api("/api/notes", { method: "POST", body: {} });
       S.changed();
       S.open("/note/" + n.id, "");
-    } catch (e) { PR.toast(t("沒建成：{msg}", { msg: esc(e.message) })); }
+    } catch (e) { PR.toast(t("建立失敗：{msg}", { msg: esc(e.message) })); }
   }
   /* 文獻庫那一格可能這時候才載入：等它好了再做 */
   function inLib(fn) {
@@ -107,15 +107,15 @@
   }
   const acts = () => [
     { title: t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", about: t("空白的一份，開成分頁"), run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
-    { title: t("隨手記"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("一句話記下來，寫在今天的那張紙上"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
+    { title: t("快速記事"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("一句話記下來，寫在今天的那張紙上"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
     { title: t("导入论文"), icon: "upload", words: "import pdf arxiv doi 匯入 新增 文件", about: t("PDF、連結、arXiv 編號、DOI、論文標題"), run: () => inLib((P) => P.openImport()) },  // i18n-ok
     { title: t("今天"), icon: "l-home", words: "home today dashboard 主頁 首頁", about: t("繼續讀、要做的、複習、目標"), run: () => inLib((P, L) => L.goView("today")) },  // i18n-ok
     { title: t("全部文件"), icon: "folder", words: "library all papers 文獻庫", run: () => inLib((P, L) => L.goView("all")), quiet: true },  // i18n-ok
     { title: t("全部筆記"), icon: "notebook", words: "notes all", run: () => inLib((P, L) => L.goView("notes")), quiet: true },
-    { title: t("要做的"), icon: "todo", words: "todo task 待辦 期限", run: () => inLib((P, L) => L.goView("todos")), quiet: true },  // i18n-ok
-    { title: t("點子檢查：有沒有人做過"), icon: "idea", words: "idea novelty prior art 點子 新不新 有人做過", run: () => inLib((P) => P.openIdea()) },  // i18n-ok
-    { title: t("新論文雷達"), icon: "radar", words: "radar arxiv new papers 新論文 訂閱", run: () => inLib((P, L) => L.goView("radar")) },  // i18n-ok
-    { title: t("考卷"), icon: "todo", words: "exam quiz test 考試 小考 出題", run: () => inLib((P, L) => P.openExam({ docs: L.tag ? L.items.filter((i) => (i.tags || []).includes(L.tag)).map((i) => i.id) : L.items.filter((i) => i.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4).map((i) => i.id), title: L.tag || t("最近讀的") })) },  // i18n-ok
+    { title: t("待辦"), icon: "todo", words: "todo task 待辦 期限", run: () => inLib((P, L) => L.goView("todos")), quiet: true },  // i18n-ok
+    { title: t("研究想法比對"), icon: "idea", words: "idea novelty prior art 點子 新不新 有人做過", run: () => inLib((P) => P.openIdea()) },  // i18n-ok
+    { title: t("最新論文"), icon: "radar", words: "radar arxiv new papers 新論文 訂閱", run: () => inLib((P, L) => L.goView("radar")) },  // i18n-ok
+    { title: t("測驗"), icon: "todo", words: "exam quiz test 考試 小考 出題", run: () => inLib((P, L) => P.openExam({ docs: L.tag ? L.items.filter((i) => (i.tags || []).includes(L.tag)).map((i) => i.id) : L.items.filter((i) => i.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4).map((i) => i.id), title: L.tag || t("最近閱讀") })) },  // i18n-ok
     { title: t("統計"), icon: "chart", words: "stats statistics 熱圖 時間", run: () => inLib((P, L) => L.goView("stats")), quiet: true },  // i18n-ok
     { title: t("回收站"), icon: "trash", words: "trash bin deleted 垃圾桶 刪掉 還原", run: () => inLib((P, L) => L.openTrash()), quiet: true },  // i18n-ok
     { title: t("關聯圖"), icon: "graph", words: "graph links relation 連結", run: () => inLib((P) => P.openGraph && P.openGraph({})), quiet: true },  // i18n-ok
@@ -123,12 +123,12 @@
     { title: t("新的一張紙"), icon: "plus", words: "new sheet paper meeting 開會 記一下", run: () => PR.sheets1 && PR.sheets1.open({ fresh: true }) },  // i18n-ok 關鍵字
     { title: t("所有分頁"), icon: "layers", kbd: PR.kbd("⌘⇧A"), words: "tabs overview 總覽", run: () => PR.overview && PR.overview.open(), quiet: true },  // i18n-ok
     { title: t("分割視窗"), icon: "panel", kbd: PR.kbd("⌘\\"), words: "split 並排 分割", about: t("左右並排兩份、三份"), run: () => S.split() },  // i18n-ok
-    { title: dark() ? t("换成浅色") : t("换成深色"), icon: dark() ? "sun" : "moon", words: "theme dark light 主題 外觀 深色 淺色", run: () => PR.toggleTheme && PR.toggleTheme() },  // i18n-ok
+    { title: dark() ? t("淺色模式") : t("深色模式"), icon: dark() ? "sun" : "moon", words: "theme dark light 主題 外觀 深色 淺色", run: () => PR.toggleTheme && PR.toggleTheme() },  // i18n-ok
     ...(PR.FLUX || []).map(([id, name]) => ({ title: t("換風格：{name}", { name }), icon: "sparkle", words: "style theme 風格 主題 流體 外觀 " + id, skin: [id, name], run: () => PR.setSkin(id), quiet: true })),  // i18n-ok
     { title: t("设置"), icon: "gear", words: "settings preferences 設定 偏好 模型", run: () => inLib((P) => P.openSettings()) },  // i18n-ok
     ...[["look", t("外观"), "palette"], ["chat", t("模型"), "bot"], ["reading", t("阅读"), "book"], ["keys", t("快捷键"), "typewriter"], ["cloud", t("云端文献库"), "cloud"]].map(([k, l, icon]) => ({ title: t("设置") + " · " + l, icon, words: "settings 設定 " + k, run: () => inLib((P) => P.openSettings(k)), quiet: true })),  // i18n-ok
     { title: t("检查更新"), icon: "download", words: "update version 更新 版本", run: () => inLib((P) => { P.openSettings("reading"); setTimeout(() => { const b = P.$("#settingsDlg [data-upd], #updCheck"); if (b) b.scrollIntoView({ block: "center" }); }, 300); }), quiet: true },  // i18n-ok
-    S.closed() ? { title: t("重新開啟關掉的分頁"), icon: "redo", kbd: PR.kbd("⌘⇧T"), words: "reopen closed tab 復原", run: () => S.reopen() } : null,  // i18n-ok
+    S.closed() ? { title: t("重新開啟關閉的分頁"), icon: "redo", kbd: PR.kbd("⌘⇧T"), words: "reopen closed tab 復原", run: () => S.reopen() } : null,  // i18n-ok
   ].filter(Boolean);
   /* 目前開著的那一份自己的工具（閱讀頁的工具盤、筆記頁的動作）：不用先記住在哪一顆按鈕底下 */
   function hereActs() {
@@ -175,7 +175,7 @@
     if (kind === "doc") sec(q ? t("文件") : t("最近"), q ? top(data.papers, paperScore(q), paperRow(open), 40) : data.papers.slice().sort(byTime("last_opened", "added")).slice(0, 40).map(paperRow(open)));
     else if (kind === "note") sec(q ? t("筆記") : t("最近"), q ? top(data.notes, noteScore(q), noteRow(open), 40) : data.notes.slice().sort(byTime("updated", "created")).slice(0, 40).map(noteRow(open)));
     else if (kind === "text") { if (hitsFor === q) sec(t("內文"), hits); }
-    else { sec(t("這一份"), q ? top(hereActs(), actScore(q), (a) => a, 30) : hereActs()); sec(t("動作"), q ? top(acts(), actScore(q), (a) => a, 40) : acts()); }
+    else { sec(t("目前文件"), q ? top(hereActs(), actScore(q), (a) => a, 30) : hereActs()); sec(t("動作"), q ? top(acts(), actScore(q), (a) => a, 40) : acts()); }
     return out;
   }
   function all(q) {
@@ -189,11 +189,11 @@
       return out;
     }
     sec(t("算式"), calcAct(q));
-    sec(t("這一份"), pageAct(q));
+    sec(t("目前文件"), pageAct(q));
     sec(t("分頁"), top(tabs.filter((x) => !x.on && x.kind !== "library"), tabScore(q), tabRow));
     sec(t("文件"), top(data.papers.filter((p) => !tabs.some((x) => !x.on && x.doc === p.id)), paperScore(q), paperRow(open)));
     sec(t("筆記"), top(data.notes.filter((n) => !tabs.some((x) => !x.on && x.doc === n.id)), noteScore(q), noteRow(open)));
-    sec(t("這一份"), top(hereActs(), actScore(q), (a) => a, 5));
+    sec(t("目前文件"), top(hereActs(), actScore(q), (a) => a, 5));
     sec(t("動作"), top(acts(), actScore(q), (a) => a));
     if (hitsFor === q) sec(t("內文"), hits);
     return out;
@@ -204,7 +204,7 @@
     for (const r of res) {
       if (r.kind === "sheet") {  // 快速記事的紙：打開桌面、拿那一張到中間
         const h = r.hits[0] || {}, s = String(h.snippet || ""), a = h.mark ? h.mark[0] : 0, b = h.mark ? h.mark[1] : 0;
-        out.push({ title: r.title || t("快速記事"), where: t("快速記事") + (r.archived ? " · " + t("收起來的") : ""), page: null, snip: esc(s.slice(0, a)) + "<mark>" + esc(s.slice(a, b)) + "</mark>" + esc(s.slice(b)), icon: ic("sheets"), run: () => PR.sheets1 && PR.sheets1.open({ id: r.id }) });
+        out.push({ title: r.title || t("快速記事"), where: t("快速記事") + (r.archived ? " · " + t("封存") : ""), page: null, snip: esc(s.slice(0, a)) + "<mark>" + esc(s.slice(a, b)) + "</mark>" + esc(s.slice(b)), icon: ic("sheets"), run: () => PR.sheets1 && PR.sheets1.open({ id: r.id }) });
         continue;
       }
       const doc = r.kind === "note" ? data.notes.find((n) => n.id === r.id) : data.papers.find((p) => p.id === r.id);
@@ -290,7 +290,7 @@
       return '<div class="pal-row' + (i === sel ? " on" : "") + (x.snip ? " hit" : "") + (x.here ? " here" : "") + '" data-i="' + i + '" role="option" aria-selected="' + (i === sel) + '"><span class="pal-ic">' + (/^</.test(x.icon || "") ? x.icon : ic(x.icon || "book")) + "</span>" +
         '<span class="pal-main"><span class="pal-t"><span>' + mark(q, String(x.title)) + "</span>" + (x.where ? "<i>" + esc(x.where) + "</i>" : "") + "</span>" + (x.snip ? '<span class="pal-s">' + x.snip + "</span>" : x.sub ? '<span class="pal-s">' + esc(x.sub) + "</span>" : "") + "</span>" +
         (x.tick ? '<span class="pal-hint on">' + ic("check") + "</span>" : "") + (x.kbd ? '<span class="pal-hint kbd">' + esc(x.kbd) + "</span>" : x.hint ? '<span class="pal-hint">' + esc(x.hint) + "</span>" : "") + "</div>";
-    }).join("") : '<div class="pal-none">' + (q ? (tab === "text" && hitsFor !== q && q.length > 1 ? '<span class="spin"></span>' : t("找不到「{q}」", { q: esc(q) })) : tab === "text" ? t("打兩個字以上，找所有文件和筆記的內文") : t("還沒有文件")) + "</div>");
+    }).join("") : '<div class="pal-none">' + (q ? (tab === "text" && hitsFor !== q && q.length > 1 ? '<span class="spin"></span>' : t("找不到「{q}」", { q: esc(q) })) : tab === "text" ? t("輸入兩個字以上以搜尋內文") : t("沒有文件")) + "</div>");
     if (!keep) list.scrollTop = 0;
     peek();
   }
@@ -321,8 +321,8 @@
     if (PR.closeMenu) PR.closeMenu();
     tab = TABS().some((x) => x[0] === kind) ? kind : "all";
     box = PR.el("div", { id: "palette" }, '<div class="pal" role="dialog" aria-label="' + esc(t("快速開啟")) + '"><label class="pal-in">' + PR.icon("search") +
-      '<input type="text" spellcheck="false" autocomplete="off" placeholder="' + esc(t("搜尋文件、筆記，或內文裡的字")) + '"><kbd>esc</kbd></label><div class="pal-tabs">' + TABS().map(([k, icon, l]) => '<button type="button" data-pt="' + k + '" class="' + (k === tab ? "on" : "") + '">' + ic(icon) + l + "</button>").join("") +
-      '</div><div class="pal-b"><div class="pal-list" role="listbox"></div><aside class="pal-pv"></aside></div><footer class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd></span><span><kbd>↵</kbd>' + t("打開") + "</span><span><kbd>" + PR.kbd("⌘↵") + "</kbd>" + t("並排") + "</span><span><kbd>tab</kbd>" + t("換一類") + "</span></footer></div>");
+      '<input type="text" spellcheck="false" autocomplete="off" placeholder="' + esc(t("搜尋文件、筆記或內文")) + '"><kbd>esc</kbd></label><div class="pal-tabs">' + TABS().map(([k, icon, l]) => '<button type="button" data-pt="' + k + '" class="' + (k === tab ? "on" : "") + '">' + ic(icon) + l + "</button>").join("") +
+      '</div><div class="pal-b"><div class="pal-list" role="listbox"></div><aside class="pal-pv"></aside></div><footer class="pal-f"><span><kbd>↑</kbd><kbd>↓</kbd></span><span><kbd>↵</kbd>' + t("打開") + "</span><span><kbd>" + PR.kbd("⌘↵") + "</kbd>" + t("並排") + "</span><span><kbd>tab</kbd>" + t("切換類別") + "</span></footer></div>");
     document.body.append(box);
     input = box.querySelector("input"); list = box.querySelector(".pal-list"); view = box.querySelector(".pal-pv");
     hits = []; hitsFor = ""; moved = false; glances.clear();

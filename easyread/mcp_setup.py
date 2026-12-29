@@ -101,7 +101,7 @@ def _read_json(path: Path) -> dict:
         return {}
     data = json.loads(text)  # 讀不懂就丟出去：不去改一個看不懂的檔案
     if not isinstance(data, dict):
-        raise ValueError(tr("設定檔的格式看不懂：{path}", path=str(path)))
+        raise ValueError(tr("無法讀取設定檔：{path}", path=str(path)))
     return data
 
 

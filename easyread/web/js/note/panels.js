@@ -38,7 +38,7 @@
     el.dataset.key = key;
     el.innerHTML = '<div class="no-head">' + PR.t("目錄") + "</div>" + (items.length
       ? '<nav class="no-list">' + items.map((h) => '<button type="button" class="no-i l' + h.level + '" data-id="' + h.id + '" title="' + PR.esc(h.text) + '">' + PR.esc(h.text || PR.t("（沒有字的標題）")) + "</button>").join("") + "</nav>"
-      : '<p class="hint no-empty">' + PR.t("加了標題就會列在這裡") + "</p>");
+      : '<p class="hint no-empty">' + PR.t("沒有標題") + "</p>");
     markCurrent();
   }
   function markCurrent() {
@@ -118,7 +118,7 @@
     const v = n.banner || "", img = /^clips\//.test(v);
     return '<div class="ni-banners"><button type="button" class="nb-sw none' + (v ? "" : " on") + '" data-banner="" title="' + PR.t("沒有封面") + '"></button>' +
       (PR.BANNERS || []).map(([k, name]) => '<button type="button" class="nb-sw nb-' + k + (v === k ? " on" : "") + '" data-banner="' + k + '" title="' + PR.esc(name) + '"></button>').join("") +
-      '<button type="button" class="nb-sw nb-up' + (img ? " on" : "") + '" data-banner-pick title="' + PR.t("用自己的圖…") + '">' + PR.icon("image", "sm") + "</button></div>";
+      '<button type="button" class="nb-sw nb-up' + (img ? " on" : "") + '" data-banner-pick title="' + PR.t("選擇圖片…") + '">' + PR.icon("image", "sm") + "</button></div>";
   }
   /* 寫字那一欄多寬：四個常用的（窄、標準、寬、滿版），拖紙的兩邊拉出來的別的寬度顯示成「自訂 ○○○」（note/width.js） */
   function widthHtml() {
@@ -257,7 +257,7 @@
         const copy = await PR.api(N.url + "/duplicate", { method: "POST", body: {} });
         if (PR.notesChanged) PR.notesChanged();
         PR.navigate("/note/" + copy.id);
-      } catch (e) { PR.toast(PR.t("沒複製成：{msg}", { msg: PR.esc(e.message) })); }
+      } catch (e) { PR.toast(PR.t("複製失敗：{msg}", { msg: PR.esc(e.message) })); }
       return;
     }
     if (a === "delete") {  // 進回收站，不用再問一次（文獻庫那邊會出「復原」，回收站裡也拿得回來）
@@ -273,22 +273,22 @@
   const moreItems = (at) => { const n = note(); return !n ? [] : [
       { label: PR.t("重新命名"), icon: has("rename") ? "rename" : "edit", fn: () => act("rename") },
       { label: PR.t("圖示與顏色…"), icon: has("palette") ? "palette" : "accent", fn: () => act("icon") },
-      PR.noteBanner ? (n.banner ? { label: PR.t("換封面…"), icon: "image", fn: () => setTimeout(() => PR.noteBanner(at), 0) }
+      PR.noteBanner ? (n.banner ? { label: PR.t("更換封面…"), icon: "image", fn: () => setTimeout(() => PR.noteBanner(at), 0) }
         : { label: PR.t("加上封面"), icon: "image", fn: () => N.patch({ banner: BANNER_OF[n.color] || "mist" }) }) : null,
       { label: n.star ? PR.t("取消收藏") : PR.t("收藏"), icon: "star", fn: () => act("star") },
       { label: PR.t("移到分類"), icon: has("movefolder") ? "movefolder" : "folder", fn: () => setTimeout(() => folderMenu(at), 0) },
       "-",
-      PR.noteFind ? { label: PR.t("在這份筆記裡找"), icon: "search", kbd: "⌘F", fn: () => setTimeout(() => PR.noteFind(), 0) } : null,
+      PR.noteFind ? { label: PR.t("在筆記中搜尋"), icon: "search", kbd: "⌘F", fn: () => setTimeout(() => PR.noteFind(), 0) } : null,
       { label: PR.t("寬頁"), icon: has("wide") ? "wide" : "panel", checked: PR.noteWidth ? PR.noteWidth.preset() === "wide" : !!n.wide, fn: () => act("wide") },
-      { label: PR.t("寫的時候"), icon: "typewriter", sub: [
+      { label: PR.t("編輯時"), icon: "typewriter", sub: [
         { label: PR.t("專注模式"), icon: has("focus") ? "focus" : "type", checked: focusOn(), kbd: "⌘⇧F", fn: () => setFocus(!focusOn()) },
         { label: PR.t("打字機模式"), icon: "typewriter", checked: N.typewriter && N.typewriter(), fn: () => N.setTypewriter(!N.typewriter()) },
         { label: PR.t("字數目標…"), icon: "target", fn: () => N.askGoal(at) },
-        { label: PR.t("收起全部標題"), icon: "foldall", fn: () => N.ed.foldAll(true) }, { label: PR.t("打開全部標題"), icon: "unfoldall", fn: () => N.ed.foldAll(false) }] },
+        { label: PR.t("收合全部標題"), icon: "foldall", fn: () => N.ed.foldAll(true) }, { label: PR.t("展開全部標題"), icon: "unfoldall", fn: () => N.ed.foldAll(false) }] },
       { label: PR.t("分頁"), icon: "pages", sub: [
-        { label: PR.t("新的一頁"), icon: "plus", fn: () => PR.notePages.add(PR.notePages.cur + 1, null, true) },
-        PR.notePages.pages.length < 2 ? { label: PR.t("依標題拆成好幾頁"), icon: "pagebreak", fn: () => PR.notePages.byHeading() } : { label: PR.t("合成一頁"), icon: "merge", fn: () => PR.notePages.mergeAll() }, "-",
-        { label: PR.t("一頁一頁看"), icon: "page", checked: PR.notePages.mode === "one", fn: () => PR.notePages.view("one") }, { label: PR.t("兩頁並排"), icon: "cols2", checked: PR.notePages.mode === "two", fn: () => PR.notePages.view("two") }, { label: PR.t("接成一長條"), icon: "rows", checked: PR.notePages.mode === "all", fn: () => PR.notePages.view("all") },
+        { label: PR.t("新增頁面"), icon: "plus", fn: () => PR.notePages.add(PR.notePages.cur + 1, null, true) },
+        PR.notePages.pages.length < 2 ? { label: PR.t("依標題拆成好幾頁"), icon: "pagebreak", fn: () => PR.notePages.byHeading() } : { label: PR.t("合併為一頁"), icon: "merge", fn: () => PR.notePages.mergeAll() }, "-",
+        { label: PR.t("逐頁檢視"), icon: "page", checked: PR.notePages.mode === "one", fn: () => PR.notePages.view("one") }, { label: PR.t("兩頁並排"), icon: "cols2", checked: PR.notePages.mode === "two", fn: () => PR.notePages.view("two") }, { label: PR.t("合併為長圖"), icon: "rows", checked: PR.notePages.mode === "all", fn: () => PR.notePages.view("all") },
         { label: PR.t("全部頁面一覽"), icon: "grid", disabled: PR.notePages.pages.length < 2, fn: () => PR.notePages.overview() }] },
       { label: PR.t("目錄"), icon: has("outline") ? "outline" : "list", checked: !!ui.outline, fn: () => $("#outlineBtn").click() },
       "-",
@@ -299,7 +299,7 @@
       "-",
       { label: PR.t("匯出"), icon: has("exportfile") ? "exportfile" : "download", sub: PR.noteExportItems().concat(["-", { label: PR.t("Markdown 純文字"), icon: has("exportfile") ? "exportfile" : "download", fn: () => act("exportmd") }, { label: PR.t("複製成 Markdown"), icon: "copy", fn: () => act("copymd") }]) },
       { label: PR.t("複製一份"), icon: has("duplicate") ? "duplicate" : "copy", fn: () => act("duplicate") },
-      { label: PR.t("存成範本…"), icon: "template", fn: () => N.saveTemplate() },
+      { label: PR.t("儲存為範本…"), icon: "template", fn: () => N.saveTemplate() },
       "-",
       { label: PR.t("刪除"), icon: "trash", danger: true, fn: () => act("delete") },
     ]; };

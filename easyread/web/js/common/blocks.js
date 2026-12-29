@@ -278,16 +278,16 @@
     { k: "doc", icon: ["pdf", "pdf"], g: "media", label: t("文件的一頁"), hint: t("把那一頁放進來"), kw: "pdf page paper 論文 投影片" },  // i18n-ok 關鍵字
     { k: "cols2", icon: ["cols2", "panel"], g: "layout", label: t("兩欄"), hint: t("左右並排"), kw: "columns two 並排 分欄" },  // i18n-ok 關鍵字
     { k: "cols3", icon: ["cols3", "panel"], g: "layout", label: t("三欄"), hint: "", kw: "columns three 並排 分欄" },  // i18n-ok 關鍵字
-    { k: "toc", icon: ["outline", "list"], g: "layout", label: t("目錄"), hint: t("自己跟著標題更新"), kw: "toc contents" },
-    { k: "progress", icon: ["progress", "check"], g: "layout", label: t("待辦進度"), hint: t("這一頁勾了幾個"), kw: "progress todo" },
+    { k: "toc", icon: ["outline", "list"], g: "layout", label: t("目錄"), hint: t("依標題自動更新"), kw: "toc contents" },
+    { k: "progress", icon: ["progress", "check"], g: "layout", label: t("待辦進度"), hint: t("本頁完成進度"), kw: "progress todo" },
     { k: "chart", icon: ["chart", "stats"], g: "data", label: t("圖表"), hint: t("長條、折線、圓餅"), kw: "chart bar line pie 長條 折線" },  // i18n-ok 關鍵字
     { k: "cards", icon: ["cards", "layers"], g: "data", label: t("翻卡"), hint: t("正面問、背面答"), kw: "flashcards quiz 背誦 問答" },  // i18n-ok 關鍵字
     { k: "timeline", icon: ["timeline", "history"], g: "data", label: t("時間軸"), hint: "", kw: "timeline history 年表" },  // i18n-ok 關鍵字
-    { k: "kanban", icon: ["kanban", "cols3"], g: "data", label: t("看板"), hint: t("要做、在做、做完"), kw: "kanban board tasks" },
+    { k: "kanban", icon: ["kanban", "cols3"], g: "data", label: t("看板"), hint: t("待辦、進行中、完成"), kw: "kanban board tasks" },
     { k: "compare", icon: ["compare", "table"], g: "data", label: t("比較表"), hint: t("優點、缺點"), kw: "compare pros cons 優缺點" },  // i18n-ok 關鍵字
     { k: "date", icon: ["calendar", "clock"], g: "text", label: t("今天的日期"), hint: "", kw: "date today now 時間" },  // i18n-ok 關鍵字
     { k: "flow", icon: ["flow", "region"], g: "media", label: t("流程圖"), hint: "Mermaid", kw: "flow mermaid diagram" },
-    { k: "ai", icon: ["sparkle", "sparkle"], g: "ai", label: t("AI 寫"), hint: t("描述要寫什麼"), kw: "ai write" },
+    { k: "ai", icon: ["sparkle", "sparkle"], g: "ai", label: t("AI 寫"), hint: t("輸入撰寫指示"), kw: "ai write" },
   ];
   const GROUPS = () => ({ text: t("文字"), list: t("清單"), block: t("區塊"), media: t("媒體"), layout: t("版面"), data: t("資料"), ai: "AI" });
   const FULL = new Set(["board", "audio", "doc", "cols2", "cols3", "toc", "progress", "chart", "cards", "timeline", "kanban", "compare"]);  // 只有大的編輯器才有的（卡片、便利貼太小）
@@ -390,7 +390,7 @@
     tools.className = "bk-tools";
     const TOOLS = [["ai", "sparkle", PR.t("問 AI 改這段（⌘↩）")], ["**", "bold", PR.t("粗體（⌘B）")], ["*", "italic", PR.t("斜體（⌘I）")], ["++", "underline", PR.t("底線（⌘U）")],
       ["~~", "strike", PR.t("刪除線（⌘⇧-）")], ["\x60", "code", PR.t("程式碼（⌘⇧C）")], ["==", "marker", PR.t("螢光（⌘⇧B）")], ["$", "sigma", PR.t("公式（⌘⇧E）")], ["link", "link", PR.t("連結（⌘K）")]];
-    TOOLS.splice(7, 0, ["color", "palette", PR.t("字的顏色、底色")]);
+    TOOLS.splice(7, 0, ["color", "palette", PR.t("文字與背景顏色")]);
     tools.innerHTML = TOOLS.map(([k, ic, tip]) => '<button type="button" data-t="' + k + '" title="' + (PR.kbd ? PR.kbd(tip) : tip) + '">' + (PR.icon ? PR.icon(ic, "sm") : k) + "</button>").join("");
     root.append(tools);
     tools.addEventListener("mousedown", (e) => e.preventDefault());  // 別把輸入框的焦點搶走
@@ -410,7 +410,7 @@
       const c = f.caret(), now = PR.rich.active(f.el);
       const use = (k) => { f.el.focus(); f.setCaret(c.start, c.end); typingSnapshot(state.editing); if (PR.rich.tint(f.el, k)) onInput({ target: f.el }); };
       const row = (pre) => PR.rich.COLORS.map((n) => ({ color: "var(--nc-" + n + ")", title: tintLabel(n), on: now.includes(pre + n), bg: pre === "bg-", fn: () => use(pre + n) }));
-      PR.menu(at, [{ head: t("字") }, { dots: row("tc-") }, { head: t("底色") }, { dots: row("bg-") }, "-", { label: t("拿掉顏色"), icon: "x", fn: () => use("") }]);
+      PR.menu(at, [{ head: t("字") }, { dots: row("tc-") }, { head: t("底色") }, { dots: row("bg-") }, "-", { label: t("移除顏色"), icon: "x", fn: () => use("") }]);
     }
     /* 輸入框裡某個位置在畫面上的哪裡（工具列要浮在選起來的字上面，不是整塊的最上面）：用一個看不見、排版一樣的鏡子量 */
     let mirror = null;
@@ -513,14 +513,14 @@
         case "image": return '<div class="bk-t">' + (PR.nImg ? PR.nImg.html(text) : blocksHtml(text)) + "</div>";
         case "table": return '<div class="bk-t">' + (PR.nTable ? PR.nTable.html(text, b.view || "") : blocksHtml(text)) + "</div>";
         case "auto": return '<div class="bk-t bk-auto">' + autoHtml(b) + "</div>";
-        case "cols": return '<div class="bk-cols">' + b.cols.map((_, k) => (k ? '<i class="bk-cdiv" data-k="' + k + '" title="' + t("拖著分配寬度；點兩下平均分") + '"></i>' : "") + '<div class="bk-col" style="flex:' + (b.w[k] || 1) + ' 1 0"><div></div></div>').join("") + "</div>";
-        default: return '<div class="bk-t">' + (text ? inline(text) : '<span class="bk-ph">' + (i === 0 && state.blocks.length === 1 ? esc(opts.placeholder || t("寫點什麼，或按「/」選區塊…")) : "") + "</span>") + "</div>";
+        case "cols": return '<div class="bk-cols">' + b.cols.map((_, k) => (k ? '<i class="bk-cdiv" data-k="' + k + '" title="' + t("拖曳調整寬度，點兩下平均分配") + '"></i>' : "") + '<div class="bk-col" style="flex:' + (b.w[k] || 1) + ' 1 0"><div></div></div>').join("") + "</div>";
+        default: return '<div class="bk-t">' + (text ? inline(text) : '<span class="bk-ph">' + (i === 0 && state.blocks.length === 1 ? esc(opts.placeholder || t("輸入內容，或按「/」插入區塊…")) : "") + "</span>") + "</div>";
       }
     }
     /* 標題後面的小箭頭：把底下那一段收起來（到下一個同級或更大的標題為止）。收著哪幾個由外面記（opts.folds） */
     const folded = new Set(), hidden = new Map();
     const foldKey = (b) => b.level + ":" + (b.text || "").trim();
-    const foldBtn = (b) => (full && !RO ? '<button type="button" class="bk-fold' + (folded.has(b.id) ? " on" : "") + '" data-bk="fold" tabindex="-1" title="' + t("收起、打開這一段") + '">' + ico("chevron") + (folded.has(b.id) ? "<em>" + (hidden.get(b.id) || 0) + "</em>" : "") + "</button>" : "");
+    const foldBtn = (b) => (full && !RO ? '<button type="button" class="bk-fold' + (folded.has(b.id) ? " on" : "") + '" data-bk="fold" tabindex="-1" title="' + t("收合或展開") + '">' + ico("chevron") + (folded.has(b.id) ? "<em>" + (hidden.get(b.id) || 0) + "</em>" : "") + "</button>" : "");
     function calcFold() {
       hidden.clear();
       if (!folded.size) return;
@@ -547,7 +547,7 @@
     function autoHtml(b) {
       if (b.kind === "toc") {
         const hs = state.blocks.filter((x) => x.type === "heading" && (x.text || "").trim());
-        return '<nav class="bk-toc">' + (hs.length ? hs.map((h) => '<a class="l' + h.level + '" data-toc="' + h.id + '"><span>' + inline(h.text) + "</span></a>").join("") : '<span class="bk-ph">' + t("加了標題就會列在這裡") + "</span>") + "</nav>";
+        return '<nav class="bk-toc">' + (hs.length ? hs.map((h) => '<a class="l' + h.level + '" data-toc="' + h.id + '"><span>' + inline(h.text) + "</span></a>").join("") : '<span class="bk-ph">' + t("沒有標題") + "</span>") + "</nav>";
       }
       const td = todoCount(), pc = td[1] ? Math.round(td[0] / td[1] * 100) : 0;
       return '<div class="bk-prog' + (pc === 100 ? " full" : "") + '"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="' + pc + ' 100"/></svg><b>' + pc + "%</b><span>" + td[0] + " / " + td[1] + '</span><i style="--p:' + pc + '%"></i></div>';
@@ -563,7 +563,7 @@
     /* 好幾欄：每一欄裡放一個小編輯器；裡面改了就收回這一塊 */
     function mountCols(el, b) {
       b.eds = Array.from(el.querySelector(":scope > .bk-cols").children).filter((x) => x.classList.contains("bk-col")).map((c, k) => {
-        const ed = PR.blockEditor(c.firstElementChild, Object.assign({}, opts, { value: b.cols[k], nested: true, readonly: RO, compact: false, strip: false, immediate: true, autoDestroy: true, placeholder: t("這一欄…"), folds: null, moveOut: opts.moveOut,
+        const ed = PR.blockEditor(c.firstElementChild, Object.assign({}, opts, { value: b.cols[k], nested: true, readonly: RO, compact: false, strip: false, immediate: true, autoDestroy: true, placeholder: t("欄位…"), folds: null, moveOut: opts.moveOut,
           onChange: (md) => { if (b.cols[k] === md) return; typingSnapshot(b.id); b.cols[k] = md; changeSoon(); }, parentUndo: undo }));
         ed.on("ai", (r) => { const i = idx(b.id); emit("ai", { from: i, to: i, picked: (r && r.picked) || "" }); });
         ed.on("edge", () => moveTo(idx(b.id) - 1, "end", -1));
@@ -588,7 +588,7 @@
     }
     /* 正在編的那一塊：外框和排好時一樣（清單的記號、說明框的底還在），只有字換成輸入框——點進去版面才不會跳 */
     function phOf(b, i) {
-      if (b.type === "p") return i === 0 && state.blocks.length === 1 ? (opts.placeholder || t("寫點什麼，或按「/」選區塊…")) : t("按「/」選區塊");
+      if (b.type === "p") return i === 0 && state.blocks.length === 1 ? (opts.placeholder || t("輸入內容，或按「/」插入區塊…")) : t("按「/」選區塊");
       if (b.type === "heading") return HEAD_PH()[b.level];
       if (b.type === "list") return b.kind === "todo" ? t("待辦") : t("清單項目");
       if (b.type === "quote") return t("引用");
@@ -707,8 +707,8 @@
         { label: t("在左邊插入一欄"), icon: "plus", fn: () => gridShape(id, (g) => { g.rows.forEach((row) => row.splice(c, 0, "")); g.align.splice(c, 0, ""); }, [r, c]) },
         { label: t("在右邊插入一欄"), icon: "plus", fn: () => gridShape(id, (g) => { g.rows.forEach((row) => row.splice(c + 1, 0, "")); g.align.splice(c + 1, 0, ""); }, [r, c + 1]) },
         "-",
-        { label: t("刪掉這一列"), icon: "trash", danger: true, disabled: r === 0 && rows === 1, fn: () => gridShape(id, (g) => g.rows.splice(r, 1), [Math.max(0, r - 1), c]) },
-        { label: t("刪掉這一欄"), icon: "trash", danger: true, fn: () => gridShape(id, (g) => { g.rows.forEach((row) => row.splice(c, 1)); g.align.splice(c, 1); }, [r, Math.max(0, c - 1)]) },
+        { label: t("刪除列"), icon: "trash", danger: true, disabled: r === 0 && rows === 1, fn: () => gridShape(id, (g) => g.rows.splice(r, 1), [Math.max(0, r - 1), c]) },
+        { label: t("刪除欄"), icon: "trash", danger: true, fn: () => gridShape(id, (g) => { g.rows.forEach((row) => row.splice(c, 1)); g.align.splice(c, 1); }, [r, Math.max(0, c - 1)]) },
       ]);
     }
     /* 一塊畫出來長怎樣取決於這些；沒變就整個元素留著不動（公式、流程圖不用重畫，正在打字的輸入框不會被換掉） */
@@ -729,8 +729,8 @@
         (sel ? " sel" + (prev && state.selected.has(prev.id) ? " sj-up" : "") + (next && state.selected.has(next.id) ? " sj-dn" : "") : "") +
         (state.preview && !state.preview.streaming && i >= state.preview.from && i <= state.preview.to ? " pv-old" : "");  // AI 的建議採用了會換掉的那幾塊
     }
-    const GUT = RO ? "" : '<div class="bk-gut">' + (state.compact ? "" : '<button type="button" class="bk-add" data-bk="add" tabindex="-1" title="' + t("在下面加一塊（按住 ⌥ 加在上面）") + '">' + ico("plus") + "</button>") +
-      '<div class="bk-handle" draggable="true" data-menu-align="left" title="' + t("拖動換順序；點一下開選單") + '">' + ico("grip", "more") + "</div></div>";
+    const GUT = RO ? "" : '<div class="bk-gut">' + (state.compact ? "" : '<button type="button" class="bk-add" data-bk="add" tabindex="-1" title="' + t("在下方新增區塊（按住 ⌥ 新增於上方）") + '">' + ico("plus") + "</button>") +
+      '<div class="bk-handle" draggable="true" data-menu-align="left" title="' + t("拖曳排序，點選開啟選單") + '">' + ico("grip", "more") + "</div></div>";
     function paint(el, b, i) {
       const ed = state.editing === b.id;
       el.className = clsOf(b, i);
@@ -773,7 +773,7 @@
       const p = state.preview;
       return '<div class="bk-preview"><div class="bk-pv-head">' + ico("sparkle") + "<b>" + esc(p.label || t("AI 的建議")) + "</b>" + (p.streaming ? '<span class="spin"></span>' : "") + '<span class="grow"></span>' +
         (p.streaming ? '<button class="btn sm" data-bk="pv-stop">' + t("停止") + "</button>" : '<button class="btn sm accent" data-bk="pv-accept">' + t("採用") + '</button><button class="btn sm" data-bk="pv-reject">' + t("捨棄") + "</button>") + "</div>" +
-        '<div class="bk-pv-body">' + (p.md ? blocksHtml(p.md) : '<p class="bk-ph">' + esc(p.note || t("正在想…")) + "</p>") + "</div></div>";
+        '<div class="bk-pv-body">' + (p.md ? blocksHtml(p.md) : '<p class="bk-ph">' + esc(p.note || t("思考中…")) + "</p>") + "</div></div>";
     }
     function autosize(ta) { if (FIELD_SIZING) return; ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
     /* 只重畫一塊（種類、內容改了） */
@@ -996,7 +996,7 @@
     const VIEW_TPL = () => ({ chart: "| " + [t("項目"), "A", "B"].join(" | ") + " |\n| --- | --- | --- |\n| Q1 | 12 | 8 |\n| Q2 | 19 | 14 |\n| Q3 | 15 | 21 |",
       cards: "| " + t("正面") + " | " + t("背面") + " |\n| --- | --- |\n| " + t("問題一") + " | " + t("答案一") + " |\n| " + t("問題二") + " | " + t("答案二") + " |",
       timeline: "| " + [t("時間"), t("事情"), t("說明")].join(" | ") + " |\n| --- | --- | --- |\n| 2026-01 | " + t("開始") + " |  |\n| 2026-06 | " + t("中間") + " |  |",
-      kanban: "| " + [t("要做"), t("在做"), t("做完")].join(" | ") + " |\n| --- | --- | --- |\n| " + t("第一件事") + " |  |  |",
+      kanban: "| " + [t("待辦"), t("進行中"), t("完成")].join(" | ") + " |\n| --- | --- | --- |\n| " + t("第一項") + " |  |  |",
       compare: "| " + ["", t("優點"), t("缺點")].join(" | ") + " |\n| --- | --- | --- |\n| A |  |  |\n| B |  |  |" });
     const FLOW_TPL = "flowchart LR\n  A[開始] --> B[下一步]";  // i18n-ok 範本內容
     const TABLE_TPL = "| 欄位 | 欄位 | 欄位 |\n| --- | --- | --- |\n|  |  |  |";  // i18n-ok 範本內容
@@ -1427,7 +1427,7 @@
     /* 一次好幾張：都傳好再一起放——兩三張並排，更多就排成格狀 */
     async function sendAll(files) {
       const out = [];
-      for (const [k, f] of files.entries()) { if (files.length > 2 && PR.toast) PR.toast(t("放圖片… {n} / {all}", { n: k + 1, all: files.length }), null, 1500); const src = await opts.upload(f); if (src) out.push(src); }
+      for (const [k, f] of files.entries()) { if (files.length > 2 && PR.toast) PR.toast(t("插入圖片… {n} / {all}", { n: k + 1, all: files.length }), null, 1500); const src = await opts.upload(f); if (src) out.push(src); }
       return out;
     }
     async function putImages(id, files) {
@@ -1526,15 +1526,15 @@
       const tone = single && b.type === "callout" && b.kind !== "ref" && b.kind !== "toggle" && PR.rich && PR.rich.COLORS;
       PR.menu(at, [
         canType ? { row: kinds.map(([k, a, alt, label]) => ({ icon: has(a) ? a : alt, title: label, on: cur === k, fn: () => convert(k) })) } : null,
-        tone ? { dots: [""].concat(PR.rich.COLORS).map((c) => ({ color: c ? "var(--nc-" + c + ")" : "", title: c ? tintLabel(c) : t("原本的"), on: (b.args || "") === c, fn: () => { snapshot(); b.args = c; repaint(b.id); render(); changeSoon(); } })) } : null,
+        tone ? { dots: [""].concat(PR.rich.COLORS).map((c) => ({ color: c ? "var(--nc-" + c + ")" : "", title: c ? tintLabel(c) : t("原始"), on: (b.args || "") === c, fn: () => { snapshot(); b.args = c; repaint(b.id); render(); changeSoon(); } })) } : null,
         canType ? "-" : null,
-        single && b.type === "cols" ? { label: t("平均分寬"), icon: has("cols3") ? "cols3" : "panel", fn: () => setCols((c) => { c.w = c.cols.map(() => 1); }) } : null,
-        single && b.type === "cols" && b.cols.length < 4 ? { label: t("多一欄"), icon: "plus", fn: () => setCols((c) => { c.cols.push(""); c.w = c.cols.map(() => 1); }) } : null,
+        single && b.type === "cols" ? { label: t("平均寬度"), icon: has("cols3") ? "cols3" : "panel", fn: () => setCols((c) => { c.w = c.cols.map(() => 1); }) } : null,
+        single && b.type === "cols" && b.cols.length < 4 ? { label: t("新增一欄"), icon: "plus", fn: () => setCols((c) => { c.cols.push(""); c.w = c.cols.map(() => 1); }) } : null,
         single && b.type === "cols" ? { label: t("左右對調"), icon: has("swap") ? "swap" : "panel", fn: () => setCols((c) => { c.cols.reverse(); c.w.reverse(); }) } : null,
-        single && b.type === "cols" ? { label: t("拆開成上下"), icon: has("rows") ? "rows" : "list", fn: () => { snapshot(); const nb = parse(b.cols.join("\n\n")); state.blocks.splice(r.from, 1, ...(nb.length ? nb : [{ id: bid(), type: "p", text: "" }])); state.selected.clear(); render(); changeSoon(); } } : null,
+        single && b.type === "cols" ? { label: t("改為上下排列"), icon: has("rows") ? "rows" : "list", fn: () => { snapshot(); const nb = parse(b.cols.join("\n\n")); state.blocks.splice(r.from, 1, ...(nb.length ? nb : [{ id: bid(), type: "p", text: "" }])); state.selected.clear(); render(); changeSoon(); } } : null,
         single && b.type === "cols" ? "-" : null,
         full && n > 1 && n < 5 && plainRun ? { label: t("並排成 {n} 欄", { n }), icon: has("cols2") ? "cols2" : "panel", fn: () => { snapshot(); const bs = state.blocks.slice(r.from, r.to + 1); state.blocks.splice(r.from, n, { id: bid(), type: "cols", text: "", cols: bs.map(one), w: bs.map(() => 1) }); state.selected.clear(); render(); changeSoon(); } } : null,
-        full && single && b.type === "heading" ? { label: folded.has(b.id) ? t("打開這一段") : t("收起這一段"), icon: "chevron", fn: () => foldToggle(b.id) } : null,
+        full && single && b.type === "heading" ? { label: folded.has(b.id) ? t("展開") : t("收合"), icon: "chevron", fn: () => foldToggle(b.id) } : null,
         opts.noAi ? null : { label: t("問 AI 改這裡"), icon: "sparkle", kbd: "⌘↩", fn: () => emit("ai", r) },
         { label: t("複製"), icon: "copy", kbd: "⌘C", fn: () => copySelected(false) },
         { label: t("剪下"), icon: has("cut") ? "cut" : "copy", kbd: "⌘X", fn: () => copySelected(true) },
@@ -1545,7 +1545,7 @@
         { label: t("移到最上面"), icon: has("top") ? "top" : "arrowUp", kbd: "⌥⇧⌘↑", disabled: r.from === 0, fn: () => moveSelected("top") },
         { label: t("移到最下面"), icon: has("bottom") ? "bottom" : "arrowUp", kbd: "⌥⇧⌘↓", disabled: r.to >= state.blocks.length - 1, fn: () => moveSelected("bottom") },
         pages && pages.length > 1 ? { label: t("移到別頁…"), icon: has("pages") ? "pages" : "layers", sub: pages.map((p) => ({ label: p.label, disabled: p.current, checked: p.current, fn: () => { const md = selectedMarkdown(); if (p.take(md) !== false) deleteSelected(); } })) } : null,
-        opts.splitPage && r.from > 0 ? { label: t("從這裡拆成新的一頁"), icon: has("pagebreak") ? "pagebreak" : "newdoc", fn: () => { const md = serialize(state.blocks.slice(r.from)); snapshot(); state.blocks = state.blocks.slice(0, r.from); state.selected.clear(); state.editing = null; render(); changeSoon.flush(); opts.splitPage(md); } } : null,
+        opts.splitPage && r.from > 0 ? { label: t("從此處分頁"), icon: has("pagebreak") ? "pagebreak" : "newdoc", fn: () => { const md = serialize(state.blocks.slice(r.from)); snapshot(); state.blocks = state.blocks.slice(0, r.from); state.selected.clear(); state.editing = null; render(); changeSoon.flush(); opts.splitPage(md); } } : null,
         opts.moveOut ? { label: t("移成新筆記"), icon: has("newdoc") ? "newdoc" : "note", fn: () => { const md = selectedMarkdown(); Promise.resolve(opts.moveOut(md)).then((ok) => { if (ok !== false) deleteSelected(); }); } } : null,
         "-",
         { label: t("刪除"), icon: "trash", kbd: "⌫", danger: true, fn: deleteSelected },
@@ -2088,10 +2088,10 @@
     function linkPop(f) {
       closePop(false);
       const id = f.el.closest(".bk-b").dataset.id, saved = f.caret(), a = PR.rich.linkAt(f.el);
-      if (!a && saved.start === saved.end) { if (PR.toast) PR.toast(t("先選起要變成連結的字")); return; }
+      if (!a && saved.start === saved.end) { if (PR.toast) PR.toast(t("請先選取文字")); return; }
       const sel = getSelection(), rect = sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : f.el.getBoundingClientRect();
       const el = popAt(rect, '<input class="bk-pop-in" spellcheck="false" placeholder="' + esc(t("貼上網址（https://…）")) + '" value="' + esc(a ? a.dataset.href || "" : "") + '">' +
-        (a ? '<button type="button" class="bk-pop-x" data-unlink>' + esc(t("拿掉連結")) + "</button>" : ""));
+        (a ? '<button type="button" class="bk-pop-x" data-unlink>' + esc(t("移除連結")) + "</button>" : ""));
       const input = el.querySelector("input");
       const apply = (url) => { f.el.focus(); f.setCaret(saved.start, saved.end); typingSnapshot(id); if (PR.rich.link(f.el, url)) onInput({ target: f.el }); };
       input.addEventListener("keydown", (e) => {
@@ -2172,7 +2172,7 @@
         if (!state.preview) return;
         Object.assign(state.preview, { md }, extra || {});
         const el = list.querySelector(":scope > .bk-preview .bk-pv-body");
-        if (el) el.innerHTML = md ? blocksHtml(md) : '<p class="bk-ph">' + esc(state.preview.note || t("正在想…")) + "</p>";
+        if (el) el.innerHTML = md ? blocksHtml(md) : '<p class="bk-ph">' + esc(state.preview.note || t("思考中…")) + "</p>";
         const head = list.querySelector(":scope > .bk-preview");
         if (head && extra && ("streaming" in extra || "label" in extra)) render();
       },

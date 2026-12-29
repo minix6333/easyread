@@ -1,5 +1,5 @@
 /* 在瀏覽器裡讀的這一頁多出來的東西（閱讀介面本身和程式同一份）：
-   - 右上「加入 FOLI」：一按就加，畫的線、寫的筆記、和 AI 的對話一起過去；程式沒開就先記著，打開時自動加。已經在文獻庫：點了在 FOLI 打開；
+   - 右上「加入 FOLI」：一按就加，畫的線、寫的筆記、和 AI 的對話一起過去；程式沒開就先記著，打開時自動加。已經在文獻庫：點了在 FOLI 開啟；
    - 左上 FOLI 標誌：看過的論文、這一篇的介紹頁、引用、改用瀏覽器原本的檢視器、這個網站不要用 FOLI 開；
    - 開得慢時的載入畫面、開不了時說清楚為什麼、下一步能做什麼；有密碼的 PDF 就地輸入；
    - AI 要開著 FOLI 才能用：沒連上時面板裡一張卡片，一按打開，連上了自己繼續。
@@ -31,10 +31,10 @@
   add.addEventListener("click", (e) => {
     e.stopPropagation();
     if (info && info.where === "library") return PR.menu(add, [
-      { label: t("在 FOLI 打開"), icon: "linkout", fn: () => openApp(key()) },
+      { label: t("在 FOLI 開啟"), icon: "linkout", fn: () => openApp(key()) },
       { label: t("分類"), icon: "tag", sub: tagItems() },
     ]);
-    if (info && info.pending) return PR.menu(add, [{ label: t("打開 FOLI（會自動加進去）"), icon: "linkout", fn: () => launch() }, { label: t("取消，先不要加"), icon: "x", fn: async () => { await api("cancel", { key: key() }); refresh(); } }]);
+    if (info && info.pending) return PR.menu(add, [{ label: t("開啟 FOLI 並加入"), icon: "linkout", fn: () => launch() }, { label: t("取消加入"), icon: "x", fn: async () => { await api("cancel", { key: key() }); refresh(); } }]);
     doAdd();
   });
   function openApp(id) { const a = PR.el("a", { href: "easyread://open?id=" + id + "&page=" + ((PR.pdfPage && PR.pdfPage()) || 1) }); document.body.append(a); a.click(); a.remove(); }
@@ -50,7 +50,7 @@
   X.launch = launch;
   const tagItems = () => {
     const have = new Set((info && info.tags) || []), all = [...new Set([...((info && info.app && info.app.tags) || []), ...have])];
-    return all.map((x) => ({ label: x, icon: "folder", checked: have.has(x), fn: async () => { await api("add", { key: key(), tags: [x] }); PR.toast(t("已放進「{x}」", { x: PR.esc(x) })); refresh(); } }));
+    return all.map((x) => ({ label: x, icon: "folder", checked: have.has(x), fn: async () => { await api("add", { key: key(), tags: [x] }); PR.toast(t("已加入「{x}」", { x: PR.esc(x) })); refresh(); } }));
   };
   async function doAdd(tags) {
     if (add.classList.contains("busy")) return;
@@ -62,15 +62,15 @@
       await fly;
       if (r.error) throw new Error(r.error);
       await refresh();
-      if (r.pending) return PR.toast(t("先記著了：下次打開 FOLI 會自動加進去，筆記一起帶過去"), { label: t("打開 FOLI"), fn: launch }, 7000);
+      if (r.pending) return PR.toast(t("已排入佇列，FOLI 開啟後自動加入"), { label: t("打開 FOLI"), fn: launch }, 7000);
       if (PR.burst) PR.burst(add);
       const tagsLeft = tagItems();
-      PR.toast(r.new === false ? t("文獻庫裡本來就有這一份，筆記合在一起了") : t("加進文獻庫了"), { label: tagsLeft.length ? t("放進分類…") : t("在 FOLI 打開"), fn: () => (tagsLeft.length ? PR.menu(add, tagItems()) : openApp(key())) }, 6000);
-    } catch (e) { state(""); PR.toast(t("沒加成：{msg}", { msg: PR.esc(e.message === "FOLI_OFF" ? t("FOLI 沒有開著") : e.message) })); refresh(); }
+      PR.toast(r.new === false ? t("文獻庫已有這份文件，筆記已合併") : t("已加入文獻庫"), { label: tagsLeft.length ? t("加入分類…") : t("在 FOLI 開啟"), fn: () => (tagsLeft.length ? PR.menu(add, tagItems()) : openApp(key())) }, 6000);
+    } catch (e) { state(""); PR.toast(t("加入失敗：{msg}", { msg: PR.esc(e.message === "FOLI_OFF" ? t("FOLI 未執行") : e.message) })); refresh(); }
   }
   X.add = doAdd;
   function state(s) {
-    const map = { "": ["folderplus", t("加入 FOLI"), t("加進文獻庫，畫的線和筆記一起帶過去")], busy: ["spin", t("加入中"), ""], library: ["check2", t("在文獻庫"), t("這一份已經在 FOLI：這裡畫的、寫的會同步過去")], pending: ["clock", t("等 FOLI 打開"), t("FOLI 打開後會自動加進文獻庫")] }[s];
+    const map = { "": ["folderplus", t("加入 FOLI"), t("加入文獻庫（含畫線與筆記）")], busy: ["spin", t("加入中"), ""], library: ["check2", t("在文獻庫"), t("已在 FOLI，變更會同步")], pending: ["clock", t("等待 FOLI"), t("FOLI 開啟後自動加入文獻庫")] }[s];
     add.className = "btn xt-add" + (s ? " " + s : "");
     add.title = map[2];
     add.innerHTML = '<i class="xt-ic">' + (map[0] === "spin" ? '<i class="spin"></i>' : ic(map[0])) + '</i><span class="xt-tx">' + map[1] + "</span>";
@@ -94,17 +94,17 @@
     const url = (info && info.url) || "", h = host(url), m = (info && info.meta) || {};
     const copy = (s, say) => navigator.clipboard.writeText(s).then(() => PR.toast(say));
     PR.menu(at, [
-      { label: t("看過的論文"), icon: "history", fn: () => window.open("/", "_blank") },
-      info && info.landing && { label: t("這一篇的介紹頁"), icon: "linkout", fn: () => window.open(info.landing, "_blank", "noopener") },
+      { label: t("瀏覽紀錄"), icon: "history", fn: () => window.open("/", "_blank") },
+      info && info.landing && { label: t("論文頁面"), icon: "linkout", fn: () => window.open(info.landing, "_blank", "noopener") },
       "-",
-      { label: t("複製連結"), icon: "link", fn: () => copy(url, t("連結複製好了")) },
-      m.title_en && { label: t("複製 BibTeX"), icon: "quote", fn: () => copy(bib(), t("BibTeX 複製好了")) },
+      { label: t("複製連結"), icon: "link", fn: () => copy(url, t("已複製連結")) },
+      m.title_en && { label: t("複製 BibTeX"), icon: "quote", fn: () => copy(bib(), t("已複製 BibTeX")) },
       { label: t("下載 PDF"), icon: "download", fn: () => { const a = PR.el("a", { href: "/p/" + key() + "/source.pdf", download: (m.title_en || "paper").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80) + ".pdf" }); a.click(); } },
       "-",
       { label: t("改用瀏覽器原本的檢視器"), icon: "browser", fn: () => leave().native(url) },
-      h && { label: t("{h} 的 PDF 都不要用 FOLI 開", { h }), icon: "eyeoff", fn: async () => { await api("skip", { host: h, on: true }); PR.toast(t("以後 {h} 的 PDF 用瀏覽器原本的方式開", { h: PR.esc(h) }), { label: t("还原"), fn: () => api("skip", { host: h, on: false }) }, 6000); } },
+      h && { label: t("不使用 FOLI 開啟 {h} 的 PDF", { h }), icon: "eyeoff", fn: async () => { await api("skip", { host: h, on: true }); PR.toast(t("{h} 的 PDF 將以瀏覽器開啟", { h: PR.esc(h) }), { label: t("还原"), fn: () => api("skip", { host: h, on: false }) }, 6000); } },
       "-",
-      { label: info && info.on ? t("到 FOLI") : t("打開 FOLI"), icon: "home", fn: launch },
+      { label: info && info.on ? t("前往 FOLI") : t("打開 FOLI"), icon: "home", fn: launch },
     ].filter(Boolean), { align: "left" });
   }
 
@@ -131,17 +131,17 @@
     PR.on("pages-built", done);
   }
   const WHY = {
-    html: ["lock", t("這個網址給的是網頁，不是 PDF"), t("可能要先登入，或要從那一頁自己點下載。")],
-    http: ["alertc", t("網站不給這份 PDF"), ""], network: ["wifioff", t("連不上這個網站"), t("看看網路，或等一下再試。")],
-    format: ["alertc", t("這個檔案不是 PDF"), ""], password: ["lock", t("這份 PDF 有密碼"), ""], gone: ["alertc", t("找不到這份 PDF 了"), t("網站上可能已經拿掉。")],
-    changed: ["alertc", t("網站上換成新的一版了"), t("這裡留著的筆記是舊版的；從原本的連結重新打開新版。")], unknown: ["alertc", t("不認得這個網址"), t("從原本的網頁再點一次。")], open: ["alertc", t("這份 PDF 打不開"), t("檔案可能壞了。")],
+    html: ["lock", t("這個網址給的是網頁，不是 PDF"), t("可能需要登入或手動下載。")],
+    http: ["alertc", t("網站拒絕存取"), ""], network: ["wifioff", t("無法連線到網站"), t("請檢查網路連線。")],
+    format: ["alertc", t("這個檔案不是 PDF"), ""], password: ["lock", t("這份 PDF 需要密碼"), ""], gone: ["alertc", t("找不到這份 PDF"), t("檔案可能已移除。")],
+    changed: ["alertc", t("網站已有新版本"), t("目前筆記屬於舊版，請從原連結開啟新版。")], unknown: ["alertc", t("不認得這個網址"), t("請從原網頁重新開啟。")], open: ["alertc", t("無法開啟這份 PDF"), t("檔案可能已損毀。")],
   };
   function fail(code, status, url) {
     done();
     const w = WHY[code] || WHY.open, h = host(url || "");
     const card = PR.el("div", { class: "xt-fail" }, '<div class="xf"><span class="xf-ic">' + PR.icon(PR.hasIcon(w[0]) ? w[0] : "alertc") + "</span><h2>" + w[1] + (status ? " <em>" + status + "</em>" : "") + "</h2><p>" + (w[2] || (h ? PR.esc(h) : "")) + "</p>" +
       (code === "password" ? '<form class="xf-pw"><input class="input" type="password" autocomplete="off" placeholder="' + t("密碼") + '"><button class="btn primary">' + t("打開") + "</button></form>" : "") +
-      '<div class="xf-a"><button class="btn' + (code === "password" ? "" : " primary") + '" data-xf="native">' + t("用瀏覽器打開") + '</button><button class="btn" data-xf="retry">' + t("再試一次") + '</button><button class="btn" data-xf="shelf">' + t("看過的論文") + "</button></div></div>");
+      '<div class="xf-a"><button class="btn' + (code === "password" ? "" : " primary") + '" data-xf="native">' + t("用瀏覽器打開") + '</button><button class="btn" data-xf="retry">' + t("再試一次") + '</button><button class="btn" data-xf="shelf">' + t("瀏覽紀錄") + "</button></div></div>");
     $("#paper").replaceChildren();
     body.append(card);
     body.classList.add("xt-failed");
@@ -152,7 +152,7 @@
       await api("retry", { key: X.key }); again();
     });
     const f = card.querySelector("form");
-    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return again(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); card.querySelector("p").textContent = t("密碼不對，再試一次"); f.querySelector("input").select(); }); }
+    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return again(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); card.querySelector("p").textContent = t("密碼不正確"); f.querySelector("input").select(); }); }
   }
   /* 閱讀頁自己讀不到時只會寫一行字：換成看得懂的卡片。這支比 main.js 晚跑，可能在這之前就已經失敗了 */
   async function why() {
@@ -170,10 +170,10 @@
       if (!p) continue;
       if (on) { if (old) old.remove(); continue; }
       if (old) continue;
-      const c = PR.el("div", { class: "xt-need" }, '<i class="xt-mark lg"></i><h3>' + t("AI 在 FOLI 裡") + "</h3><p>" + t("打開 FOLI，這裡就能問；它會讀整份 PDF 和你畫的線。") + '</p><button class="btn primary" data-xn="go">' + t("打開 FOLI") + '</button><button class="btn" data-xn="ext">' + ic("globe") + t("先用 ChatGPT、Claude") + "</button>");
+      const c = PR.el("div", { class: "xt-need" }, '<i class="xt-mark lg"></i><h3>' + t("AI 位於 FOLI") + "</h3><p>" + t("開啟 FOLI 以使用 AI。") + '</p><button class="btn primary" data-xn="go">' + t("打開 FOLI") + '</button><button class="btn" data-xn="ext">' + ic("globe") + t("使用 ChatGPT、Claude") + "</button>");
       p.append(c);
       if (!p._keep) { p._keep = new MutationObserver(() => { if (!X.on && !p.querySelector(":scope > .xt-need")) p.append(c); }); p._keep.observe(p, { childList: true }); }  // 面板重畫時會把它清掉
-      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等 FOLI 打開"); launch(); } else { const o = outer(); if (o && o.side) o.side.toggle(true); } });
+      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等待 FOLI"); launch(); } else { const o = outer(); if (o && o.side) o.side.toggle(true); } });
     }
     if (on && PR.chatModel && PR.chatModel.reload && !X.gated) { X.gated = true; }
   }
@@ -192,7 +192,7 @@
     if (m.id && m.id !== PR.pid) return;
     if (m.foli === "meta") return title(m.meta);
     if (m.foli === "remote") return PR.poll && PR.poll();
-    if (m.foli === "where") { const was = info && info.pending; return refresh().then(() => { if (was && info && info.where === "library") { if (PR.burst) PR.burst(add); PR.toast(t("加進文獻庫了，筆記也帶過去了"), { label: t("在 FOLI 打開"), fn: () => openApp(key()) }, 6000); } }); }  // 先記著的那一份，FOLI 打開後加進去了
+    if (m.foli === "where") { const was = info && info.pending; return refresh().then(() => { if (was && info && info.where === "library") { if (PR.burst) PR.burst(add); PR.toast(t("已加入文獻庫（含筆記）"), { label: t("在 FOLI 開啟"), fn: () => openApp(key()) }, 6000); } }); }  // 先記著的那一份，FOLI 打開後加進去了
     if (m.foli === "app") { gate(m.on); if (m.on) refresh(true); }
   };
   PR.on("pages-built", () => { setTimeout(() => refresh(), 60); });

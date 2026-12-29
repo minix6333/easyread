@@ -21,7 +21,7 @@
     vellum: { bg: ["rgba(255,255,255,.80)", "rgba(246,247,252,.70)"], ink: "#22232d", soft: "#5c5f70", faint: "#8f93a5", rule: "rgba(90,96,120,.24)", acc: "#4b4fe2", back: "#e9ebf2", fiber: 0.35, clear: 1 },
     receipt: Object.assign({}, WHITE, { bg: ["#ffffff", "#f6f6f4"], zig: 1, mono: 1, fiber: 0.3 }),
   };
-  const NAMES = { "": t("跟著深淺色"), plain: t("白紙"), ruled: t("橫線"), grid: t("方格"), dots: t("點陣"), legal: t("黃色便箋"), kraft: t("牛皮紙"), slate: t("黑卡"), blueprint: t("藍圖"), foil: t("鉻箔"), vellum: t("描圖紙"), receipt: t("收據") };
+  const NAMES = { "": t("依主題"), plain: t("白紙"), ruled: t("橫線"), grid: t("方格"), dots: t("點陣"), legal: t("黃色便箋"), kraft: t("牛皮紙"), slate: t("黑卡"), blueprint: t("藍圖"), foil: t("鉻箔"), vellum: t("描圖紙"), receipt: t("收據") };
   const look = (style, dark) => P[style || (dark ? "night" : "plain")] || P.plain;
   const vars = (k) => "--ink:" + k.ink + ";--ink-2:" + k.soft + ";--ink-3:" + k.faint + ";--rule:" + k.rule + ";--rule-2:" + k.rule + ";--accent:" + k.acc + ";--accent-ink:" + (k.dark ? "#17181d" : "#fff") + ";--surface:transparent;--surface-2:color-mix(in srgb," + k.ink + " 6%,transparent);--card:transparent;" +
     "--accent-soft:color-mix(in srgb," + k.acc + " 15%,transparent);--accent-soft-2:color-mix(in srgb," + k.acc + " 24%,transparent);--row-hover:color-mix(in srgb," + k.ink + " 7%,transparent);--fill:color-mix(in srgb," + k.ink + " 6%,transparent);--select:color-mix(in srgb," + k.acc + " 18%,transparent)";

@@ -12,7 +12,7 @@
     const w = 520, h = Math.min(860, Math.max(560, (window.screen && screen.availHeight) || 800) - 80);
     const left = Math.max(0, ((window.screen && screen.availWidth) || 1440) - w - 24);
     const win = window.open("/read/" + encodeURIComponent(PR.pid) + "?notes=1", "easyread-notes-" + PR.pid, "popup=yes,width=" + w + ",height=" + h + ",left=" + left + ",top=60");
-    if (!win) return PR.toast(PR.t("視窗沒開成（被瀏覽器擋下來了）"));
+    if (!win) return PR.toast(PR.t("瀏覽器封鎖了新視窗"));
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.toggleNotesPanel(false);
   };
   if (!only) return;

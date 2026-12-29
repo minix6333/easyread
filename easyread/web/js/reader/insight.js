@@ -65,11 +65,11 @@
           if (ev.total != null) { job.total = ev.total; if (ev.data) data = Object.assign(data || {}, { [kind]: ev.data }); }
           if (ev.n) job.n = ev.n;
           if (ev.part) merge(kind, ev.part);
-          if (ev.done) { data = Object.assign(data || {}, { [kind]: ev.data }); out = ev.data; if (ev.partial) PR.toast(PR.t("有幾頁沒做成，按「接著做」再試一次")); }
+          if (ev.done) { data = Object.assign(data || {}, { [kind]: ev.data }); out = ev.data; if (ev.partial) PR.toast(PR.t("部分頁面未完成")); }
           PR.emit("insight", kind);
         }
       }
-    } catch (e) { if (e.name !== "AbortError") PR.toast(PR.t("沒做成：{msg}", { msg: PR.esc(e.message) }), null, 6000); }
+    } catch (e) { if (e.name !== "AbortError") PR.toast(PR.t("執行失敗：{msg}", { msg: PR.esc(e.message) }), null, 6000); }
     delete jobs[kind];
     PR.emit("insight", kind);
     return out;
@@ -103,7 +103,7 @@
   function busyHtml(kind) {
     const j = jobs[kind];
     if (!j) return "";
-    return '<div class="gd-busy"><i class="orb busy"></i><span>' + (j.total > 1 ? PR.t("AI 正在讀：{n} / {total} 段", { n: j.n, total: j.total }) : PR.t("AI 正在讀整份…")) + '</span><span class="gd-bar"><i style="transform:scaleX(' + (j.total ? Math.max(0.04, j.n / j.total) : 0.04).toFixed(3) + ')"></i></span><button class="btn icon sm" data-gd="stop" data-k="' + kind + '" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button></div>";
+    return '<div class="gd-busy"><i class="orb busy"></i><span>' + (j.total > 1 ? PR.t("讀取中：{n} / {total}", { n: j.n, total: j.total }) : PR.t("讀取文件中…")) + '</span><span class="gd-bar"><i style="transform:scaleX(' + (j.total ? Math.max(0.04, j.n / j.total) : 0.04).toFixed(3) + ')"></i></span><button class="btn icon sm" data-gd="stop" data-k="' + kind + '" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button></div>";
   }
   const TABS = () => [["pages", "guide", PR.t("逐頁")], ["skim", "highlighter", PR.t("重點句")], ["map", "mind", PR.t("心智圖")]].concat(PR.figuresHtml ? [["figs", "gallery", PR.t("圖表")]] : []);
   function render() {
@@ -127,9 +127,9 @@
   }
   function pagesHtml() {
     const g = data.guide || {}, list = g.pages || [], total = pages().length;
-    if (!list.length && !jobs.guide) return empty("sparkle", PR.t("一頁一頁帶你讀"), PR.t("AI 先把整份讀過，再告訴你每一頁在講什麼、怎麼接上一頁、讀完該答得出什麼。"), "guide", PR.t("開始導讀"));
+    if (!list.length && !jobs.guide) return empty("sparkle", PR.t("逐頁導讀"), PR.t("逐頁整理重點、前後關聯與檢核問題。"), "guide", PR.t("開始導讀"));
     const part = (g.parts || []).map((p, i) => '<button class="gd-part" data-gp="' + p.a + '" style="flex:' + (p.b - p.a + 1) + '" title="' + PR.esc(p.t + "（" + p.a + "–" + p.b + "）\n" + p.s) + '"><i></i></button>').join("");  // i18n-ok 標點
-    const top = g.one ? '<div class="gd-one"><p>' + PR.md(g.one, { cite: false, xref: false }) + "</p>" + ((g.pre || []).length ? '<div class="gd-pre" title="' + PR.esc(PR.t("先備知識：不熟的點一下問 AI")) + '">' + g.pre.map((x) => '<button data-gd="pre" data-q="' + PR.esc(x) + '">' + PR.esc(x) + "</button>").join("") + "</div>" : "") +
+    const top = g.one ? '<div class="gd-one"><p>' + PR.md(g.one, { cite: false, xref: false }) + "</p>" + ((g.pre || []).length ? '<div class="gd-pre" title="' + PR.esc(PR.t("先備知識")) + '">' + g.pre.map((x) => '<button data-gd="pre" data-q="' + PR.esc(x) + '">' + PR.esc(x) + "</button>").join("") + "</div>" : "") +
       (part ? '<div class="gd-parts">' + part + '</div><div class="gd-pname"></div>' : "") + "</div>" : "";
     const by = new Map(list.map((x) => [x.p, x])), starts = new Map((g.parts || []).map((p) => [p.a, p]));
     let h = "";
@@ -139,25 +139,25 @@
       if (x) h += card(x); else if (jobs.guide) h += '<div class="gd-c wait" data-gc="' + p + '"><span class="n">' + p + "</span><i></i><i></i></div>";
     }
     const left = total - list.length;
-    return busyHtml("guide") + top + '<div class="gd-list">' + h + "</div>" + (left > 0 && !jobs.guide ? '<button class="btn line gd-left" data-gd="guide">' + PR.icon("sparkle", "sm") + PR.t("接著做剩下的 {n} 頁", { n: left }) + "</button>" : "");
+    return busyHtml("guide") + top + '<div class="gd-list">' + h + "</div>" + (left > 0 && !jobs.guide ? '<button class="btn line gd-left" data-gd="guide">' + PR.icon("sparkle", "sm") + PR.t("繼續處理剩餘 {n} 頁", { n: left }) + "</button>" : "");
   }
   function card(x) {
     const [icon, name] = KIND[x.k] || KIND.idea, md = (s) => PR.md(s || "", { cite: false, xref: false });
     return '<article class="gd-c k-' + x.k + (x.fresh ? " fresh" : "") + '" data-gc="' + x.p + '"><header><span class="n">' + x.p + '</span><b>' + md(x.t) + '</b><span class="k" title="' + PR.esc(name) + '">' + PR.icon(icon, "sm") + "</span></header>" +
       '<div class="more"><p class="s">' + md(x.s) + "</p>" + (x.w ? '<p class="w">' + PR.icon("l-link", "sm") + "<span>" + md(x.w) + "</span></p>" : "") + (x.m ? '<p class="m">' + md(x.m) + "</p>" : "") +
       (x.q ? '<button class="q" data-gd="quiz">' + PR.icon("question", "sm") + "<span>" + md(x.q) + "</span></button>" : "") +
-      '<div class="acts"><button data-gd="ask" title="' + PR.t("問這一頁") + '">' + PR.icon("sparkle", "sm") + '</button><button data-gd="note" title="' + PR.t("存進這一頁的筆記") + '">' + PR.icon("notepen", "sm") + '</button><button data-gd="copy" title="' + PR.t("複製") + '">' + PR.icon("copy", "sm") + "</button></div></div></article>";
+      '<div class="acts"><button data-gd="ask" title="' + PR.t("詢問本頁") + '">' + PR.icon("sparkle", "sm") + '</button><button data-gd="note" title="' + PR.t("儲存至本頁筆記") + '">' + PR.icon("notepen", "sm") + '</button><button data-gd="copy" title="' + PR.t("複製") + '">' + PR.icon("copy", "sm") + "</button></div></div></article>";
   }
   function skimHtml() {
     const items = ((data.skim || {}).items) || [];
-    if (!items.length && !jobs.skim) return empty("highlighter", PR.t("只看這些句子就抓得到重點"), PR.t("AI 把最值得看的原文挑出來，直接亮在頁面上。六種顏色代表定義、重點、方法、結果、例子、注意。"), "skim", PR.t("幫我畫重點"));
+    if (!items.length && !jobs.skim) return empty("highlighter", PR.t("重點句"), PR.t("標示重要原文，以六種顏色區分定義、重點、方法、結果、例子與注意事項。"), "skim", PR.t("標示重點"));
     const vis = items.filter(shown), by = new Map();
     vis.forEach((x) => by.set(x.p, (by.get(x.p) || []).concat(x)));
     return busyHtml("skim") + '<div class="gd-sk">' + [...by].map(([p, xs]) => '<div class="gd-skp" data-gc="' + p + '"><span class="n">' + p + "</span><div>" + xs.map((x) => '<button class="gd-q f-' + x.k + '" data-gq="' + x.id + '" title="' + PR.esc(FACET[x.k]) + '">' + PR.esc(x.q) + "</button>").join("") + "</div></div>").join("") + "</div>";
   }
   function mapHtml() {
     const root = (data.map || {}).root;
-    if (!root && !jobs.map) return empty("mind", PR.t("整份變成一張圖"), PR.t("觀念之間怎麼連一眼看完；點一個節點就翻到講它的那一頁，哪一支想看細一點再叫 AI 往下長。"), "map", PR.t("畫心智圖"));
+    if (!root && !jobs.map) return empty("mind", PR.t("整份心智圖"), PR.t("以節點呈現觀念關聯，點選可前往對應頁面。"), "map", PR.t("畫心智圖"));
     return busyHtml("map") + (root ? '<button class="gd-mini" data-gd="mind" title="' + PR.esc(PR.t("打開心智圖")) + '"></button>' : "");
   }
   /* 捲到第幾頁：那一格打開、其他收起來，捲到看得到的地方；分段的進度跟著亮 */
@@ -195,24 +195,24 @@
     if (k === "guide" || k === "skim" || k === "map") { const d = await PR.buildInsight(k); if (d && k === "skim") PR.toggleSkim(true); return; }
     if (k === "stop") return PR.stopInsight(b.dataset.k);
     if (k === "mind") return PR.openMind();
-    if (k === "more") return PR.menu(b, [{ label: PR.t("全部重做一次"), icon: "redo2", fn: () => PR.buildInsight(b.dataset.k, { redo: true }) }, { label: tab === "pages" ? PR.t("存成一份筆記") : PR.t("複製全部"), icon: tab === "pages" ? "notes" : "copy", fn: () => (tab === "pages" ? toNote() : copyAll()) }, "-",
-      { label: PR.t("丟掉"), icon: "trash", danger: true, fn: async () => { await PR.api("/api/p/" + PR.pid + "/insight/" + b.dataset.k, { method: "POST", body: { op: "forget" } }); data[b.dataset.k] = {}; PR.emit("insight", b.dataset.k); } }]);
-    if (k === "pre") return PR.chatAsk({ anchor: "", page: nowPage(), quote: "", draft: PR.t("讀這份之前要先會「{t}」。用最短的篇幅教我：是什麼、一個例子、這份哪裡會用到。", { t: b.dataset.q }) });
+    if (k === "more") return PR.menu(b, [{ label: PR.t("全部重做"), icon: "redo2", fn: () => PR.buildInsight(b.dataset.k, { redo: true }) }, { label: tab === "pages" ? PR.t("儲存為筆記") : PR.t("複製全部"), icon: tab === "pages" ? "notes" : "copy", fn: () => (tab === "pages" ? toNote() : copyAll()) }, "-",
+      { label: PR.t("捨棄"), icon: "trash", danger: true, fn: async () => { await PR.api("/api/p/" + PR.pid + "/insight/" + b.dataset.k, { method: "POST", body: { op: "forget" } }); data[b.dataset.k] = {}; PR.emit("insight", b.dataset.k); } }]);
+    if (k === "pre") return PR.chatAsk({ anchor: "", page: nowPage(), quote: "", draft: PR.t("簡要說明先備知識「{t}」：定義、範例、在本文件的用途。", { t: b.dataset.q }) });
     if (!x) return;
     if (k === "ask") return PR.chatAsk({ anchor: "", page: p, quote: "", draft: "" });
-    if (k === "quiz") return PR.chatAsk({ anchor: "", page: p, quote: "", text: PR.t("考我這一題，先不要給答案，等我回答再批改：{q}", { q: x.q }) });
+    if (k === "quiz") return PR.chatAsk({ anchor: "", page: p, quote: "", text: PR.t("以這一題測驗我，待我回答後再批改：{q}", { q: x.q }) });
     if (k === "copy") { navigator.clipboard.writeText(textOf(x)); return PR.toast(PR.t("已复制"), null, 1200); }
     if (k === "note") {
       const pn = ((S.reader || {}).page_notes || {})[p] || {}, old = pn.body || "";
       PR.commit(Object.assign({ op: "page_note", page: p, body: (old.trim() ? old.trimEnd() + "\n\n" : "") + textOf(x) }, pn.star ? { star: true } : {}));
-      return PR.toast(PR.t("存進第 {p} 頁的筆記了", { p }), PR.toggleNotesPanel ? { label: PR.t("去看看"), fn: () => PR.toggleNotesPanel(true, "page") } : null, 3200);
+      return PR.toast(PR.t("已儲存至第 {p} 頁筆記", { p }), PR.toggleNotesPanel ? { label: PR.t("查看"), fn: () => PR.toggleNotesPanel(true, "page") } : null, 3200);
     }
   });
-  const textOf = (x) => "**" + x.t + "**\n" + x.s + (x.m ? "\n- " + x.m : "") + (x.q ? "\n- " + PR.t("問自己：") + x.q : "");
+  const textOf = (x) => "**" + x.t + "**\n" + x.s + (x.m ? "\n- " + x.m : "") + (x.q ? "\n- " + PR.t("檢核：") + x.q : "");
   async function toNote() {
     const g = data.guide, m = (S.paper || {}).meta || {}, starts = new Map((g.parts || []).map((p) => [p.a, p]));
     const md = (g.one ? "> " + g.one + "\n\n" : "") + g.pages.map((x) => { const s = starts.get(x.p); return (s ? "## " + s.t + "\n" + s.s + "\n\n" : "") + "### " + x.t + " [p." + x.p + "](/read/" + PR.pid + "#page=" + x.p + ")\n" + x.s + (x.m ? "\n\n**" + x.m + "**" : ""); }).join("\n\n");
-    try { const n = await PR.api("/api/notes", { method: "POST", body: { title: (m.short_zh || m.title_zh || m.title_en || "") + " " + PR.t("導讀"), body: md, papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已存成獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); } catch (e) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(e.message) })); }
+    try { const n = await PR.api("/api/notes", { method: "POST", body: { title: (m.short_zh || m.title_zh || m.title_en || "") + " " + PR.t("導讀"), body: md, papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已儲存為獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); } catch (e) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
   function copyAll() { const xs = ((data.skim || {}).items || []).filter(shown); navigator.clipboard.writeText(tab === "skim" ? xs.map((x) => "- " + x.q + " (p." + x.p + ")").join("\n") : PR.mindMarkdown ? PR.mindMarkdown(data.map.root) : ""); PR.toast(PR.t("已复制"), null, 1200); }
 
@@ -276,9 +276,9 @@
     if (!bar) { bar = PR.el("div", { class: "sk-bar" }); (pdf() ? PR.$("#pageview") : body).append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
     const all = ((data.skim || {}).items || []), n = {};
     all.forEach((x) => { if (x.w > 3 - st.w) n[x.k] = (n[x.k] || 0) + 1; });
-    bar.innerHTML = Object.entries(FACET).filter(([k]) => all.some((x) => x.k === k)).map(([k, name]) => '<button class="sk-f f-' + k + (st.off.includes(k) ? " off" : "") + '" data-skf="' + k + '" title="' + PR.esc(PR.t("點一下：顯示或不顯示；點兩下：只看這一種")) + '"><i></i>' + name + "<em>" + (n[k] || 0) + "</em></button>").join("") + "<s></s>" +
-      '<span class="sk-w" title="' + PR.esc(PR.t("多寡：只看最關鍵的 → 全部")) + '">' + [1, 2, 3].map((w) => '<button data-skw="' + w + '" class="' + (st.w >= w ? "on" : "") + '"><i></i></button>').join("") + "</span><s></s>" +
-      '<button data-sks="-1" title="' + PR.esc(PR.t("上一句（⇧⇥）")) + '">' + PR.icon("up", "sm") + '</button><button data-sks="1" title="' + PR.esc(PR.t("下一句（⇥）")) + '">' + PR.icon("down", "sm") + '</button><button data-skx title="' + PR.esc(PR.t("關掉（H）")) + '">' + PR.icon("x", "sm") + "</button>";
+    bar.innerHTML = Object.entries(FACET).filter(([k]) => all.some((x) => x.k === k)).map(([k, name]) => '<button class="sk-f f-' + k + (st.off.includes(k) ? " off" : "") + '" data-skf="' + k + '" title="' + PR.esc(PR.t("點選切換；點兩下僅顯示此類")) + '"><i></i>' + name + "<em>" + (n[k] || 0) + "</em></button>").join("") + "<s></s>" +
+      '<span class="sk-w" title="' + PR.esc(PR.t("數量")) + '">' + [1, 2, 3].map((w) => '<button data-skw="' + w + '" class="' + (st.w >= w ? "on" : "") + '"><i></i></button>').join("") + "</span><s></s>" +
+      '<button data-sks="-1" title="' + PR.esc(PR.t("上一句（⇧⇥）")) + '">' + PR.icon("up", "sm") + '</button><button data-sks="1" title="' + PR.esc(PR.t("下一句（⇥）")) + '">' + PR.icon("down", "sm") + '</button><button data-skx title="' + PR.esc(PR.t("關閉（H）")) + '">' + PR.icon("x", "sm") + "</button>";
   }
   async function step(d) {
     const xs = flat();
@@ -320,7 +320,7 @@
     e.stopPropagation();
     cur = hit.id; PR.$$(".pv-skim > span").forEach((s) => s.classList.toggle("cur", s.dataset.sk === hit.id));
     const note = (color) => { const chars = PR.charsFor(n); chars.then((c) => { const idx = PR.quoteAt(c, hit.q); PR.commit({ op: "note", note: { id: PR.uid("n"), kind: "highlight", side: "pdf", page: n, color, quote: hit.q, rects: hit.rects.map((q) => q.map((v) => +v.toFixed(4))), range: idx ? [idx[0], idx[idx.length - 1] + 1] : undefined, anchor: (PR.blockAt && PR.blockAt((hit.rects[0][0] + hit.rects[0][2]) / 2, (hit.rects[0][1] + hit.rects[0][3]) / 2, n)) || "", body: "", created: PR.nowIso(), updated: PR.nowIso() } }); if (PR.renderPdfMarks) PR.renderPdfMarks(n); }); };
-    PR.menu({ x: e.clientX, y: e.clientY }, [{ head: FACET[hit.k] }, { label: PR.t("留下來：變成我的畫線"), icon: "highlighter", fn: () => note({ def: "blue", how: "green", res: "purple", eg: "teal", care: "orange" }[hit.k] || "yellow") }, { label: PR.t("解釋這一句"), icon: "sparkle", fn: () => PR.chatAsk({ anchor: "", page: n, quote: hit.q, text: PR.t("用白話解釋這一句，它在整份裡為什麼重要？") }) }, { label: PR.t("問別的…"), icon: "l-message-circle", fn: () => PR.chatAsk({ anchor: "", page: n, quote: hit.q }) }, { label: PR.t("複製"), icon: "copy", fn: () => navigator.clipboard.writeText(hit.q) }]);
+    PR.menu({ x: e.clientX, y: e.clientY }, [{ head: FACET[hit.k] }, { label: PR.t("儲存為畫線"), icon: "highlighter", fn: () => note({ def: "blue", how: "green", res: "purple", eg: "teal", care: "orange" }[hit.k] || "yellow") }, { label: PR.t("解釋這一句"), icon: "sparkle", fn: () => PR.chatAsk({ anchor: "", page: n, quote: hit.q, text: PR.t("說明這一句的意思與在全文中的作用。") }) }, { label: PR.t("其他問題…"), icon: "l-message-circle", fn: () => PR.chatAsk({ anchor: "", page: n, quote: hit.q }) }, { label: PR.t("複製"), icon: "copy", fn: () => navigator.clipboard.writeText(hit.q) }]);
   }, true);
   document.addEventListener("keydown", (e) => {
     if (!on || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("textarea, input, [contenteditable]")) || (PR.presenting && PR.presenting()) || (PR.wallOpen && PR.wallOpen())) return;

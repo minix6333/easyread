@@ -174,11 +174,11 @@
     return q;
   }
   const TEMPLATES = () => { const d = new Date(), day = d.getMonth() + 1 + "/" + d.getDate(); return [
-    { label: t("空白的一張"), icon: "note", keys: "⌘↩", fn: () => fresh() },
-    { label: t("開會：每一段記時間"), icon: "clock", fn: () => fresh({ data: { style: "ruled", clock: true, size: "l", text: "# " + t("會議") + " " + day + "\n" } }) },
-    { label: t("待辦清單"), icon: "todo", fn: () => fresh({ data: { style: "legal", text: "# " + t("要做的") + "\n- [ ] " } }) },
-    { label: t("小張的"), icon: "sticky", fn: () => fresh({ data: { style: "legal", size: "s" } }) },
-    { label: t("黑卡：想法"), icon: "bulb", fn: () => fresh({ data: { style: "slate" } }) },
+    { label: t("空白"), icon: "note", keys: "⌘↩", fn: () => fresh() },
+    { label: t("會議：記錄時間"), icon: "clock", fn: () => fresh({ data: { style: "ruled", clock: true, size: "l", text: "# " + t("會議") + " " + day + "\n" } }) },
+    { label: t("待辦清單"), icon: "todo", fn: () => fresh({ data: { style: "legal", text: "# " + t("待辦") + "\n- [ ] " } }) },
+    { label: t("小張"), icon: "sticky", fn: () => fresh({ data: { style: "legal", size: "s" } }) },
+    { label: t("黑色卡片：想法"), icon: "bulb", fn: () => fresh({ data: { style: "slate" } }) },
   ]; };
 
   /* ---------- 打開、收起來 ---------- */
@@ -262,7 +262,7 @@
     }
     bump(bin);
     store.patch(q.s, { deleted: true }); q.busy = false; const s = q.s; rid(q); run(); paintBar();
-    PR.toast(t("揉掉了"), { label: t("還原"), fn: () => back(s) }, 6000);
+    PR.toast(t("已刪除"), { label: t("還原"), fn: () => back(s) }, 6000);
   }
   /* 拿回來：從垃圾桶（一團攤開）或抽屜飛回桌上 */
   function back(s, from) {
@@ -288,7 +288,7 @@
     }
     bump(box);
     store.patch(q.s, { archived: true }); q.busy = false; const s = q.s; rid(q); run(); paintBar();
-    PR.toast(t("收進抽屜了"), { label: t("還原"), fn: () => back(s, Object.assign(p, { s: 0.1 })) }, 5000);
+    PR.toast(t("已封存"), { label: t("還原"), fn: () => back(s, Object.assign(p, { s: 0.1 })) }, 5000);
   }
   async function toNote(q) {
     if (!q || q.busy || q.empty) return;
@@ -311,8 +311,8 @@
   }
 
   /* ---------- 旁邊那一排：正在寫的這張 ---------- */
-  const TOOLS = [["paper", "palette", t("換一種紙")], ["size", "expand", t("大張、小張")], ["todo", "todo", t("待辦（打「[] 」也行）")], ["clock", "clock", t("開會：每一段記下時間")], ["image", "image", t("放圖片（直接貼上也行）")], ["ai", "sparkle", t("AI 整理成重點、決定、待辦")], 0,
-    ["float", "pip", t("浮在最上面，邊開會邊記")], ["note", "newdoc", t("變成一份筆記")], ["plane", "send", t("收進抽屜")], ["bin", "trash", t("揉掉（⌘⌫）")]];
+  const TOOLS = [["paper", "palette", t("紙張樣式")], ["size", "expand", t("切換大小")], ["todo", "todo", t("待辦（[]）")], ["clock", "clock", t("會議：記錄時間")], ["image", "image", t("插入圖片")], ["ai", "sparkle", t("AI 整理成重點、決定、待辦")], 0,
+    ["float", "pip", t("置於最上層")], ["note", "newdoc", t("轉換為筆記")], ["plane", "send", t("封存")], ["bin", "trash", t("刪除（⌘⌫）")]];
   tools.innerHTML = TOOLS.map((x) => (x ? '<button type="button" class="btn icon" data-a="' + x[0] + '" title="' + (PR.kbd ? PR.kbd(x[2]) : x[2]) + '" data-side="left">' + ic(x[1]) + "</button>" : "<i></i>")).join("");
   tools.addEventListener("mousedown", (e) => e.preventDefault());
   tools.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b && act) run1(b.dataset.a, b); });
@@ -369,9 +369,9 @@
   /* ---------- 下面那一排 ---------- */
   function paintBar() {
     const n = store.list((s) => s.archived && !s.deleted).length, d = store.list((s) => s.deleted).length;
-    bar.innerHTML = '<div class="dk-b"><button type="button" class="btn icon big" data-b="new" title="' + (PR.kbd ? PR.kbd(t("新的一張（⌘↩）")) : t("新的一張（⌘↩）")) + '">' + PR.icon("plus") + '</button><button type="button" class="btn icon thin" data-b="kinds" title="' + t("開會、待辦、小張…") + '">' + ic("chevron") + "</button><i></i>" +
-      '<button type="button" class="btn icon' + (tidy ? " lit" : "") + '" data-b="tidy" title="' + (tidy ? t("散開") : t("排整齊")) + '">' + ic(tidy ? "shuffle" : "wall") + '</button><button type="button" class="btn icon" data-b="box" title="' + t("抽屜：收起來的、找一張") + '">' + ic("inbox") + (n ? "<em>" + n + "</em>" : "") + '</button><button type="button" class="btn icon" data-b="bin" title="' + t("揉掉的") + '">' + ic("trash") + (d ? "<em>" + d + "</em>" : "") + "</button><i></i>" +
-      '<button type="button" class="btn icon" data-b="close" title="' + (PR.kbd ? PR.kbd(t("收起來（⌘J）")) : t("收起來（⌘J）")) + '">' + ic("x") + '</button></div><div class="dk-d" aria-hidden="true"><span data-d="bin">' + ic("trash") + t("揉掉") + '</span><span data-d="plane">' + ic("send") + t("收進抽屜") + '</span><span data-d="note">' + ic("newdoc") + t("變成筆記") + "</span></div>";
+    bar.innerHTML = '<div class="dk-b"><button type="button" class="btn icon big" data-b="new" title="' + (PR.kbd ? PR.kbd(t("新增（⌘↩）")) : t("新增（⌘↩）")) + '">' + PR.icon("plus") + '</button><button type="button" class="btn icon thin" data-b="kinds" title="' + t("樣式") + '">' + ic("chevron") + "</button><i></i>" +
+      '<button type="button" class="btn icon' + (tidy ? " lit" : "") + '" data-b="tidy" title="' + (tidy ? t("展開") : t("整理")) + '">' + ic(tidy ? "shuffle" : "wall") + '</button><button type="button" class="btn icon" data-b="box" title="' + t("封存") + '">' + ic("inbox") + (n ? "<em>" + n + "</em>" : "") + '</button><button type="button" class="btn icon" data-b="bin" title="' + t("最近刪除") + '">' + ic("trash") + (d ? "<em>" + d + "</em>" : "") + "</button><i></i>" +
+      '<button type="button" class="btn icon" data-b="close" title="' + (PR.kbd ? PR.kbd(t("關閉（⌘J）")) : t("關閉（⌘J）")) + '">' + ic("x") + '</button></div><div class="dk-d" aria-hidden="true"><span data-d="bin">' + ic("trash") + t("刪除") + '</span><span data-d="plane">' + ic("send") + t("封存") + '</span><span data-d="note">' + ic("newdoc") + t("轉換為筆記") + "</span></div>";
   }
   bar.addEventListener("mousedown", (e) => e.preventDefault());
   bar.addEventListener("click", (e) => {
@@ -390,7 +390,7 @@
   let dq = "";
   function openDrawer(k) {
     drawer.dataset.k = k; dq = "";
-    drawer.innerHTML = '<header><div class="seg"><button type="button" data-k="box" class="' + (k === "box" ? "on" : "") + '">' + t("收起來的") + '</button><button type="button" data-k="bin" class="' + (k === "bin" ? "on" : "") + '">' + t("揉掉的") + '</button></div><label class="dk-q">' + ic("search") + '<input type="text" spellcheck="false" placeholder="' + t("找一張") + '"></label><button type="button" class="btn icon" data-x>' + ic("x") + '</button></header><div class="dk-l"></div>';
+    drawer.innerHTML = '<header><div class="seg"><button type="button" data-k="box" class="' + (k === "box" ? "on" : "") + '">' + t("封存") + '</button><button type="button" data-k="bin" class="' + (k === "bin" ? "on" : "") + '">' + t("最近刪除") + '</button></div><label class="dk-q">' + ic("search") + '<input type="text" spellcheck="false" placeholder="' + t("搜尋") + '"></label><button type="button" class="btn icon" data-x>' + ic("x") + '</button></header><div class="dk-l"></div>';
     drawer.classList.add("open"); root.classList.add("drawer"); fillDrawer();
     const i = $("input", drawer); i.addEventListener("input", () => { dq = i.value.trim().toLowerCase(); fillDrawer(); }); setTimeout(() => i.focus(), 60);
   }
@@ -399,7 +399,7 @@
   function fillDrawer() {
     const k = drawer.dataset.k, box = $(".dk-l", drawer), list = store.list((s) => (k === "bin" ? s.deleted : s.archived && !s.deleted)).filter((s) => !dq || plain(s.text).toLowerCase().includes(dq)), dark = X.dark();
     for (const q of S.values()) q.el.classList.toggle("dim", !!dq && !plain(q.s.text).toLowerCase().includes(dq));
-    box.innerHTML = list.slice(0, 80).map((s) => { const L = PR.paper.look(s.style, dark), ls = plain(s.text).split("\n").filter((x) => x.trim()); return '<div class="dk-c" data-id="' + s.id + '" role="button" tabindex="0" style="' + PR.paper.vars(L) + '"><canvas></canvas><b>' + PR.esc((ls[0] || t("（空白）")).slice(0, 60)) + "</b><p>" + PR.esc(ls.slice(1, 7).join("\n").slice(0, 220)) + "</p><small>" + X.when(s) + "</small>" + (k === "bin" ? "" : '<button type="button" class="btn icon" data-del title="' + t("揉掉") + '">' + ic("trash") + "</button>") + "</div>"; }).join("") || '<div class="dk-0">' + (PR.art ? PR.art(k === "bin" ? "trash" : "inbox", "sm") : "") + "<span>" + (dq ? t("沒有找到") : k === "bin" ? t("沒有揉掉的紙。揉掉的會留 30 天") : t("寫完的紙收進來，之後在這裡找得到")) + "</span></div>";
+    box.innerHTML = list.slice(0, 80).map((s) => { const L = PR.paper.look(s.style, dark), ls = plain(s.text).split("\n").filter((x) => x.trim()); return '<div class="dk-c" data-id="' + s.id + '" role="button" tabindex="0" style="' + PR.paper.vars(L) + '"><canvas></canvas><b>' + PR.esc((ls[0] || t("（空白）")).slice(0, 60)) + "</b><p>" + PR.esc(ls.slice(1, 7).join("\n").slice(0, 220)) + "</p><small>" + X.when(s) + "</small>" + (k === "bin" ? "" : '<button type="button" class="btn icon" data-del title="' + t("刪除") + '">' + ic("trash") + "</button>") + "</div>"; }).join("") || '<div class="dk-0">' + (PR.art ? PR.art(k === "bin" ? "trash" : "inbox", "sm") : "") + "<span>" + (dq ? t("沒有找到") : k === "bin" ? t("沒有刪除的記事（保留 30 天）") : t("沒有封存的記事")) + "</span></div>";
     box.querySelectorAll(".dk-c").forEach((c) => PR.paper.paint(c.firstChild, (store.all.get(c.dataset.id) || {}).style, 168, 204, dpr, dark));
   }
   drawer.addEventListener("click", (e) => {
@@ -489,7 +489,7 @@
       else if (on && !leaving && !s.archived && !s.deleted && !s._new) { const n = add(s, { x: W / 2, y: -200, s: 0.5, z: 80 }); toGL(); layout(); send(n, { push: 0.7 }); fly(); }
       if (on) paintBar();
     } else if (ev === "gone" && q && q !== act) { if (on) toGL(); rid(q); if (on) run(); }
-    else if (ev === "offline") { if (!store.warned) { store.warned = true; PR.toast(t("還沒存進去，連上就會自動存")); setTimeout(() => { store.warned = false; }, 20000); } }
+    else if (ev === "offline") { if (!store.warned) { store.warned = true; PR.toast(t("尚未儲存，連線後自動儲存")); setTimeout(() => { store.warned = false; }, 20000); } }
   });
   new MutationObserver(() => brush()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   addEventListener("resize", PR.debounce(() => { if (!on) return; resize(); for (const q of S.values()) q.measure(q === act ? (H - 128) / fit(q) : q.minH * 1.35); layout(); for (const q of S.values()) if (q.b) { Object.assign(q.b.v, q.goal, { z: 0, bend: 0, rx: 0, ry: 0 }); Object.assign(q.b.to, q.b.v); } settle(); }, 90));

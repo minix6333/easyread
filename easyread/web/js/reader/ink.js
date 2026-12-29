@@ -140,7 +140,7 @@
   const FIRE = "M12.600 1.500c.6 3.600-1.300 5.300-2.900 7-1.600 1.800-3.900 3.800-3.900 7.300a6.300 6.300 0 0 0 12.600 0c0-2.500-1.100-4.400-2.200-5.900-.3 1.300-.9 2.100-1.900 2.600.4-4.300-.5-8.300-1.700-11z";
   const MARKS = { check: '<path d="M6.800 12.400l3.500 3.500 7-7.400"/>', cross: '<path d="M8 8l8 8M16 8l-8 8"/>', ask: '<path d="M9.100 9.300a3 3 0 1 1 4.500 2.700c-1 .6-1.600 1.200-1.600 2.300M12 17.300v.1"/>', bang: '<path d="M12 6.600v6.600M12 17.200v.1"/>' };
   const SOLID = { star: STAR, heart: HEART, flag: FLAG, bulb: BULB, fire: FIRE };
-  PR.INK_STAMPS = [["star", PR.t ? PR.t("星星") : ""], ["check", PR.t ? PR.t("打勾") : ""], ["cross", PR.t ? PR.t("打叉") : ""], ["ask", PR.t ? PR.t("看不懂") : ""], ["bang", PR.t ? PR.t("注意") : ""], ["bulb", PR.t ? PR.t("想法") : ""],
+  PR.INK_STAMPS = [["star", PR.t ? PR.t("星星") : ""], ["check", PR.t ? PR.t("勾選") : ""], ["cross", PR.t ? PR.t("叉號") : ""], ["ask", PR.t ? PR.t("說明") : ""], ["bang", PR.t ? PR.t("注意") : ""], ["bulb", PR.t ? PR.t("想法") : ""],
     ["heart", PR.t ? PR.t("喜歡") : ""], ["fire", PR.t ? PR.t("重要") : ""], ["flag", PR.t ? PR.t("旗子") : ""], ["num", PR.t ? PR.t("編號：一直點就 1、2、3…") : ""], ["t:考", PR.t ? PR.t("會考") : ""], ["t:背", PR.t ? PR.t("要背") : ""]];  // i18n-ok 印章上的字
   /* 印章的內容：24×24 的一塊 */
   function glyph(k) {
@@ -223,13 +223,13 @@
   function barHtml() {
     const b = (k, icon, title, active) => '<button data-ik="' + k + '" class="' + (active ? "on" : "") + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
     const tool = st.tool, stampIcon = '<svg class="i sm ink-g c-' + st.stamp.c + '" viewBox="0 0 24 24">' + glyph(st.stamp.k === "num" ? "num:1" : st.stamp.k) + "</svg>";
-    return (sub === "shape" ? '<div class="ib-sub">' + SHAPES.map((k) => '<button data-shape="' + k + '" class="' + (st.shape.k === k ? "on" : "") + '" title="' + PR.esc({ line: PR.t("直線"), arrow: PR.t("箭頭"), rect: PR.t("方框"), tape: PR.t("膠帶：蓋住一塊，背的時候點一下掀開"), oval: PR.t("圓"), tri: PR.t("三角形") }[k]) + '">' + PR.icon(SHAPE_ICON[k], "sm") + "</button>").join("") + "</div>"
+    return (sub === "shape" ? '<div class="ib-sub">' + SHAPES.map((k) => '<button data-shape="' + k + '" class="' + (st.shape.k === k ? "on" : "") + '" title="' + PR.esc({ line: PR.t("直線"), arrow: PR.t("箭頭"), rect: PR.t("方框"), tape: PR.t("遮罩"), oval: PR.t("圓形"), tri: PR.t("三角形") }[k]) + '">' + PR.icon(SHAPE_ICON[k], "sm") + "</button>").join("") + "</div>"
       : sub === "stamp" ? '<div class="ib-sub stamps">' + PR.INK_STAMPS.map(([k, name]) => '<button data-stamp="' + PR.esc(k) + '" class="' + (st.stamp.k === k ? "on" : "") + '" title="' + PR.esc(name) + '"><svg class="i ink-g c-' + st.stamp.c + '" viewBox="0 0 24 24">' + glyph(k === "num" ? "num:1" : k) + "</svg></button>").join("") + "</div>" : "") +
-      '<div class="ib-row"><div class="ib-tools">' + b("pen", "pen", PR.t("鋼筆（P）"), tool === "pen") + b("mark", "highlighter", PR.t("螢光筆（M）"), tool === "mark") + b("shape", SHAPE_ICON[st.shape.k] || "shapes", PR.t("圖形（S）；再按一次換一種"), tool === "shape") +
-      '<button data-ik="stamp" class="' + (tool === "stamp" ? "on" : "") + '" title="' + PR.esc(PR.t("印章（T）；再按一次換一種")) + '">' + stampIcon + "</button>" + b("eraser", "eraser", PR.t("橡皮擦（E）：整筆擦掉"), tool === "eraser") + "</div><s></s>" +
+      '<div class="ib-row"><div class="ib-tools">' + b("pen", "pen", PR.t("鋼筆（P）"), tool === "pen") + b("mark", "highlighter", PR.t("螢光筆（M）"), tool === "mark") + b("shape", SHAPE_ICON[st.shape.k] || "shapes", PR.t("圖形（S）"), tool === "shape") +
+      '<button data-ik="stamp" class="' + (tool === "stamp" ? "on" : "") + '" title="' + PR.esc(PR.t("印章（T）")) + '">' + stampIcon + "</button>" + b("eraser", "eraser", PR.t("橡皮擦（E）"), tool === "eraser") + "</div><s></s>" +
       '<div class="ib-colors">' + COLORS.map((c, i) => '<button data-ink="' + c + '" class="c-' + c + (cur().c === c && tool !== "eraser" ? " on" : "") + '" title="' + PR.esc(PR.t("顏色（{n}）", { n: i + 1 })) + '"></button>').join("") + "</div><s></s>" +
       '<div class="ib-sizes">' + [0, 1, 2].map((i) => '<button data-w="' + i + '" class="' + ((cur().w == null ? 1 : cur().w) === i && tool !== "eraser" ? "on" : "") + '" title="' + PR.esc([PR.t("細"), PR.t("中"), PR.t("粗")][i]) + '"><i></i></button>').join("") + "</div><s></s>" +
-      b("undo", "undo2", PR.t("復原（⌘Z）")) + b("redo", "redo2", PR.t("重做（⌘⇧Z）")) + '<button data-ik="done" class="ib-done" title="' + PR.esc(PR.t("畫好了（Esc）")) + '">' + PR.icon("check", "sm") + "</button></div>";
+      b("undo", "undo2", PR.t("復原（⌘Z）")) + b("redo", "redo2", PR.t("重做（⌘⇧Z）")) + '<button data-ik="done" class="ib-done" title="' + PR.esc(PR.t("完成（Esc）")) + '">' + PR.icon("check", "sm") + "</button></div>";
   }
   function paintBar() {
     if (!bar) return;
@@ -500,11 +500,11 @@
     render();
     if (pop) pop.remove();
     const [x0, y0, x1] = n.ui.box, act = (a, icon, title) => '<button data-ip="' + a + '" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + "</button>";
-    pop = PR.el("div", { class: "ink-pop" + (y0 < 0.09 ? " low" : "") }, act("note", "note", PR.t("寫一句話（變成頁邊的標籤）")) + (PR.canChat && PR.canChat() && PR.feature("chat") ? act("ask", "sparkle", PR.t("問 AI：我圈的這一塊")) : "") + act("draw", "pen", PR.t("接著畫")) + act("del", "trash", PR.t("删除")));
+    pop = PR.el("div", { class: "ink-pop" + (y0 < 0.09 ? " low" : "") }, act("note", "note", PR.t("新增標籤")) + (PR.canChat && PR.canChat() && PR.feature("chat") ? act("ask", "sparkle", PR.t("詢問 AI")) : "") + act("draw", "pen", PR.t("繼續")) + act("del", "trash", PR.t("删除")));
     Object.assign(pop.style, { left: Math.max(4, Math.min(82, (x0 + x1) * 50)) + "%", top: (y0 < 0.09 ? n.ui.box[3] : y0) * 100 + "%" });
     el.append(pop);
   }
-  const remove = (id) => { PR.commit({ op: "note_del", id }); render(); if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(); PR.toast(PR.t("已刪除這張手繪"), { label: PR.t("撤销"), fn: () => PR.undo && PR.undo() }, 3200); };
+  const remove = (id) => { PR.commit({ op: "note_del", id }); render(); if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(); PR.toast(PR.t("已刪除手繪"), { label: PR.t("撤销"), fn: () => PR.undo && PR.undo() }, 3200); };
   /* 一條線只有兩三個像素寬，要剛好點中太難：旁邊 9 px 以內也算點到它。只看「點一下」和「已經選起來的再拖」——
      沒選起來就從線旁邊拖，是在選底下的字，不能擋。膠帶有自己的點法（背誦），放映時點一下是下一頁，都不算 */
   function near(e) {

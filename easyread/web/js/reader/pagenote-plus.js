@@ -13,7 +13,7 @@
   const pdf = () => !!(PR.pdfMain && PR.pdfMain());
   const live = (id) => { const n = ((S.reader || {}).notes || {})[id]; return n && !n.deleted ? n : null; };
   const nodes = () => (PR.pageNodes ? PR.pageNodes() : []);
-  PR.NOTE_TAGS = [["key", "starfill", PR.t("重點")], ["doubt", "qmark", PR.t("看不懂")], ["todo", "todo", PR.t("待辦")], ["warn", "alertc", PR.t("注意")], ["idea", "bulb", PR.t("想法")]];
+  PR.NOTE_TAGS = [["key", "starfill", PR.t("重點")], ["doubt", "qmark", PR.t("說明")], ["todo", "todo", PR.t("待辦")], ["warn", "alertc", PR.t("注意")], ["idea", "bulb", PR.t("想法")]];
   const ICON = Object.fromEntries(PR.NOTE_TAGS.map(([k, i]) => [k, i]));
   PR.noteTag = (n) => ((n || {}).ui || {}).tag || "";
   function repaint() { PR.renderPdfMarks && PR.renderPdfMarks(); PR.renderFlags && PR.renderFlags(); PR.renderMargin && PR.renderMargin(); if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(); }
@@ -30,7 +30,7 @@
   PR.tagMark = function (n) {
     const t = PR.noteTag(n);
     if (!ICON[t]) return "";
-    if (t === "todo") return '<button class="nt nt-todo' + (n.ui.done ? " done" : "") + '" data-nt-done title="' + PR.esc(n.ui.done ? PR.t("還沒做完") : PR.t("做完了")) + '">' + PR.icon("check", "sm") + "</button>";
+    if (t === "todo") return '<button class="nt nt-todo' + (n.ui.done ? " done" : "") + '" data-nt-done title="' + PR.esc(n.ui.done ? PR.t("尚未完成") : PR.t("已完成")) + '">' + PR.icon("check", "sm") + "</button>";
     return '<i class="nt nt-' + t + '" title="' + PR.esc(PR.NOTE_TAGS.find((x) => x[0] === t)[2]) + '">' + PR.icon(ICON[t], "sm") + "</i>";
   };
   PR.tagRow = (n) => '<span class="nt-row">' + PR.NOTE_TAGS.map(([k, icon, name]) => '<button data-nt="' + k + '" class="nt-' + k + (PR.noteTag(n) === k ? " on" : "") + '" title="' + PR.esc(name) + '">' + PR.icon(icon, "sm") + "</button>").join("") + "</span>";
@@ -68,9 +68,9 @@
         const n = { id: PR.uid("n"), kind: "note", side: "pdf", page: spot.page, at: [+spot.x.toFixed(4), +spot.y.toFixed(4)], color: PR.ls.get("easyread-note-color", "yellow"), body: "![](" + d.src + ")", created: PR.nowIso(), ui: { pin: true, x: +(spot.x + i * 0.02).toFixed(4), y: +(spot.y + i * 0.03).toFixed(4), w } };
         PR.saveNote(n);
         i++;
-      } catch (e) { PR.toast(PR.t("圖片沒附上：{msg}", { msg: PR.esc(e.message) })); }
+      } catch (e) { PR.toast(PR.t("無法附加圖片：{msg}", { msg: PR.esc(e.message) })); }
     }
-    if (i) { repaint(); PR.toast(PR.t("圖貼在第 {p} 頁了：抓右下角改大小，拖著換位置", { p: spot.page }), null, 2600); }
+    if (i) { repaint(); PR.toast(PR.t("圖片已加入第 {p} 頁", { p: spot.page }), null, 2600); }
   }
   /* 上次在這份文件的筆記裡沒收好的白板、語音（drafts.js）：放回原來那一則；本來就是新的、找不到了，就放進現在這一頁的筆記 */
   let restored = false;
@@ -95,7 +95,7 @@
       },
       said(k) {
         repaint();
-        PR.toast(k === "board" ? PR.t("上次沒收好的白板，放回筆記裡了") : PR.t("上次沒收好的語音，放回筆記裡了"), { label: PR.t("看看"), fn: () => PR.toggleNotesPanel && PR.toggleNotesPanel(true) }, 6000);
+        PR.toast(k === "board" ? PR.t("已還原未儲存的白板") : PR.t("已還原未儲存的語音"), { label: PR.t("檢視"), fn: () => PR.toggleNotesPanel && PR.toggleNotesPanel(true) }, 6000);
       },
     });
   }
@@ -121,10 +121,10 @@
     const r = on && (nodes()[p - 1] || { node: document }).node.querySelector(".pv-rib");
     if (r && r.animate) r.animate([{ transform: "translateY(-100%)" }, { transform: "translateY(12%)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" });
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel();
-    PR.toast(on ? PR.t("第 {p} 頁加了書籤（⇧B 在書籤之間跳）", { p }) : PR.t("第 {p} 頁的書籤拿掉了", { p }), null, 1500);
+    PR.toast(on ? PR.t("第 {p} 頁已加入書籤", { p }) : PR.t("第 {p} 頁已移除書籤", { p }), null, 1500);
   };
-  PR.nextStar = function (d) { const l = Object.keys((S.reader || {}).page_notes || {}).map(Number).filter(starred).sort((a, b) => a - b), p = PR.pdfPage(); if (!l.length) return PR.toast(PR.t("還沒有書籤：按 B 加一個"), null, 1500); const n = d < 0 ? l.slice().reverse().find((x) => x < p) || l[l.length - 1] : l.find((x) => x > p) || l[0]; PR.jumpedAt = Date.now(); PR.openPage(n); };
-  function ribbons() { nodes().forEach(({ node }, i) => { const on = starred(i + 1), r = node.querySelector(":scope > .pv-rib"); if (on && !r) node.append(PR.el("button", { class: "pv-rib", title: PR.t("書籤：點一下拿掉"), "aria-label": PR.t("書籤") })); else if (!on && r) r.remove(); }); }
+  PR.nextStar = function (d) { const l = Object.keys((S.reader || {}).page_notes || {}).map(Number).filter(starred).sort((a, b) => a - b), p = PR.pdfPage(); if (!l.length) return PR.toast(PR.t("沒有書籤（按 B 新增）"), null, 1500); const n = d < 0 ? l.slice().reverse().find((x) => x < p) || l[l.length - 1] : l.find((x) => x > p) || l[0]; PR.jumpedAt = Date.now(); PR.openPage(n); };
+  function ribbons() { nodes().forEach(({ node }, i) => { const on = starred(i + 1), r = node.querySelector(":scope > .pv-rib"); if (on && !r) node.append(PR.el("button", { class: "pv-rib", title: PR.t("移除書籤"), "aria-label": PR.t("書籤") })); else if (!on && r) r.remove(); }); }
   document.addEventListener("click", (e) => { const r = e.target.closest && e.target.closest(".pv-rib"); if (r) { e.stopPropagation(); PR.toggleStar(+r.parentElement.dataset.n); } }, true);
   PR.on("pages-built", () => setTimeout(ribbons, 0)); PR.on("remote", ribbons); PR.on("reader", (op) => { if (op && op.op === "page_note") ribbons(); });
 
@@ -139,7 +139,7 @@
     if (want === on) return;
     if (want) {
       const n = PR.myNotes().filter((x) => (x.kind !== "question" && (x.rects || (x.quote && !pdf()))) || (x.ink || []).some((s) => s.t === "tape"));
-      if (!n.length) return PR.toast(PR.t("先把要背的地方畫線（或用畫筆的膠帶蓋住），再進背誦模式"), null, 3200);
+      if (!n.length) return PR.toast(PR.t("請先畫線或以遮罩標示要背誦的內容"), null, 3200);
       total = n.length;
     }
     on = want; open.clear();
@@ -151,13 +151,13 @@
   function draw() {
     if (!on) { if (bar) { const b = bar; bar = null; b.classList.remove("open"); setTimeout(() => b.remove(), 240); } return; }
     if (!bar) { bar = PR.el("div", { class: "fr-pill rc-bar" }); (pdf() ? PR.$("#pageview") : body).append(bar); requestAnimationFrame(() => bar && bar.classList.add("open")); }
-    bar.innerHTML = PR.icon("l-brain", "sm") + "<b>" + open.size + "</b><span>/ " + total + '</span><button data-rcl="next" title="' + PR.esc(PR.t("掀開下一格（空白鍵）")) + '">' + PR.icon("next", "sm") + '</button><button data-rcl="hide" title="' + PR.esc(PR.t("全部蓋回去")) + '">' + PR.icon("undo2", "sm") + '</button><button data-rcl="show" title="' + PR.esc(PR.t("全部掀開")) + '">' + PR.icon("eye", "sm") + '</button><button data-rcl="off" title="' + PR.esc(PR.t("離開（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
+    bar.innerHTML = PR.icon("l-brain", "sm") + "<b>" + open.size + "</b><span>/ " + total + '</span><button data-rcl="next" title="' + PR.esc(PR.t("顯示下一個（空白鍵）")) + '">' + PR.icon("next", "sm") + '</button><button data-rcl="hide" title="' + PR.esc(PR.t("全部遮住")) + '">' + PR.icon("undo2", "sm") + '</button><button data-rcl="show" title="' + PR.esc(PR.t("全部顯示")) + '">' + PR.icon("eye", "sm") + '</button><button data-rcl="off" title="' + PR.esc(PR.t("離開（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
   }
   function flip(id, force) { if (force === true || (force == null && !open.has(id))) open.add(id); else open.delete(id); sync(); draw(); }
   const ordered = () => PR.myNotes().filter((x) => x.kind !== "question" && (pdf() ? x.rects || (x.ink || []).some((s) => s.t === "tape") : x.quote)).sort((a, b) => (pdf() ? (a.page || 0) - (b.page || 0) || ((a.rects || [[0, ((a.ui || {}).box || [0, 0])[1]]])[0][1] - (b.rects || [[0, ((b.ui || {}).box || [0, 0])[1]]])[0][1]) : (PR.order[a.anchor] || 0) - (PR.order[b.anchor] || 0)));
   function next() {
     const p = pdf() ? PR.pdfPage() : 0, list = ordered(), n = list.find((x) => (x.page || 0) >= p && !isOpen(x)) || list.find((x) => !isOpen(x));
-    if (!n) return PR.toast(PR.t("全部掀開了，都記得嗎？"), null, 1800);
+    if (!n) return PR.toast(PR.t("已全部顯示"), null, 1800);
     (n.ink ? n.ink.map((s, i) => (s.t === "tape" ? n.id + ":" + i : "")).filter(Boolean) : [n.id]).forEach((k) => open.add(k));
     if (pdf()) { const r = (n.rects || [[0, ((n.ui || {}).box || [0, 0.3])[1]]])[0], e = nodes()[n.page - 1].node.getBoundingClientRect(), v = scroller.getBoundingClientRect(), y = e.top + r[1] * e.height; if (y < v.top + 70 || y > v.bottom - 160) PR.pdfGoto(n.page, r[1]); }
     else { const m = document.querySelector('#paper mark[data-note="' + n.id + '"]'); if (m) m.scrollIntoView({ block: "center", behavior: "smooth" }); }

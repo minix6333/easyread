@@ -30,7 +30,7 @@ _NET = re.compile(r"ECONNREFUSED|ETIMEDOUT|ENOTFOUND|ECONNRESET|EAI_AGAIN|fetch 
                   r"|error sending request|stream disconnected|timed out|getaddrinfo|连不上|can't connect", re.I)  # i18n-ok 匹配报错
 _REGION = re.compile(r"unsupported_country|not available in your (country|region)|request not allowed", re.I)
 # 自己给出的连不上 / 证书提示里一定带的词（中英文各一套），见到就不再追加建议
-_MARKS = ("梯子", "先把它打开", "VPN", "start it first")  # i18n-ok
+_MARKS = ("無法連線到", "不支援目前地區", "VPN", "Cannot connect to")  # i18n-ok 上面幾句話裡一定會有的字（中文、英文）
 _CERT_MARKS = ("证书校验失败", "certificate verification failed")  # i18n-ok
 _CERT = re.compile(r"CERTIFICATE_VERIFY_FAILED|certificate verify failed|self.signed certificate|unknown issuer", re.I)
 
@@ -67,11 +67,11 @@ def target(cfg: dict) -> dict | None:
     if e == "claude":
         url = _claude_base()
         official = "anthropic.com" in url
-        return {"name": "Claude" if official else tr("Claude Code 配置的中转地址"), "url": url, "vpn": official}
+        return {"name": "Claude" if official else tr("Claude Code 設定的轉送位址"), "url": url, "vpn": official}
     if e == "codex":
         url = _codex_base()
         official = "chatgpt.com" in url or "openai.com" in url
-        return {"name": tr("OpenAI（Codex）") if official else tr("Codex 配置的中转地址"), "url": url, "vpn": official}
+        return {"name": tr("OpenAI（Codex）") if official else tr("Codex 設定的轉送位址"), "url": url, "vpn": official}
     if e == "openai":
         o = cfg.get("openai") or {}
         url = (o.get("base_url") or "").strip().rstrip("/")
@@ -86,14 +86,14 @@ def target(cfg: dict) -> dict | None:
 def _advice(t: dict) -> str:
     host = urlparse(t["url"]).hostname or t["url"]
     if host in _LOCAL:
-        return tr("连不上 {name}（{host}）：先把它打开，再点重试。", name=t["name"], host=urlparse(t["url"]).netloc)
+        return tr("無法連線到 {name}（{host}），請啟動後重試。", name=t["name"], host=urlparse(t["url"]).netloc)
     if t["vpn"]:
-        return tr("连不上 {name}（{host}）。在国内要先打开梯子（VPN）再点重试；开着还不行，把梯子切到 TUN 或全局模式。不想开梯子，可以在设置里换成国内引擎（DeepSeek、智谱 GLM、硅基流动等）。", name=t["name"], host=host)
-    return tr("连不上 {name}（{host}）：检查网络和地址有没有填对；开着梯子的话，试试让国内网站直连。", name=t["name"], host=host)
+        return tr("無法連線到 {name}（{host}），請檢查網路後重試，或在設定更換引擎。", name=t["name"], host=host)
+    return tr("無法連線到 {name}（{host}），請檢查網路與位址設定。", name=t["name"], host=host)
 
 
 def _region(t: dict) -> str:
-    return tr("{name} 拒绝了当前地区的访问：梯子节点在它不支持的地区（比如香港），换成美国、日本、新加坡等节点再重试。", name=t["name"])
+    return tr("{name} 不支援目前地區，請變更 VPN 節點後重試。", name=t["name"])
 
 
 def _certificate(t: dict) -> str:
@@ -179,11 +179,11 @@ _CODEX_LOGIN = re.compile(r"not logged in|unauthorized|401|please (run )?.?codex
 def login_hint(cfg: dict, msg: str) -> str:
     """Claude Code 還沒登入（或登入過期）：它自己的報錯只有一句英文，補上該怎麼做。"""
     if cfg.get("engine") == "codex" and _CODEX_LOGIN.search(msg):
-        hint = tr("Codex 的登入失效了：打開終端機執行 codex login 重新登入；或先換一個模型。")
+        hint = tr("Codex 登入已失效，請在終端機執行 codex login，或更換模型。")
         return msg if hint in msg else msg + "\n" + hint
     if cfg.get("engine") != "claude" or not _LOGIN.search(msg):
         return msg
-    hint = tr("Claude Code 的登入失效了（還沒登入，或登入過期）：打開終端機執行 claude，輸入 /login 重新登入一次；或先換一個模型。")
+    hint = tr("Claude Code 登入已失效，請在終端機執行 claude 並輸入 /login，或更換模型。")
     return msg if hint in msg else msg + "\n" + hint
 
 

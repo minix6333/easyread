@@ -7,11 +7,11 @@
   "use strict";
   const L = PR.lib;
   const DEFAULT = () => [
-    { name: PR.t("研究問題"), ask: PR.t("要解決什麼問題、為什麼重要") },
+    { name: PR.t("研究問題"), ask: PR.t("研究問題與重要性") },
     { name: PR.t("方法"), ask: PR.t("核心做法：方法名稱、關鍵設計") },
-    { name: PR.t("資料與實驗"), ask: PR.t("用了哪些資料集、模型、實驗設定") },
+    { name: PR.t("資料與實驗"), ask: PR.t("資料集、模型與實驗設定") },
     { name: PR.t("主要結果"), ask: PR.t("最重要的數字和結論") },
-    { name: PR.t("限制"), ask: PR.t("作者承認的或明顯的限制、還沒解決的地方") },
+    { name: PR.t("限制"), ask: PR.t("研究限制與待解問題") },
   ];
   let st = null, wrap = null;
   const KEY = (ids) => "easyread-matrix:" + ids.slice().sort().join(",");
@@ -30,7 +30,7 @@
   /* papers：要比較的文件（library 清單裡的項目）；name：從哪裡來（分類名），筆記標題用 */
   L.openMatrix = function (papers, name) {
     const items = (papers || []).filter((i) => i && i.id).slice(0, 30);
-    if (items.length < 2) return PR.toast(PR.t("至少挑兩份來比較"));
+    if (items.length < 2) return PR.toast(PR.t("請至少選擇兩份文件"));
     const kept = PR.ls.get(KEY(items.map((i) => i.id)), null) || {};
     st = { items, name: name || "", columns: Array.isArray(kept.columns) && kept.columns.length ? kept.columns : DEFAULT(), rows: kept.rows || {}, errors: {}, busy: new Set(), model: kept.model || "", ctrl: null };
     if (!wrap) {
@@ -73,17 +73,17 @@
     const head = '<div class="mx-head"><span class="mx-ic">' + PR.icon("table", "sm") + '</span><b>' + PR.esc(st.name ? PR.t("比較表 · {name}", { name: st.name }) : PR.t("比較表")) + "</b>" +
       '<span class="mx-sub">' + PR.esc(PR.t("{n} 份", { n: total })) + "</span><span class=\"grow\"></span>" +
       '<button class="mx-ib" data-mx="copy" title="' + PR.t("複製成 Markdown 表格") + '"' + (done || Object.keys(st.rows).length ? "" : " disabled") + ">" + PR.icon("copy", "sm") + "</button>" +
-      '<button class="mx-ib" data-mx="note" title="' + PR.t("存成筆記（表格和出處連結）") + '"' + (Object.keys(st.rows).length ? "" : " disabled") + ">" + PR.icon("notebook", "sm") + "</button>" +
+      '<button class="mx-ib" data-mx="note" title="' + PR.t("儲存為筆記") + '"' + (Object.keys(st.rows).length ? "" : " disabled") + ">" + PR.icon("notebook", "sm") + "</button>" +
       '<button class="mx-ib" data-mx="close" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button></div>";
     const cols = '<div class="mx-cols">' + st.columns.map((c, k) => '<span class="mx-col" title="' + PR.esc(c.ask || c.name) + '">' + PR.esc(c.name) +
-      (running ? "" : '<button data-mx="drop" data-k="' + k + '" title="' + PR.t("拿掉這一欄") + '">×</button>') + "</span>").join("") +
-      (st.columns.length < 10 ? '<label class="mx-add">' + PR.icon("plus", "sm") + '<input data-mx="add" placeholder="' + PR.t("加一欄：打一個問題，例如「有沒有用強化學習？」") + '"' + (running ? " disabled" : "") + "></label>" : "") + "</div>";
+      (running ? "" : '<button data-mx="drop" data-k="' + k + '" title="' + PR.t("移除欄位") + '">×</button>') + "</span>").join("") +
+      (st.columns.length < 10 ? '<label class="mx-add">' + PR.icon("plus", "sm") + '<input data-mx="add" placeholder="' + PR.t("新增欄位，例如：是否使用強化學習") + '"' + (running ? " disabled" : "") + "></label>" : "") + "</div>";
     const table = '<div class="mx-scroll"><table class="mx"><thead><tr><th class="mx-doc">' + PR.t("文件") + "</th>" + st.columns.map((c) => "<th>" + PR.esc(c.name) + "</th>").join("") + "</tr></thead><tbody>" +
       st.items.map((i) => '<tr><th class="mx-doc"><a href="/read/' + PR.esc(i.id) + '" class="mx-who">' + PR.esc(who(i)) + '</a><span class="mx-title">' + PR.esc(title(i)) + "</span></th>" +
         st.columns.map((c) => cellHtml(i, c)).join("") + "</tr>").join("") + "</tbody></table></div>";
     const missing = st.items.filter((i) => st.columns.some((c) => !(st.rows[i.id] || {})[c.name])).length;
     const foot = '<div class="mx-foot"><span class="mx-state">' + (running ? '<span class="spin"></span>' + PR.esc(PR.t("正在填：{done}／{n} 份", { done, n: total })) :
-      done === total ? PR.esc(PR.t("填好了 · {model}", { model: st.model || "AI" })) : PR.esc(PR.t("每份請 AI 讀一次（用預讀筆記和相關的幾頁），大約一份十幾秒"))) + '</span><span class="grow"></span>' +
+      done === total ? PR.esc(PR.t("已完成 · {model}", { model: st.model || "AI" })) : PR.esc(PR.t("每份請 AI 讀一次（用預讀筆記和相關的幾頁），大約一份十幾秒"))) + '</span><span class="grow"></span>' +
       (running ? '<button class="btn sm line" data-mx="stop">' + PR.t("停止") + "</button>"
         : missing ? '<button class="btn sm accent" data-mx="run">' + PR.icon("sparkle", "sm") + (Object.keys(st.rows).length ? PR.t("填完剩下的") : PR.t("開始填")) + "</button>" : "") + "</div>";
     wrap.innerHTML = '<div class="mx-sheet">' + head + cols + table + foot + "</div>";
@@ -126,7 +126,7 @@
         }
       }
     } catch (e) {
-      if (e.name !== "AbortError") PR.toast(PR.t("比較表沒填完：{msg}", { msg: PR.esc(e.message) }));
+      if (e.name !== "AbortError") PR.toast(PR.t("比較表未完成：{msg}", { msg: PR.esc(e.message) }));
     }
     st.busy.clear();
     if (st.ctrl === ctrl) st.ctrl = null;
@@ -156,8 +156,8 @@
       const n = await PR.api("/api/notes", { method: "POST", body: { title: name, body, papers: st.items.map((i) => i.id) } });
       if (PR.notesChanged) PR.notesChanged();
       if (L.loadNotes) L.loadNotes(true);
-      PR.toast(PR.t("已存成筆記「{t}」", { t: PR.esc(name) }), { label: PR.t("打開"), fn: () => { close(); PR.navigate("/note/" + n.id); } }, 5200);
-    } catch (e) { PR.toast(PR.t("沒存成：{msg}", { msg: PR.esc(e.message) })); }
+      PR.toast(PR.t("已儲存為筆記「{t}」", { t: PR.esc(name) }), { label: PR.t("打開"), fn: () => { close(); PR.navigate("/note/" + n.id); } }, 5200);
+    } catch (e) { PR.toast(PR.t("儲存失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
 
   /* ---------- 事件 ---------- */
@@ -172,7 +172,7 @@
     if (k === "run") return run();
     if (k === "stop") { if (st.ctrl) st.ctrl.abort(); return; }
     if (k === "drop") { st.columns.splice(+b.dataset.k, 1); save(); return render(); }
-    if (k === "copy") { navigator.clipboard.writeText(markdown(false)).then(() => PR.toast(PR.t("已複製表格")), () => PR.toast(PR.t("沒複製成"))); return; }
+    if (k === "copy") { navigator.clipboard.writeText(markdown(false)).then(() => PR.toast(PR.t("已複製表格")), () => PR.toast(PR.t("複製失敗"))); return; }
     if (k === "note") return toNote();
   }
   function onKey(e) {

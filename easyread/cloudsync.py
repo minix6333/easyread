@@ -429,7 +429,7 @@ def join(current: Path, target: str) -> dict:
     current = Path(current).resolve()
     advice = report(current).get("advice") or {}
     if advice.get("kind") != "join" or not target or Path(target).resolve() != Path(advice["path"]).resolve():
-        raise ValueError(tr("沒有可以改用的雲端文獻庫"))
+        raise ValueError(tr("沒有可用的雲端文獻庫"))
     dst = Path(advice["path"]).resolve()
     if advice.get("split"):  # 這台在同一個雲端硬碟的別的資料夾裡（可能就是根目錄，包著 EasyRead）：把這台的併過去，舊的留路標
         done = absorb(dst, current)

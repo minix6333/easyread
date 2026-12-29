@@ -134,12 +134,12 @@
     const btn = PR.$('[data-act="pages"]');
     if (btn) {
       btn.innerHTML = PR.icon(pdf ? "book" : "page");
-      btn.title = pdf ? (hasArticle() ? PR.t("譯文（O）") : PR.t("譯文：還沒有，點一下看怎麼翻譯")) : PR.t("PDF 原页，跟随阅读位置（O）");
+      btn.title = pdf ? (hasArticle() ? PR.t("譯文（O）") : PR.t("尚無譯文")) : PR.t("PDF 原页，跟随阅读位置（O）");
       btn.classList.toggle("on", pdf ? artOpen && hasArticle() : PR.side === "pages");
       btn.disabled = false;
     }
     const lb = PR.$('[data-act="layout"]');
-    if (lb) { lb.classList.toggle("on", !pdf); lb.hidden = !hasArticle(); lb.title = pdf ? PR.t("現在是 PDF 優先；點一下換成文章優先（L）") : PR.t("現在是文章優先；點一下換成 PDF 優先（L）"); }
+    if (lb) { lb.classList.toggle("on", !pdf); lb.hidden = !hasArticle(); lb.title = pdf ? PR.t("切換為文章優先（L）") : PR.t("切換為 PDF 優先（L）"); }
     PR.$$(".pv-zoom-lbl").forEach((b) => (b.textContent = Math.round(((PR.prefs || {}).pdfZoom || 1) * 100) + "%"));
     const close = PR.$('[data-pv="close"]'), fl = PR.$(".pv-follow");
     if (close) close.hidden = pdf;
@@ -180,7 +180,7 @@
   let artBlock = null, artY = null;  // 換到文章優先時譯文對到的那一段、當時捲到哪
   PR.setLayout = function (mode) {
     const pdf = mode !== "article";
-    if (!pdf && !hasArticle()) return PR.toast(PR.t("還沒有譯文，先用 PDF 讀"), null, 1800);
+    if (!pdf && !hasArticle()) return PR.toast(PR.t("尚無譯文，顯示 PDF"), null, 1800);
     const was = PR.pdfMain();
     if (was === pdf) return;
     const from = was ? (PR.pdfBlockNow ? PR.pdfBlockNow() : null) : PR.readingBlock();
@@ -220,13 +220,13 @@
     if (j.state === "confirm" && PR.pageCapHtml) h += PR.pageCapHtml(j);
     else if (running) h += '<p><span class="spin"></span> ' + PR.esc(j.message || PR.t("翻译中")) + (j.total ? "　" + j.done + " / " + j.total : "") + "</p>";
     else if (!total) h += '<p><span class="spin"></span> ' + PR.t("正在渲染原页、抽取文字…") + "</p>";
-    else h += "<p>" + (done >= total ? PR.t("全文 {n} 页", { n: total }) + PR.t("都譯好了。") : done ? PR.t("已译 {done} / {n} 页", { done, n: total }) : PR.t("這份文件還沒有譯文。不翻譯也可以照常閱讀、畫線、寫筆記、問 AI。")) + "</p>";
+    else h += "<p>" + (done >= total ? PR.t("全文 {n} 页", { n: total }) + PR.t("翻譯完成。") : done ? PR.t("已译 {done} / {n} 页", { done, n: total }) : PR.t("這份文件尚無譯文，其他功能可正常使用。")) + "</p>";
     if (!running && (nFailed || j.state === "error") && (j.error || j.message)) h += '<p class="err">' + PR.esc(j.error || j.message).replace(/\n/g, "<br>") + "</p>";
     h += '<div class="acts">';
     if (running) h += b("cancel", PR.t("取消"));
-    else if (!PR.canAsk()) h += '<span class="hint">' + PR.t("還沒設定翻譯用的模型。") + "</span>";
+    else if (!PR.canAsk()) h += '<span class="hint">' + PR.t("尚未設定翻譯模型。") + "</span>";
     else if (j.state !== "confirm" && total) {
-      if (nFailed) h += b("retry", PR.t("重試沒成功的 {n} 頁", { n: nFailed }), "accent");
+      if (nFailed) h += b("retry", PR.t("重試失敗的 {n} 頁", { n: nFailed }), "accent");
       else if (done < total) h += b("go", PR.t("翻译成{lang}", { lang }), "accent");
       if (hasArticle()) h += b("open", PR.t("打開譯文"));
     }
@@ -238,8 +238,8 @@
       if (cap && PR.handlePageCap) return PR.handlePageCap(cap, PR.pid, S.job, () => { PR.hidePopover(); PR.poll(); });
       const act = (e.target.closest("[data-job]") || { dataset: {} }).dataset.job;
       if (act === "cancel") PR.api("/api/p/" + PR.pid + "/cancel", { method: "POST", body: {} }).then(() => { PR.hidePopover(); PR.poll(); });
-      if (act === "retry") post({ failed: true }, PR.t("正在重试，译好后自动替换"));
-      if (act === "go") post({ focus: PR.pdfPage ? PR.pdfPage() : undefined }, PR.t("已開始翻譯，譯好了按「譯文」看"));  // focus：正在看的這頁最先譯出來
+      if (act === "retry") post({ failed: true }, PR.t("重試中，完成後自動替換"));
+      if (act === "go") post({ focus: PR.pdfPage ? PR.pdfPage() : undefined }, PR.t("已開始翻譯，完成後可切換至「譯文」"));  // focus：正在看的這頁最先譯出來
       if (act === "open") { PR.hidePopover(); PR.toggleArticle(true); }
       if (act === "models") { PR.hidePopover(); PR.openSettings("chat"); }
     };
@@ -249,7 +249,7 @@
   PR.on("remote", (changed) => {
     if (!changed.includes("paper") && !changed.includes("job")) return;
     const running = ["queued", "running"].includes((S.job || {}).state);
-    if (wasRunning && !running && PR.pdfMain() && hasArticle() && !artOpen) PR.toast(PR.t("譯文好了"), { label: PR.t("打開譯文"), fn: () => PR.toggleArticle(true) }, 6000);
+    if (wasRunning && !running && PR.pdfMain() && hasArticle() && !artOpen) PR.toast(PR.t("翻譯完成"), { label: PR.t("打開譯文"), fn: () => PR.toggleArticle(true) }, 6000);
     wasRunning = running;
     PR.applyLayout();
   });
@@ -334,9 +334,9 @@
       else if (f.dataset.fab === "ink") PR.toggleInk && PR.toggleInk();
       else if (f.dataset.fab === "noteview") {
         const v = PR.noteView();
-        PR.menu(f, [{ head: PR.t("筆記怎麼顯示") }, { label: PR.t("標籤：字直接貼在頁邊"), icon: "tag", checked: v === "flags", fn: () => PR.setNoteView("flags") },
-          PR.setFlagsFull && v === "flags" ? { label: PR.t("標籤攤開全文"), icon: "summary", checked: PR.flagsFull(), fn: () => PR.setFlagsFull(!PR.flagsFull()) } : null,
-          { label: PR.t("卡片：旁邊讓出一欄"), icon: "cols2", checked: v === "cards", fn: () => PR.setNoteView("cards") }, { label: PR.t("只留小圓點"), icon: "more", checked: v === "dots", fn: () => PR.setNoteView("dots") }]);
+        PR.menu(f, [{ head: PR.t("筆記顯示方式") }, { label: PR.t("標籤：顯示於頁緣"), icon: "tag", checked: v === "flags", fn: () => PR.setNoteView("flags") },
+          PR.setFlagsFull && v === "flags" ? { label: PR.t("展開標籤全文"), icon: "summary", checked: PR.flagsFull(), fn: () => PR.setFlagsFull(!PR.flagsFull()) } : null,
+          { label: PR.t("卡片：顯示於側欄"), icon: "cols2", checked: v === "cards", fn: () => PR.setNoteView("cards") }, { label: PR.t("僅顯示圓點"), icon: "more", checked: v === "dots", fn: () => PR.setNoteView("dots") }]);
       }
       return;
     }

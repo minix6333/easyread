@@ -20,13 +20,13 @@
     const me = "n:" + N.id, body = PR.notePages.value(), mine = new Set(Array.from(body.matchAll(/\]\(\/note\/([\w-]+)/g)).map((m) => m[1])), back = all.filter((n) => n.id !== N.id && (n.links || []).includes(me)), out = all.filter((n) => mine.has(n.id) && n.id !== N.id);
     const tags = Array.from(new Set(Array.from(body.replace(/```[\s\S]*?```|`[^`\n]*`|\$[^$\n]*\$|\]\([^)]*\)/g, " ").matchAll(/(?:^|[\s（(，、。；：])#([^\s#，。、；：！？（）()[\]{}<>*`~|\\"']{1,30})/gm)).map((m) => m[1]).filter((x) => /[^\d_\W]|[\u4e00-\u9fff]/.test(x))));  // i18n-ok regex
     const sec = (l, h) => (h ? '<div class="ni-sec">' + l + '</div><div class="ni-papers">' + h + "</div>" : "");
-    return sec(t("提到這份的筆記"), back.map(row).join("")) + sec(t("這份連到的筆記"), out.map(row).join("")) + (tags.length ? '<div class="ni-sec">' + t("標籤") + '</div><div class="ni-tags">' + tags.map((x) => '<button type="button" class="tagref" data-tag="' + esc(x) + '">#' + esc(x) + "</button>").join("") + "</div>" : "");
+    return sec(t("反向連結"), back.map(row).join("")) + sec(t("連結的筆記"), out.map(row).join("")) + (tags.length ? '<div class="ni-sec">' + t("標籤") + '</div><div class="ni-tags">' + tags.map((x) => '<button type="button" class="tagref" data-tag="' + esc(x) + '">#' + esc(x) + "</button>").join("") + "</div>" : "");
   };
   PR.openTag = async function (tag, at) {
     let list = [];
     try { list = await others(true); } catch (e) { return; }
     const k = tag.toLowerCase(), hit = list.filter((n) => (n.tags || []).some((x) => x.toLowerCase() === k || x.toLowerCase().startsWith(k + "/")));
-    PR.menu(at, [{ head: "#" + tag }].concat(hit.length ? hit.slice(0, 14).map((n) => ({ label: n.title || t("未命名筆記"), icon: n.icon && PR.hasIcon("l-" + n.icon) ? "l-" + n.icon : "notes", checked: n.id === N.id, fn: () => { if (n.id !== N.id) PR.navigate("/note/" + n.id); } })) : [{ label: t("只有這一份用到"), icon: "tagi", disabled: true }], ["-", { label: t("在關聯圖裡看"), icon: "graph", fn: () => PR.openGraph({ focus: "n:" + N.id }) }]));
+    PR.menu(at, [{ head: "#" + tag }].concat(hit.length ? hit.slice(0, 14).map((n) => ({ label: n.title || t("未命名筆記"), icon: n.icon && PR.hasIcon("l-" + n.icon) ? "l-" + n.icon : "notes", checked: n.id === N.id, fn: () => { if (n.id !== N.id) PR.navigate("/note/" + n.id); } })) : [{ label: t("僅此筆記使用"), icon: "tagi", disabled: true }], ["-", { label: t("在關聯圖中顯示"), icon: "graph", fn: () => PR.openGraph({ focus: "n:" + N.id }) }]));
   };
   document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest(".tagref"); if (!a) return; e.preventDefault(); e.stopPropagation(); PR.openTag(a.dataset.tag, a); }, true);
 
@@ -94,13 +94,13 @@
 
   /* ---------- 我的範本 ---------- */
   N.saveTemplate = async function () {
-    const n = N.st.note, name = await PR.promptText({ title: t("存成範本"), value: n.title || "", ok: t("存起來"), at: $("#noteMore"), max: 40 });
+    const n = N.st.note, name = await PR.promptText({ title: t("儲存為範本"), value: n.title || "", ok: t("儲存"), at: $("#noteMore"), max: 40 });
     if (!name) return;
     try {
       const p = await PR.loadPrefs(), list = ((p.ui || {}).note_templates || []).filter((x) => x.label !== name);
       list.unshift({ label: name, icon: n.icon || "", color: n.color || "", banner: /^clips\//.test(n.banner || "") ? "" : n.banner || "", body: PR.notePages.value().replace(/!\[[^\]]*\]\(clips\/[^)]+\)\n?/g, "").replace(/^(\s*- )\[[xX]\] /gm, "$1[ ] ").slice(0, 60000) });  // 圖不帶、勾過的待辦清掉
       await PR.savePrefs("ui", { note_templates: list.slice(0, 24) });
-      PR.toast(t("存好了。在文獻庫按「從範本新增」就看得到"), null, 4200);
+      PR.toast(t("已儲存為範本"), null, 4200);
     } catch (e) { PR.toast(t("保存失败：{msg}", { msg: esc(e.message) })); }
   };
 

@@ -25,7 +25,7 @@
     on = true;
     if (PR.closeMenu) PR.closeMenu();
     const d = await load();
-    if (!d) { on = false; return PR.toast && PR.toast(PR.t("打不開，等一下再試")); }
+    if (!d) { on = false; return PR.toast && PR.toast(PR.t("無法開啟，請稍後再試")); }
     let from = o.from || home();
     if (!from) { const b = PR.$('#tabs [data-act="sheets"]'), r = b && b.getBoundingClientRect(); if (r) from = [{ x: r.left + r.width / 2, y: r.top + r.height / 2, s: 0.05, r: 0 }]; }
     document.body.classList.add("sheets-on"); fr.classList.add("on"); fr.removeAttribute("aria-hidden");

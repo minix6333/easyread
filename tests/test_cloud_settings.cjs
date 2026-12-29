@@ -44,7 +44,7 @@ test("cloud merge requires confirmation and locks further changes until restart"
   assert.equal(move[1].body.path, "D:/sync/EasyRead");
   assert.ok(calls.findIndex(([url]) => url === "confirm") < calls.indexOf(move));
   assert.equal(s.cloud.restart_required, true);
-  assert.match(PR.settingsTabs.cloud.render(s), /Close|请关掉 FOLI/);
+  assert.match(PR.settingsTabs.cloud.render(s), /Close|請重新啟動 FOLI/);
   await click("copy");
   assert.equal(calls.filter(([url]) => url.endsWith("/move")).length, 1);
 });
@@ -61,7 +61,7 @@ test("cloud settings say where the library is now and keep other drives one clic
     s.cloud.candidates = candidates;
     const html = PR.settingsTabs.cloud.render(s);
     assert.match(html, /在本机，不会同步/);
-    assert.match(html, /坚果云(、Google Drive )?等：选它们的同步文件夹/);
+    assert.match(html, /坚果云、Google Drive 等：选它们的同步文件夹|請手動選擇同步資料夾/);
     assert.match(html, /data-cloud="custom"/);
   }
   s.cloud.path = String.raw`D:\OneDrive\EasyRead`;

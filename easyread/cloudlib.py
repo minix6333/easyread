@@ -25,7 +25,7 @@ class Incomplete(ValueError):
 
     def __init__(self, root: Path):
         self.path = str(root)
-        super().__init__(tr("目标文献库迁移未完成（{path}），可以先清理未完成的迁移；原文献库仍然保留", path=str(root)))
+        super().__init__(tr("目標文獻庫遷移未完成（{path}），請先清理。原文獻庫仍保留。", path=str(root)))
 
 
 def _incomplete(root: Path) -> bool:
@@ -148,7 +148,7 @@ def _copy_verified(src: Path, dst: Path):
         shutil.copy2(src, dst)
         after = src.stat()
         if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or dst.stat().st_size != before.st_size:
-            raise ValueError(tr("复制核对失败，文献库位置没有更改"))
+            raise ValueError(tr("複製驗證失敗，文獻庫位置未變更"))
         return {".": (before.st_size, before.st_mtime_ns)}
     before = _manifest(src)
     # 先建目录、逐文件复制，禁止 copytree 默认跟随链接。
@@ -161,7 +161,7 @@ def _copy_verified(src: Path, dst: Path):
         shutil.copy2(source, target)
     after, copied = _manifest(src), _manifest(dst)
     if before != after or {p: n for p, (n, _) in before.items()} != {p: n for p, (n, _) in copied.items()}:
-        raise ValueError(tr("复制核对失败，文献库位置没有更改"))
+        raise ValueError(tr("複製驗證失敗，文獻庫位置未變更"))
     return before
 
 
@@ -182,7 +182,7 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
     if mode == "copy" and state["papers"]:
         raise ValueError(tr("目标已有论文，请选择使用或合并文献库"))
     if mode in ("use", "merge") and not state["papers"]:
-        raise ValueError(tr("目标还没有论文，请选择复制文献库"))
+        raise ValueError(tr("目標位置沒有論文，請選擇複製文獻庫"))
     result = {"ok": True, "path": str(dst), "old_path": str(src), "copied": 0, "skipped": [],
               "restart_required": True, "message": tr("文献库位置已更改，需要重启 FOLI 才能生效")}
     if mode == "use":
@@ -264,7 +264,7 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
                     remember(target)
                     shutil.copyfileobj(source, output)
                 if target.stat().st_size != staged.stat().st_size:
-                    raise ValueError(tr("复制核对失败，文献库位置没有更改"))
+                    raise ValueError(tr("複製驗證失敗，文獻庫位置未變更"))
             if relative.parts[0] != ".trash":
                 result["copied"] += 1
         transaction["state"] = "ready"
@@ -318,13 +318,13 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
             try:
                 marker.unlink()
             except OSError:
-                cleanup_warning(tr("迁移已完成，但临时标记 {path} 没删掉，可以手动删", path=str(marker)))
+                cleanup_warning(tr("遷移完成，但無法刪除暫存標記 {path}，請手動刪除", path=str(marker)))
         # 只清理本次在目标下生成的随机 staging；绝不清理源库或目标已有目录。
         try:
             if staging.parent == dst and staging.resolve().parent == dst and staging.name.startswith(STAGING_PREFIX) and not _linked(staging):
                 shutil.rmtree(staging)
         except OSError:
-            cleanup_warning(tr("临时目录 {path} 没删掉，可以手动删", path=str(staging)))
+            cleanup_warning(tr("無法刪除暫存資料夾 {path}，請手動刪除", path=str(staging)))
 
 
 def _drop_ready_marker(root: Path):
@@ -368,6 +368,6 @@ def cleanup(path: str | Path, current: str | Path) -> dict:
         except OSError:
             failed.append(str(target))
     if failed:
-        raise ValueError(tr("这些文件被占用，没删掉，请关掉网盘客户端后重试：{path}", path=failed[0]))
+        raise ValueError(tr("檔案使用中，無法刪除，請關閉雲端硬碟程式後重試：{path}", path=failed[0]))
     marker.unlink()
     return {"ok": True, "removed": removed}

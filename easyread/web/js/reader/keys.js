@@ -5,7 +5,7 @@
   /* 固定的常用快捷鍵（不能改鍵），列在「說明」裡 */
   PR.shortcutRows = function () {
     const mac = /Mac|iPhone|iPad/.test(navigator.platform || ""), M = mac ? "⌘" : "Ctrl+", S = mac ? "⇧" : "Shift+";
-    const rows = [[M + "F", PR.t("在 PDF 裡找字")], [M + "Z　" + M + S + "Z", PR.t("復原／重做（畫線、筆記）")], [M + "C", PR.t("複製選的字（斷行會接好）")],
+    const rows = [[M + "F", PR.t("在 PDF 中搜尋")], [M + "Z　" + M + S + "Z", PR.t("復原／重做（畫線、筆記）")], [M + "C", PR.t("複製選的字（斷行會接好）")],
       [M + "+　" + M + "-　" + M + "0", PR.t("縮放 PDF")], [M + "S", PR.t("馬上存檔（平常自動存）")], ["N　Q　T", PR.t("選字後：筆記／問 AI／翻譯")],
       [M + "B　" + M + "I", PR.t("寫筆記時：粗體／斜體")], [M + "E　" + M + S + "E", PR.t("寫筆記時：變成公式／獨立一行的公式")], [M + S + ".　" + M + S + ",", PR.t("寫筆記時：放大（標題）／縮小")],
       [M + "V", PR.t("寫筆記、問 AI 時：貼上圖片")]];

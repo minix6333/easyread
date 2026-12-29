@@ -90,7 +90,7 @@
   PR.openMindView = function (o) {
     if (view) view.close();
     let root = o.root, closed = new Set(), sel = "0", L = null, z = 1, tx = 0, ty = 0, q = "", growing = "";
-    const box = PR.el("div", { class: "mind", role: "dialog", "aria-label": PR.t("心智圖") }, '<div class="mi-world"><svg class="mi-lines"></svg><div class="mi-nodes"></div></div><div class="mi-top"><b></b><label class="mi-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("找節點")) + '"></label><span class="grow"></span><span class="mi-acts"></span></div><div class="mi-card"></div><div class="mi-bar"></div>');
+    const box = PR.el("div", { class: "mind", role: "dialog", "aria-label": PR.t("心智圖") }, '<div class="mi-world"><svg class="mi-lines"></svg><div class="mi-nodes"></div></div><div class="mi-top"><b></b><label class="mi-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("搜尋節點")) + '"></label><span class="grow"></span><span class="mi-acts"></span></div><div class="mi-card"></div><div class="mi-bar"></div>');
     const world = box.querySelector(".mi-world"), nodesEl = box.querySelector(".mi-nodes"), lines = box.querySelector(".mi-lines"), card = box.querySelector(".mi-card");
     const els = new Map(), ruler = PR.el("div", { class: "mi-ruler" });
     box.append(ruler);
@@ -151,15 +151,15 @@
       const x = n.node, b = (k, icon, label, cls) => '<button class="btn sm ' + (cls || "") + '" data-mk="' + k + '">' + PR.icon(icon, "sm") + label + "</button>";
       card.style.setProperty("--bc", n.branch < 0 ? "var(--accent)" : HUES[n.branch % 8]);
       card.innerHTML = (x.p && o.thumb ? '<button class="mi-th" data-mk="open"><img alt="" src="' + PR.esc(o.thumb(x.p)) + '"></button>' : "") + '<div><h3>' + PR.md(x.t, { cite: false, xref: false }) + "</h3>" + (x.s ? "<p>" + PR.md(x.s, { cite: false, xref: false }) + "</p>" : "") +
-        '<div class="mi-do">' + (x.p && o.open ? b("open", "page", PR.t("第 {p} 頁", { p: x.p }), "accent") : "") + (o.ask ? b("ask", "sparkle", PR.t("問 AI")) : "") + (o.more ? b("more", "l-git-branch", growing === id ? PR.t("正在長…") : PR.t("往下展開")) : "") + "</div></div>";
+        '<div class="mi-do">' + (x.p && o.open ? b("open", "page", PR.t("第 {p} 頁", { p: x.p }), "accent") : "") + (o.ask ? b("ask", "sparkle", PR.t("問 AI")) : "") + (o.more ? b("more", "l-git-branch", growing === id ? PR.t("產生中…") : PR.t("展開")) : "") + "</div></div>";
       card.classList.add("on");
     }
     function toggle(id) { const n = by(id); if (!n || !n.kids) return; const e0 = [n.x * z + tx, n.y * z + ty]; closed.has(id) ? closed.delete(id) : closed.add(id); draw(); const m = by(id); tx += e0[0] - (m.x * z + tx); ty += e0[1] - (m.y * z + ty); apply(false); bar(); }  // 點的那個節點留在原地
     function level(d) { closed = new Set(); const walk = (n, id, k) => { if (k >= d && (n.c || []).length) closed.add(id); (n.c || []).forEach((c, i) => walk(c, id + "." + i, k + 1)); }; walk(root, "0", 0); if (!by(sel)) sel = "0"; draw(); if (!by(sel)) sel = "0"; fit(true); trail(); bar(); }
     function bar() {
       const deep = (n) => 1 + Math.max(0, ...(n.c || []).map(deep)), D = deep(root) - 1;
-      box.querySelector(".mi-bar").innerHTML = Array.from({ length: Math.min(4, D) }, (_, i) => '<button data-ml="' + (i + 1) + '" title="' + PR.esc(i + 1 === Math.min(4, D) ? PR.t("全部展開") : PR.t("只看到第 {n} 層", { n: i + 1 })) + '"><b>' + (i + 1) + "</b></button>").join("") + "<s></s>" +
-        '<button data-mb="out" title="' + PR.esc(PR.t("縮小（-）")) + '">' + PR.icon("zoomOut", "sm") + '</button><button data-mb="fit" title="' + PR.esc(PR.t("看全部（0）")) + '">' + PR.icon("focus", "sm") + '</button><button data-mb="in" title="' + PR.esc(PR.t("放大（+）")) + '">' + PR.icon("zoomIn", "sm") + "</button>";
+      box.querySelector(".mi-bar").innerHTML = Array.from({ length: Math.min(4, D) }, (_, i) => '<button data-ml="' + (i + 1) + '" title="' + PR.esc(i + 1 === Math.min(4, D) ? PR.t("全部展開") : PR.t("顯示至第 {n} 層", { n: i + 1 })) + '"><b>' + (i + 1) + "</b></button>").join("") + "<s></s>" +
+        '<button data-mb="out" title="' + PR.esc(PR.t("縮小（-）")) + '">' + PR.icon("zoomOut", "sm") + '</button><button data-mb="fit" title="' + PR.esc(PR.t("顯示全部（0）")) + '">' + PR.icon("focus", "sm") + '</button><button data-mb="in" title="' + PR.esc(PR.t("放大（+）")) + '">' + PR.icon("zoomIn", "sm") + "</button>";
     }
     function act(k) {
       const n = by(sel);
@@ -241,7 +241,7 @@
     box.addEventListener("dblclick", (e) => { if (e.target.closest("[data-mi]") && !e.target.closest("[data-mx]")) act("open"); });
     box.querySelector(".mi-find input").addEventListener("input", (e) => { q = e.target.value.trim().toLowerCase(); draw(); const h = q && L.nodes.find((n) => (n.node.t + " " + (n.node.s || "")).toLowerCase().includes(q)); if (h) reveal(h); });
     box.querySelector(".mi-top > b").textContent = o.title || root.t;
-    box.querySelector(".mi-acts").innerHTML = (o.items || []).map((it, i) => '<button class="btn icon" data-mt="' + i + '" title="' + PR.esc(it.label) + '">' + PR.icon(it.icon, "sm") + "</button>").join("") + '<button class="btn icon" data-mt="png" title="' + PR.esc(PR.t("存成圖片")) + '">' + PR.icon("image", "sm") + '</button><button class="btn icon" data-mt="close" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
+    box.querySelector(".mi-acts").innerHTML = (o.items || []).map((it, i) => '<button class="btn icon" data-mt="' + i + '" title="' + PR.esc(it.label) + '">' + PR.icon(it.icon, "sm") + "</button>").join("") + '<button class="btn icon" data-mt="png" title="' + PR.esc(PR.t("儲存為圖片")) + '">' + PR.icon("image", "sm") + '</button><button class="btn icon" data-mt="close" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + "</button>";
     const me = view = { close, set(r) { root = r; draw(); bar(); } };
     draw(true); fit(); bar();
     if (o.here) { const h = L.nodes.filter((n) => n.node.p && n.node.p <= o.here).sort((a, b) => b.node.p - a.node.p)[0]; if (h) pick(h.id, true); }

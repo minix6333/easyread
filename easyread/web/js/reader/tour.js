@@ -20,7 +20,7 @@
     const node = PR.pageNodes()[page - 1].node, svg = '<svg class="tr-dim" preserveAspectRatio="none"><path fill-rule="evenodd"/></svg><i class="tr-ring"></i>';
     T = { page, node, i: -1, stops: null, cur: null, v: [0, 0, 0, 0], raf: 0, auto: false, timer: 0, ctrl: new AbortController() };
     T.lay = PR.el("div", { class: "tr-lay" }, svg); node.append(T.lay); node.classList.add("cc-on");
-    T.card = PR.el("div", { class: "tr-card wait", role: "dialog", "aria-label": PR.t("帶看") }, '<div class="tr-b"><i class="orb busy"></i></div>'); node.append(T.card);
+    T.card = PR.el("div", { class: "tr-card wait", role: "dialog", "aria-label": PR.t("頁面導覽") }, '<div class="tr-b"><i class="orb busy"></i></div>'); node.append(T.card);
     document.body.classList.add("touring"); PR.syncFabs && PR.syncFabs(); PR.emit && PR.emit("tools");
     aim([0.03, 0.02, 0.97, 0.98], true); seat();
     const mine = T;
@@ -28,7 +28,7 @@
       if (T !== mine) return;
       T.stops = d.stops; T.model = d.model; T.rects = await Promise.all(d.stops.map((s) => rectOf(page, s)));
       if (T === mine) go(0);
-    }).catch((e) => { if (T === mine && e.name !== "AbortError") { PR.toast(PR.t("沒能帶看：{msg}", { msg: PR.esc(e.message) })); stop(); } });
+    }).catch((e) => { if (T === mine && e.name !== "AbortError") { PR.toast(PR.t("無法建立導覽：{msg}", { msg: PR.esc(e.message) })); stop(); } });
   }
   /* 光圈：四個邊各一根彈簧 */
   function aim(r, now) {
@@ -63,7 +63,7 @@
     if (i >= n) { const next = T.page + 1; if (next > PR.pageNodes().length) return stop(); const auto = T.auto; stop(true); PR.openPage(next, null, { smooth: true }); setTimeout(() => { if (!T) { begin(next); if (T) T.auto = auto; } }, 420); return; }
     T.i = i; const s = T.stops[i];
     T.card.classList.remove("wait");
-    T.card.innerHTML = '<header><span class="tr-n">' + (i + 1) + "</span><b>" + PR.esc(s.t) + '</b><button type="button" data-tr="x" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + '</button></header><div class="tr-b">' + PR.md(s.s) + '</div><footer><span class="tr-d">' + T.stops.map((_, k) => '<i class="' + (k === i ? "on" : k < i ? "was" : "") + '" data-tr="' + k + '"></i>').join("") + '</span><button type="button" data-tr="voice" class="' + (voice ? "on" : "") + '" title="' + PR.t("唸出來") + '">' + PR.icon("volume", "sm") + '</button><button type="button" data-tr="auto" class="' + (T.auto ? "on" : "") + '" title="' + PR.t("自動往下走") + '">' + PR.icon(T.auto ? "pause" : "play", "sm") + '</button><button type="button" data-tr="ask" title="' + PR.t("問這一站") + '">' + PR.icon("message", "sm") + '</button><button type="button" data-tr="next" class="tr-go" title="' + (i + 1 < n ? PR.t("下一站") : PR.t("接著講下一頁")) + '">' + PR.icon(i + 1 < n ? "next" : "pages", "sm") + "</button></footer>";
+    T.card.innerHTML = '<header><span class="tr-n">' + (i + 1) + "</span><b>" + PR.esc(s.t) + '</b><button type="button" data-tr="x" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + '</button></header><div class="tr-b">' + PR.md(s.s) + '</div><footer><span class="tr-d">' + T.stops.map((_, k) => '<i class="' + (k === i ? "on" : k < i ? "was" : "") + '" data-tr="' + k + '"></i>').join("") + '</span><button type="button" data-tr="voice" class="' + (voice ? "on" : "") + '" title="' + PR.t("朗讀") + '">' + PR.icon("volume", "sm") + '</button><button type="button" data-tr="auto" class="' + (T.auto ? "on" : "") + '" title="' + PR.t("自動播放") + '">' + PR.icon(T.auto ? "pause" : "play", "sm") + '</button><button type="button" data-tr="ask" title="' + PR.t("提問") + '">' + PR.icon("message", "sm") + '</button><button type="button" data-tr="next" class="tr-go" title="' + (i + 1 < n ? PR.t("下一步") : PR.t("下一頁")) + '">' + PR.icon(i + 1 < n ? "next" : "pages", "sm") + "</button></footer>";
     if (!still()) T.card.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1)" });
     aim(T.rects[i]); seat(); run(s);
   }
@@ -84,7 +84,7 @@
     e.stopPropagation(); const k = b.dataset.tr;
     if (k === "x") stop(); else if (k === "next") go(T.i + 1); else if (/^\d+$/.test(k)) go(+k);
     else if (k === "voice") { voice = !voice; PR.ls.set("foli-tour-voice", voice); go(T.i); } else if (k === "auto") { T.auto = !T.auto; go(T.i); }
-    else if (k === "ask") { const s = T.stops[T.i], page = T.page, r = T.rects[T.i]; stop(); PR.startNote({ side: "pdf", page, region: r.map((v) => +v.toFixed(4)), kind: "question", anchor: null }); PR.stickySend(PR.t("關於「{t}」，再講細一點，舉個例子。", { t: s.t })); }
+    else if (k === "ask") { const s = T.stops[T.i], page = T.page, r = T.rects[T.i]; stop(); PR.startNote({ side: "pdf", page, region: r.map((v) => +v.toFixed(4)), kind: "question", anchor: null }); PR.stickySend(PR.t("詳細說明「{t}」，並舉例。", { t: s.t })); }
   }, true);
   document.addEventListener("keydown", (e) => {
     if (!T || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) return;

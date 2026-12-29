@@ -131,7 +131,7 @@
       serverReader = d.reader || {};
       PR.pid = PR.pid || (S.paper.meta.source_sha256 || "paper").slice(0, 12);
     } else {
-      if (!PR.pid) throw new Error(PR.t("地址里没有论文 id"));
+      if (!PR.pid) throw new Error(PR.t("網址缺少論文編號"));
       const r = await fetch(base() + "/state", { cache: "no-store" });
       if (!r.ok) { const err = new Error(r.status === 404 ? PR.t("文献库里没有这篇论文") : PR.t("读取数据失败：{status}", { status: r.status })); err.status = r.status; throw err; }
       const d = await r.json();

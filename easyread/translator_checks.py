@@ -27,4 +27,4 @@ def save_checks(ws: Workspace, checks, batch: list[int]) -> None:
         try:
             add_discussion(ws, items)
         except ValueError as e:
-            journal(ws, tr("核对提示没存上：{err}", err=e))
+            journal(ws, tr("無法儲存核對提示：{err}", err=e))

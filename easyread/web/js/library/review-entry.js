@@ -13,14 +13,14 @@
   };
   L.sideReviewHtml = function () {
     const n = info ? info.cards : 0;
-    return '<button type="button" class="srow nav" data-review title="' + PR.esc(n ? PR.t("把到期的複習卡拿出來考自己（{n} 張卡）", { n }) : PR.t("複習")) + '">' + PR.icon("l-brain") + '<span class="t">' + PR.t("複習") + "</span>" + (info && info.due ? '<span class="n due">' + info.due + "</span>" : "") + "</button>";
+    return '<button type="button" class="srow nav" data-review title="' + PR.esc(n ? PR.t("複習（{n} 張）", { n }) : PR.t("複習")) + '">' + PR.icon("l-brain") + (info && info.due ? '<span class="n due">' + info.due + "</span>" : "") + "</button>";
   };
   document.addEventListener("click", async (e) => {  // 側欄的那一列、「今天」的那一塊都是
     if (!e.target.closest("[data-review]") || busy) return;
     busy = true;
     try {
       const d = await PR.api("/api/cards/queue");
-      if (!(d.cards || []).length) PR.toast(info && info.cards ? PR.t("今天沒有到期的卡") : PR.t("還沒有複習卡：在文件或筆記裡選一段字，就能做成卡"));
+      if (!(d.cards || []).length) PR.toast(info && info.cards ? PR.t("今日沒有到期卡片") : PR.t("目前沒有複習卡"));
       else PR.review.open(d.cards, { title: PR.t("複習"), onDone: L.loadCards });
     } catch (err) { PR.toast(PR.esc(err.message)); }
     busy = false;

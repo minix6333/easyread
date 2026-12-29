@@ -12,8 +12,8 @@
   function render(el) {
     if (!items) { load(); el.innerHTML = PR.skel("row", 8); el._h = ""; return; }
     const list = items.filter((x) => !q || (nameOf(x) + " " + (x.authors || "")).toLowerCase().includes(q.toLowerCase())), n = pick.size;
-    const h = '<div class="tb"><header><label class="tb-q">' + ic("search") + '<input spellcheck="false" placeholder="' + t("在垃圾桶裡找") + '" value="' + esc(q) + '"></label><span class="grow"></span>' + (n ? '<button type="button" data-tr="restore-many" class="ok">' + ic("restore") + t("拿回來（{n}）", { n }) + '</button><button type="button" data-tr="purge-many" class="bad">' + ic("trash") + t("徹底刪除（{n}）", { n }) + '</button><button type="button" data-tr="none" title="' + t("不選了") + '">' + ic("x") + "</button>" : items.length ? '<button type="button" data-tr="all">' + ic("checks") + t("全選") + '</button><button type="button" data-tr="empty" class="bad">' + ic("trash") + t("清空") + "</button>" : "") + "</header>" +
-      (list.length ? '<div class="tb-g">' + list.map((x) => '<div class="tb-c' + (pick.has(x.name) ? " on" : "") + '" data-name="' + esc(x.name) + '"' + (x.color ? ' data-c="' + esc(x.color) + '"' : "") + '><button type="button" class="tb-k" data-tr="pick">' + ic("check") + "</button><span class=\"tb-i\">" + (x.kind === "note" ? PR.tintIcon(x.icon, x.color, "notes") : PR.icon("pdf")) + "</span><div><b>" + esc(nameOf(x)) + "</b><small>" + esc([x.kind === "note" ? t("筆記") : (x.authors || "").split(",")[0] || t("文件"), ago(x.deleted)].join(" · ")) + '</small></div><span class="tb-a"><button type="button" data-tr="restore" title="' + t("拿回來") + '">' + ic("restore") + '</button><button type="button" data-tr="purge" title="' + t("徹底刪除") + '">' + ic("trash") + "</button></span></div>").join("") + "</div>" : '<div class="empty-state">' + PR.art(q ? "search" : "trash") + '<div class="big">' + (q ? t("沒有找到") : t("垃圾桶是空的")) + "</div></div>") + "</div>";
+    const h = '<div class="tb"><header><label class="tb-q">' + ic("search") + '<input spellcheck="false" placeholder="' + t("搜尋垃圾桶") + '" value="' + esc(q) + '"></label><span class="grow"></span>' + (n ? '<button type="button" data-tr="restore-many" class="ok">' + ic("restore") + t("還原（{n}）", { n }) + '</button><button type="button" data-tr="purge-many" class="bad">' + ic("trash") + t("永久刪除（{n}）", { n }) + '</button><button type="button" data-tr="none" title="' + t("取消選取") + '">' + ic("x") + "</button>" : items.length ? '<button type="button" data-tr="all">' + ic("checks") + t("全選") + '</button><button type="button" data-tr="empty" class="bad">' + ic("trash") + t("清空") + "</button>" : "") + "</header>" +
+      (list.length ? '<div class="tb-g">' + list.map((x) => '<div class="tb-c' + (pick.has(x.name) ? " on" : "") + '" data-name="' + esc(x.name) + '"' + (x.color ? ' data-c="' + esc(x.color) + '"' : "") + '><button type="button" class="tb-k" data-tr="pick">' + ic("check") + "</button><span class=\"tb-i\">" + (x.kind === "note" ? PR.tintIcon(x.icon, x.color, "notes") : PR.icon("pdf")) + "</span><div><b>" + esc(nameOf(x)) + "</b><small>" + esc([x.kind === "note" ? t("筆記") : (x.authors || "").split(",")[0] || t("文件"), ago(x.deleted)].join(" · ")) + '</small></div><span class="tb-a"><button type="button" data-tr="restore" title="' + t("還原") + '">' + ic("restore") + '</button><button type="button" data-tr="purge" title="' + t("永久刪除") + '">' + ic("trash") + "</button></span></div>").join("") + "</div>" : '<div class="empty-state">' + PR.art(q ? "search" : "trash") + '<div class="big">' + (q ? t("沒有找到") : t("垃圾桶是空的")) + "</div></div>") + "</div>";
     if (el._h === h && el.firstChild) return;
     const f = document.activeElement && document.activeElement.closest && document.activeElement.closest(".tb-q"), at = f ? document.activeElement.selectionStart : 0;
     el._h = h; el.innerHTML = h;
@@ -22,8 +22,8 @@
   async function act(action, names, at) {
     if (busy) return;
     const one = items.find((x) => x.name === names[0]), many = names.length > 1;
-    if (action === "purge" && !(await PR.confirm(many ? { title: t("徹底刪除這 {n} 項？", { n: names.length }), body: t("刪了就找不回來。"), ok: t("徹底刪除"), danger: true, at } : one && one.kind === "note" ? { title: t("徹底刪除這份筆記？"), body: t("內容和貼的圖都會刪掉，不能復原。"), ok: t("徹底刪除"), danger: true, at } : { title: t("彻底删除这篇？"), body: t("论文、译文、笔记都会删掉，不能恢复。"), ok: t("徹底刪除"), danger: true, at }))) return;
-    if (action === "empty" && !(await PR.confirm({ title: t("清空回收站？"), body: t("{n} 項會被徹底刪除，不能復原。", { n: items.length }), ok: t("清空"), danger: true, at }))) return;
+    if (action === "purge" && !(await PR.confirm(many ? { title: t("永久刪除 {n} 項", { n: names.length }), body: t("刪除後無法復原。"), ok: t("永久刪除"), danger: true, at } : one && one.kind === "note" ? { title: t("永久刪除這份筆記"), body: t("內容與圖片將永久刪除，無法復原。"), ok: t("永久刪除"), danger: true, at } : { title: t("永久刪除這篇"), body: t("論文、譯文與筆記將永久刪除，無法復原。"), ok: t("永久刪除"), danger: true, at }))) return;
+    if (action === "empty" && !(await PR.confirm({ title: t("清空垃圾桶"), body: t("{n} 項會被徹底刪除，不能復原。", { n: items.length }), ok: t("清空"), danger: true, at }))) return;
     busy = true;
     const els = action === "empty" ? PR.$$(".tb-c") : names.map((n) => PR.$$(".tb-c").find((x) => x.dataset.name === n)).filter(Boolean);
     els.forEach((x) => x.classList.add("bye"));
@@ -33,8 +33,8 @@
       else for (const name of names) { try { const r = await PR.api("/api/trash", { method: "POST", body: { action, name } }); locked += (r && r.busy) || 0; items = items.filter((x) => x.name !== name); pick.delete(name); } catch (e) { err = e.message; } }
     } catch (e) { err = e.message; }
     busy = false;
-    if (err) PR.toast(esc(err)); else if (action === "restore") PR.toast(many ? t("拿回來 {n} 項了", { n: names.length }) : t("已恢复"), many || !one ? null : { label: t("打開"), fn: () => PR.navigate((one.kind === "note" ? "/note/" : "/read/") + one.id) }, 4000);
-    else if (locked) PR.toast(t("已刪除。有 {n} 項的檔案還被別的程式開著，放開後會自動清掉", { n: locked }), null, 5200);
+    if (err) PR.toast(esc(err)); else if (action === "restore") PR.toast(many ? t("已還原 {n} 項", { n: names.length }) : t("已恢复"), many || !one ? null : { label: t("打開"), fn: () => PR.navigate((one.kind === "note" ? "/note/" : "/read/") + one.id) }, 4000);
+    else if (locked) PR.toast(t("已刪除。{n} 個檔案仍被其他程式使用，將於釋放後清除", { n: locked }), null, 5200);
     setTimeout(() => { if (L.view === "trash") L.render(); L.load(); }, 200);
   }
   PR.restoreTrash = async (name) => { if (!items) await load(); return act("restore", [name]); };

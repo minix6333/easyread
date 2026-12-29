@@ -94,9 +94,9 @@ test("document status reads as one sentence for every pre-read state", () => {
   const PR = base();
   vm.runInNewContext(src("reader/chat-doc.js"), { window: { PR }, document: doc(), setTimeout, clearTimeout });
   const d = { pages: 19, supp: [{}], state: "done" };
-  assert.equal(PR.chatDoc.summary(d), "AI 已讀過整份（本文 19 頁＋補充資料 1 份）");
-  assert.equal(PR.chatDoc.summary({ pages: 19, supp: [], state: "none" }), "AI 還沒讀過整份（本文 19 頁）");
+  assert.equal(PR.chatDoc.summary(d), "AI 已讀取整份（本文 19 頁＋補充資料 1 份）");
+  assert.equal(PR.chatDoc.summary({ pages: 19, supp: [], state: "none" }), "AI 尚未讀取整份（本文 19 頁）");
   assert.ok(PR.chatDoc.summary({ pages: 80, supp: [], state: "running", done: 1, total: 3 }).endsWith("1/3"));
   assert.ok(PR.chatDoc.summary({ pages: 19, supp: [], state: "stale" }).includes("舊的"));
-  assert.equal(PR.chatDoc.summary(null), "這份文件還沒準備好");
+  assert.equal(PR.chatDoc.summary(null), "文件尚未就緒");
 });

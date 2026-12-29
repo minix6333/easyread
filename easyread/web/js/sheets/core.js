@@ -64,7 +64,7 @@
         s.updated = r.sheet.updated; s.created = r.sheet.created; delete s._new;
         if (s.text === text && (PR.ls.get("foli-sheet-draft", {}) || {}).id === s.id) PR.ls.set("foli-sheet-draft", null);
         tell({ kind: "sheet", sheet: clean(s) });
-        if (r.other) { store.all.set(r.other.id, r.other); emit("sheet", r.other.id); PR.toast(t("這張紙在另一台也改過，兩邊寫的都留著")); }
+        if (r.other) { store.all.set(r.other.id, r.other); emit("sheet", r.other.id); PR.toast(t("另一台裝置也有變更，已保留兩份")); }
       } catch (e) { s._dirty = true; setTimeout(() => store.save(s), 3000); emit("offline", s.id); }
       finally { s._saving = null; if (s._again) { s._again = false; if (s._dirty) store.save(s); } }
     })();
@@ -146,7 +146,7 @@
       const box = PR.el("div"); this.body.replaceChildren(this.margin, box);
       this.live = true; this.el.classList.add("live");
       this.ed = PR.blockEditor(box, {
-        value: s.text, compact: true, strip: false, immediate: true, noAi: true, placeholder: t("記點什麼…"),
+        value: s.text, compact: true, strip: false, immediate: true, noAi: true, placeholder: t("輸入內容…"),
         upload: async (file) => { const r = await fetch("/api/sheets/clip", { method: "POST", headers: { "Content-Type": file.type || "image/png", "X-Token": PR.token || "" }, body: file }), d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d.src; },
         onChange: (md) => { if (md === s.text) return; s.text = md; this.shown = md; this.stamp(); store.touch(s); this.stale = true; if (this.onsize) this.onsize(); },
       });

@@ -1,20 +1,20 @@
 {
   "desc": {
-    "message": "網頁上點開論文就能畫線、寫筆記、問 AI，喜歡的一鍵加進 FOLI，重點一起帶過去。"
+    "message": "以 FOLI 閱讀網頁上的論文：畫線、筆記、AI 提問，並可加入文獻庫。"
   },
   "menuOpen": {
-    "message": "用 FOLI 打開這份 PDF"
+    "message": "以 FOLI 開啟 PDF"
   },
   "menuAdd": {
-    "message": "加進 FOLI 文獻庫"
+    "message": "加入 FOLI 文獻庫"
   },
   "menuHere": {
-    "message": "用 FOLI 讀這一篇"
+    "message": "以 FOLI 開啟論文"
   },
   "menuShelf": {
-    "message": "網頁上看過的論文"
+    "message": "瀏覽紀錄"
   },
   "cmdSide": {
-    "message": "開關外部 AI 側邊欄"
+    "message": "切換外部 AI 側邊欄"
   }
 }

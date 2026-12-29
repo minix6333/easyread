@@ -26,14 +26,14 @@
     return all.map((n) => { const o = Object.assign({}, n, { x: +n.x.toFixed(2), py: +n.py.toFixed(2) }); return o; });
   };
   if (!PR.$ || !document.body) return;
-  const t = PR.t, esc = PR.esc, still = () => matchMedia("(prefers-reduced-motion: reduce)").matches, KIND = { ref: t("它引用的"), cite: t("引用它的"), near: t("內容相近的") };
+  const t = PR.t, esc = PR.esc, still = () => matchMedia("(prefers-reduced-motion: reduce)").matches, KIND = { ref: t("參考文獻"), cite: t("被引用"), near: t("相關文獻") };
   let el = null, S = null;
   const col = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
   PR.starsOpen = () => !!el;
   PR.openStars = function (o) {  // o：{doc: 文件 id, title}
     if (el) return;
-    el = PR.el("div", { id: "stars", role: "dialog", "aria-modal": "true", "aria-label": t("文獻星圖") }, '<canvas></canvas><div class="st-top"><button type="button" data-st="back" title="' + t("回到上一篇") + '" hidden>' + PR.icon("back") + '</button><b></b><span class="st-f"></span></div><button type="button" class="st-x" data-st="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button><aside class="st-c"></aside><i class="orb busy st-w"></i><span class="st-tip"></span>');
+    el = PR.el("div", { id: "stars", role: "dialog", "aria-modal": "true", "aria-label": t("引用關係") }, '<canvas></canvas><div class="st-top"><button type="button" data-st="back" title="' + t("上一篇") + '" hidden>' + PR.icon("back") + '</button><b></b><span class="st-f"></span></div><button type="button" class="st-x" data-st="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button><aside class="st-c"></aside><i class="orb busy st-w"></i><span class="st-tip"></span>');
     document.body.append(el); document.body.classList.add("stars-on");
     S = { hist: [], off: new Set(), only: false, nodes: [], v: { x: 0, y: 0, k: 1 }, to: null, hot: null, pick: null, t0: 0, raf: 0, dust: [], doc: o.doc, seq: 0 };
     for (let i = 0; i < 260; i++) S.dust.push([Math.random(), Math.random(), 0.4 + Math.random() * 1.3, Math.random()]);
@@ -54,7 +54,7 @@
     if (el) el.classList.remove("busy");
   }
   const count = (k) => S.nodes.filter((n) => n.k === k).length, seen = (n) => n.k === "me" || (!S.off.has(n.k) && (!S.only || n.lib));
-  function filters() { el.querySelector(".st-f").innerHTML = ["ref", "near", "cite"].map((k) => '<button type="button" data-sf="' + k + '" class="f-' + k + (S.off.has(k) ? "" : " on") + '"><i></i>' + KIND[k] + "<em>" + (k === "ref" && S.data.nref > count("ref") ? count("ref") + "/" + S.data.nref : count(k)) + "</em></button>").join("") + '<button type="button" data-sf="lib" class="f-lib' + (S.only ? " on" : "") + '"><i></i>' + t("文獻庫有的") + "<em>" + S.nodes.filter((n) => n.lib && n.k !== "me").length + "</em></button>"; }
+  function filters() { el.querySelector(".st-f").innerHTML = ["ref", "near", "cite"].map((k) => '<button type="button" data-sf="' + k + '" class="f-' + k + (S.off.has(k) ? "" : " on") + '"><i></i>' + KIND[k] + "<em>" + (k === "ref" && S.data.nref > count("ref") ? count("ref") + "/" + S.data.nref : count(k)) + "</em></button>").join("") + '<button type="button" data-sf="lib" class="f-lib' + (S.only ? " on" : "") + '"><i></i>' + t("已收藏") + "<em>" + S.nodes.filter((n) => n.lib && n.k !== "me").length + "</em></button>"; }
 
   /* ---------- 畫 ---------- */
   function size() { const c = el.querySelector("canvas"), d = Math.min(2, devicePixelRatio || 1); S.W = el.clientWidth; S.H = el.clientHeight; c.width = S.W * d; c.height = S.H * d; S.g = c.getContext("2d"); S.g.setTransform(d, 0, 0, d, 0, 0); }
@@ -96,9 +96,9 @@
   function card(n) {
     const c = el.querySelector(".st-c"); S.pick = n; if (S.shift === undefined) S.shift = 0; c.classList.toggle("on", !!n); kick(); if (!n) return;
     const has = n.lib && n.k !== "me";
-    c.innerHTML = '<span class="st-k k-' + n.k + '">' + (n.k === "me" ? t("這一篇") : KIND[n.k]) + "</span><h3>" + esc(n.t) + "</h3><p>" + esc((n.a || []).join(", ").replace(", …", " …")) + '</p><p class="m">' + [n.y, n.v, t("被引用 {n} 次", { n: (n.c || 0).toLocaleString() })].filter(Boolean).map((x) => "<span>" + esc(String(x)) + "</span>").join("") + "</p>" + (n.abs ? '<div class="ab" lang="en">' + esc(n.abs) + "</div>" : "") + "<footer>" +
+    c.innerHTML = '<span class="st-k k-' + n.k + '">' + (n.k === "me" ? t("本篇") : KIND[n.k]) + "</span><h3>" + esc(n.t) + "</h3><p>" + esc((n.a || []).join(", ").replace(", …", " …")) + '</p><p class="m">' + [n.y, n.v, t("被引用 {n} 次", { n: (n.c || 0).toLocaleString() })].filter(Boolean).map((x) => "<span>" + esc(String(x)) + "</span>").join("") + "</p>" + (n.abs ? '<div class="ab" lang="en">' + esc(n.abs) + "</div>" : "") + "<footer>" +
       (has ? '<button type="button" class="btn accent" data-st="open">' + PR.icon("book", "sm") + t("打開") + "</button>" : n.k === "me" ? "" : '<button type="button" class="btn accent" data-st="add"' + (n.arxiv || n.doi || n.pdf ? "" : " disabled") + ">" + PR.icon("plus", "sm") + t("加入文獻庫") + "</button>") +
-      (n.k === "me" ? "" : '<button type="button" class="btn line" data-st="center">' + PR.icon("target", "sm") + t("以它為中心") + "</button>") + (n.arxiv || n.pdf || n.doi ? '<button type="button" class="btn line ic" data-st="web" title="' + t("在瀏覽器看") + '">' + PR.icon("browser", "sm") + "</button>" : "") + "</footer>";
+      (n.k === "me" ? "" : '<button type="button" class="btn line" data-st="center">' + PR.icon("target", "sm") + t("設為中心") + "</button>") + (n.arxiv || n.pdf || n.doi ? '<button type="button" class="btn line ic" data-st="web" title="' + t("在瀏覽器開啟") + '">' + PR.icon("browser", "sm") + "</button>" : "") + "</footer>";
   }
   const link = (n) => (n.arxiv ? "https://arxiv.org/pdf/" + n.arxiv : n.pdf || "https://doi.org/" + n.doi);
   const center = (n) => { S.hist.push({ url: S.url, title: S.data.center.t }); go(n.k === "me" ? S.url : "/api/stars?work=" + n.id, n.t, n); };

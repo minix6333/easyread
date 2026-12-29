@@ -49,7 +49,7 @@
     });
   }
 
-  function staleTag(key) { return PR.isStale(key) ? '<button class="stale-tag" data-t="stale" title="' + PR.t("你改过这段之后，译者稿又更新了") + '">' + PR.t("译者稿有更新") + "</button>" : ""; }
+  function staleTag(key) { return PR.isStale(key) ? '<button class="stale-tag" data-t="stale" title="' + PR.t("這段在編輯後有新的譯稿") + '">' + PR.t("譯稿有更新") + "</button>" : ""; }
   // 段落和列表项有句子对齐时一句一个 span（sentences.js），没有就整段
   const sentMd = (key, side, text) => (PR.sentMd ? PR.sentMd(key, side, text) : PR.md(text));
   function zhDiv(key) {
@@ -128,14 +128,14 @@
   function sectionHtml(b, extraClass, pageMark) {
     return '<section class="' + blockClass(b) + (extraClass || "") + '" id="b-' + PR.esc(b.id) + '" data-id="' + PR.esc(b.id) + '">' +
       (pageMark ? '<button class="pgmark" data-t="page" title="' + PR.t("看原文第 {n} 页", { n: b.page }) + '"><i>p.</i>' + b.page + "</button>" : "") +
-      R[b.type](b) + (edited(b) ? '<span class="edited-dot" title="' + PR.t("这里有你改过的译文") + '"></span>' : "") + "</section>";
+      R[b.type](b) + (edited(b) ? '<span class="edited-dot" title="' + PR.t("包含已編輯的譯文") + '"></span>' : "") + "</section>";
   }
 
   function blockErrorHtml(b, error) {
     const id = PR.esc(b && b.id ? b.id : "unknown");
     console.error("FOLI block render failed", b && b.id, error);
     return '<section class="blk blk-error" id="b-' + id + '" data-id="' + id + '">' +
-      '<div class="inline-note"><div class="lbl">' + PR.t("这一块没能显示") + '</div><p>' + PR.t("块 {id} 的数据格式有问题，其他内容仍可阅读。", { id }) + '</p></div></section>';
+      '<div class="inline-note"><div class="lbl">' + PR.t("無法顯示此區塊") + '</div><p>' + PR.t("块 {id} 的数据格式有问题，其他内容仍可阅读。", { id }) + '</p></div></section>';
   }
 
   /* 在线演示的署名和许可（CC BY 要求写明出处），网址做成链接 */
@@ -174,9 +174,9 @@
     const bad = pages.filter((p) => failed[p.n]);
     const running = ["queued", "running"].includes((S.job || {}).state);
     const label = pages.length > 1 ? PR.t("第 {a}–{b} 页", { a: pages[0].n, b: pages[pages.length - 1].n }) : PR.t("第 {n} 页", { n: pages[0].n });
-    const head = bad.length ? (reading() ? PR.t("{label}没整理成功：", { label }) : PR.t("{label}没译成功：", { label })) + PR.esc(failed[bad[0].n]) + (PR.canAsk() && !running ? '<button class="btn sm line" data-t="retry-failed">' + PR.t("重试") + "</button>" : "")
-      : running ? (reading() ? PR.t("{label}还在排队整理，先放原页。", { label }) : PR.t("{label}还在排队翻译，先放原页。", { label }))
-      : reading() ? PR.t("{label}还没整理，先放原页。", { label }) : PR.t("{label}还没有译文，先放原页。", { label });
+    const head = bad.length ? (reading() ? PR.t("{label}整理失敗：", { label }) : PR.t("{label}翻譯失敗：", { label })) + PR.esc(failed[bad[0].n]) + (PR.canAsk() && !running ? '<button class="btn sm line" data-t="retry-failed">' + PR.t("重试") + "</button>" : "")
+      : running ? (reading() ? PR.t("{label}等待整理，目前顯示原頁。", { label }) : PR.t("{label}等待翻譯，目前顯示原頁。", { label }))
+      : reading() ? PR.t("{label}尚未整理，目前顯示原頁。", { label }) : PR.t("{label}尚無譯文，目前顯示原頁。", { label });
     return '<div class="pending-pages gap"><div class="pending' + (bad.length ? " bad" : "") + '">' + head + "</div>" + pages.map(origFig).join("") + "</div>";
   }
 
@@ -190,9 +190,9 @@
     const running = ["queued", "running"].includes(job.state);
     const nFailed = miss.filter((p) => failedOf()[p.n]).length;
     const head = job.state === "confirm" ? PR.t("等待确认期间，仍可阅读原页。") : running ? '<span class="spin"></span> ' + PR.esc(job.message || PR.t("翻译中")) + (job.total ? PR.t("（{done}/{total} 页）", { done: job.done, total: job.total }) : "") + '<span class="hint">' + PR.t("译好的页会自动出现在这里") + (PR.usageShort(job.usage) ? " · " + PR.esc(PR.usageShort(job.usage)) : "") + "</span>"
-      : reading() ? PR.t("下面 {n} 页还没整理，先放原页。", { n: miss.length }) + (nFailed ? PR.t("其中 {n} 页上次没整理成功。", { n: nFailed }) : "") +
+      : reading() ? PR.t("以下 {n} 頁尚未整理，目前顯示原頁。", { n: miss.length }) + (nFailed ? PR.t("其中 {n} 頁上次整理失敗。", { n: nFailed }) : "") +
         (PR.canAsk() && job.state !== "error" ? '<button class="btn sm line" data-t="read-rest">' + PR.t("整理剩下的页") + "</button>" : "")
-      : PR.t("下面 {n} 页还没有译文，先放原页。", { n: miss.length }) + (nFailed ? PR.t("其中 {n} 页上次没译成功。", { n: nFailed }) : "") +
+      : PR.t("以下 {n} 頁尚無譯文，目前顯示原頁。", { n: miss.length }) + (nFailed ? PR.t("其中 {n} 頁上次翻譯失敗。", { n: nFailed }) : "") +
         (PR.canAsk() ? '<button class="btn sm line" data-t="translate-rest">' + PR.t("翻译剩下的页") + "</button>" : "");
     const recovery = job.read && job.state === "error" && PR.store.mode === "server"
       ? '<div class="err">' + PR.esc(job.error || job.message || "") + '</div><p class="hint">' + PR.t("整理原文需要可用模型。请检查模型设置后重试；重试使用当前翻译模型，已整理的内容会保留。") +

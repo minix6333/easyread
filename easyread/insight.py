@@ -18,7 +18,7 @@ import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from . import aijson, chat, chat_models, chat_options, config, docmap, kinds, langs, paths, preread, tw
+from . import aijson, aistream, chat, chat_models, chat_options, config, docmap, kinds, langs, paths, preread, tw
 from .i18n import tr
 from .log import log
 from .prompts import localize
@@ -64,51 +64,53 @@ def _pages_text(texts: list[str], nums: list[int]) -> str:
 
 
 GUIDE = (
-    "讀者在讀一份{noun}《{title}》，看不太懂，想要有人一頁一頁帶著讀。請你逐頁導讀下面的第 {a}–{b} 頁，每一頁都要有。每一頁給：\n"  # i18n-ok 提示詞
+    "為{noun}《{title}》的第 {a}–{b} 頁撰寫逐頁導讀，讀者是第一次接觸這個主題的研究生。每一頁都要有，欄位如下：\n"  # i18n-ok 提示詞
     "- p：頁碼（數字）\n"  # i18n-ok 規則、標點
-    "- t：這一頁在講的事，{lang}，14 個字以內（不要只抄頁面上的標題，要說出重點）\n"  # i18n-ok 提示詞
-    "- s：這一頁在講什麼，用白話講到沒學過的人也聽得懂，兩到四句。有式子就說這條式子在算什麼、每一項的意思；有圖表就說看圖時要先看哪裡、看出什麼\n"  # i18n-ok 提示詞
-    "- w：它怎麼接著前一頁、為什麼要講這個，一句話；封面、目錄、過場頁留空字串\n"  # i18n-ok 提示詞
+    "- t：本頁重點，{lang}，14 個字以內（說明內容，不要只抄頁面標題）\n"  # i18n-ok 提示詞
+    "- s：本頁內容，兩到四句，用淺顯但正確的說法。公式需說明用途與各項意義；圖表需指出觀察位置與結論\n"  # i18n-ok 提示詞
+    "- w：與前一頁的關係，一句話；封面、目錄、過場頁留空字串\n"  # i18n-ok 提示詞
     "- k：種類，只能是 idea（觀念）、def（定義）、method（方法、推導）、example（例子）、result（結果、數據）、figure（主要是圖表）、exercise（練習、討論題）、admin（封面、目錄、行政）\n"  # i18n-ok 提示詞
-    "- q：讀完這一頁應該答得出來的一個問題（考理解，不考死背）；admin 頁留空字串\n"  # i18n-ok 提示詞
-    "- m：這一頁最該記住的一句話，30 個字以內；admin 頁留空字串\n"  # i18n-ok 提示詞
-    "用平常講話的說法，不要「本頁介紹了」「作者指出」這種開頭；數字、符號照原文；行內公式寫 $TeX$。\n"  # i18n-ok 提示詞
+    "- q：讀完本頁應能說明的內容，寫成直述的要求，例如「說明梯度下降收斂的條件」（著重理解，不考記憶）；admin 頁留空字串\n"  # i18n-ok 提示詞
+    "- m：本頁結論，30 個字以內；admin 頁留空字串\n"  # i18n-ok 提示詞
+    "不要用「本頁介紹」「作者指出」開頭；數字、符號依原文；行內公式寫 $TeX$。\n" + aistream.STYLE + "\n"  # i18n-ok 提示詞
     '只輸出一個 JSON 陣列：[{{"p": 3, "t": "…", "s": "…", "w": "…", "k": "idea", "q": "…", "m": "…"}}]\n\n'  # i18n-ok 提示詞
 )
 WHOLE = (
-    "讀者要讀一份{noun}《{title}》。看過下面的內容後給我（{lang}）：\n"  # i18n-ok 提示詞
-    "- one：整份在做什麼，一句話，40 個字以內，具體\n"  # i18n-ok 提示詞
-    "- pre：讀之前要先會的東西，2 到 5 個，每個 12 個字以內\n"  # i18n-ok 提示詞
-    "- parts：整份分成幾個部分（3 到 9 個，頁碼要連續、涵蓋第 1 頁到第 {n} 頁）：t 名稱（10 個字以內）、a 起頁、b 迄頁、s 這一部分在講什麼（一兩句）\n"  # i18n-ok 提示詞
+    "整理{noun}《{title}》的整體內容（{lang}）：\n"  # i18n-ok 提示詞
+    "- one：全文主旨，一句話，40 個字以內，內容具體\n"  # i18n-ok 提示詞
+    "- pre：閱讀前需具備的知識，2 到 5 項，每項 12 個字以內\n"  # i18n-ok 提示詞
+    "- parts：全文分成幾個部分（3 到 9 個，頁碼連續並涵蓋第 1 頁到第 {n} 頁）：t 名稱（10 個字以內）、a 起始頁、b 結束頁、s 內容摘要（一到兩句）\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "\n"
     '只輸出一個 JSON 物件：{{"one": "…", "pre": ["…"], "parts": [{{"t": "…", "a": 1, "b": 6, "s": "…"}}]}}\n\n'  # i18n-ok 提示詞
 )
 SKIM = (
-    "讀者時間不多，想只看畫起來的句子就抓到這份{noun}《{title}》在講什麼。請從下面的第 {a}–{b} 頁挑出最值得看的句子。每一句給：\n"  # i18n-ok 提示詞
-    "- p：在第幾頁\n"  # i18n-ok 提示詞
+    "從{noun}《{title}》的第 {a}–{b} 頁挑出最重要的句子，讓讀者只看這些句子就能掌握全文重點。每一句給：\n"  # i18n-ok 提示詞
+    "- p：頁碼\n"  # i18n-ok 提示詞
     "- q：原文的句子，一字不差照抄（用原文的語言，不要翻譯、不要改寫、不要自己接上下兩行沒有的字）。太長就抄最關鍵的那個子句，8 到 40 個英文字（或 12 到 70 個中文字）\n"  # i18n-ok 提示詞
-    "- k：種類，只能是 idea（主張、重點）、def（定義）、how（怎麼做、方法、步驟）、res（結果、數字）、eg（例子）、care（限制、前提、容易弄錯的地方）\n"  # i18n-ok 提示詞
-    "- w：重要程度，3 是整份最關鍵的（不超過四分之一）、2 是重要、1 是補充\n"  # i18n-ok 提示詞
+    "- k：種類，只能是 idea（主張、重點）、def（定義）、how（方法、步驟）、res（結果、數字）、eg（例子）、care（限制、前提、容易誤解之處）\n"  # i18n-ok 提示詞
+    "- w：重要程度，3 是全文最關鍵的（不超過四分之一）、2 是重要、1 是補充\n"  # i18n-ok 提示詞
     "平均一頁 0 到 3 句：封面、目錄、只有圖的頁不用挑；條列的投影片挑整條、不要挑標題。\n"  # i18n-ok 提示詞
     '只輸出一個 JSON 陣列：[{{"p": 3, "q": "…", "k": "idea", "w": 3}}]\n\n'  # i18n-ok 提示詞
 )
 MAP = (
-    "把這份{noun}《{title}》整理成一張心智圖，讓讀者一眼看出觀念之間怎麼連（{lang}；術語可以保留英文）。\n"  # i18n-ok 提示詞
-    "- 最多四層：中心是整份的主題，第一層 3 到 7 個主要的分支，再往下每支 2 到 5 個。整張 30 到 60 個節點\n"  # i18n-ok 提示詞
-    "- 照觀念分，不是照頁碼抄目錄；同一層要並列得起來\n"  # i18n-ok 提示詞
-    "- 每個節點：t 名稱（12 個字以內），s 一句話說它是什麼（25 個字以內），p 在第幾頁講得最清楚（數字），c 底下的節點（沒有就不寫）\n"  # i18n-ok 提示詞
+    "將{noun}《{title}》整理成心智圖，呈現觀念之間的關聯（{lang}；術語可保留英文）。\n"  # i18n-ok 提示詞
+    "- 最多四層：中心是全文主題，第一層 3 到 7 個主要分支，每個分支再有 2 到 5 個。整張 30 到 60 個節點\n"  # i18n-ok 提示詞
+    "- 依觀念分類，不是依頁碼抄目錄；同一層的項目要屬於同一個層次\n"  # i18n-ok 提示詞
+    "- 每個節點：t 名稱（12 個字以內），s 說明（25 個字以內），p 說明最完整的頁碼（數字），c 下層節點（沒有就不寫）\n"  # i18n-ok 提示詞
+    + aistream.STYLE + "\n"
     '只輸出一個 JSON 物件：{{"t": "…", "s": "…", "c": [{{"t": "…", "s": "…", "p": 3, "c": [{{"t": "…", "s": "…", "p": 4}}]}}]}}\n\n'  # i18n-ok 提示詞
 )
 GROW = (
-    "讀者在看這份{noun}《{title}》的心智圖，想把「{node}」這一支再往下拆細（它在圖上的位置：{path}）。"  # i18n-ok 提示詞
-    "它底下已經有的：{have}。請再給 3 到 6 個它底下的節點（不要和已有的重複，也不要跑到別支去；{lang}），一樣每個有 t、s、p。\n"  # i18n-ok 提示詞
+    "為{noun}《{title}》心智圖的節點「{node}」（位置：{path}）新增下層節點。"  # i18n-ok 提示詞
+    "已有的下層節點：{have}。再給 3 到 6 個（不可重複，也不可屬於其他分支；{lang}），每個有 t、s、p。\n" + aistream.STYLE + "\n"  # i18n-ok 提示詞
     '只輸出一個 JSON 陣列：[{{"t": "…", "s": "…", "p": 3}}]\n\n'  # i18n-ok 提示詞
 )
 
 
 GIST = (
-    "下面是{noun}《{title}》的段落，每段前面有編號。請替每一段寫一句話，讓讀者只看這些句子就跟得上整份在說什麼。\n"  # i18n-ok 提示詞
-    "- {lang}，每句 12 到 34 個字，直接講內容（這段主張什麼、做了什麼、得到什麼），不要「本段介紹」「作者指出」這種開頭\n"  # i18n-ok 提示詞
-    "- 前後句連起來讀要通順；數字、名稱照原文；行內公式寫 $TeX$\n"  # i18n-ok 提示詞
+    "以下是{noun}《{title}》的段落，每段前面有編號。為每一段寫一句摘要，連續閱讀時能掌握全文脈絡。\n"  # i18n-ok 提示詞
+    "- {lang}，每句 12 到 34 個字，直接說明內容（主張、方法或結果），不要用「本段介紹」「作者指出」開頭\n"  # i18n-ok 提示詞
+    "- 前後句子要連貫；數字、名稱依原文；行內公式寫 $TeX$\n" + aistream.STYLE + "\n"  # i18n-ok 提示詞
     '只輸出一個 JSON 物件，key 是編號：{{"p1-2": "…", "p1-3": "…"}}\n\n'  # i18n-ok 提示詞
 )
 
@@ -131,7 +133,7 @@ def _paras(ws: Workspace) -> list[tuple[str, str]]:
 def _run_gist(ws, body, ecfg, label, fill, fix, cancel, send):
     paras, old = _paras(ws), {} if body.get("redo") else load(ws, "gist")
     if not paras:
-        raise ValueError(tr("這份還沒有整理成文章，沒有段落可以寫"))
+        raise ValueError(tr("尚未產生文章內容"))
     items = dict(old.get("items") or {})
     want, groups, used = [p for p in paras if p[0] not in items], [], 0
     for pid, t in want:
@@ -165,7 +167,7 @@ def _run_gist(ws, body, ecfg, label, fill, fix, cancel, send):
             _save(ws, "gist", data)
             send({"n": done, "part": {"gists": got}})
     if not items:
-        raise ValueError(errors[0] if errors else tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(errors[0] if errors else tr("AI 回應格式不正確，請重試或更換模型"))
     return send({"done": True, "data": data, **({"error": errors[0], "partial": True} if errors else {})})
 
 
@@ -320,7 +322,7 @@ def run(ws: Workspace, kind: str, body: dict, cancel, send) -> None:
     texts = docmap.page_texts(ws)
     total = len(texts)
     if not total or not any(t.strip() for t in texts):
-        raise ValueError(tr("這份文件抽不出文字，AI 沒辦法讀"))
+        raise ValueError(tr("無法擷取這份文件的文字"))
     fill = {"noun": noun, "lang": lang, "title": title}
     label = chat_models.label(m)
     if kind == "gist":
@@ -387,7 +389,7 @@ def run(ws: Workspace, kind: str, body: dict, cancel, send) -> None:
     if cancel.is_set():
         return
     if not (data.get("pages") or data.get("items")):
-        raise ValueError(errors[0] if errors else tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(errors[0] if errors else tr("AI 回應格式不正確，請重試或更換模型"))
     send({"done": True, "data": data, **({"error": errors[0], "partial": True} if errors else {})})
 
 
@@ -406,7 +408,7 @@ def _run_map(ws, body, ecfg, label, fill, texts, fix, cancel, send):
         got = aijson.first(_ask(ws, ecfg, ask + "相關的內容：\n" + _pages_text(texts, pages) + "\n\n" + near, cancel), "[") or []  # i18n-ok 提示詞
         fresh = [n for n in (parse_node(x, total, fix, 4) for x in got if isinstance(x, dict)) if n and n["t"] not in have] if isinstance(got, list) else []
         if not fresh:
-            raise ValueError(tr("這一支沒有再細的內容了"))
+            raise ValueError(tr("沒有更多內容"))
         with dir_lock(paths.lock_dir(ws.root)):
             data = load(ws, "map")  # 這中間別的分支可能也長好了：讀最新的那份再接上去
             node = _find(data.get("root") or {}, path)
@@ -424,7 +426,7 @@ def _run_map(ws, body, ecfg, label, fill, texts, fix, cancel, send):
     if cancel.is_set():
         return None
     if not root or not root.get("c"):
-        raise ValueError(tr("AI 沒有照格式回答，再試一次或換一個模型"))
+        raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
     data = {"v": 1, "at": now_iso(), "model": label, "root": root}
     _save(ws, "map", data)
     return send({"done": True, "data": data})

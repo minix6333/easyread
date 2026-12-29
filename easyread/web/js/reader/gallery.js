@@ -25,7 +25,7 @@
     if (box) return close();
     PR.closeSticky && PR.closeSticky(); PR.hidePopover && PR.hidePopover();
     kind = "all"; q = "";
-    box = PR.el("div", { class: "wall gal", role: "dialog", "aria-label": PR.t("圖表集") }, '<div class="wl-hd"><label class="wl-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("找圖題、表題…")) + '"></label><div class="wl-chips"></div><span class="grow"></span><button class="btn icon" data-gx title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + '</button></div><div class="wl-scroll"><p class="gl-wait"><i class="orb busy"></i>' + PR.t("正在把整份的圖表找出來…") + '</p><div class="gl-grid"></div><p class="wl-none" hidden>' + PR.t("這份裡沒有找到圖表") + "</p></div>");
+    box = PR.el("div", { class: "wall gal", role: "dialog", "aria-label": PR.t("圖表") }, '<div class="wl-hd"><label class="wl-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("搜尋圖表…")) + '"></label><div class="wl-chips"></div><span class="grow"></span><button class="btn icon" data-gx title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + '</button></div><div class="wl-scroll"><p class="gl-wait"><i class="orb busy"></i>' + PR.t("搜尋圖表中…") + '</p><div class="gl-grid"></div><p class="wl-none" hidden>' + PR.t("沒有找到圖表") + "</p></div>");
     body.append(box); body.classList.add("wall-open");
     requestAnimationFrame(() => box && box.classList.add("open"));
     await load();
@@ -48,7 +48,7 @@
     if (!big) { big = PR.el("div", { class: "gb" }); body.append(big); requestAnimationFrame(() => big && big.classList.add("open")); }
     const b = (k, icon, t) => '<button data-gb="' + k + '" title="' + PR.esc(t) + '">' + PR.icon(icon, "sm") + "</button>";
     big.innerHTML = '<div class="gb-im">' + img(x, 3200, 'draggable="false"') + '</div><button class="gb-n prev" data-gb="prev" title="' + PR.esc(PR.t("上一張（←）")) + '">' + PR.icon("back") + '</button><button class="gb-n next" data-gb="next" title="' + PR.esc(PR.t("下一張（→）")) + '">' + PR.icon("next") + '</button><div class="gb-cap"><p><b>' + PR.esc(x.label || "") + "</b>" + PR.esc(x.text.replace(x.label, "").replace(/^[\s:.：．]+/, "")) + '</p><div class="gb-do">' +
-      '<button data-gb="go">' + PR.icon("page", "sm") + PR.t("第 {p} 頁", { p: x.page }) + "</button>" + (PR.canChat && PR.canChat() ? '<button data-gb="ask">' + PR.icon("sparkle", "sm") + PR.t("問這張圖") + "</button>" : "") + (outer() ? '<button data-gb="outer">' + PR.icon("bot", "sm") + PR.t("給 {name}", { name: outer().name }) + "</button>" : "") + "<s></s>" + b("copy", "copy", PR.t("複製成圖片")) + b("save", "download", PR.t("存成圖片")) + b("close", "x", PR.t("關閉（Esc）")) + "</div></div>";
+      '<button data-gb="go">' + PR.icon("page", "sm") + PR.t("第 {p} 頁", { p: x.page }) + "</button>" + (PR.canChat && PR.canChat() ? '<button data-gb="ask">' + PR.icon("sparkle", "sm") + PR.t("詢問此圖") + "</button>" : "") + (outer() ? '<button data-gb="outer">' + PR.icon("bot", "sm") + PR.t("給 {name}", { name: outer().name }) + "</button>" : "") + "<s></s>" + b("copy", "copy", PR.t("複製成圖片")) + b("save", "download", PR.t("儲存為圖片")) + b("close", "x", PR.t("關閉（Esc）")) + "</div></div>";
     const im = big.querySelector(".gb-im img");
     if (dir && im.animate) im.animate([{ opacity: 0, translate: dir * 46 + "px 0" }, { opacity: 1, translate: "0 0" }], { duration: 300, easing: "cubic-bezier(.22,1,.3,1)" });
   }
@@ -65,9 +65,9 @@
     if (k === "prev" || k === "next") return show(at + (k === "next" ? 1 : -1), k === "next" ? 1 : -1);
     if (k === "close") return shut();
     if (k === "go") { shut(); close(); if (PR.rememberPdfSpot) PR.rememberPdfSpot(); return PR.pdfMain && PR.pdfMain() ? PR.pdfGoto(x.page, x.rect[1]) : PR.openPage(x.page); }
-    if (k === "ask") { shut(); close(); return PR.chatAsk({ anchor: "", page: x.page, region: x.rect, quote: "", draft: PR.t("這張圖在說什麼？要先看哪裡、看出什麼？") }); }
+    if (k === "ask") { shut(); close(); return PR.chatAsk({ anchor: "", page: x.page, region: x.rect, quote: "", draft: PR.t("說明這張圖的內容與判讀方式。") }); }
     if (k === "outer") { shut(); close(); return window.parent.PR.dockAI.giveClip(x.page, x.rect, (x.label ? x.label + "：" : "") + PR.t("這張圖在說什麼？要先看哪裡？") + PR.t("（第 {p} 頁）", { p: x.page })); }  // i18n-ok 標點
-    if (k === "copy") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blobOf(x) })]); PR.toast(PR.t("圖片複製好了，可以直接貼上"), null, 1600); } catch (e) { PR.toast(PR.t("沒複製成：{msg}", { msg: PR.esc(e.message) })); } }
+    if (k === "copy") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blobOf(x) })]); PR.toast(PR.t("已複製圖片"), null, 1600); } catch (e) { PR.toast(PR.t("複製失敗：{msg}", { msg: PR.esc(e.message) })); } }
     if (k === "save") { const a = PR.el("a", { href: URL.createObjectURL(await blobOf(x)), download: ((x.label || "p" + x.page) + " " + x.text.replace(x.label, "")).replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 60) + ".png" }); body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   }
   document.addEventListener("click", (e) => {
@@ -107,12 +107,12 @@
     const base = "/api/p/" + PR.pid + "/", mine = PR.myNotes(), n = mine.length + Object.values((S.reader || {}).page_notes || {}).filter((x) => (x.body || "").trim()).length;
     const mark = [...new Set(mine.filter((x) => x.page).map((x) => x.page))];
     PR.menu(at, [
-      { label: PR.t("帶標註的 PDF"), icon: "highlighter", count: n || "", disabled: !n, fn: () => get(base + "annotated.pdf", PR.t("正在把畫線、手繪、筆記寫進 PDF…")) },
-      { label: PR.t("筆記印在旁邊的 PDF"), icon: "cols2", disabled: !n, fn: () => get(base + "annotated.pdf?margin=1", PR.t("正在把筆記排到每一頁旁邊…")) },
-      { label: PR.t("只要有標註的頁"), icon: "rows", count: mark.length || "", disabled: !mark.length || !PR.pageSpan, fn: () => get(base + "pages.pdf?p=" + PR.pageSpan(mark), PR.t("正在把 {n} 頁存成 PDF…", { n: mark.length })) },
-      { label: PR.t("挑幾頁…"), icon: "wall", fn: () => { PR.toggleToolkit && PR.toggleToolkit(false); PR.wall(); PR.toast(PR.t("按住 ⇧ 點，或點右上角的方框，挑好按「另存成 PDF」"), null, 4000); } }, "-",
+      { label: PR.t("帶標註的 PDF"), icon: "highlighter", count: n || "", disabled: !n, fn: () => get(base + "annotated.pdf", PR.t("匯出標註中…")) },
+      { label: PR.t("筆記印在旁邊的 PDF"), icon: "cols2", disabled: !n, fn: () => get(base + "annotated.pdf?margin=1", PR.t("匯出筆記中…")) },
+      { label: PR.t("僅含標註的頁面"), icon: "rows", count: mark.length || "", disabled: !mark.length || !PR.pageSpan, fn: () => get(base + "pages.pdf?p=" + PR.pageSpan(mark), PR.t("匯出 {n} 頁中…", { n: mark.length })) },
+      { label: PR.t("選擇頁面…"), icon: "wall", fn: () => { PR.toggleToolkit && PR.toggleToolkit(false); PR.wall(); PR.toast(PR.t("按住 ⇧ 點選頁面後匯出"), null, 4000); } }, "-",
       { label: PR.t("筆記（Markdown）…"), icon: "notes", fn: () => { PR.toggleToolkit && PR.toggleToolkit(false); PR.openExport(); } },
-      { label: PR.t("原本的 PDF"), icon: "page", fn: () => get("/p/" + PR.pid + "/source.pdf", PR.t("正在下載…")) },
+      { label: PR.t("原本的 PDF"), icon: "page", fn: () => get("/p/" + PR.pid + "/source.pdf", PR.t("下載中…")) },
     ]);
   };
 })(window.PR);

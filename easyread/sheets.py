@@ -35,7 +35,7 @@ def folder(root: Path) -> Path:
 
 def _path(root: Path, sid: str) -> Path:
     if not _ID.fullmatch(str(sid or "")):
-        raise ValueError(tr("沒有這張紙"))
+        raise ValueError(tr("找不到這張記事"))
     return folder(root) / f"{sid}.json"
 
 
@@ -168,7 +168,7 @@ def patch(root: Path, sid: str, fields: dict) -> dict:
     with _lock:
         s = _load(p) if p.exists() else None
         if not s:
-            raise ValueError(tr("沒有這張紙"))
+            raise ValueError(tr("找不到這張記事"))
         for k in PATCH:
             if k in fields:
                 s[k] = (now_iso() if fields[k] else "") if k in ("archived", "deleted") else fields[k]
@@ -194,7 +194,7 @@ def tick(root: Path, sid: str, i: int, text: str = "", done: bool = True) -> boo
     """勾掉第 i 個待辦（主頁「要做的」、紙上直接點）。text 對不上就照字找。"""
     s = get(root, sid)
     if not s:
-        raise ValueError(tr("沒有這張紙"))
+        raise ValueError(tr("找不到這張記事"))
     items = list(re.finditer(r"^(\s*[-*+]\s+\[)([ xX])(\]\s+)(.*)$", s["text"], flags=re.M))
     same = lambda m: not text or notes._preview(re.sub(r"\s*@20\d\d-\d\d-\d\d(?!\d)", "", m.group(4)))[:160] == text  # noqa: E731
     hit = items[i] if 0 <= i < len(items) and same(items[i]) else next((m for m in items if text and same(m)), None)
@@ -243,7 +243,7 @@ def to_note(root: Path, sid: str) -> dict:
     """變成一份正式的筆記：第一行當標題，圖一起過去；開會模式記的時間寫在每一段前面。這張紙收起來。"""
     s = get(root, sid)
     if not s:
-        raise ValueError(tr("沒有這張紙"))
+        raise ValueError(tr("找不到這張記事"))
     text, name = with_times(s), title(s)
     lines = text.split("\n")
     first = next((i for i, x in enumerate(lines) if x.strip()), None)

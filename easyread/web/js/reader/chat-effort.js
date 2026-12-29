@@ -54,7 +54,7 @@
       const levels = this.levels(m, st.catalog);
       if (!levels.length) return "";
       const cur = this.effective(st, m);
-      return '<div class="ch-effort-sec"><div class="ch-effort-title"><span>' + PR.t("思考强度") + "</span><small>" + PR.t("越高想得越久，只对这个对话生效") + "</small></div>" +
+      return '<div class="ch-effort-sec"><div class="ch-effort-title"><span>' + PR.t("思考强度") + "</span><small>" + PR.t("僅套用於此對話") + "</small></div>" +
         '<div class="ch-effort-seg" role="radiogroup" aria-label="' + PR.t("思考强度") + '">' + levels.map((v) =>
           '<button data-c="effort-level" data-effort="' + v + '" role="radio" aria-checked="' + (v === cur) + '" class="' + (v === cur ? "on" : "") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.esc(name(v)) + "</button>").join("") +
         "</div></div>";

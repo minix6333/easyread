@@ -51,7 +51,7 @@
     if (e) e.classList.add("done");
     const b = document.querySelector('#tabs [data-act="dock"]');
     if (b && !PR.dock.isOpen()) b.classList.add("done");
-    if (!w.cmp) PR.toast(PR.t("{name} 答完了", { name: PR.esc(w.app.name) }), { label: PR.t("去看"), fn: () => PR.dock.select(id) }, 6000);
+    if (!w.cmp) PR.toast(PR.t("{name} 已完成回答", { name: PR.esc(w.app.name) }), { label: PR.t("前往"), fn: () => PR.dock.select(id) }, 6000);
   }
   PR.on("dock-changed", () => { const c = PR.dock.current(); if (c) setTimeout(() => unmark(c.id), 60); });
 

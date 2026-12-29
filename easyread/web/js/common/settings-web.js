@@ -24,22 +24,22 @@
       const d = s.webx || {}, on = d.seen && Date.now() / 1000 - d.seen < 86400 * 3, ready = !!d.have, br = /Edg\//.test(navigator.userAgent) ? "Edge" : d.browser || "Chrome";
       const step = (n, done, art, title, sub, acts) => '<li class="' + (done ? "done" : "") + '"><i class="n">' + (done ? ic("check") : n) + '</i><div class="wx-p">' + pic[art] + '</div><div class="wx-t"><b>' + title + "</b><small>" + sub + '</small><div class="wx-a">' + acts + "</div></div></li>";
       return '<div class="wx">' +
-        '<div class="wx-s' + (on ? " on" : "") + '"><i></i><b>' + (d.error ? PR.esc(d.error) : on ? t("{b} 連上了", { b: d.browser || "Chrome" }) : t("還沒裝")) + "</b><span>" + (on ? t("在網頁上點開 PDF 就會用 FOLI 打開；按「加入 FOLI」就進文獻庫，畫的線、筆記一起過來。") : t("裝好之後，網頁上的 PDF 直接用 FOLI 看：畫線、寫筆記、問 AI，喜歡的一鍵加進文獻庫。")) + "</span></div>" +
+        '<div class="wx-s' + (on ? " on" : "") + '"><i></i><b>' + (d.error ? PR.esc(d.error) : on ? t("{b} 已連線", { b: d.browser || "Chrome" }) : t("未安裝")) + "</b><span>" + (on ? t("網頁上的 PDF 會以 FOLI 開啟，加入文獻庫時保留畫線與筆記。") : t("以 FOLI 開啟網頁上的 PDF，支援畫線、筆記、AI 與加入文獻庫。")) + "</span></div>" +
         '<ol class="wx-l">' +
-        step(1, ready, "folder", t("準備擴充功能"), ready ? PR.esc(d.path) : t("把擴充功能放到這台電腦的一個資料夾"), ready ? '<button class="btn sm" data-wx="show">' + ic("folder") + t("打開資料夾") + '</button><button class="btn sm" data-wx="copy">' + ic("copy") + t("複製路徑") + "</button>" : '<button class="btn sm accent" data-wx="build">' + t("準備好") + "</button>") +
-        step(2, on, "dev", t("打開瀏覽器的「擴充功能」頁"), t("在網址列貼上、按 Enter（網址會幫你複製好）；再把右上角的「開發人員模式」打開"), '<button class="btn sm" data-wx="chrome">' + ic("browser") + "Chrome</button><button class=\"btn sm\" data-wx=\"edge\">" + ic("browser") + "Edge</button>") +
-        step(3, on, "load", t("按「載入未封裝項目」"), t("選第一步的那個資料夾，就裝好了"), "") + "</ol>" +
-        (d.have && d.have !== d.version ? '<p class="wx-n">' + t("資料夾裡的是 {a}，這一版 FOLI 帶的是 {b}。", { a: d.have, b: d.version }) + ' <button class="btn sm" data-wx="build">' + t("換成新的") + "</button></p>" : "") + "</div>";
+        step(1, ready, "folder", t("準備擴充功能"), ready ? PR.esc(d.path) : t("準備擴充功能資料夾"), ready ? '<button class="btn sm" data-wx="show">' + ic("folder") + t("打開資料夾") + '</button><button class="btn sm" data-wx="copy">' + ic("copy") + t("複製路徑") + "</button>" : '<button class="btn sm accent" data-wx="build">' + t("已就緒") + "</button>") +
+        step(2, on, "dev", t("打開瀏覽器的「擴充功能」頁"), t("貼到網址列並開啟，再啟用右上角的「開發人員模式」"), '<button class="btn sm" data-wx="chrome">' + ic("browser") + "Chrome</button><button class=\"btn sm\" data-wx=\"edge\">" + ic("browser") + "Edge</button>") +
+        step(3, on, "load", t("按「載入未封裝項目」"), t("選擇步驟一的資料夾"), "") + "</ol>" +
+        (d.have && d.have !== d.version ? '<p class="wx-n">' + t("已安裝 {a}，可更新至 {b}。", { a: d.have, b: d.version }) + ' <button class="btn sm" data-wx="build">' + t("更新") + "</button></p>" : "") + "</div>";
     },
     click(e, s) {
       const b = e.target.closest("[data-wx]");
       if (!b) return false;
       const k = b.dataset.wx, d = s.webx || {};
-      if (k === "copy") { navigator.clipboard.writeText(d.path).then(() => PR.toast(t("路徑複製好了"))); return false; }
-      if (k === "build") { b.disabled = true; b.innerHTML = '<i class="spin"></i>' + t("準備中"); PR.api("/api/web/build", { method: "POST", body: {} }).then((r) => { s.webx = r; redraw(); PR.toast(t("準備好了")); }, (err) => { PR.toast(PR.esc(err.message)); redraw(); }); return false; }
+      if (k === "copy") { navigator.clipboard.writeText(d.path).then(() => PR.toast(t("已複製路徑"))); return false; }
+      if (k === "build") { b.disabled = true; b.innerHTML = '<i class="spin"></i>' + t("準備中"); PR.api("/api/web/build", { method: "POST", body: {} }).then((r) => { s.webx = r; redraw(); PR.toast(t("已就緒")); }, (err) => { PR.toast(PR.esc(err.message)); redraw(); }); return false; }
       const url = k === "edge" ? "edge://extensions" : k === "chrome" ? "chrome://extensions" : "";
       (url ? navigator.clipboard.writeText(url).catch(() => {}) : Promise.resolve()).then(() => PR.api("/api/web/show", { method: "POST", body: { what: k } })).then((r) => {
-        if (url) PR.toast(r.ok ? t("{url} 複製好了：在網址列貼上，按 Enter", { url }) : t("沒找到這個瀏覽器。{url} 複製好了，貼到網址列打開", { url }), null, 9000);
+        if (url) PR.toast(r.ok ? t("已複製 {url}，請貼到網址列", { url }) : t("找不到瀏覽器，已複製 {url}", { url }), null, 9000);
       }, (err) => PR.toast(PR.esc(err.message)));
       return false;
     },

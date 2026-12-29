@@ -42,13 +42,13 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
     chip.addEventListener("pointerleave", () => hide(260));
     chip.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && now) act(b, now.url, now.meta); });
   }
-  const addBtn = (st) => '<button class="a' + (st && st.where === "library" ? " ok" : "") + '" data-a="add" title="' + (st && st.where === "library" ? T("已經在文獻庫", "In your library") : st && st.where === "pending" ? T("等 FOLI 打開就加入", "Will be added when FOLI opens") : T("加進 FOLI 文獻庫", "Add to FOLI library")) + '">' + ic(st && st.where === "library" ? "ok" : st && st.where === "pending" ? "wait" : "plus") + "</button>";
+  const addBtn = (st) => '<button class="a' + (st && st.where === "library" ? " ok" : "") + '" data-a="add" title="' + (st && st.where === "library" ? T("已在文獻庫", "In your library") : st && st.where === "pending" ? T("FOLI 開啟後加入", "Will be added when FOLI opens") : T("加入 FOLI 文獻庫", "Add to FOLI library")) + '">' + ic(st && st.where === "library" ? "ok" : st && st.where === "pending" ? "wait" : "plus") + "</button>";
   async function act(b, url, meta) {
     if (b.dataset.a === "read") { say({ foli: "open", url, meta }); return hide(0); }
     if (b.dataset.a !== "add" || b.classList.contains("go") || b.classList.contains("ok")) return;
     b.className = "a go"; b.innerHTML = ic("wait");
     const r = await say({ foli: "add", url, meta });
-    if (r && !r.error && (r.where === "library" || r.pending)) { b.className = "a" + (r.pending ? "" : " ok"); b.innerHTML = ic(r.pending ? "wait" : "ok"); b.title = r.pending ? T("記著了：FOLI 打開就加入", "Saved: added when FOLI opens") : T("加進文獻庫了", "Added"); cache.delete(url); paintDots(); }
+    if (r && !r.error && (r.where === "library" || r.pending)) { b.className = "a" + (r.pending ? "" : " ok"); b.innerHTML = ic(r.pending ? "wait" : "ok"); b.title = r.pending ? T("已排入佇列", "Saved: added when FOLI opens") : T("已加入文獻庫", "Added"); cache.delete(url); paintDots(); }
     else { b.className = "a no"; b.innerHTML = ic("x"); b.title = (r && r.error) || ""; setTimeout(() => { b.className = "a"; b.innerHTML = ic("plus"); }, 2200); }
   }
   const cache = new Map();
@@ -63,7 +63,7 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
     const st = (await known([url]))[url];
     if (!a.isConnected || !a.matches(":hover")) return;
     now = { a, url, meta: null };
-    chip.innerHTML = '<button class="r" data-a="read">' + MARK + (st && st.where === "seen" && st.ratio > 0.02 ? T("接著讀", "Continue") : T("讀", "Read")) + "</button>" + addBtn(st);
+    chip.innerHTML = '<button class="r" data-a="read">' + MARK + (st && st.where === "seen" && st.ratio > 0.02 ? T("繼續閱讀", "Continue") : T("開啟", "Read")) + "</button>" + addBtn(st);
     const rs = [...a.getClientRects()], r = rs[rs.length - 1] || a.getBoundingClientRect(), w = chip.offsetWidth || 100;
     chip.style.left = Math.max(6, Math.min(innerWidth - w - 8, r.right - 10)) + "px";
     chip.style.top = (r.top > 44 ? r.top - 34 : r.bottom + 4) + "px";
@@ -96,7 +96,7 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
     const st = (await known([h.url]))[h.url];
     big = document.createElement("div");
     big.className = "p";
-    big.innerHTML = '<button class="r" data-a="read">' + MARK + (st && st.ratio > 0.02 ? T("接著讀", "Continue reading") : T("用 FOLI 讀", "Read in FOLI")) + "</button>" + addBtn(st) + '<button class="x" data-a="x" title="' + T("收起來", "Hide") + '">' + ic("x") + "</button>";
+    big.innerHTML = '<button class="r" data-a="read">' + MARK + (st && st.ratio > 0.02 ? T("繼續閱讀", "Continue reading") : T("以 FOLI 開啟", "Read in FOLI")) + "</button>" + addBtn(st) + '<button class="x" data-a="x" title="' + T("收合", "Hide") + '">' + ic("x") + "</button>";
     big.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") { sessionStorage.setItem("foli-off", location.pathname); big.remove(); big = null; return; } act(b, h.url, h.meta); });
     big.addEventListener("pointerenter", () => say({ foli: "prefetch", url: h.url, meta: h.meta }), { once: true });
     root.append(big);
@@ -115,7 +115,7 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
       done.add(id);
       if (a.nextElementSibling && a.nextElementSibling.matches("foli-dot")) a.nextElementSibling.remove();
       const d = document.createElement("foli-dot");
-      d.title = st.where === "library" ? T("在 FOLI 文獻庫", "In your FOLI library") : T("在 FOLI 看過", "Seen in FOLI") + (st.notes ? T(`，${st.notes} 則筆記`, `, ${st.notes} notes`) : "");
+      d.title = st.where === "library" ? T("已在 FOLI 文獻庫", "In your FOLI library") : T("曾以 FOLI 開啟", "Seen in FOLI") + (st.notes ? T(`，${st.notes} 則筆記`, `, ${st.notes} notes`) : "");
       d.style.cssText = "display:inline-block;width:8px;height:8px;margin:0 0 1px 6px;border-radius:50%;vertical-align:middle;" + (st.where === "library" ? "background:linear-gradient(135deg,#9a8cff,#3fb8ff);box-shadow:0 0 6px rgba(110,130,255,.7)" : "background:transparent;box-shadow:inset 0 0 0 2px #8b90ff");
       a.after(d);
     }

@@ -74,8 +74,8 @@
   function closeBanner() { if (bpop) bpop.classList.remove("open"); bcur = null; }
   function paintBanner() {
     bpop.innerHTML = '<div class="nb-grid">' + PR.BANNERS.map(([k, name]) => '<button type="button" class="nb-sw nb-' + k + (bcur.value === k ? " on" : "") + '" data-b="' + k + '" title="' + PR.esc(name) + '"></button>').join("") + "</div>" +
-      '<div class="pick-foot nb-foot">' + (bcur.upload ? '<button type="button" class="btn sm" data-up>' + PR.icon("image", "sm") + PR.t("用自己的圖…") + "</button>" : "") +
-      '<span class="grow"></span><button type="button" class="btn sm" data-b=""' + (bcur.value ? "" : " disabled") + ">" + PR.t("拿掉封面") + "</button></div>";
+      '<div class="pick-foot nb-foot">' + (bcur.upload ? '<button type="button" class="btn sm" data-up>' + PR.icon("image", "sm") + PR.t("選擇圖片…") + "</button>" : "") +
+      '<span class="grow"></span><button type="button" class="btn sm" data-b=""' + (bcur.value ? "" : " disabled") + ">" + PR.t("移除封面") + "</button></div>";
   }
   PR.pickBanner = function (anchor, o) {
     if (!bpop) {
@@ -98,7 +98,7 @@
         const f = bfile.files && bfile.files[0], cur = bcur;
         if (!f || !cur || !cur.upload) return;
         closeBanner();
-        try { cur.onChange(await cur.upload(f)); } catch (e) { PR.toast(PR.t("封面沒換成：{msg}", { msg: PR.esc(e.message) })); }
+        try { cur.onChange(await cur.upload(f)); } catch (e) { PR.toast(PR.t("無法更換封面：{msg}", { msg: PR.esc(e.message) })); }
       });
       document.addEventListener("mousedown", (e) => { if (bcur && !e.target.closest("#bannerPop")) closeBanner(); });
       document.addEventListener("keydown", (e) => { if (bcur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeBanner(); } }, true);

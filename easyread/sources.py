@@ -63,7 +63,7 @@ def _json(url: str) -> dict:
 def _pdf(url: str) -> bytes:
     data, _, _ = _get(url, "application/pdf,*/*", 120)
     if not data.startswith(b"%PDF"):
-        raise SourceError(tr("{url} 打开的不是 PDF", url=url))
+        raise SourceError(tr("{url} 不是 PDF", url=url))
     return data
 
 
@@ -148,7 +148,7 @@ def s2_search_title(title: str) -> dict | None:
 
 def _from_s2(p: dict | None, what: str) -> tuple[bytes, str, dict]:
     if not p:
-        raise SourceError(tr("在 Semantic Scholar 上没找到 {what}", what=what))
+        raise SourceError(tr("在 Semantic Scholar 找不到 {what}", what=what))
     meta = _s2_meta(p)
     ext = p.get("externalIds") or {}
     if ext.get("ArXiv"):  # arXiv 版最稳
@@ -161,7 +161,7 @@ def _from_s2(p: dict | None, what: str) -> tuple[bytes, str, dict]:
         except SourceError:
             data, name, page_meta = _from_page(oa)
             return data, name, {**meta, **{k: v for k, v in page_meta.items() if k not in meta}}
-    raise SourceError(tr("找到了《{title}》，但没有公开的 PDF。请从出版社或学校图书馆下载后拖进来", title=meta.get("title_en", what)))
+    raise SourceError(tr("《{title}》沒有公開的 PDF，請下載後匯入", title=meta.get("title_en", what)))
 
 
 # ---------- 网页里的 PDF 链接 ----------
@@ -213,7 +213,7 @@ def _from_page(url: str) -> tuple[bytes, str, dict]:
             pass
     if meta.get("doi"):
         return _from_s2(s2_lookup("DOI:" + meta["doi"]), meta["doi"])
-    raise SourceError(tr("这个网页里没找到能下载的 PDF。可能需要登录或订阅，请下载后拖进来"))
+    raise SourceError(tr("網頁中找不到可下載的 PDF，可能需要登入或訂閱"))
 
 
 # ---------- 入口 ----------

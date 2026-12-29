@@ -14,7 +14,7 @@
 
   /* ---------- 版面 ---------- */
   const ORDER = ["cont", "goal", "fade", "todo", "review", "quote", "notes", "web", "heat", "week", "cats", "added"], WIDTH = { web: 12, cont: 8, goal: 4, fade: 12, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
-  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), fade: t("快忘了"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的"), web: t("在瀏覽器看過的") });
+  const NAME = () => ({ cont: t("繼續閱讀"), goal: t("今日目標"), todo: t("待辦"), review: t("複習"), fade: t("待複習論文"), notes: t("筆記"), quote: t("過去的畫線"), heat: t("近半年"), week: t("近兩週"), cats: t("分類"), added: t("最近加入"), web: t("瀏覽器紀錄") });
   const conf = () => { const c = L.side.home || {}; return { order: (c.order || []).filter((k) => ORDER.includes(k)).concat(ORDER.filter((k) => !(c.order || []).includes(k))), hide: c.hide || ["added"], w: Object.assign({}, WIDTH, c.w || {}) }; };
   const saveConf = (c) => { L.side.home = c; PR.ls.set("easyread-lib-side", L.side); PR.savePrefs("library", { home: c }); };
 
@@ -27,9 +27,9 @@
   const page = (i) => Math.max(1, Math.round((i.progress || 0) * (i.pages || 1)));
   function wCont() {
     const list = L.items.filter((i) => i.last_opened && i.status !== "done" && (i.progress || 0) < 0.985).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 5);
-    if (!list.length) return L.items.length ? none("book", t("打開一份文件，這裡會記得你讀到哪")) : none("plus", t("把 PDF 拖進來開始"));
+    if (!list.length) return L.items.length ? none("book", t("沒有閱讀中的文件")) : none("plus", t("拖曳 PDF 以開始"));
     const [a, ...rest] = list, left = Math.max(0, (a.pages || 0) - page(a));
-    return '<div class="hc"><a class="hc-a" href="/read/' + a.id + '" data-paper="' + a.id + '">' + L.coverHtml(a, "big") + '<div class="hc-t"><em>' + esc(PR.kindName ? PR.kindName(a.kind || "paper") : "") + (a.tags && a.tags[0] ? " · " + esc(a.tags[0]) : "") + "</em><b>" + esc(PR.titles(a).main) + "</b><small>" + esc([a.authors && a.authors.split(",").slice(0, 2).join(","), a.year].filter(Boolean).join(" · ")) + '</small><div class="hc-p"><i style="width:' + Math.max(2, Math.round(a.progress * 100)) + '%"></i></div><span>' + (a.pages ? page(a) + " / " + a.pages + (left ? " · " + t("還有 {n} 頁", { n: left }) : "") : "") + "<time>" + esc(PR.relTime(a.last_opened)) + "</time></span></div></a>" +
+    return '<div class="hc"><a class="hc-a" href="/read/' + a.id + '" data-paper="' + a.id + '">' + L.coverHtml(a, "big") + '<div class="hc-t"><em>' + esc(PR.kindName ? PR.kindName(a.kind || "paper") : "") + (a.tags && a.tags[0] ? " · " + esc(a.tags[0]) : "") + "</em><b>" + esc(PR.titles(a).main) + "</b><small>" + esc([a.authors && a.authors.split(",").slice(0, 2).join(","), a.year].filter(Boolean).join(" · ")) + '</small><div class="hc-p"><i style="width:' + Math.max(2, Math.round(a.progress * 100)) + '%"></i></div><span>' + (a.pages ? page(a) + " / " + a.pages + (left ? " · " + t("剩餘 {n} 頁", { n: left }) : "") : "") + "<time>" + esc(PR.relTime(a.last_opened)) + "</time></span></div></a>" +
       (rest.length ? '<div class="hc-r">' + rest.map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "sm") + "<div><b>" + esc(short(i)) + '</b><span><i class="mini"><i style="width:' + Math.max(3, Math.round(i.progress * 100)) + '%"></i></i>' + Math.round(i.progress * 100) + "%</span></div></a>").join("") + "</div>" : "") + "</div>";
   }
   function wGoal() {
@@ -47,15 +47,15 @@
     return out.sort((a, b) => dueRank(a.due, now) - dueRank(b.due, now) || String(a.due || "9").localeCompare(String(b.due || "9")));
   };
   const gone = new Set();
-  L.todoRow = (x) => '<div class="td" data-k="' + esc(x.k) + '"><button type="button" class="td-c" data-h="tick" title="' + t("做完了") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + (x.sheet ? ' data-sheet="' + x.sheet + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b><small>" + esc(x.from) + "</small></a>" + (x.due ? PR.dueHtml(x.due) : "") + "</div>";
+  L.todoRow = (x) => '<div class="td" data-k="' + esc(x.k) + '"><button type="button" class="td-c" data-h="tick" title="' + t("已完成") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + (x.sheet ? ' data-sheet="' + x.sheet + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b><small>" + esc(x.from) + "</small></a>" + (x.due ? PR.dueHtml(x.due) : "") + "</div>";
   function wTodo() {
     const all = L.allTodos().filter((x) => !gone.has(x.k)), show = all.slice(0, 6);
-    return (show.length ? '<div class="tds">' + show.map(L.todoRow).join("") + "</div>" : none("checks", t("都做完了"))) + (all.length > show.length ? '<button type="button" class="hm-more" data-h="todos">' + t("還有 {n} 件", { n: all.length - show.length }) + ic("next") + "</button>" : "");
+    return (show.length ? '<div class="tds">' + show.map(L.todoRow).join("") + "</div>" : none("checks", t("已全部完成"))) + (all.length > show.length ? '<button type="button" class="hm-more" data-h="todos">' + t("其他 {n} 項", { n: all.length - show.length }) + ic("next") + "</button>" : "");
   }
   function wReview() {
-    const exam = PR.openExam ? '<button type="button" class="hr-x" data-exam>' + PR.icon("todo", "sm") + t("考卷") + "</button>" : "";
-    if (!cards || !cards.cards) return none("l-brain", t("在文件或筆記裡做複習卡，到期時會出現在這裡")) + exam;
-    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期了") : t("今天沒有到期的")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>" + exam;
+    const exam = PR.openExam ? '<button type="button" class="hr-x" data-exam>' + PR.icon("todo", "sm") + t("測驗") + "</button>" : "";
+    if (!cards || !cards.cards) return none("l-brain", t("沒有到期的複習卡")) + exam;
+    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期") : t("今日沒有到期卡片")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>" + exam;
   }
   function wNotes() {
     const list = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated))).slice(0, 7);
@@ -69,14 +69,14 @@
   function wFade() {
     const m = L.memos || {}, due = Object.entries(m).map(([id, x]) => [byId(id), PR.memoLeft(x.S, x.last)]).filter(([i, r]) => i && r < (L.memoDue || 0.84)).sort((a, b) => a[1] - b[1]), fresh = L.items.filter((i) => !m[i.id] && (i.kind || "paper") === "paper" && (i.status === "done" || (i.progress || 0) > 0.7)).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened)));
     const list = due.concat(fresh.map((i) => [i, null])).slice(0, 6);
-    if (!list.length) return none("l-brain", t("讀完的論文，過幾天會來問你還記得什麼"));
-    return '<div class="fdw">' + list.map(([i, r]) => '<button type="button" data-fade="' + i.id + '">' + L.coverHtml(i, "sm") + "<b>" + esc(PR.titles(i).short) + "</b><span>" + (r == null ? t("讀完了，講一遍看看") : t("還記得 {n}%", { n: Math.round(r * 100) })) + "</span></button>").join("") + "</div>";
+    if (!list.length) return none("l-brain", t("目前沒有待複習的論文"));
+    return '<div class="fdw">' + list.map(([i, r]) => '<button type="button" data-fade="' + i.id + '">' + L.coverHtml(i, "sm") + "<b>" + esc(PR.titles(i).short) + "</b><span>" + (r == null ? t("尚未複習") : t("記憶 {n}%", { n: Math.round(r * 100) })) + "</span></button>").join("") + "</div>";
   }
   let qi = 0;
   function wQuote() {
     const q = (H && H.quotes) || [], x = q.length ? q[qi % q.length] : null, p = x && byId(x.paper);
-    if (!p) return none("quote", t("在文件裡畫的線，過一陣子會回來這裡"));
-    return '<a class="hq" href="/read/' + x.paper + (x.page ? "#page=" + x.page : "") + '" data-paper="' + x.paper + '"><p>' + esc(x.quote.length > 190 ? x.quote.slice(0, 188) + "…" : x.quote) + "</p>" + (x.body ? "<em>" + esc(x.body.slice(0, 80)) + "</em>" : "") + "<small>" + esc(short(p)) + (x.page ? " · p." + x.page : "") + "</small></a>" + (q.length > 1 ? '<button type="button" class="hm-ib" data-h="quote" title="' + t("換一句") + '">' + ic("shuffle") + "</button>" : "");
+    if (!p) return none("quote", t("沒有畫線"));
+    return '<a class="hq" href="/read/' + x.paper + (x.page ? "#page=" + x.page : "") + '" data-paper="' + x.paper + '"><p>' + esc(x.quote.length > 190 ? x.quote.slice(0, 188) + "…" : x.quote) + "</p>" + (x.body ? "<em>" + esc(x.body.slice(0, 80)) + "</em>" : "") + "<small>" + esc(short(p)) + (x.page ? " · p." + x.page : "") + "</small></a>" + (q.length > 1 ? '<button type="button" class="hm-ib" data-h="quote" title="' + t("下一則") + '">' + ic("shuffle") + "</button>" : "");
   }
   const heatOf = (v) => (v ? v.sec / 60 + v.acts * 2 + v.words / 40 : 0);
   function wHeat() {
@@ -86,9 +86,9 @@
       const x = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + w * 7 + d); if (x > now) continue;
       const k = dkey(x), v = days[k], h = heatOf(v), lv = !h ? 0 : h <= cut[1] ? 1 : h <= cut[2] ? 2 : h <= cut[3] ? 3 : 4;
       if (d === 0 && x.getMonth() !== lastM) { lastM = x.getMonth(); if (w < weeks - 1 && new Date(x.getFullYear(), x.getMonth(), x.getDate() + 14).getMonth() === lastM) months += '<span style="grid-column:' + (w + 1) + '">' + t("{n} 月", { n: lastM + 1 }) + "</span>"; }
-      cells += '<i class="l' + lv + '" style="grid-column:' + (w + 1) + ";grid-row:" + (d + 1) + ";--w:" + w + '" data-tip="' + esc((x.getMonth() + 1) + "/" + x.getDate() + (v ? (v.sec >= 60 ? " · " + mins(v.sec) : "") + (v.words ? " · " + t("{n} 字", { n: v.words }) : "") + (v.acts ? " · " + t("{n} 筆筆記", { n: v.acts }) : "") : "")) + '"></i>';
+      cells += '<i class="l' + lv + '" style="grid-column:' + (w + 1) + ";grid-row:" + (d + 1) + ";--w:" + w + '" data-tip="' + esc((x.getMonth() + 1) + "/" + x.getDate() + (v ? (v.sec >= 60 ? " · " + mins(v.sec) : "") + (v.words ? " · " + t("{n} 字", { n: v.words }) : "") + (v.acts ? " · " + t("{n} 則筆記", { n: v.acts }) : "") : "")) + '"></i>';
     }
-    return '<div class="hh"><div class="hh-m" style="--n:' + weeks + '">' + months + '</div><div class="hh-g" style="--n:' + weeks + '">' + cells + '</div></div><div class="hh-f"><span><b>' + ((H && H.active) || 0) + "</b>" + t("天") + "</span>" + (H && H.total_sec >= 60 ? "<span><b>" + mins(H.total_sec).split(" ")[0] + "</b>" + mins(H.total_sec).split(" ")[1] + "</span>" : "") + "<span><b>" + L.items.filter((i) => i.status === "done").length + "</b>" + t("份讀完") + "</span><span><b>" + L.items.reduce((n, i) => n + i.notes + i.highlights, 0) + "</b>" + t("筆筆記") + '</span><span class="grow"></span><em>' + [0, 1, 2, 3, 4].map((k) => '<i class="l' + k + '"></i>').join("") + "</em></div>";
+    return '<div class="hh"><div class="hh-m" style="--n:' + weeks + '">' + months + '</div><div class="hh-g" style="--n:' + weeks + '">' + cells + '</div></div><div class="hh-f"><span><b>' + ((H && H.active) || 0) + "</b>" + t("天") + "</span>" + (H && H.total_sec >= 60 ? "<span><b>" + mins(H.total_sec).split(" ")[0] + "</b>" + mins(H.total_sec).split(" ")[1] + "</span>" : "") + "<span><b>" + L.items.filter((i) => i.status === "done").length + "</b>" + t("份已讀") + "</span><span><b>" + L.items.reduce((n, i) => n + i.notes + i.highlights, 0) + "</b>" + t("則筆記") + '</span><span class="grow"></span><em>' + [0, 1, 2, 3, 4].map((k) => '<i class="l' + k + '"></i>').join("") + "</em></div>";
   }
   function wWeek() {
     const now = new Date(), g = goal(), ds = Array.from({ length: 14 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + k), v = (H && H.days[dkey(d)]) || { sec: 0, words: 0 }; return { d, m: v.sec / 60, w: v.words }; }), max = Math.max(g * 1.15, ...ds.map((x) => x.m)), sum = ds.reduce((a, x) => a + x.m, 0);
@@ -96,9 +96,9 @@
   }
   function wCats() {
     const cats = L.cats().filter((c) => !L.side.hidden.includes("c:" + c));
-    if (!cats.length) return none("folder", t("把文件拖到左邊建立分類"));
+    if (!cats.length) return none("folder", t("拖曳文件至側欄以建立分類"));
     return '<div class="hs1">' + cats.map((c) => { const its = L.items.filter((i) => (i.tags || []).includes(c)), ns = L.notes.filter((n) => n.folder === c).length, st = L.catStyle[c] || {}, done = its.filter((i) => i.status === "done").length, pr = its.length ? its.reduce((a, i) => a + (i.status === "done" ? 1 : i.progress || 0), 0) / its.length : 0;
-      return '<button type="button" class="ct" data-h="cat" data-cat1="' + esc(c) + '" data-c="' + (st.color || "blue") + '"><span class="ct-f">' + its.slice().sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 3).reverse().map((i) => (i.thumb ? '<img alt="" loading="lazy" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=500&v=2") + '">' : "<i></i>")).join("") + "</span><b>" + L.catIcon(c) + "<span>" + esc(c) + "</span></b><small>" + t("{n} 份", { n: its.length + ns }) + (done ? " · " + t("讀完 {n}", { n: done }) : "") + '</small><i class="ct-p"><i style="width:' + Math.round(pr * 100) + '%"></i></i></button>'; }).join("") + "</div>";
+      return '<button type="button" class="ct" data-h="cat" data-cat1="' + esc(c) + '" data-c="' + (st.color || "blue") + '"><span class="ct-f">' + its.slice().sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 3).reverse().map((i) => (i.thumb ? '<img alt="" loading="lazy" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=500&v=2") + '">' : "<i></i>")).join("") + "</span><b>" + L.catIcon(c) + "<span>" + esc(c) + "</span></b><small>" + t("{n} 份", { n: its.length + ns }) + (done ? " · " + t("已讀 {n}", { n: done }) : "") + '</small><i class="ct-p"><i style="width:' + Math.round(pr * 100) + '%"></i></i></button>'; }).join("") + "</div>";
   }
   function wAdded() {
     return '<div class="ha">' + L.items.slice().sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 5).map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "xs") + "<b>" + esc(PR.titles(i).main) + "</b><time>" + esc(PR.relTime(i.added)) + "</time></a>").join("") + "</div>";
@@ -107,8 +107,8 @@
   /* 瀏覽器擴充功能裡看過、還沒加進來的：點了在瀏覽器接著看，「＋」加進文獻庫（那邊畫的線、寫的筆記會跟著過來） */
   function wWeb() {
     const list = ((H && H.web) || []).slice(0, 12);
-    if (!list.length) return '<div class="hm-0 row">' + PR.art("inbox", "sm") + "<span>" + t("裝了瀏覽器擴充功能，在網頁上看過的論文會出現在這裡") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("裝起來") + "</button></div>";
-    return '<div class="hx">' + list.map((d) => '<div class="hx-c" data-web="' + esc(d.id) + '"><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="hx-i">' + (d.thumb ? '<img alt="" loading="lazy" src="/api/web/thumb?id=' + esc(d.id) + '">' : "") + "</span><b>" + esc(d.title || d.url) + "</b><small>" + [esc(String(d.authors || "").split(",")[0]), esc(d.year || "")].filter(Boolean).join(" · ") + "</small></a>" + (d.notes ? '<em>' + ic("note") + d.notes + "</em>" : "") + '<button type="button" data-h="webadd" title="' + t("加進文獻庫") + '">' + ic("folderplus") + "</button></div>").join("") + "</div>";
+    if (!list.length) return '<div class="hm-0 row">' + PR.art("inbox", "sm") + "<span>" + t("安裝瀏覽器擴充功能後顯示瀏覽紀錄") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("安裝") + "</button></div>";
+    return '<div class="hx">' + list.map((d) => '<div class="hx-c" data-web="' + esc(d.id) + '"><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="hx-i">' + (d.thumb ? '<img alt="" loading="lazy" src="/api/web/thumb?id=' + esc(d.id) + '">' : "") + "</span><b>" + esc(d.title || d.url) + "</b><small>" + [esc(String(d.authors || "").split(",")[0]), esc(d.year || "")].filter(Boolean).join(" · ") + "</small></a>" + (d.notes ? '<em>' + ic("note") + d.notes + "</em>" : "") + '<button type="button" data-h="webadd" title="' + t("加入文獻庫") + '">' + ic("folderplus") + "</button></div>").join("") + "</div>";
   }
   const W = { web: wWeb, cont: wCont, goal: wGoal, fade: wFade, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
 
@@ -118,7 +118,7 @@
     if (el.querySelector(":scope > .welcome")) el.innerHTML = "";
     if (!el.querySelector(".hm")) {
       const d = new Date();
-      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button><div class="hm-s"></div></header><div class="hm-j"></div><div class="hm-g"></div><footer class="hm-off"></footer></div>';
+      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("新增記事、待辦或論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("編輯版面") + '">' + ic("sliders") + '</button><div class="hm-s"></div></header><div class="hm-j"></div><div class="hm-g"></div><footer class="hm-off"></footer></div>';
       wire(el);
       if (PR.stack) PR.stack.mount(el.querySelector(".hm-s"));
       if (!H) load();
@@ -134,7 +134,7 @@
       if (c.hide.includes(k)) continue;
       let s = have.get(k);
       const h = W[k]();
-      if (!s) { s = PR.el("section", { class: "hm-w w-" + k, "data-k": k }, '<div class="hm-t"><b>' + names[k] + '</b><span class="hm-ed"><button type="button" data-w="-1">' + ic("minus") + '</button><button type="button" data-w="1">' + ic("plus") + '</button><button type="button" data-w="0" title="' + t("收起來") + '">' + ic("eyeoff") + '</button></span></div><div class="hm-b"></div>'); }
+      if (!s) { s = PR.el("section", { class: "hm-w w-" + k, "data-k": k }, '<div class="hm-t"><b>' + names[k] + '</b><span class="hm-ed"><button type="button" data-w="-1">' + ic("minus") + '</button><button type="button" data-w="1">' + ic("plus") + '</button><button type="button" data-w="0" title="' + t("收合") + '">' + ic("eyeoff") + '</button></span></div><div class="hm-b"></div>'); }
       s.style.setProperty("--w", c.w[k]);
       if (s._h !== h) { s._h = h; s.querySelector(".hm-b").innerHTML = h; }
       have.delete(k);
@@ -177,7 +177,7 @@
     const s = text.trim(); if (!s) return;
     if (/^(https?:\/\/\S+|\d{4}\.\d{4,5}(v\d+)?)$/.test(s) && (/arxiv|openreview|\.pdf($|\?)|doi\.org|aclanthology|biorxiv/i.test(s) || /^\d{4}\./.test(s))) { PR.importRef(s); return; }
     const x = await L.jot(s, $(".hm-q"));  // 記在今天那張「隨手記」紙上（stack.js）；以前是一個月一份筆記
-    PR.toast(/^(?:\[ ?\]|【】|［］)/.test(s) ? t("加進待辦了") : t("記下來了"), { label: t("打開"), fn: () => PR.openSheets({ id: x.id }) }, 3600);
+    PR.toast(/^(?:\[ ?\]|【】|［］)/.test(s) ? t("已加入待辦") : t("已儲存"), { label: t("打開"), fn: () => PR.openSheets({ id: x.id }) }, 3600);
     await load(true);
   }
   L.capture = capture;
@@ -200,7 +200,7 @@
     if (k === "webadd") {
       const c = b.closest("[data-web]"), id = c.dataset.web;
       b.disabled = true; b.innerHTML = '<i class="spin"></i>';
-      PR.api("/api/web/take", { method: "POST", body: { id } }).then(async () => { if (PR.flyTo) await PR.flyTo(c.querySelector(".hx-i"), PR.$('#side [data-view="all"]') || PR.$("#side")); await L.load(); await load(true); PR.toast(t("加進文獻庫了")); }, (e) => { b.disabled = false; b.innerHTML = ic("folderplus"); PR.toast(esc(e.message)); });
+      PR.api("/api/web/take", { method: "POST", body: { id } }).then(async () => { if (PR.flyTo) await PR.flyTo(c.querySelector(".hx-i"), PR.$('#side [data-view="all"]') || PR.$("#side")); await L.load(); await load(true); PR.toast(t("已加入文獻庫")); }, (e) => { b.disabled = false; b.innerHTML = ic("folderplus"); PR.toast(esc(e.message)); });
       return;
     }
     e.preventDefault(); e.stopPropagation();
@@ -209,7 +209,7 @@
     if (k === "quote") { qi++; return L.render(); }
     if (k === "todos") return L.goView("todos");
     if (k === "cat") return L.goCat(b.dataset.cat1);
-    if (k === "goal") return PR.menu(b, [{ head: t("一天想讀多久") }].concat([15, 20, 30, 45, 60, 90, 120].map((m) => ({ label: m + " " + t("分鐘"), checked: goal() === m, fn: () => { PR.ls.set("foli-goal-min", m); L.render(); } }))));
+    if (k === "goal") return PR.menu(b, [{ head: t("每日閱讀目標") }].concat([15, 20, 30, 45, 60, 90, 120].map((m) => ({ label: m + " " + t("分鐘"), checked: goal() === m, fn: () => { PR.ls.set("foli-goal-min", m); L.render(); } }))));
   });
   /* 主頁上任何一張文件的卡片：右鍵和清單上一樣 */
   box.addEventListener("contextmenu", (e) => { const a = e.target.closest("[data-paper]"); if (!a || e.target.closest(".row")) return; e.preventDefault(); L.selected = a.dataset.paper; if (PR.rowMenu) PR.rowMenu(a.dataset.paper, { x: e.clientX, y: e.clientY }); });
@@ -246,5 +246,5 @@
   /* 每一篇還記得多少、那一句話（memo.py）：封面照它褪色 */
   L.loadMemos = () => PR.api("/api/memos").then((d) => { const k = JSON.stringify(d); if (k === L._memos) return; L._memos = k; L.memos = d.items; L.ones = d.ones || {}; L.memoDue = d.due; L.render(); }, () => {});
   setTimeout(L.loadMemos, 500); addEventListener("focus", () => L.loadMemos());
-  document.addEventListener("click", (e) => { const f = e.target.closest && e.target.closest("[data-fade], [data-exam]"); if (!f) return; if (f.dataset.exam !== undefined) { const l = L.items.filter((x) => x.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4); return PR.openExam({ docs: l.map((x) => x.id), title: t("最近讀的") }); } const x = byId(f.dataset.fade); if (x) PR.openXray({ doc: x.id, title: PR.titles(x).main, tab: "memo" }); });
+  document.addEventListener("click", (e) => { const f = e.target.closest && e.target.closest("[data-fade], [data-exam]"); if (!f) return; if (f.dataset.exam !== undefined) { const l = L.items.filter((x) => x.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4); return PR.openExam({ docs: l.map((x) => x.id), title: t("最近閱讀") }); } const x = byId(f.dataset.fade); if (x) PR.openXray({ doc: x.id, title: PR.titles(x).main, tab: "memo" }); });
 })(window.PR);

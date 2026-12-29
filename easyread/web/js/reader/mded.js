@@ -13,7 +13,7 @@
   const BTNS = [
     ["bold", "bold", () => PR.t("粗體") + key("B")],
     ["italic", "italic", () => PR.t("斜體") + key("I")],
-    ["big", "bigger", () => PR.t("放大成標題，再按更大") + key("⇧.")],
+    ["big", "bigger", () => PR.t("標題層級") + key("⇧.")],
     ["math", "sigma", () => PR.t("變成公式") + key("E")],
     ["list", "log", () => PR.t("清單") + key("⇧8")],
     ["todo", "list", () => PR.t("待辦")],
@@ -137,7 +137,7 @@
         if (!ta.isConnected) return;
         const v = ta.value, at = ta.selectionStart;
         insert(ta, (at > 0 && v[at - 1] !== "\n" ? "\n" : "") + "![](" + d.src + ")\n");
-      } catch (e) { PR.toast(PR.t("圖片沒加上：{msg}", { msg: PR.esc(e.message) })); }
+      } catch (e) { PR.toast(PR.t("無法加入圖片：{msg}", { msg: PR.esc(e.message) })); }
     }
   }
   const isNote = (el) => !!(el && el.matches && el.matches(".md-ed textarea"));

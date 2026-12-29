@@ -33,7 +33,7 @@
     const n = (S.reader.notes || {})[nid];
     if (!n || n.deleted || PR.asking.has(nid) || !(n.body || "").trim()) return;
     // 這句會以讀者的名義出現在對話記錄裡，所以跟著介面語言走
-    const text = n.kind === "question" ? n.body : PR.t("这是我读这里时写的笔记，请点评：我理解得对不对、有没有漏掉或想错的地方、还可以往哪想。") + "\n\n" + PR.t("我的笔记：") + n.body;
+    const text = n.kind === "question" ? n.body : PR.t("評論這則筆記：理解是否正確、有無遺漏或錯誤，以及延伸方向。") + "\n\n" + PR.t("我的笔记：") + n.body;
     const live = (PR.liveAnswers[nid] = { text: "", model: (PR.chatModel && PR.chatModel.label()) || "", error: "" });
     PR.asking.add(nid);
     if (PR.tabBusy) PR.tabBusy(true);
@@ -76,7 +76,7 @@
       }
       if (!ok && !live.error) live.error = PR.t("回答沒有收完，請再試一次。");
     } catch (e) {
-      live.error = e.name === "AbortError" ? PR.t("（已停止）") : PR.t("没能回答：{msg}", { msg: e.message });
+      live.error = e.name === "AbortError" ? PR.t("（已停止）") : PR.t("回答失敗：{msg}", { msg: e.message });
     }
     PR.asking.delete(nid);
     if (PR.tabBusy) PR.tabBusy(false);

@@ -20,7 +20,7 @@
     return '<div class="preset-tiles grouped">' + s.groups.map(([g, label]) => {
       const ps = s.presets.filter((p) => p.region === g);
       return ps.length ? '<div class="preset-group"><span>' + PR.esc(label) + "</span>" + ps.map(tile).join("") + "</div>" : "";
-    }).join("") + '<div class="preset-group"><span>' + PR.t("其他") + '</span><button data-af-preset="" class="' + (!a.preset ? "on" : "") + '">' + PR.t("自定义地址") + "</button>" +
+    }).join("") + '<div class="preset-group"><span>' + PR.t("其他") + '</span><button data-af-preset="" class="' + (!a.preset ? "on" : "") + '">' + PR.t("自訂位址") + "</button>" +
       '<em class="hint">' + PR.t("任意 OpenAI 兼容接口、中转站") + "</em></div></div>";
   }
 
@@ -35,7 +35,7 @@
     const recIds = rec.map((m) => m.id);
     let h = PR.opt(rec.map((m) => [m.id, m.name + (m.tag ? " · " + m.tag : "")]), a.model);
     const rest = got.filter((m) => !recIds.includes(m));
-    if (rest.length) h += '<optgroup label="' + (a.preset === "ollama" && !found[(a.base_url || "").trim()] ? PR.t("本机已下载") : PR.t("接口里的全部模型")) + '">' + PR.opt(rest.map((m) => [m, m]), a.model) + "</optgroup>";
+    if (rest.length) h += '<optgroup label="' + (a.preset === "ollama" && !found[(a.base_url || "").trim()] ? PR.t("本机已下载") : PR.t("全部模型")) + '">' + PR.opt(rest.map((m) => [m, m]), a.model) + "</optgroup>";
     if (a.model && !recIds.includes(a.model) && !got.includes(a.model)) h = PR.opt([[a.model, a.model]], a.model) + h;
     if (!a.model) h = '<option value="" selected>' + PR.t("选一个模型") + "</option>" + h;
     return '<select class="input" data-af="model">' + h + '<option value="__type">' + PR.t("手填模型名…") + "</option></select>";
@@ -44,12 +44,12 @@
   function html(s, a, opt) {
     const p = preset(s, a.preset);
     const kp = opt.keyProp, saved = hasKey(s, a.preset) || masked(a[kp]);
-    const addr = '<div class="grid2"><label class="field"><span>' + PR.t("接口地址（base URL）") + '</span><input class="input" data-af="base_url" value="' + PR.esc(a.base_url) + '" placeholder="https://…/v1"></label>' +
+    const addr = '<div class="grid2"><label class="field"><span>' + PR.t("API 位址（base URL）") + '</span><input class="input" data-af="base_url" value="' + PR.esc(a.base_url) + '" placeholder="https://…/v1"></label>' +
       '<label class="field"><span>' + PR.t("接口格式") + '</span><select class="input" data-af="api">' + PR.opt(API_KINDS, a.api || "chat") + "</select></label></div>";
-    let note = p ? PR.esc(p.note || "") : PR.t("填服务商给的接口地址（一般以 /v1 结尾）。不知道选哪种接口格式就用 Chat Completions；只支持 Responses 的才换。");
+    let note = p ? PR.esc(p.note || "") : PR.t("輸入服務商提供的 API 位址（通常以 /v1 結尾）。預設格式為 Chat Completions。");
     if (a.preset === "ollama" && s.found) {
       const ol = s.found.ollama;
-      note = (ol && ol.running ? PR.t("Ollama 在运行，已下载 {n} 个模型。", { n: ol.models.length }) : '<span class="bad">' + PR.t("没检测到 Ollama（127.0.0.1:11434）。") + "</span>") + note;
+      note = (ol && ol.running ? PR.t("Ollama 在运行，已下载 {n} 个模型。", { n: ol.models.length }) : '<span class="bad">' + PR.t("未偵測到 Ollama（127.0.0.1:11434）。") + "</span>") + note;
     }
     const link = p && p.key_url ? ' <a href="' + p.key_url + '" target="_blank" rel="noopener">' + (p.key ? PR.t("获取 Key ↗") : PR.t("下载 ↗")) + "</a>" : "";
     const fetchMsg = s.fetchMsg || {};
@@ -59,8 +59,8 @@
       '<label class="field"><span>' + PR.t("模型") + '</span><div class="model-row">' + modelField(s, a, p) +
       '<button class="btn sm line" data-fetch-models title="' + PR.t("从接口读出它支持的全部模型") + '">' + PR.t("获取模型列表") + "</button></div>" +
       (fetchMsg.text ? '<span class="test-result ' + (fetchMsg.cls || "") + '">' + PR.esc(fetchMsg.text) + "</span>" : "") + "</label>" +
-      (opt.vision ? '<label class="check" style="margin:0 0 10px"><input type="checkbox" data-af="vision"' + (a.vision ? " checked" : "") + ">" + PR.t("模型能看图（把原页图一起发过去，公式和表格更准）") + "</label>" : "") +
-      (p ? '<details class="api-adv"' + (s.advOpen ? " open" : "") + "><summary>" + PR.t("高级：接口地址、接口格式") + "</summary>" + addr + "</details>" : "");
+      (opt.vision ? '<label class="check" style="margin:0 0 10px"><input type="checkbox" data-af="vision"' + (a.vision ? " checked" : "") + ">" + PR.t("支援圖片輸入（提升公式與表格的準確度）") + "</label>" : "") +
+      (p ? '<details class="api-adv"' + (s.advOpen ? " open" : "") + "><summary>" + PR.t("進階：API 位址與格式") + "</summary>" + addr + "</details>" : "");
   }
 
   function read(root, a, kp) {
@@ -102,8 +102,8 @@
         PR.settingsRender();
         try {
           const r = await PR.api("/api/models/list", { method: "POST", body: { base_url: a.base_url, preset: a.preset, api_key: key } });
-          if (r.ok && r.models.length) { found[(a.base_url || "").trim()] = r.models; s.apiTyping = false; s.fetchMsg = { cls: "ok", text: PR.t("✓ 接口里有 {n} 个模型，都放进下拉框了", { n: r.models.length }) }; }
-          else s.fetchMsg = { cls: "bad", text: r.ok ? PR.t("接口没返回模型，手填模型名") : "✗ " + r.message };
+          if (r.ok && r.models.length) { found[(a.base_url || "").trim()] = r.models; s.apiTyping = false; s.fetchMsg = { cls: "ok", text: PR.t("✓ 已載入 {n} 個模型", { n: r.models.length }) }; }
+          else s.fetchMsg = { cls: "bad", text: r.ok ? PR.t("無法取得模型清單，請手動輸入") : "✗ " + r.message };
         } catch (err) { s.fetchMsg = { cls: "bad", text: err.message }; }
         return true;
       }

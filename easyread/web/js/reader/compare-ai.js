@@ -8,8 +8,8 @@
   PR.openAnswers = function (o) {
     if (box) close();
     data = { q: o.q, page: o.page, go: o.go, items: o.items.map((x) => Object.assign({ md: "", state: "wait" }, x)) };
-    box = PR.el("div", { class: "ans", role: "dialog", "aria-label": PR.t("回答對照") }, '<div class="an-hd"><p>' + PR.esc(o.q) + '</p><button class="btn accent" data-an="merge" disabled>' + PR.icon("sparkle", "sm") + PR.t("綜合成一份") + '</button><button class="btn icon" data-an="notes" title="' + PR.esc(PR.t("全部存成一份筆記")) + '">' + PR.icon("notes", "sm") + '</button><button class="btn icon" data-an="close" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + '</button></div><div class="an-cols">' +
-      data.items.map((x) => '<section data-id="' + PR.esc(x.id) + '"><header><span class="ai">' + x.icon + "</span><b>" + PR.esc(x.name) + '</b><span class="st"></span><button data-an="note" title="' + PR.esc(PR.t("存成筆記")) + '">' + PR.icon("notepen", "sm") + '</button><button data-an="copy" title="' + PR.esc(PR.t("複製")) + '">' + PR.icon("copy", "sm") + '</button><button data-an="open" title="' + PR.esc(PR.t("打開它的網頁")) + '">' + PR.icon("linkout", "sm") + '</button></header><div class="an-b"></div></section>').join("") + "</div>");
+    box = PR.el("div", { class: "ans", role: "dialog", "aria-label": PR.t("回答比較") }, '<div class="an-hd"><p>' + PR.esc(o.q) + '</p><button class="btn accent" data-an="merge" disabled>' + PR.icon("sparkle", "sm") + PR.t("彙整回答") + '</button><button class="btn icon" data-an="notes" title="' + PR.esc(PR.t("全部儲存為筆記")) + '">' + PR.icon("notes", "sm") + '</button><button class="btn icon" data-an="close" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + '</button></div><div class="an-cols">' +
+      data.items.map((x) => '<section data-id="' + PR.esc(x.id) + '"><header><span class="ai">' + x.icon + "</span><b>" + PR.esc(x.name) + '</b><span class="st"></span><button data-an="note" title="' + PR.esc(PR.t("儲存為筆記")) + '">' + PR.icon("notepen", "sm") + '</button><button data-an="copy" title="' + PR.esc(PR.t("複製")) + '">' + PR.icon("copy", "sm") + '</button><button data-an="open" title="' + PR.esc(PR.t("打開它的網頁")) + '">' + PR.icon("linkout", "sm") + '</button></header><div class="an-b"></div></section>').join("") + "</div>");
     document.body.append(box);
     data.items.forEach(paint);
     requestAnimationFrame(() => box && box.classList.add("open"));
@@ -37,8 +37,8 @@
     if (k === "note" && it.md) return PR.addAnswerAsNote && PR.addAnswerAsNote({ title: data.q, body: it.md, page: data.page, by: it.name });
     if (k === "notes") {
       const m = (PR.state.paper || {}).meta || {};
-      try { const n = await PR.api("/api/notes", { method: "POST", body: { title: PR.plain(data.q).slice(0, 60), body: "> " + data.q.replace(/\n+/g, " ") + " [p." + data.page + "](/read/" + PR.pid + "#page=" + data.page + ")\n\n" + all(), papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已存成獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); }
-      catch (err) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(err.message) })); }
+      try { const n = await PR.api("/api/notes", { method: "POST", body: { title: PR.plain(data.q).slice(0, 60), body: "> " + data.q.replace(/\n+/g, " ") + " [p." + data.page + "](/read/" + PR.pid + "#page=" + data.page + ")\n\n" + all(), papers: [PR.pid] } }); if (PR.notesChanged) PR.notesChanged(); PR.toast(PR.t("已儲存為獨立筆記"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 7000); }
+      catch (err) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(err.message) })); }
       return;
     }
     if (k === "merge") {

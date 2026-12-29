@@ -4,7 +4,7 @@
   const L = PR.lib, dlg = PR.$("#citeExportDlg");
   const styles = [["gb", "GB/T 7714"], ["apa", "APA"], ["bibtex", "BibTeX"], ["zotero", "Zotero RDF"]];
   // 学位论文多用顺序编码制：按正文里第一次引用的先后编号，所以要能自己排
-  const ORDERS = [["author", PR.t("按作者")], ["year", PR.t("按年份")], ["custom", PR.t("自己排（拖动）")]];
+  const ORDERS = [["author", PR.t("按作者")], ["year", PR.t("按年份")], ["custom", PR.t("自訂排序")]];
   let items = [], style = "gb", order = "author", title = "", previousFocus = null, dragging = -1;
   const $ = (selector) => PR.$(selector, dlg);
   const close = () => { dlg.classList.remove("open"); if (previousFocus && previousFocus.isConnected) previousFocus.focus(); };
@@ -18,9 +18,9 @@
     $("textarea").value = PR.citeBatch(items, style, "keep");
     $("[data-copy]").disabled = $("[data-save]").disabled = !items.length;
     $(".cite-note").textContent = style === "zotero"
-      ? PR.t("保存为 .rdf 文件，再到 Zotero 的“文件 → 导入”中选择它，保留预印本类型、仓库编号和 DOI。")
+      ? PR.t("儲存為 .rdf，於 Zotero「檔案 → 匯入」選擇，會保留預印本類型、編號與 DOI。")
       : style === "bibtex" ? PR.t("BibTeX 可用于 LaTeX / Overleaf；导入 Zotero 并保留预印本类型时，请选 Zotero RDF。")
-      : PR.t("引用由论文信息按格式规则生成，不经过 AI。提交前请核对作者、年份和出处。");
+      : PR.t("依論文資訊與格式規則產生，未使用 AI。送出前請確認作者、年份與出處。");
   }
 
   function renderRows() {
@@ -49,7 +49,7 @@
       '<div class="cite-items"></div>' +
       '<label class="field"><span>' + PR.t("预览") + '</span><textarea class="input cite-preview" rows="9" readonly spellcheck="false"></textarea></label>' +
       '<div class="actions"><button class="btn accent" data-copy>' + PR.t("复制") + '</button><button class="btn line" data-save>' + PR.t("保存为文件") + '</button><button class="btn" data-close>' + PR.t("关闭") + '</button></div><p class="hint cite-note">' +
-      PR.t("引用由论文信息按格式规则生成，不经过 AI。提交前请核对作者、年份和出处。") + "</p>";
+      PR.t("依論文資訊與格式規則產生，未使用 AI。送出前請確認作者、年份與出處。") + "</p>";
     renderRows(); dlg.classList.add("open"); $("[data-style='" + style + "']").focus();
   };
 
@@ -101,7 +101,7 @@
     if (e.target.closest("[data-save]") && items.length) saveFile();
     if (e.target.closest("[data-copy]") && items.length) {
       try { await navigator.clipboard.writeText($("textarea").value); PR.toast(PR.t("已复制引用")); }
-      catch (error) { $("textarea").focus(); $("textarea").select(); PR.toast(PR.t("复制失败，请手动选中")); }
+      catch (error) { $("textarea").focus(); $("textarea").select(); PR.toast(PR.t("複製失敗，請手動選取")); }
     }
   });
   dlg.addEventListener("keydown", (e) => {

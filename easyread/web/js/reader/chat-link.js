@@ -104,7 +104,7 @@
     const left = Math.max(0, ((window.screen && screen.availWidth) || 1440) - w - 24);
     const cur = PR.chatCurrent && PR.chatCurrent();  // 接著側邊正在看的那個對話
     pop = window.open("/read/" + encodeURIComponent(PR.pid) + "?chat=1" + (cur && !/^local-/.test(cur) ? "&thread=" + encodeURIComponent(cur) : ""), "easyread-chat-" + PR.pid, "popup=yes,width=" + w + ",height=" + h + ",left=" + left + ",top=60");
-    if (!pop) return PR.toast(PR.t("視窗沒開成（被瀏覽器擋下來了）"));
+    if (!pop) return PR.toast(PR.t("瀏覽器封鎖了新視窗"));
     docked();
   };
   if (!only && chan) {

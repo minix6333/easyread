@@ -5,7 +5,7 @@
 
   async function copy(text, what) {
     try { await navigator.clipboard.writeText(text); PR.toast(PR.t("已复制{what}", { what })); }
-    catch (e) { PR.toast(PR.t("复制失败，请手动选中")); }
+    catch (e) { PR.toast(PR.t("複製失敗，請手動選取")); }
   }
 
 
@@ -28,7 +28,7 @@
       h += '<div><span class="spin"></span> ' + PR.esc(j.message || PR.t("处理中")) + (j.total ? PR.t("（{done}/{total} 页）", { done: j.done, total: j.total }) : "") + "</div>" +
         (PR.usageShort(j.usage) ? '<div class="hint">' + PR.esc(PR.usageShort(j.usage)) + "</div>" : "") +
         '<div class="bar"><i style="width:' + pct + '%"></i></div><div class="row2"><button class="btn sm line" data-d="cancel">' + PR.t("取消") + "</button>" +
-        '<button class="btn sm" data-d="read">' + PR.t("边译边读") + "</button></div>";
+        '<button class="btn sm" data-d="read">' + PR.t("翻譯時可先閱讀") + "</button></div>";
     } else {
       const full = i.pages && i.done_pages >= i.pages;
       const en = i.en_pages || 0, read = en > 0 || j.read;  // 只读原文：整理成英文块，没翻译
@@ -38,14 +38,14 @@
       if (j.state === "error") h += '<div class="err">' + (j.read ? PR.t("上次整理原文出错：") : PR.t("上次翻译出错：")) + PR.esc(j.error || j.message) + "</div>";
       if (j.read && j.state === "error") h += '<p class="hint">' + PR.t("整理原文需要可用模型。请检查模型设置后重试；重试使用当前翻译模型，已整理的内容会保留。") + '</p><button class="btn sm line" data-d="model-settings">' + PR.t("模型设置") + "</button>";
       h += PR.usageCard(j.usage, j.usage_total);
-      if (j.state === "partial" && failed.length) h += '<div class="err">' + (j.read ? PR.t("第 {pages} 页没整理成功：", { pages: PR.esc(pageList(failed)) }) : PR.t("第 {pages} 页没译成功：", { pages: PR.esc(pageList(failed)) })) + PR.esc(j.error || "") + "</div>";
+      if (j.state === "partial" && failed.length) h += '<div class="err">' + (j.read ? PR.t("第 {pages} 頁整理失敗：", { pages: PR.esc(pageList(failed)) }) : PR.t("第 {pages} 頁翻譯失敗：", { pages: PR.esc(pageList(failed)) })) + PR.esc(j.error || "") + "</div>";
       h += '<div class="row2" style="margin-top:8px">' +
         (j.state === "partial" && failed.length ? '<button class="btn sm accent" data-d="retry-failed">' + PR.t("重试这 {n} 页", { n: failed.length }) + "</button>" : "") +
         (en ? '<button class="btn sm accent" data-d="translate-en">' + PR.t("翻译成{lang}", { lang: PR.targetName(PR.target) }) + "</button>" : "") +
         (!full && !(j.state === "partial" && failed.length) ? '<button class="btn sm ' + (en ? "line" : "accent") + '" data-d="' + (read ? "read-rest" : "translate") + '">' + (read ? (j.state === "error" ? PR.t("重试整理原文") : PR.t("继续整理剩下的页")) : i.done_pages ? PR.t("继续翻译剩下的页") : PR.t("开始翻译")) + "</button>" : "") +
         (!full && j.state === "partial" && failed.length && i.pages - i.done_pages > failed.length ? '<button class="btn sm line" data-d="' + (read ? "read-rest" : "translate") + '">' + (read ? PR.t("继续整理剩下的页") : PR.t("继续翻译剩下的页")) + "</button>" : "") +
         (j.state ? '<button class="btn sm" data-d="log">' + PR.icon("log", "sm") + PR.t("翻译记录") + "</button>" : "") + "</div>" +
-        (L.engine === "none" ? '<div class="hint" style="margin-top:6px">' + PR.t("当前没有开启翻译引擎，去设置里选一个。") + "</div>" : "");
+        (L.engine === "none" ? '<div class="hint" style="margin-top:6px">' + PR.t("未啟用翻譯引擎，請至設定選擇。") + "</div>" : "");
     }
     return h + "</div>";
   }
@@ -65,28 +65,28 @@
     const pct = Math.round((i.progress || 0) * 100), g = seen.get(i.id);
     const cover = '<a class="dt-cover' + (i.thumb ? "" : " blank") + '" href="/read/' + i.id + '" aria-label="' + PR.t("打开阅读") + '"' + (i.thumb ? ' style="background-image:url(' + (i.cover || i.thumb) + ')"' : "") + ">" + (i.thumb ? "" : PR.icon("pdf")) +
       (pct ? '<i class="dt-ring" style="--p:' + pct + '"><b>' + pct + "</b></i>" : "") + "</a>";
-    const readLabel = i.progress > 0.02 ? PR.t("繼續讀") : PR.t("开始阅读");
+    const readLabel = i.progress > 0.02 ? PR.t("繼續閱讀") : PR.t("开始阅读");
     const status = [["unread", "circle", PR.t("未读")], ["reading", "progress", PR.t("在读")], ["done", "check2", PR.t("已读")]].map(([k, ic, l]) =>
       '<button data-status="' + k + '" class="' + ((i.status || "unread") === k ? "on" : "") + '">' + PR.icon(ic, "sm") + l + "</button>").join("");
     // 分类：全部分类都列出来，点一下放进 / 拿出
     const cats = L.cats().map((c) => '<button class="catchip' + ((i.tags || []).includes(c) ? " on" : "") + '" data-cattoggle="' + PR.esc(c) + '">' + (L.catIcon ? L.catIcon(c) : PR.icon("folder", "sm")) + PR.esc(c) + "</button>").join("");
     const fold = (k, title, body, open) => '<details class="dt-s" data-fold="' + k + '"' + ((folds[k] == null ? open : folds[k]) ? " open" : "") + "><summary><span>" + title + "</span>" + PR.icon("chevron", "sm") + "</summary><div>" + body + "</div></details>";
     const by = [i.authors && i.authors.split(/[,;，、]/).slice(0, 3).join(", ") + (i.authors.split(/[,;，、]/).length > 3 ? PR.t(" 等") : ""), i.venue || i.arxiv, i.year].filter(Boolean).join(" · ");
-    box.innerHTML = '<div class="detail-head"><span>' + PR.t("论文详情") + '</span><button class="detail-close" data-d="close" title="' + PR.t("收起（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
+    box.innerHTML = '<div class="detail-head"><span>' + PR.t("论文详情") + '</span><button class="detail-close" data-d="close" title="' + PR.t("收合（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="detail-inner">' +
       cover + titleFields(i) + ((L.ones || {})[i.id] ? '<button type="button" class="dt-one" data-d="xray">' + PR.esc(L.ones[i.id]) + "</button>" : "") + (by ? '<p class="dt-by">' + PR.esc(by) + "</p>" : "") +
       '<div class="dt-acts"><a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
-      '<button class="btn icon line" data-d="xray" title="' + PR.t("透視：在做什麼、新不新、整個領域") + '">' + PR.icon("xray", "sm") + "</button>" +
+      '<button class="btn icon line" data-d="xray" title="' + PR.t("論文分析") + '">' + PR.icon("xray", "sm") + "</button>" +
       '<a class="btn icon line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener" title="' + PR.t("打开原 PDF") + '">' + PR.icon("pdf", "sm") + "</a>" +
       '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("quote", "sm") + "</button>" +
       '<button class="btn icon line' + (i.starred ? " starred" : "") + '" data-d="star" title="' + PR.t("星标（S）") + '">' + PR.icon("star", "sm") + "</button>" +
       '<button class="btn icon line" data-d="more" title="' + PR.t("更多：导出、打开文件夹、回收站") + '">' + PR.icon("more", "sm") + "</button></div>" +
-      '<div class="dt-n">' + stat("clock", g ? mins(g.total_sec) : "—", PR.t("讀了")) + stat("page", i.pages || "—", PR.t("頁")) + stat("note", i.notes, PR.t("筆記")) + stat("highlighter", i.highlights, PR.t("畫線")) + "</div>" +
+      '<div class="dt-n">' + stat("clock", g ? mins(g.total_sec) : "—", PR.t("已閱讀")) + stat("page", i.pages || "—", PR.t("頁")) + stat("note", i.notes, PR.t("筆記")) + stat("highlighter", i.highlights, PR.t("畫線")) + "</div>" +
       (g ? mapHtml(i, g) : '<div class="dt-map wait"></div>') +
       '<div class="seg dt-st">' + status + "</div>" +
       '<div class="cats">' + cats + '<button class="catchip add" data-d="newcat">' + PR.icon("plus", "sm") + PR.t("新分类") + "</button>" +
       '<input id="catInput" class="catchip" placeholder="' + PR.t("分类名，回车确定") + '" maxlength="30" hidden></div>' +
-      (g && g.recent.length ? fold("recent", PR.t("最近寫的"), '<div class="dt-r">' + g.recent.map((n) => '<a href="/read/' + i.id + (n.page ? "#page=" + n.page : "") + '" style="--c:var(--nc-' + PR.esc(n.color || "yellow") + ')">' + (n.quote && n.text ? "<q>" + PR.esc(n.quote) + "</q>" : "") + "<span>" + PR.esc(n.text || n.quote) + "</span><em>" + (n.page ? "p." + n.page + " · " : "") + PR.esc(PR.relTime(n.at)) + "</em></a>").join("") + "</div>", true) : "") +
+      (g && g.recent.length ? fold("recent", PR.t("最近編輯"), '<div class="dt-r">' + g.recent.map((n) => '<a href="/read/' + i.id + (n.page ? "#page=" + n.page : "") + '" style="--c:var(--nc-' + PR.esc(n.color || "yellow") + ')">' + (n.quote && n.text ? "<q>" + PR.esc(n.quote) + "</q>" : "") + "<span>" + PR.esc(n.text || n.quote) + "</span><em>" + (n.page ? "p." + n.page + " · " : "") + PR.esc(PR.relTime(n.at)) + "</em></a>").join("") + "</div>", true) : "") +
       (i.abstract ? fold("abs", PR.t("摘要"), '<div class="abstract" id="abs">' + PR.esc(i.abstract.replace(/\$([^$]+)\$/g, "$1")) + '</div><button class="linkish" data-d="abs">' + PR.t("展开全文") + "</button>", true) : "") +
       fold("tr", PR.t("翻译"), jobHtml(i), !!(i.job && ["queued", "running", "confirm", "error", "partial"].includes(i.job.state))) +
       fold("info", PR.t("書目"), '<div class="kv"><span>' + PR.t("作者") + '</span><span contenteditable="plaintext-only" data-meta="authors">' + PR.esc(i.authors) + "</span>" +
@@ -166,7 +166,7 @@
     else if (act === "star") L.patch(i.id, { starred: !i.starred });
     else if (act === "read") L.openReader(i.id);
     else if (act === "model-settings") PR.openSettings("chat");
-    else if (act === "abs") { PR.$("#abs").classList.toggle("open"); d.textContent = PR.$("#abs").classList.contains("open") ? PR.t("收起") : PR.t("展开全文"); }
+    else if (act === "abs") { PR.$("#abs").classList.toggle("open"); d.textContent = PR.$("#abs").classList.contains("open") ? PR.t("收合") : PR.t("展开全文"); }
     else if (act === "xray") PR.openXray({ doc: i.id, title: PR.titles(i).main, tab: "see" });
     else if (act === "cite") PR.menu(d, [
       { label: PR.t("GB/T 7714 · 中文论文、学位论文"), icon: "copy", fn: () => copy(PR.cite(i, "gb"), PR.t(" GB/T 7714 引用")) },
@@ -190,7 +190,7 @@
     }
   });
   async function retranslateAll(i) {
-    if (!(await PR.confirm({ title: PR.t("全部重新翻译？"), body: PR.t("会消耗模型额度。你改过的译文、笔记都保留。"), ok: PR.t("重新翻译") }))) return;
+    if (!(await PR.confirm({ title: PR.t("全部重新翻譯"), body: PR.t("会消耗模型额度。你改过的译文、笔记都保留。"), ok: PR.t("重新翻译") }))) return;
     await PR.api("/api/p/" + i.id + "/translate", { method: "POST", body: { pages: "1-" + i.pages } });
     PR.toast(PR.t("已开始重新翻译")); L.load();
   }
@@ -213,15 +213,15 @@
       { label: PR.t("复制 BibTeX"), icon: "copy", fn: () => copy(PR.cite(i, "bibtex"), " BibTeX") },
       { label: PR.t("导出离线 HTML（可发给别人）"), icon: "download", fn: () => { PR.toast(PR.t("正在打包…")); location.href = "/api/p/" + id + "/export"; } },
       { label: PR.t("打开所在文件夹"), icon: "folder", fn: () => PR.api("/api/p/" + id + "/reveal", { method: "POST", body: {} }).catch((e) => PR.toast(PR.esc(e.message))) },
-      ...(i.cover_custom ? [{ label: PR.t("封面改回自動的"), icon: "image", fn: async () => { await PR.api("/api/p/" + id + "/item", { method: "POST", body: { cover: null } }).catch((e) => PR.toast(PR.esc(e.message))); L.load(); } }] : []),  // 自己框過封面的才有（閱讀頁框選 →「設為封面」）
-      { label: PR.t("透視"), icon: "xray", fn: () => PR.openXray({ doc: id, title: PR.titles(i).main, tab: "see" }) },
-      ...(PR.openStars && !/^(slides|notes)$/.test(i.kind || "") ? [{ label: PR.t("文獻星圖"), icon: "graph", fn: () => PR.openStars({ doc: id, title: PR.titles(i).main }) }] : []),
-      { label: PR.t("出一份考卷"), icon: "todo", fn: () => PR.openExam({ docs: [id], title: PR.titles(i).short }) },
+      ...(i.cover_custom ? [{ label: PR.t("還原預設封面"), icon: "image", fn: async () => { await PR.api("/api/p/" + id + "/item", { method: "POST", body: { cover: null } }).catch((e) => PR.toast(PR.esc(e.message))); L.load(); } }] : []),  // 自己框過封面的才有（閱讀頁框選 →「設為封面」）
+      { label: PR.t("論文分析"), icon: "xray", fn: () => PR.openXray({ doc: id, title: PR.titles(i).main, tab: "see" }) },
+      ...(PR.openStars && !/^(slides|notes)$/.test(i.kind || "") ? [{ label: PR.t("引用關係"), icon: "graph", fn: () => PR.openStars({ doc: id, title: PR.titles(i).main }) }] : []),
+      { label: PR.t("建立測驗"), icon: "todo", fn: () => PR.openExam({ docs: [id], title: PR.titles(i).short }) },
       { label: PR.t("全部重新翻译"), icon: "redo", fn: () => retranslateAll(i) },
       { label: PR.t("翻译记录"), icon: "log", fn: async () => { const r = await PR.api("/api/p/" + id + "/log"); PR.showText(PR.t("翻译记录"), r.text); } },
       { label: PR.t("移到回收站"), icon: "trash", fn: async () => {
-        if (!(await PR.confirm({ title: PR.t("移到回收站？"), body: PR.t("《{title}》会放进回收站，随时可以在左侧“回收站”里恢复。", { title: i.title_zh || i.title_en }), ok: PR.t("移到回收站"), danger: true }))) return;
-        const r = await PR.api("/api/p/" + id + "/delete", { method: "POST", body: {} }).catch((e) => { PR.toast(PR.t("没删成：") + PR.esc(e.message)); return null; });
+        if (!(await PR.confirm({ title: PR.t("移到垃圾桶"), body: PR.t("《{title}》將移到垃圾桶，可隨時還原。", { title: i.title_zh || i.title_en }), ok: PR.t("移到回收站"), danger: true }))) return;
+        const r = await PR.api("/api/p/" + id + "/delete", { method: "POST", body: {} }).catch((e) => { PR.toast(PR.t("刪除失敗：") + PR.esc(e.message)); return null; });
         if (!r) return;
         if (L.docsGone) L.docsGone([id]);  // 它開著的分頁一起關掉
         if (L.fadeOut) await L.fadeOut('.row[data-id="' + id + '"]');

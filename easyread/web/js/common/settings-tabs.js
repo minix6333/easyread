@@ -16,10 +16,10 @@
     const t = Object.assign({ view: s.type.mode === "bi" ? "both" : s.type.lead === "original" ? "original" : "translation" }, s.type), range = (a, b, step) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push([+v.toFixed(2), +v.toFixed(2)]); return out; };
     const sel = (key, label, list) => '<label class="field"><span>' + label + '</span><select class="input" data-type="' + key + '">' + PR.opt(list, t[key]) + "</select></label>";
     return '<h4 class="set-h">' + PR.t("排版") + '</h4><div class="settings-sec grid3">' +
-      sel("fs", PR.t("字号"), range(13, 28, 1).map(([v]) => [v, PR.t("{n} px", { n: v })])) + sel("measure", PR.t("版心（每行字数）"), range(26, 50, 1).map(([v]) => [v, PR.t("{n} 字", { n: v })])) +
+      sel("fs", PR.t("字體大小"), range(13, 28, 1).map(([v]) => [v, PR.t("{n} px", { n: v })])) + sel("measure", PR.t("版面寬度（每行字數）"), range(26, 50, 1).map(([v]) => [v, PR.t("{n} 字", { n: v })])) +
       sel("lh", PR.t("行距"), range(1.5, 2.4, 0.05)) + sel("font", PR.t("字体"), [["sans", PR.t("黑体")], ["round", PR.t("圓體")], ["serif", PR.t("宋体")]]) +
       sel("view", PR.t("打开时显示"), [["translation", PR.t("译文")], ["original", PR.t("原文")], ["both", PR.t("双语")]]) + sel("noteView", PR.t("頁面筆記"), [["flags", PR.t("標籤")], ["cards", PR.t("卡片")], ["dots", PR.t("圓點")]]) +
-      '</div><div class="keys-foot" style="margin-top:4px"><span class="hint">' + PR.t("阅读时也能在右上角 Aa 里随手调。") + '</span><button class="btn sm" data-type-reset>' + PR.t("恢复默认排版") + "</button></div>";
+      '</div><div class="keys-foot" style="margin-top:4px"><span class="hint">' + PR.t("也可從閱讀頁的 Aa 調整。") + '</span><button class="btn sm" data-type-reset>' + PR.t("恢复默认排版") + "</button></div>";
   }
   /* ---------- 外觀 ---------- */
   /* 每一樣都是點了、拉了就套到畫面上並存起來（不用按儲存）；最上面一小塊是即時預覽：材質上的畫布、畫布上的一張紙、八色螢光筆。
@@ -52,26 +52,26 @@
         '<div class="look-list">' +
         row(PR.t("背景"), '<div class="bds">' + PR.BACKDROPS.map(([v, name]) => '<button type="button" class="bdc bdc-' + v + (k.backdrop === v ? " on" : "") + '" data-backdrop-pick="' + v + '" title="' + name + '"></button>').join("") +
           (location.protocol === "file:" ? "" : (k.backdropV ? '<button type="button" class="bdc bdc-image' + (k.backdrop === "image" ? " on" : "") + '" data-backdrop-pick="image" title="' + PR.t("自選的圖片") + '" style="background-image:url(/backdrop-s.jpg?v=' + k.backdropV + ')"></button>' : "") +
-            '<button type="button" class="bdc bdc-add" data-backdrop-add title="' + PR.t("挑一張圖片當背景…") + '">' + PR.icon("plus", "sm") + '</button><input type="file" accept="image/*" data-backdrop-file hidden>') + "</div>") +
+            '<button type="button" class="bdc bdc-add" data-backdrop-add title="' + PR.t("選擇背景圖片…") + '">' + PR.icon("plus", "sm") + '</button><input type="file" accept="image/*" data-backdrop-file hidden>') + "</div>") +
         row(PR.t("強調色"), PR.accentPick(k), "acc-row") +
         row(PR.t("紙張"), '<div class="papers">' + PR.PAPERS.map(([v, name]) => '<button type="button" class="pp pp-' + v + (k.paper === v ? " on" : "") + '" data-paper-pick="' + v + '" title="' + name + '">Aa</button>').join("") + "</div>") +
         row(PR.t("視窗染色"), range('data-look="tint"', 0, 100, 5, k.tint)) +
         (PR.setGlass ? row(PR.t("視窗透明"), range("data-clear-level", 0, 100, 5, PR.clearLevel()), "clear-field") + row(PR.t("玻璃折射"), range("data-glass-level", 0, 100, 5, PR.glassLevel())) : "") +
         row(PR.t("螢光筆濃度"), range('data-look="hl"', 50, 160, 5, k.hl)) +
-        "</div>" + (PR.hlNamesHtml ? '<h4 class="set-h">' + PR.t("畫線顏色的意思") + "</h4>" + PR.hlNamesHtml() : "") + "</div>";  // 「恢復預設外觀」在對話框底下那一排（settings.js）
+        "</div>" + (PR.hlNamesHtml ? '<h4 class="set-h">' + PR.t("畫線顏色名稱") + "</h4>" + PR.hlNamesHtml() : "") + "</div>";  // 「恢復預設外觀」在對話框底下那一排（settings.js）
     },
   };
 
   T.reading = {
     render(s) {
-      return typeHtml(s) + '<h4 class="set-h">' + PR.t("功能") + '</h4><p class="set-lead">' + PR.t("阅读页上显示哪些功能。关掉的功能，按钮和快捷键都会一起消失。") + '</p><div class="switch-list">' +
+      return typeHtml(s) + '<h4 class="set-h">' + PR.t("功能") + '</h4><p class="set-lead">' + PR.t("選擇閱讀頁顯示的功能，停用後一併隱藏按鈕與快捷鍵。") + '</p><div class="switch-list">' +
         PR.FEATURES.map(([id, name, , desc]) => '<label class="switch-row"><span><b>' + name + "</b><small>" + desc + '</small></span><input type="checkbox" class="switch" data-feat="' + id + '"' + (s.ui.features[id] !== false ? " checked" : "") + "></label>").join("") +
         "</div>" + '<div class="settings-sec grid2">' +
         (location.protocol === "file:" ? "" : '<label class="field"><span>' + PR.t("界面语言") + '</span><select class="input" id="langSel">' +
           PR.opt([["auto", PR.t("跟随系统")], ["zh-TW", "繁體中文"], ["zh", "简体中文"], ["en", "English"]], s.lang || PR.langChoice) + "</select></label>") +  // i18n-ok 語言名用各自的寫法
         (location.protocol === "file:" ? "" : '<label class="field"><span>' + PR.t("论文译成") + '</span><select class="input" id="targetSel">' +
           PR.opt(PR.TARGETS, s.target || PR.target) + "</select></label>") + "</div>" +
-        (location.protocol === "file:" ? "" : '<p class="set-lead">' + PR.t("新翻译的论文用这个语言；已经译过的论文保持原来的语言。不需要译文的话，导入时选“读英文原文”。") + "</p>") +
+        (location.protocol === "file:" ? "" : '<p class="set-lead">' + PR.t("套用於新翻譯的論文，已翻譯的論文不變。") + "</p>") +
         (PR.updateSection ? PR.updateSection() : "");  // 版本和检查更新，只有文献库页有（update.js）
     },
     click(e, s) {
@@ -97,12 +97,12 @@
   function globalRow(s) {
     const o = outer(); if (!o || !o.key) return "";
     const v = PR.ls.get("foli-sheet-key", null), k = v == null ? GK : v;
-    return '<div class="switch-row big gkey"><span><b>' + PR.t("在任何程式裡叫出一張紙") + "</b><small>" + PR.t("開會、看投影片時按一下，浮出一張快速記事；再按一下收起來。") + '</small></span><button type="button" class="kcap' + (s.recording === "global" ? " rec" : k ? "" : " off") + '" data-gkey>' + (s.recording === "global" ? PR.t("按一組鍵…") : k ? PR.esc(pretty(k)) : PR.t("未设置")) + '</button><button type="button" class="kx" data-gkey-off title="' + PR.t("不用這個快捷鍵") + '">' + PR.t("清除") + "</button></div>";
+    return '<div class="switch-row big gkey"><span><b>' + PR.t("全域快捷鍵") + "</b><small>" + PR.t("在任何程式中顯示或隱藏快速記事。") + '</small></span><button type="button" class="kcap' + (s.recording === "global" ? " rec" : k ? "" : " off") + '" data-gkey>' + (s.recording === "global" ? PR.t("輸入快捷鍵…") : k ? PR.esc(pretty(k)) : PR.t("未设置")) + '</button><button type="button" class="kx" data-gkey-off title="' + PR.t("停用快捷鍵") + '">' + PR.t("清除") + "</button></div>";
   }
-  async function setGlobal(k) { const o = outer(); if (!o) return; const r = await o.key(k); if (r && !r.ok) PR.toast(PR.t("這組按鍵用不了（可能被別的程式用走了），換一組試試")); }
+  async function setGlobal(k) { const o = outer(); if (!o) return; const r = await o.key(k); if (r && !r.ok) PR.toast(PR.t("此快捷鍵無法使用，請更換")); }
   T.keys = {
     render(s) {
-      let h = globalRow(s) + '<label class="switch-row big"><span><b>' + PR.t("启用快捷键") + "</b><small>" + PR.t("关掉后只剩 Esc。单个字母的快捷键打字时不会触发，但点着页面时按到会触发。") + '</small></span><input type="checkbox" class="switch" id="keysOn"' + (s.ui.keys_on ? " checked" : "") + "></label>";
+      let h = globalRow(s) + '<label class="switch-row big"><span><b>' + PR.t("启用快捷键") + "</b><small>" + PR.t("停用後僅保留 Esc。") + '</small></span><input type="checkbox" class="switch" id="keysOn"' + (s.ui.keys_on ? " checked" : "") + "></label>";
       h += '<div class="keys-list' + (s.ui.keys_on ? "" : " dim") + '">';
       let grp = "";
       for (const [id, label, , group, need] of PR.KEY_ACTIONS) {
@@ -110,9 +110,9 @@
         const off = need && s.ui.features[need] === false;
         const k = s.ui.keys[id];
         h += "<span>" + label + (off ? ' <small class="hint">' + PR.t("（功能已关）") + "</small>" : "") + '</span><button class="kcap' + (s.recording === id ? " rec" : k ? "" : " off") + '" data-krec="' + id + '">' +
-          (s.recording === id ? PR.t("按一个键…") : k ? PR.esc(PR.keyName(k)) : PR.t("未设置")) + '</button><button class="kx" data-koff="' + id + '" title="' + PR.t("不用这个快捷键") + '">' + PR.t("清除") + "</button>";
+          (s.recording === id ? PR.t("按一个键…") : k ? PR.esc(PR.keyName(k)) : PR.t("未设置")) + '</button><button class="kx" data-koff="' + id + '" title="' + PR.t("停用快捷鍵") + '">' + PR.t("清除") + "</button>";
       }
-      return h + '</div><div class="keys-foot"><span class="hint">' + PR.t("選字之後 1–8 是八種顏色的畫線、N 筆記、Q 提問，跟著總開關。") + '</span><button class="btn sm" data-kreset>' + PR.t("恢复默认键位") + "</button></div>";
+      return h + '</div><div class="keys-foot"><span class="hint">' + PR.t("選取文字後：1–8 畫線、N 筆記、Q 提問。") + '</span><button class="btn sm" data-kreset>' + PR.t("恢复默认键位") + "</button></div>";
     },
     click(e, s) {
       const r = e.target.closest("[data-krec]"), off = e.target.closest("[data-koff]");
@@ -129,7 +129,7 @@
       if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return false;
       if (s.recording === "global") {
         const mods = [e.ctrlKey && "Control", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && (MAC ? "Command" : "Super")].filter(Boolean), c = /^Key([A-Z])$/.exec(e.code) || /^Digit(\d)$/.exec(e.code), key = c ? c[1] : e.code === "Space" ? "Space" : /^F\d+$/.test(e.key) ? e.key : "";
-        if (!key || (!mods.some((x) => x !== "Shift") && !/^F\d+$/.test(key))) { PR.toast(PR.t("要加上 {k} 其中一個", { k: MAC ? "⌃ ⌥ ⌘" : "Ctrl / Alt" })); return false; }
+        if (!key || (!mods.some((x) => x !== "Shift") && !/^F\d+$/.test(key))) { PR.toast(PR.t("需包含 {k} 其中之一", { k: MAC ? "⌃ ⌥ ⌘" : "Ctrl / Alt" })); return false; }
         s.recording = null; setGlobal(mods.concat(key).join("+")).then(() => PR.settingsRender && PR.settingsRender()); return true;
       }
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

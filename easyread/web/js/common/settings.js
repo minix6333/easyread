@@ -42,7 +42,7 @@
   function render() {
     const t = PR.settingsTabs[st.tab];
     dlg().querySelector(".dialog").innerHTML =
-      '<aside class="sn"><h2>' + PR.t("设置") + '</h2><label class="sn-q">' + PR.icon("search", "sm") + '<input spellcheck="false" autocomplete="off" placeholder="' + PR.t("找設定") + '"></label><nav class="sn-nav">' +
+      '<aside class="sn"><h2>' + PR.t("设置") + '</h2><label class="sn-q">' + PR.icon("search", "sm") + '<input spellcheck="false" autocomplete="off" placeholder="' + PR.t("搜尋設定") + '"></label><nav class="sn-nav">' +
       tabs().map(([k, l]) => '<button data-set-tab="' + k + '" class="' + (st.tab === k ? "on" : "") + '">' + PR.icon(TAB_ICON[k] || "gear", "sm") + "<span>" + l + "</span></button>").join("") + '</nav><div class="sn-r"></div>' +
       '<div class="sn-f"><button class="linkish" id="showLog">' + PR.t("运行日志") + "</button>" + (PR.$("#langBtn") && location.protocol !== "file:" ? '<button class="linkish lang-link" id="setLang">' + (PR.lang === "en" ? "中文介面" : "English") + "</button>" : "") + "</div></aside>" +  // i18n-ok 寫的是要切換到的語言
       '<section class="sn-m"><header class="set-head"><h3>' + PR.esc((tabs().find(([k]) => k === st.tab) || ["", ""])[1]) + "</h3>" + (st.tab === "chat" ? saveStatusHtml() : "") + '<button class="btn icon sn-x" id="setClose" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button></header>" +
@@ -145,7 +145,7 @@
 
   PR.showText = function (title, text) {
     const d = PR.$("#textDlg");
-    d.querySelector(".dialog").innerHTML = "<h2>" + PR.esc(title) + '</h2><pre class="logview">' + PR.esc(text || PR.t("（还没有记录）")) + '</pre><div class="actions"><button class="btn" data-close>' + PR.t("关闭") + "</button></div>";
+    d.querySelector(".dialog").innerHTML = "<h2>" + PR.esc(title) + '</h2><pre class="logview">' + PR.esc(text || PR.t("（沒有記錄）")) + '</pre><div class="actions"><button class="btn" data-close>' + PR.t("关闭") + "</button></div>";
     d.classList.add("open");
     const pre = d.querySelector("pre"); pre.scrollTop = pre.scrollHeight;
   };

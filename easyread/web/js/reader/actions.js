@@ -21,7 +21,7 @@
     const keys = PR.blockKeys(b);
     const hasEn = PR.hasZh(b) && (b.en || b.caption_en || b.image_en || (b.items || []).some((i) => i.en));  // 只读原文、没译的块正文就是英文
     const list = [
-      { k: "note", label: PR.t("笔记"), icon: "note", fn: () => PR.startNote({ anchor: id }) },
+      { k: "note", label: PR.t("筆記"), icon: "note", fn: () => PR.startNote({ anchor: id }) },
       { k: "question", label: PR.t("提问"), icon: "question", fn: () => PR.startNote({ anchor: id, kind: "question" }) },
     ];
     if (PR.canChat() && PR.feature("chat")) list.push({ k: "chat", label: PR.chatOpen && PR.chatOpen() ? PR.t("引用到对话") : PR.t("问 AI"), icon: "sparkle", fn: () => PR.chatAsk({ anchor: id }) });
@@ -29,7 +29,7 @@
     if (keys.length && PR.feature("edit")) list.push({ k: "edit", label: PR.t("改译文"), icon: "edit", fn: () => { if (PR.originalFirst()) PR.toggleEn(id, true); const zh = PR.$("#b-" + CSS.escape(id) + " .zh[data-key]"); zh && PR.editZh(zh); } });
     if (b.page && PR.feature("pages")) list.push({ k: "page", label: PR.t("PDF p.{page}", { page: b.page }), icon: "page", fn: () => PR.openPage(b.page, id) });
     // 重译花 token、容易误点：默认关，开了也只放在“⋯”菜单里
-    if (keys.length && PR.canAsk() && PR.feature("retranslate")) list.push({ k: "redo", label: PR.t("让模型重译这段…"), icon: "redo", menuOnly: true, fn: () => retranslate(id) });
+    if (keys.length && PR.canAsk() && PR.feature("retranslate")) list.push({ k: "redo", label: PR.t("重新翻譯這段…"), icon: "redo", menuOnly: true, fn: () => retranslate(id) });
     list.forEach((a) => { a.kbd = PR.keyOf ? PR.keyOf(a.k) : ""; });
     return list;
   }
@@ -85,9 +85,9 @@
       { label: PR.t("复制段落链接（贴进笔记软件）"), icon: "link", fn: () => {
         const sec = PR.sectionOf ? PR.sectionOf(id) : "";  // 用“论文 · 章节 · 页码”当链接文字，正文里可能有公式，不好截
         const title = [(S.paper.meta || {}).short_zh || (S.paper.meta || {}).title_zh || PR.t("论文"), sec, b && b.page ? "p." + b.page : ""].filter(Boolean).join(" · ");
-        navigator.clipboard.writeText("[" + title.replace(/[[\]]/g, "") + "](" + location.origin + location.pathname + "#b-" + id + ")").then(() => PR.toast(PR.t("已复制 Markdown 链接，贴进笔记里点开就回到这一段")));
+        navigator.clipboard.writeText("[" + title.replace(/[[\]]/g, "") + "](" + location.origin + location.pathname + "#b-" + id + ")").then(() => PR.toast(PR.t("已複製 Markdown 連結")));
       } });
-    if (b && PR.blockKeys(b).some((k) => PR.editOf(k))) items.push("-", { label: PR.t("恢复译者稿"), icon: "redo", fn: () => { PR.blockKeys(b).forEach((k) => PR.editOf(k) && PR.commit({ op: "edit", block: k, zh: null })); PR.renderBlock(id); PR.applyMarks(id); } });
+    if (b && PR.blockKeys(b).some((k) => PR.editOf(k))) items.push("-", { label: PR.t("還原譯稿"), icon: "redo", fn: () => { PR.blockKeys(b).forEach((k) => PR.editOf(k) && PR.commit({ op: "edit", block: k, zh: null })); PR.renderBlock(id); PR.applyMarks(id); } });
     PR.menu(where, items);
   }
   function copyBlock(id, lang) {
@@ -127,8 +127,8 @@
     if (t.dataset.t === "page" && b) PR.openPage(b.page, id);
     if (t.dataset.t === "pin") PR.openInline(host);
     if (t.dataset.t === "stale") PR.showStale(t.closest(".zh"));
-    if (t.dataset.t === "retry-failed") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: { failed: true } }).then(() => { PR.toast(PR.t("正在重试，译好后自动替换")); PR.poll(); });
-    if (t.dataset.t === "translate-en") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: { en: true } }).then(() => { PR.toast(PR.t("已开始翻译，译好的页就地换成{lang}，笔记和划线都保留", { lang: PR.targetName((PR.state.paper.meta || {}).target || PR.target) })); PR.poll(); });
+    if (t.dataset.t === "retry-failed") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: { failed: true } }).then(() => { PR.toast(PR.t("重試中，完成後自動替換")); PR.poll(); });
+    if (t.dataset.t === "translate-en") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: { en: true } }).then(() => { PR.toast(PR.t("已開始翻譯為{lang}，筆記和畫線會保留", { lang: PR.targetName((PR.state.paper.meta || {}).target || PR.target) })); PR.poll(); });
     if (t.dataset.t === "model-settings") PR.openSettings("chat");
     if (t.dataset.t === "read-rest") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: { read: true, ...((S.job || {}).state === "error" ? { scope: S.job.scope || "all" } : {}) } }).then(() => { PR.toast(PR.t("已开始整理，整理好的页会自动出现")); PR.poll(); }).catch(error => PR.toast(PR.esc(error.message)));
     if (t.dataset.t === "translate-rest") PR.api("/api/p/" + PR.pid + "/translate", { method: "POST", body: {} }).then(() => { PR.toast(PR.t("已开始翻译，译好的页会自动出现")); PR.poll(); });
@@ -137,9 +137,9 @@
   /* ---------- 重译 ---------- */
   function retranslate(id) {
     const el = document.getElementById("b-" + id);
-    PR.popover(el.querySelector(".zh") || el, '<div class="hd">' + PR.t("让模型重译这段") + '</div>' +
-      '<textarea class="input" id="rtHint" rows="3" placeholder="' + PR.esc(PR.t("哪里译得不好？比如“standard error 应译标准误差”“太生硬”（可留空）")) + '"></textarea>' +
-      '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" data-rt="cancel">' + PR.t("取消") + '</button><button class="btn sm accent" data-rt="go">' + PR.t("重译") + '</button></div>', { sticky: true, wide: true });
+    PR.popover(el.querySelector(".zh") || el, '<div class="hd">' + PR.t("重新翻譯這段") + '</div>' +
+      '<textarea class="input" id="rtHint" rows="3" placeholder="' + PR.esc(PR.t("修改意見（選填），例如：standard error 應譯為標準誤差")) + '"></textarea>' +
+      '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" data-rt="cancel">' + PR.t("取消") + '</button><button class="btn sm accent" data-rt="go">' + PR.t("重新翻譯") + '</button></div>', { sticky: true, wide: true });
     setTimeout(() => PR.$("#rtHint").focus(), 30);
     PR.$("#popover").onclick = async (ev) => {
       const b = ev.target.closest("[data-rt]");
@@ -150,8 +150,8 @@
       el.classList.add("busy");
       try {
         for (const key of PR.blockKeys(PR.blockById[id])) await PR.ask("retranslate", { key, hint });
-        PR.toast(PR.t("正在重译，好了会自动替换（你改过的段落会提示对比）"));
-      } catch (err) { el.classList.remove("busy"); PR.toast(PR.t("没能提交：{msg}", { msg: PR.esc(err.message) })); }
+        PR.toast(PR.t("重新翻譯中，完成後自動替換"));
+      } catch (err) { el.classList.remove("busy"); PR.toast(PR.t("傳送失敗：{msg}", { msg: PR.esc(err.message) })); }
     };
   }
   PR.on("job-finished", (j) => {
@@ -159,8 +159,8 @@
     const id = (j.key || "").split("#")[0];
     const el = document.getElementById("b-" + id);
     el && el.classList.remove("busy");
-    if (j.state === "error") PR.toast(PR.t("重译失败：{msg}", { msg: PR.esc(j.message) }));
-    else { PR.toast(PR.t("这段已重译")); setTimeout(() => { const n = document.getElementById("b-" + id); n && n.classList.add("flash"); }, 300); }
+    if (j.state === "error") PR.toast(PR.t("重新翻譯失敗：{msg}", { msg: PR.esc(j.message) }));
+    else { PR.toast(PR.t("已重新翻譯")); setTimeout(() => { const n = document.getElementById("b-" + id); n && n.classList.add("flash"); }, 300); }
   });
 
   /* ---------- 引用、交叉引用悬停 ---------- */

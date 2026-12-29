@@ -8,6 +8,9 @@ from . import chat, chat_models, chat_options, config
 from .log import log
 
 
+STYLE = "文字要求：用自然、專業的書面語，一律用直述句；不要反問、比喻、口號、客套話或開場白，不要自創名詞或縮寫，每一句都要有具體內容。"  # i18n-ok 提示詞
+
+
 def serve(handler, work, what: str = "") -> None:
     """work(cancel, send)：做事的那一段；送完要自己 send({"done": True, …})。"""
     handler.send_response(200)

@@ -32,7 +32,7 @@
     return {
       slot: '<a class="pic-img" href="' + esc(it.page) + '" target="_blank" rel="noopener" title="' + esc(PR.t("在維基共享資源看原圖")) + '">' +
         '<img src="' + esc(it.src) + '" alt=""' + (it.w && it.h ? ' width="' + +it.w + '" height="' + +it.h + '"' : "") + (again ? ' decoding="sync"' : ' loading="lazy" decoding="async"') + "></a>" +
-        (items.length > 1 ? '<button class="pic-next btn icon" type="button" title="' + esc(PR.t("換一張（{i}／{n}）", { i: i + 1, n: items.length })) + '">' + PR.icon("redo", "sm") + "</button>" : ""),
+        (items.length > 1 ? '<button class="pic-next btn icon" type="button" title="' + esc(PR.t("下一張（{i}/{n}）", { i: i + 1, n: items.length })) + '">' + PR.icon("redo", "sm") + "</button>" : ""),
       src: '<a href="' + esc(it.page) + '" target="_blank" rel="noopener">' + esc(it.name.replace(/\.[a-z]{3,4}$/i, "")) + "</a>" + (credit ? " · " + credit : "") + " · " + esc(PR.t("維基共享資源")),
     };
   }

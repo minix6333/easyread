@@ -44,7 +44,7 @@
     return '<button class="wl-p' + (p === from ? " here" : "") + '" data-wp="' + p + '" tabindex="-1"><span class="wl-pic" style="aspect-ratio:' + (m.w || 612) + "/" + (m.h || 792) + '"><img loading="lazy" decoding="async" alt="" src="' + PR.esc(PR.pageImg(p, 400)) + '">' + rects + svg + '<span class="wl-ck">' + PR.icon("check", "sm") + "</span></span>" +
       '<span class="wl-ft"><b>' + p + "</b>" + badge("star", "starfill", i.star) + badge("n", "note", i.notes) + badge("q", "l-message-circle", i.asks) + badge("k", "sparkle", i.keys) + "</span></button>";
   }
-  const CHIPS = () => [["all", PR.t("全部"), ""], ["notes", PR.t("有筆記"), "note"], ["marks", PR.t("有畫線"), "highlighter"], ["ink", PR.t("有手繪"), "pen"], ["asks", PR.t("有提問"), "l-message-circle"], ["star", PR.t("加了星"), "starfill"], ["keys", PR.t("AI 重點"), "sparkle"]];
+  const CHIPS = () => [["all", PR.t("全部"), ""], ["notes", PR.t("有筆記"), "note"], ["marks", PR.t("有畫線"), "highlighter"], ["ink", PR.t("有手繪"), "pen"], ["asks", PR.t("有提問"), "l-message-circle"], ["star", PR.t("已加星標"), "starfill"], ["keys", PR.t("AI 重點"), "sparkle"]];
   let infos = [];
   function draw() {
     infos = pages().map((_, i) => infoOf(i + 1));
@@ -65,8 +65,8 @@
     if (scroll && b) b.scrollIntoView({ block: "nearest" });
     box.classList.toggle("picking", picked.size > 0);
     const bar = box.querySelector(".wl-act");
-    bar.innerHTML = picked.size ? "<b>" + PR.t("挑了 {n} 頁", { n: picked.size }) + "</b>" + (PR.canChat && PR.canChat() && PR.feature("chat") ? '<button class="btn sm accent" data-wa="ask">' + PR.icon("sparkle", "sm") + PR.t("問 AI 這幾頁") + "</button>" : "") +
-      (PR.store.mode === "server" ? '<button class="btn sm" data-wa="pdf">' + PR.icon("exportfile", "sm") + PR.t("另存成 PDF") + "</button>" : "") + '<button class="btn sm" data-wa="none">' + PR.t("取消") + "</button>" : "";
+    bar.innerHTML = picked.size ? "<b>" + PR.t("已選取 {n} 頁", { n: picked.size }) + "</b>" + (PR.canChat && PR.canChat() && PR.feature("chat") ? '<button class="btn sm accent" data-wa="ask">' + PR.icon("sparkle", "sm") + PR.t("詢問 AI") + "</button>" : "") +
+      (PR.store.mode === "server" ? '<button class="btn sm" data-wa="pdf">' + PR.icon("exportfile", "sm") + PR.t("另存為 PDF") + "</button>" : "") + '<button class="btn sm" data-wa="none">' + PR.t("取消") + "</button>" : "";
   }
 
   /* 從正在看的那一頁縮進它那一格（選了就反過來）；其他的照離它多遠一格一格浮出來 */
@@ -96,7 +96,7 @@
     onPick = (opts && opts.pick) || null; q = ""; chip = "all"; picked = new Set();
     const now = PR.$(".ps-page:not(.out)");
     from = at = now ? +now.dataset.n : PR.pdfPage ? PR.pdfPage() : 1;
-    box = PR.el("div", { class: "wall", role: "dialog", "aria-label": PR.t("所有頁面") }, '<div class="wl-hd"><label class="wl-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("找內文、筆記…")) + '"></label><div class="wl-chips"></div><span class="grow"></span>' +
+    box = PR.el("div", { class: "wall", role: "dialog", "aria-label": PR.t("所有頁面") }, '<div class="wl-hd"><label class="wl-find">' + PR.icon("search", "sm") + '<input type="text" placeholder="' + PR.esc(PR.t("搜尋內文、筆記…")) + '"></label><div class="wl-chips"></div><span class="grow"></span>' +
       '<label class="wl-size" title="' + PR.esc(PR.t("縮圖大小")) + '">' + PR.icon("wall", "sm") + '<input type="range" class="look-range" min="120" max="420" step="10" value="' + size() + '"></label><button class="btn icon" data-wa="close" title="' + PR.esc(PR.t("關閉（Esc）")) + '">' + PR.icon("x", "sm") + '</button></div><div class="wl-scroll"><div class="wl-grid"></div><p class="wl-none" hidden>' + PR.t("沒有符合的頁") + '</p></div><div class="wl-act"></div>');
     box.style.setProperty("--wl", size() + "px");
     document.body.append(box);
@@ -136,7 +136,7 @@
     if (a === "close") return close();
     if (a === "none") { picked.clear(); return mark(); }
     const list = [...picked].sort((x, y) => x - y);
-    if (a === "pdf") { location.href = "/api/p/" + PR.pid + "/pages.pdf?p=" + span(picked); return PR.toast(PR.t("正在把 {n} 頁存成 PDF…", { n: list.length }), null, 2400); }
+    if (a === "pdf") { location.href = "/api/p/" + PR.pid + "/pages.pdf?p=" + span(picked); return PR.toast(PR.t("匯出 {n} 頁中…", { n: list.length }), null, 2400); }
     if (a === "ask") { close(); PR.stopPresent && PR.stopPresent(); return PR.chatPages ? PR.chatPages(list) : PR.toggleChat(true); }
   }
   document.addEventListener("click", (e) => {

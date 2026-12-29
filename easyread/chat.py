@@ -136,7 +136,7 @@ def _marks(ws: Workspace, colors: set[str] | None = None) -> str:
     if not notes:
         return ""
     notes.sort(key=lambda n: order.get(n.get("anchor"), 1e9))
-    kinds = {"highlight": "划线", "note": "笔记", "question": "问题"}  # i18n-ok
+    kinds = {"highlight": "划线", "note": "筆記", "question": "问题"}  # i18n-ok
     groups: dict[str, list[str]] = {}
     named, means = color_names(), {}
     shown: set[str] = set()
@@ -146,7 +146,7 @@ def _marks(ws: Workspace, colors: set[str] | None = None) -> str:
         if colors and color not in colors:
             continue
         b = blocks.get(n.get("anchor")) or {}
-        kind = "手绘" if n.get("ink") and n.get("kind") != "question" else kinds.get(n.get("kind"), "笔记")  # i18n-ok
+        kind = "手绘" if n.get("ink") and n.get("kind") != "question" else kinds.get(n.get("kind"), "筆記")  # i18n-ok
         line = f"- [{n.get('anchor')}] {kind}"  # i18n-ok
         if n.get("quote"):
             line += f"：「{n['quote']}」" + ("（英文原文）" if n.get("side") == "en" else "")  # i18n-ok 发给模型的上下文
@@ -374,8 +374,8 @@ MODES = {
 
 
 # 接著可以問的：請模型在回答最後一行順手給三個，頁面做成按鈕（不用多問一次）。整行不算回答的內容，存之前拿掉（split_next）。
-NEXT = ("回答寫完之後，最後另起一行，寫三個讀者看完很可能接著想問的問題（接著這次講的、具體，每個 18 個字以內，不要編號），格式固定：\n"  # i18n-ok 提示詞
-        "@@next 問題一｜問題二｜問題三\n")  # i18n-ok 提示詞
+NEXT = ("回答寫完之後，最後另起一行，列出三個延伸提問（承接這次的內容、具體，用直述的要求寫，例如「說明學習率的選擇依據」，不要用問句，每個 18 個字以內，不要編號），格式固定：\n"  # i18n-ok 提示詞
+        "@@next 提問一｜提問二｜提問三\n")  # i18n-ok 提示詞
 _NEXT = re.compile(r"\n*[ \t]*`{0,3}@@next[:：]?[ \t]*([^\n]*)[\s\S]*$", re.I)  # i18n-ok 規則、標點
 
 
@@ -602,8 +602,8 @@ def stream(ecfg: dict, text: str, cwd: Path, cancel: threading.Event, on_model=N
             yield from _stream_codex(ecfg, text, cwd, cancel, meter, images, live, on_live, on_status, web, on_source)
     except engines.EngineError as err:
         msg = netcheck.explain(ecfg, str(err))
-        if images and e == "openai" and tr("（這個模型可能不能看圖") not in msg:
-            msg += "\n" + tr("（這個模型可能不能看圖：換一個能看圖的模型，或不附圖片再問）")
+        if images and e == "openai" and tr("（此模型可能不支援圖片，請更換模型或移除圖片）") not in msg:
+            msg += "\n" + tr("（此模型可能不支援圖片，請更換模型或移除圖片）")
         raise engines.EngineError(msg) from None
 
 
@@ -678,7 +678,7 @@ def _stream_claude(c: dict, text: str, cwd: Path, cancel, on_model=None, meter=N
             lean = not (engines.option_unknown(e) and "--tools" in str(e))
     exe = engines.claude_path(c)
     if not exe:
-        raise engines.EngineError(tr("找不到 Claude Code 命令（先装好并登录 Claude Code）"))
+        raise engines.EngineError(tr("找不到 Claude Code 命令，請先安裝並登入"))
     args = [exe, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]
     if c.get("model"):

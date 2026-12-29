@@ -83,7 +83,7 @@
       const def = s.chat.default === m.id, tr = i === ti;
       const tags = (tr ? '<span class="badge ok">' + PR.t("翻译") + "</span>" : "") + (def ? '<span class="badge ok">' + PR.t("问 AI 默认") + "</span>" : "");
       const bad = m.ready === false ? '<span class="badge bad" title="' + PR.esc(m.hint || "") + '">' + PR.esc(m.hint || PR.t("还不能用")) + "</span>" : "";
-      return '<div class="mc' + (tr || def ? " on" : "") + (s.editing === m.id ? " editing" : "") + (m.ready === false ? " off" : "") + '" data-cm="more" data-i="' + i + '" draggable="true" role="button" tabindex="0" title="' + PR.t("点一下设置，拖动排序") + '">' +
+      return '<div class="mc' + (tr || def ? " on" : "") + (s.editing === m.id ? " editing" : "") + (m.ready === false ? " off" : "") + '" data-cm="more" data-i="' + i + '" draggable="true" role="button" tabindex="0" title="' + PR.t("點選以設定，拖曳以排序") + '">' +
         '<span class="mc-more">' + PR.icon("more", "sm") + "</span>" +
         "<b>" + PR.esc(m.label || m.name) + "</b>" + PR.esc(m.source || "") +
         (tags || bad ? '<span class="mc-tags">' + tags + bad + "</span>" : "") + "</div>";
@@ -100,7 +100,7 @@
     if (f.kind === "claude" || f.kind === "codex") {
       const found = (s.found || {})[f.kind];
       h += '<label class="field"><span>' + PR.t("模型") + "</span>" + PR.cliModelSelect(s, f.kind, f.model, 'id="cmModel"') + "</label>" +
-        (found && !found.found ? '<p class="hint">' + PR.t("本机没找到 {name}", { name: f.kind === "claude" ? '<a href="https://docs.claude.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a>' : "Codex CLI" }) + "</p>" : "");
+        (found && !found.found ? '<p class="hint">' + PR.t("本機找不到 {name}", { name: f.kind === "claude" ? '<a href="https://docs.claude.com/en/docs/claude-code/setup" target="_blank" rel="noopener">Claude Code</a>' : "Codex CLI" }) + "</p>" : "");
     } else {
       h += PR.apiForm.html(s, f, { keyProp: "key", vision: false });
     }
@@ -120,7 +120,7 @@
     const api = isApi(f.kind), name = autoName(s, f);
     return { engine: api ? "openai" : f.kind, preset: api ? f.preset : "",
       base_url: api && (!p || f.base_url !== p.base_url) ? f.base_url : "", api: api && (!p || f.api !== (p.api || "chat")) ? f.api : "", model: f.model, name, label: name,
-      source: api ? (p ? p.name : "自定义地址") :  // i18n-ok 存进模型名单的来源名
+      source: api ? (p ? p.name : "自訂位址") :  // i18n-ok 存进模型名单的来源名
       f.kind === "claude" ? "Claude Code" : "Codex CLI",
       reasoning_effort: f.reasoning_effort || "", service_tier: f.kind === "claude" ? "" : f.service_tier || "",
       detail: f.model, ready: true };
@@ -157,17 +157,17 @@
     h += '<div class="grid2 translation-limits">' +
       '<label class="field"><span>' + PR.t("每批页数") + '</span><select class="input" data-k="batch_pages">' + PR.opt([[1, PR.t("1 页")], [2, PR.t("2 页")], [3, PR.t("3 页")], [4, PR.t("4 页")]], c.batch_pages) + "</select></label>" +
       '<label class="field" title="' + PR.t("把全文切成几段同时译，段内按顺序译；自动按篇幅每段约 2 批、最多 4 段；手动最多 8 段") + '"><span>' + PR.t("同时译几段") + '</span><select class="input" data-k="concurrency">' + PR.opt([[0, PR.t("自动")], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"], [7, "7"], [8, "8"]], c.concurrency || 0) + "</select></label>" +
-      '<label class="field"><span>' + PR.t("超过多少页先问我") + '</span><select class="input" data-k="page_cap">' + PR.opt([30, 60, 100, 200].map((n) => [n, PR.t("{n} 页", { n })]).concat([[0, PR.t("不限")]]), c.page_cap == null ? 60 : c.page_cap) + "</select></label></div>" +
+      '<label class="field"><span>' + PR.t("頁數確認上限") + '</span><select class="input" data-k="page_cap">' + PR.opt([30, 60, 100, 200].map((n) => [n, PR.t("{n} 页", { n })]).concat([[0, PR.t("不限")]]), c.page_cap == null ? 60 : c.page_cap) + "</select></label></div>" +
       '<div class="test-line"><button class="btn sm line" id="testBtn">' + PR.icon("sparkle", "sm") + PR.t("试译一句") + '</button><span class="test-result" id="testRes"></span></div>' +
       '<label class="check" style="margin:14px 0 0"><input type="checkbox" data-k="auto_translate"' + (c.auto_translate ? " checked" : "") + ">" + PR.t("匯入後自動翻譯") + "</label>" +
       '<p class="hint" style="margin:2px 0 0 24px">' + PR.t("關著時匯入不翻譯，只準備 PDF；要譯文時在閱讀頁按「譯文」。") + "</p>" +
-      '<label class="check" style="margin:14px 0 0"><input type="checkbox" data-k="preread"' + (c.preread !== false ? " checked" : "") + ">" + PR.t("匯入時讓 AI 先讀過整份") + "</label>" +
-      '<p class="hint" style="margin:2px 0 0 24px">' + PR.t("匯入、翻譯或第一次問 AI 時，在背景請模型把整份文件（含補充資料）讀一遍、寫成全文筆記，之後每一問都帶著它。每份文件用一次模型額度（很長的分幾次）；關掉就只在你按「現在讀」時才讀。") + "</p>" +
+      '<label class="check" style="margin:14px 0 0"><input type="checkbox" data-k="preread"' + (c.preread !== false ? " checked" : "") + ">" + PR.t("匯入時由 AI 讀取全文") + "</label>" +
+      '<p class="hint" style="margin:2px 0 0 24px">' + PR.t("匯入、翻譯或首次提問時，由 AI 讀取全文並建立摘要供後續提問使用。每份文件使用一次模型額度。") + "</p>" +
       '<label class="check" style="margin:14px 0 0"><input type="checkbox" data-k="web_images"' + (c.web_images !== false ? " checked" : "") + ">" + PR.t("回答裡可以放網路上的圖") + "</label>" +
-      '<p class="hint" style="margin:2px 0 0 24px">' + PR.t("講到通用的概念時，回答可以附一張維基百科上的圖，圖下面會註明出處。找圖時會連到維基百科和維基共享資源（只送出要找的條目名和關鍵詞）；關掉就只用回答自己畫的圖。") + "</p>" +
+      '<p class="hint" style="margin:2px 0 0 24px">' + PR.t("回答可附上維基百科的圖片並註明出處，搜尋時僅傳送關鍵字。") + "</p>" +
       '<label class="field" style="margin:14px 0 0;max-width:340px"><span>' + PR.t("選字翻譯用的模型") + '</span><select class="input" data-k="quick.translate_model">' +
       PR.opt([["", PR.t("跟翻譯用的模型一樣")]].concat(s.chat.models.map((x) => [x.id, x.label || x.name])), (c.quick || {}).translate_model || "") + "</select></label>" +
-      '<p class="hint" style="margin:2px 0 0">' + PR.t("閱讀頁選字工具列的「翻譯」用它；挑一個快的比較順。") + "</p>";
+      '<p class="hint" style="margin:2px 0 0">' + PR.t("用於選取文字的翻譯，建議選擇回應速度較快的模型。") + "</p>";
     return h;
   }
   /* 页面上翻译那几项的值读回 cfg（存的时候 settings.js 从 cfg 取） */
@@ -182,7 +182,7 @@
   function commitForm(s) {
     const list = s.chat.models;
     const f = s.form, api = isApi(f.kind), p = preset(s, f.preset);
-    if (api && !p && !f.base_url) { PR.toast(PR.t("填接口地址")); return false; }
+    if (api && !p && !f.base_url) { PR.toast(PR.t("輸入 API 位址")); return false; }
     if (api && !f.model) { PR.toast(PR.t("填一个模型名")); return false; }
     const typed = f.key && !f.key.startsWith("••••") ? f.key : "";
     if (api && p && p.key && !PR.apiHasKey(s, f.preset) && !typed) { PR.toast(PR.t("这家要填 API Key")); return false; }
@@ -270,7 +270,7 @@
           "-",
           { label: PR.t("删除"), icon: "trash", disabled: tr, fn: async () => {
             if (list.length <= 1) return PR.toast(PR.t("至少留一个模型"));
-            if (!(await PR.confirm({ title: PR.t("删除“{name}”？", { name: m.label || m.name }), body: PR.t("已有的对话不受影响。"), ok: PR.t("删除"), danger: true }))) return;
+            if (!(await PR.confirm({ title: PR.t("刪除「{name}」", { name: m.label || m.name }), body: PR.t("已有的对话不受影响。"), ok: PR.t("删除"), danger: true }))) return;
             const at = list.indexOf(m); if (at >= 0) list.splice(at, 1);
             if (s.chat.default === m.id) s.chat.default = list[0].id;
             if (s.editing === m.id) { s.editing = null; s.form = null; }

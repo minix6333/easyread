@@ -150,6 +150,9 @@ def convert(text: str, cc, t2s=None) -> str:
     for a, b in PHRASES:
         if a != b:
             out = out.replace(a, b)
+    out = re.sub("“([^”]*)”", "「\\1」", out)  # 台灣的引號
+    for a, b in (("操作條", "操作列"), ("選中", "選取"), ("實時", "即時")):
+        out = out.replace(a, b)
     if keep:
         for i, w in enumerate(KEEP_IN_TRADITIONAL):
             out = out.replace(f"\ue000{i}\ue001", w)

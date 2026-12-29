@@ -31,7 +31,7 @@ class NetcheckTest(unittest.TestCase):
         port = s.getsockname()[1]
         s.close()
         msg = netcheck.problem(_api(f"http://127.0.0.1:{port}/v1"), timeout=2)
-        self.assertIn("先把它打开", msg)
+        self.assertIn("請啟動後重試", msg)
         self.assertTrue(netcheck.offline(msg))
 
     def test_overseas_preset_mentions_vpn(self):
@@ -41,8 +41,10 @@ class NetcheckTest(unittest.TestCase):
 
     def test_explain_adds_hint_only_for_network_errors(self):
         cfg = {"engine": "codex"}
-        self.assertIn("梯子", netcheck.explain(cfg, "stream disconnected before completion"))
-        self.assertIn("节点", netcheck.explain(cfg, "unsupported_country_region_territory"))
+        cut = netcheck.explain(cfg, "stream disconnected before completion")
+        self.assertIn("無法連線到", cut)
+        self.assertTrue(netcheck.offline(cut))  # 斷線了就不要一頁一頁再試
+        self.assertIn("節點", netcheck.explain(cfg, "unsupported_country_region_territory"))
         self.assertEqual(netcheck.explain(cfg, "模型输出里没有 JSON"), "模型输出里没有 JSON")
 
     def test_certificate_failure_is_not_reported_as_vpn_problem(self):

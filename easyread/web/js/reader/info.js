@@ -42,7 +42,7 @@
       row("link", PR.t("來源"), src ? (m.url ? '<a href="' + PR.esc(m.url) + '" target="_blank" rel="noopener">' + PR.esc(src) + "</a>" : PR.esc(src)) : "") +
       row("clock", PR.t("日期"), PR.esc(m.date || m.year || "")) +
       row("page", PR.t("頁數"), n ? PR.t("{n} 页", { n }) + (m.kind && m.kind !== "paper" ? " · " + PR.esc(PR.kindName(m.kind)) : "") : "") +
-      row("book", PR.t("譯文"), n ? (done >= n ? PR.t("都譯好了") : done ? PR.t("已译 {done} / {n} 页", { done, n }) : PR.t("還沒有")) : "") +
+      row("book", PR.t("譯文"), n ? (done >= n ? PR.t("翻譯完成") : done ? PR.t("已译 {done} / {n} 页", { done, n }) : PR.t("無")) : "") +
       row("plus", PR.t("加入"), it.added ? PR.esc(PR.relTime(it.added)) : "") +
       "</div>" +
       (n && page ? '<div class="in-prog" title="' + PR.t("第 {p} / {n} 页", { p: page, n }) + '"><i style="width:' + Math.round((Math.min(n, page) / n) * 100) + '%"></i></div><p class="in-note">' + PR.t("第 {p} / {n} 页", { p: page, n }) + "</p>" : "") +

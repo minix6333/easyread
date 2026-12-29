@@ -24,8 +24,8 @@
   const t = PR.t, ic = (n) => PR.icon(n, "sm");
   PR.presentNote = function (from) {
     const n = PR.note.st.note, S = PR.slidesFrom(PR.notePages.value(), n.title || t("未命名筆記"));
-    if (S.length < 2) return PR.toast(t("還沒有內容可以放映"));
-    const box = PR.el("div", { class: "sl", role: "dialog", "aria-label": t("放映"), tabindex: "-1" }, '<div class="sl-stage"></div><div class="sl-bar"><button type="button" data-s="prev">' + ic("back") + '</button><span class="sl-n"></span><button type="button" data-s="next">' + ic("next") + '</button><i class="sl-p"><i></i></i><time>0:00</time><button type="button" data-s="step" title="' + t("一塊一塊出來（S）") + '">' + ic("listplus") + '</button><button type="button" data-s="over" title="' + t("一覽（O）") + '">' + ic("grid") + '</button><button type="button" data-s="x" title="' + t("離開（Esc）") + '">' + ic("x") + "</button></div>");
+    if (S.length < 2) return PR.toast(t("沒有可放映的內容"));
+    const box = PR.el("div", { class: "sl", role: "dialog", "aria-label": t("放映"), tabindex: "-1" }, '<div class="sl-stage"></div><div class="sl-bar"><button type="button" data-s="prev">' + ic("back") + '</button><span class="sl-n"></span><button type="button" data-s="next">' + ic("next") + '</button><i class="sl-p"><i></i></i><time>0:00</time><button type="button" data-s="step" title="' + t("逐段顯示（S）") + '">' + ic("listplus") + '</button><button type="button" data-s="over" title="' + t("一覽（O）") + '">' + ic("grid") + '</button><button type="button" data-s="x" title="' + t("離開（Esc）") + '">' + ic("x") + "</button></div>");
     document.body.append(box);
     const stage = box.querySelector(".sl-stage"), t0 = Date.now(), W = 1180, H = 664;
     let i = 0, step = false, shown = 0, over = false, idle = 0;

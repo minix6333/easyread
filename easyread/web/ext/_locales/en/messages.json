@@ -1,6 +1,6 @@
 {
   "desc": {
-    "message": "Open papers on the web in FOLI: highlight, take notes, ask AI, and add the keepers to your library with everything you marked."
+    "message": "Read papers on the web in FOLI: highlight, take notes, ask AI and add them to your library."
   },
   "menuOpen": {
     "message": "Open this PDF in FOLI"
@@ -12,7 +12,7 @@
     "message": "Read this paper in FOLI"
   },
   "menuShelf": {
-    "message": "Papers seen on the web"
+    "message": "History"
   },
   "cmdSide": {
     "message": "Toggle the external AI side panel"

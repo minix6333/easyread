@@ -60,7 +60,7 @@ def append(ws: Workspace, rid: str, at: int, data: bytes) -> dict:
     if at != size:
         return {"size": size, "again": True}
     if size + len(data) > MAX:
-        raise ValueError(tr("這段錄音太長了，先停下來再開新的一段"))
+        raise ValueError(tr("錄音已達長度上限，請停止後重新開始"))
     with open(p, "ab") as f:
         f.write(data)
     return {"size": size + len(data)}

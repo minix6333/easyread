@@ -146,14 +146,14 @@
   const mathy = (t) => /[=∑∫√∂∇≤≥≈∈±×·]|\\[a-z]+|[α-ωΑ-Ω]/.test(t) && t.replace(/\s/g, "").length < 260;
   const ai = () => PR.canChat && PR.canChat() && PR.feature("chat");
   const ACTS = () => [
-    ["explain", "sparkle", PR.t("解釋"), ai()], ["trans", "en", PR.t("翻譯"), ai()], ["copy", "copy", C.text && C.kind === "text" && !mathy(C.text) ? PR.t("抄下來：複製文字") : PR.t("抄下來：公式變 LaTeX、表格變 Markdown"), ai() || C.text],
-    ["parts", "formula", PR.t("拆公式：一塊一塊講"), ai() && (mathy(C.text) || C.kind !== "fig")], ["pin", "pin", PR.t("釘在旁邊"), PR.pinRegion], ["note", "sticky", PR.t("寫筆記"), true], ["clip", "notepen", PR.t("放進筆記"), PR.excerptMenu && PR.store.mode === "server"],
+    ["explain", "sparkle", PR.t("解釋"), ai()], ["trans", "en", PR.t("翻譯"), ai()], ["copy", "copy", C.text && C.kind === "text" && !mathy(C.text) ? PR.t("複製文字") : PR.t("擷取文字、公式與表格"), ai() || C.text],
+    ["parts", "formula", PR.t("公式解析"), ai() && (mathy(C.text) || C.kind !== "fig")], ["pin", "pin", PR.t("釘選"), PR.pinRegion], ["note", "sticky", PR.t("新增筆記"), true], ["clip", "notepen", PR.t("加入筆記"), PR.excerptMenu && PR.store.mode === "server"],
   ].filter((a) => a[3]);
   function open(c) {
     close(); C = c;
     const [x0, y0, x1, y1] = c.rect, box = PR.el("div", { class: "cc-box" + (still() ? "" : " in") });
     Object.assign(box.style, { left: x0 * 100 + "%", top: y0 * 100 + "%", width: (x1 - x0) * 100 + "%", height: (y1 - y0) * 100 + "%" });
-    const bar = PR.el("div", { class: "cc-bar", role: "toolbar" }, (ai() ? '<label class="cc-q">' + PR.icon("message", "sm") + '<input type="text" placeholder="' + PR.t("問這一塊…") + '" maxlength="600"></label>' : "") +
+    const bar = PR.el("div", { class: "cc-bar", role: "toolbar" }, (ai() ? '<label class="cc-q">' + PR.icon("message", "sm") + '<input type="text" placeholder="' + PR.t("輸入問題…") + '" maxlength="600"></label>' : "") +
       ACTS().map(([k, i, t]) => '<button type="button" data-cc="' + k + '" title="' + t + '">' + PR.icon(i) + "</button>").join("") + '<button type="button" data-cc="x" title="' + PR.t("关闭") + '">' + PR.icon("x") + "</button>");
     c.dim = PR.el("div", { class: "cc-dim" }, "<i></i>"); c.dim.firstChild.style.cssText = box.style.cssText; c.node.append(c.dim, box, bar); c.node.classList.add("cc-on"); c.box = box; c.bar = bar; place(bar);
     const inp = bar.querySelector("input"); if (inp && matchMedia("(pointer: fine)").matches) inp.focus({ preventScroll: true });
@@ -184,39 +184,39 @@
   }
   const HEAD = (title, acts) => '<header><b>' + title + '</b><span class="grow"></span>' + acts.map(([k, i, t]) => '<button type="button" data-cc="' + k + '" title="' + t + '">' + PR.icon(i, "sm") + "</button>").join("") + '<button type="button" data-cc="back" title="' + PR.t("关闭") + '">' + PR.icon("x", "sm") + "</button></header>";
   const busy = (title) => card("busy", HEAD(title, []) + '<div class="cc-wait"><i class="orb busy"></i></div>');
-  const say = (text, msg) => navigator.clipboard.writeText(text).then(() => PR.toast(msg), () => PR.toast(PR.t("沒複製成")));
+  const say = (text, msg) => navigator.clipboard.writeText(text).then(() => PR.toast(msg), () => PR.toast(PR.t("複製失敗")));
 
   async function doCopy(force) {
     const c = C;
     if (c.text && c.kind === "text" && !mathy(c.text) && !force) {  // 抽得到的字：馬上就好，不用問 AI；裡面有公式、表格再請它看圖抄
       const t = PR.pdfJoinLines(c.text.split("\n")); say(t, PR.t("已複製文字")); c.got = { kind: "text", md: t };
-      card("got k-text", HEAD(PR.t("文字"), (ai() ? [["g-see", "eye", PR.t("看圖抄：公式變 LaTeX、表格變 Markdown")]] : []).concat([["g-md", "copy", PR.t("复制")], ["g-note", "notepen", PR.t("放進筆記")]])) + '<pre class="cc-src only" contenteditable="plaintext-only" spellcheck="false">' + PR.esc(t) + "</pre>"); return;
+      card("got k-text", HEAD(PR.t("文字"), (ai() ? [["g-see", "eye", PR.t("辨識公式與表格")]] : []).concat([["g-md", "copy", PR.t("复制")], ["g-note", "notepen", PR.t("加入筆記")]])) + '<pre class="cc-src only" contenteditable="plaintext-only" spellcheck="false">' + PR.esc(t) + "</pre>"); return;
     }
     if (!ai()) { say(c.text, PR.t("已複製文字")); return close(); }
-    busy(PR.t("抄下來"));
+    busy(PR.t("擷取內容"));
     try {
       const d = await closeup("copy"); if (C !== c) return;
       const md = d.kind === "tex" ? "$$\n" + d.md + "\n$$" : d.md; c.got = Object.assign({ out: md }, d);
-      say(d.kind === "tex" ? d.md : d.kind === "table" ? PR.tableTsv(d.md) : d.md, d.kind === "tex" ? PR.t("LaTeX 已經在剪貼簿裡了") : d.kind === "table" ? PR.t("表格已經在剪貼簿裡了，可以直接貼進 Excel") : PR.t("已複製文字"));
-      card("got k-" + d.kind, HEAD({ tex: "LaTeX", table: PR.t("表格"), text: PR.t("文字"), mixed: PR.t("文字和公式") }[d.kind], (d.kind === "table" ? [["g-tsv", "sheet", PR.t("複製給 Excel、Google 試算表")]] : []).concat([["g-md", d.kind === "tex" ? "sigma" : "copy", d.kind === "tex" ? PR.t("複製 LaTeX") : PR.t("複製 Markdown")]], d.kind === "tex" ? [["g-parts", "formula", PR.t("拆公式：一塊一塊講")]] : [], [["g-note", "notepen", PR.t("放進筆記")]])) +
+      say(d.kind === "tex" ? d.md : d.kind === "table" ? PR.tableTsv(d.md) : d.md, d.kind === "tex" ? PR.t("已複製 LaTeX") : d.kind === "table" ? PR.t("已複製表格") : PR.t("已複製文字"));
+      card("got k-" + d.kind, HEAD({ tex: "LaTeX", table: PR.t("表格"), text: PR.t("文字"), mixed: PR.t("文字和公式") }[d.kind], (d.kind === "table" ? [["g-tsv", "sheet", PR.t("複製為試算表格式")]] : []).concat([["g-md", d.kind === "tex" ? "sigma" : "copy", d.kind === "tex" ? PR.t("複製 LaTeX") : PR.t("複製 Markdown")]], d.kind === "tex" ? [["g-parts", "formula", PR.t("公式解析")]] : [], [["g-note", "notepen", PR.t("加入筆記")]])) +
         '<div class="cc-see">' + PR.mdBlocks(md) + '</div><pre class="cc-src" contenteditable="plaintext-only" spellcheck="false">' + PR.esc(d.md) + "</pre>");
-    } catch (e) { if (e.name !== "AbortError" && C === c) { PR.toast(PR.t("沒抄成：{msg}", { msg: PR.esc(e.message) })); back(); } }
+    } catch (e) { if (e.name !== "AbortError" && C === c) { PR.toast(PR.t("無法擷取：{msg}", { msg: PR.esc(e.message) })); back(); } }
   }
   /* 拆公式：每一塊一個顏色，滑過哪一塊、哪一塊的說明就亮起來（反過來也是） */
   const HUES = [258, 190, 32, 330, 142, 285, 75, 10];
   async function doParts(tex) {
-    const c = C; busy(PR.t("拆公式"));
+    const c = C; busy(PR.t("公式解析"));
     try {
       const d = await closeup("parts", tex ? { tex } : {}); if (C !== c) return;
       const col = (i) => "--h:" + HUES[i % HUES.length], src = d.fits ? d.parts.map((p, i) => "\\htmlClass{cp cp-" + i + "}{" + p.tex + "}").join(" ") : d.tex;
       let math = ""; try { math = katex.renderToString(src, { displayMode: true, throwOnError: true, strict: "ignore", trust: (x) => x.command === "\\htmlClass" }); } catch (e) { math = PR.mdBlocks("$$\n" + d.tex + "\n$$"); }
-      const el = card("parts", HEAD(PR.t("拆公式"), [["p-ask", "message", PR.t("接著問")], ["p-note", "notepen", PR.t("放進筆記")]]) + '<div class="cp-m">' + math + "</div>" + (d.say ? '<p class="cp-say">' + PR.esc(d.say) + "</p>" : "") +
+      const el = card("parts", HEAD(PR.t("公式解析"), [["p-ask", "message", PR.t("繼續提問")], ["p-note", "notepen", PR.t("加入筆記")]]) + '<div class="cp-m">' + math + "</div>" + (d.say ? '<p class="cp-say">' + PR.esc(d.say) + "</p>" : "") +
         '<ol class="cp-l">' + d.parts.map((p, i) => '<li data-p="' + i + '" style="' + col(i) + '"><span class="cp-t">' + PR.md("$" + p.tex + "$") + "</span><span><b>" + PR.esc(p.name) + "</b>" + PR.md(p.say) + "</span></li>").join("") + "</ol>");
       el.querySelectorAll(".cp").forEach((x) => { const k = /cp-(\d+)/.exec(x.className); if (k) x.setAttribute("style", (x.getAttribute("style") || "") + ";" + col(+k[1])); });
       const lit = (k) => el.querySelectorAll(".cp, .cp-l li").forEach((x) => { const i = x.dataset.p || (/cp-(\d+)/.exec(x.className) || [])[1]; x.classList.toggle("lit", k != null && +i === +k); x.classList.toggle("dim", k != null && +i !== +k); });
       el.addEventListener("pointerover", (e) => { const p = e.target.closest("[data-p]"), x = e.target.closest(".cp"); lit(p ? p.dataset.p : x ? /cp-(\d+)/.exec(x.className)[1] : null); }); el.addEventListener("pointerleave", () => lit(null));
       c.parts = d; place(el);
-    } catch (e) { if (e.name !== "AbortError" && C === c) { PR.toast(PR.t("沒拆成：{msg}", { msg: PR.esc(e.message) })); back(); } }
+    } catch (e) { if (e.name !== "AbortError" && C === c) { PR.toast(PR.t("無法解析：{msg}", { msg: PR.esc(e.message) })); back(); } }
   }
   function back() { if (!C) return; if (C.ctrl) { C.ctrl.abort(); C.ctrl = null; } if (C.card) { C.card.remove(); C.card = null; } C.bar.classList.remove("away"); place(C.bar); }
   const toNote = (md, at, region) => { const c = C; PR.excerptMenu({ side: "pdf", page: c.page }, at, { md: md + "\n\n" + PR.sourceLine(c.page), region }); };
@@ -227,8 +227,8 @@
     e.stopPropagation(); e.preventDefault();
     const c = C, k = b.dataset.cc;
     if (k === "x") close(); else if (k === "back") { if (c.card && c.card.classList.contains("busy")) back(); else close(); }
-    else if (k === "explain") ask(c.kind === "fig" ? PR.t("這張圖（表）在說什麼？先講結論，再講怎麼看：看哪裡、比什麼。") : PR.t("解釋這一塊：它在說什麼、為什麼重要。先講重點，再補細節。"));
-    else if (k === "trans") { if (c.text.trim().length > 1) { const s = { side: "pdf", page: c.page, rects: [c.rect], quote: PR.pdfJoinLines(c.text.split("\n")), anchor: anchor() }; close(); PR.translateSelection(s); } else ask(PR.t("把這一塊裡的字翻成中文，照原本的排列。")); }
+    else if (k === "explain") ask(c.kind === "fig" ? PR.t("說明這張圖表的結論與判讀方式。") : PR.t("說明這個區域的內容與重點。"));
+    else if (k === "trans") { if (c.text.trim().length > 1) { const s = { side: "pdf", page: c.page, rects: [c.rect], quote: PR.pdfJoinLines(c.text.split("\n")), anchor: anchor() }; close(); PR.translateSelection(s); } else ask(PR.t("將這個區域的文字翻譯成繁體中文，保留原本的排列。")); }
     else if (k === "copy") doCopy(); else if (k === "parts") doParts(); else if (k === "g-parts") doParts(c.got.md); else if (k === "g-see") doCopy(true);
     else if (k === "pin") { PR.pinRegion(c.page, c.rect); close(); }
     else if (k === "note") { const n = { side: "pdf", page: c.page, region: c.rect.map((v) => +v.toFixed(4)), kind: "note", anchor: anchor() }; close(); PR.startNote(n); }
@@ -236,7 +236,7 @@
     else if (k === "g-md") say(c.card.querySelector(".cc-src").textContent, PR.t("已复制")); else if (k === "g-tsv") say(PR.tableTsv(c.card.querySelector(".cc-src").textContent), PR.t("已复制"));
     else if (k === "g-note") toNote(c.got.kind === "tex" ? "$$\n" + c.card.querySelector(".cc-src").textContent.trim() + "\n$$" : c.card.querySelector(".cc-src").textContent.trim(), b);
     else if (k === "p-note") toNote("$$\n" + c.parts.tex + "\n$$\n\n" + (c.parts.say ? c.parts.say + "\n\n" : "") + c.parts.parts.map((p) => "- $" + p.tex + "$ **" + p.name + "**：" + p.say).join("\n"), b);  // i18n-ok 標點
-    else if (k === "p-ask") ask(PR.t("這條公式我還想知道：為什麼要這樣設計？拿掉其中一項會怎樣？"));
+    else if (k === "p-ask") ask(PR.t("說明這條公式的設計理由，以及移除各項的影響。"));
   }, true);
   document.addEventListener("input", (e) => {  // 改抄下來的原始碼：上面的樣子跟著變
     if (!C || !C.card || !e.target.classList.contains("cc-src")) return;
@@ -244,7 +244,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (D || on || C)) { e.preventDefault(); e.stopImmediatePropagation(); if (D) { cancelAnimationFrame(D.raf); D.cv.remove(); D = null; body.classList.remove("circling"); } else if (C && C.card) back(); else if (C) close(); PR.toggleCircle(false); return; }
-    if (C && e.key === "Enter" && !e.isComposing && C.bar.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); const q = e.target.value.trim(); ask(q || PR.t("解釋這一塊：它在說什麼、為什麼重要。先講重點，再補細節。")); }
+    if (C && e.key === "Enter" && !e.isComposing && C.bar.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); const q = e.target.value.trim(); ask(q || PR.t("說明這個區域的內容與重點。")); }
   }, true);
   document.addEventListener("mousedown", (e) => { if (C && e.target.closest && !e.target.closest(".cc-bar, .cc-card, .cc-box, #ctxmenu, .menu, #toast, #tip")) close(); }, true);
   /* 按住 ⌥ 的時候游標先變成筆（放大鏡見 loupe.js） */

@@ -66,7 +66,7 @@
     PR.renderPvMargin && PR.renderPvMargin();
     PR.renderMargin && PR.renderMargin();
     render();
-    PR.toast(v === "cards" ? PR.t("筆記排成一欄卡片") : v === "dots" ? PR.t("筆記只留小圓點") : PR.t("筆記的字直接貼在頁邊"), null, 1600);
+    PR.toast(v === "cards" ? PR.t("筆記顯示為卡片") : v === "dots" ? PR.t("筆記僅顯示圓點") : PR.t("筆記顯示於頁緣"), null, 1600);
   };
   function applyView() {
     const v = PR.noteView();
@@ -196,7 +196,7 @@
       layer.innerHTML = list.map((n) => {
         const u = n.ui || {}, q = n.kind === "question", rep = q ? PR.repliesTo(n.id)[0] : null;
         return '<div class="pc ' + (q ? "q" : "c-" + (n.color || "yellow")) + (/^!\[[^\]]*\]\([^)\s]+\)$/.test(String(n.body || "").trim()) ? " pic" : "") + '" data-note="' + PR.esc(n.id) + '" style="left:' + ((u.x || 0) * 100).toFixed(2) + "%;top:" + ((u.y || 0) * 100).toFixed(2) + "%;width:" + Math.round(u.w || 230) + "px" + (u.h ? ";height:" + Math.round(u.h) + "px" : "") + '">' +
-          '<div class="pc-x"><button data-fl="unpin" title="' + PR.esc(PR.t("收成標籤（回到頁邊）")) + '">' + PR.icon("tag", "sm") + '</button><button data-fl="menu" title="' + PR.esc(PR.t("更多")) + '">' + PR.icon("more", "sm") + '</button></div><div class="pc-b">' +
+          '<div class="pc-x"><button data-fl="unpin" title="' + PR.esc(PR.t("收合為標籤")) + '">' + PR.icon("tag", "sm") + '</button><button data-fl="menu" title="' + PR.esc(PR.t("更多")) + '">' + PR.icon("more", "sm") + '</button></div><div class="pc-b">' +
           PR.mdBlocks(n.body || n.quote || "") + (rep ? '<div class="pc-a">' + PR.mdBlocks(rep.body) + "</div>" : "") + '</div><i class="pc-r"></i></div>';
       }).join("");
     });
@@ -278,7 +278,7 @@
   document.addEventListener("mousemove", (e) => { moveE = e; }, true);
 
   /* ---------- 空白處的「＋」 ---------- */
-  const add = PR.el("button", { class: "fl-add", title: PR.t("在這裡寫一則筆記") }, PR.icon("plus", "sm"));
+  const add = PR.el("button", { class: "fl-add", title: PR.t("新增筆記") }, PR.icon("plus", "sm"));
   let addAt = null;
   const hideAdd = () => { if (addAt) { addAt = null; add.classList.remove("on"); } };
   scroller.addEventListener("mousemove", (e) => {

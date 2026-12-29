@@ -36,7 +36,7 @@
   }
   async function print(as) {
     const d = desk(), path = "/note/" + id + "?print=1";
-    if (!d || !d.notePrint) { if (as === "png") return PR.toast(t("長圖要在 FOLI 桌面版裡存")); const w = window.open(path + "&go=1", "_blank"); if (!w) PR.toast(t("瀏覽器擋住了新視窗")); return; }
+    if (!d || !d.notePrint) { if (as === "png") return PR.toast(t("長圖僅支援桌面版")); const w = window.open(path + "&go=1", "_blank"); if (!w) PR.toast(t("瀏覽器擋住了新視窗")); return; }
     const pdf = await d.notePrint({ path, long: as === "png" });
     if (as === "pdf") return save(new Blob([pdf], { type: "application/pdf" }), "pdf");
     save(await post("/png", new Blob([pdf], { type: "application/pdf" }), "application/pdf"), "png");
@@ -50,7 +50,7 @@
       else if (as === "html") await html();
       else if (as === "zip") save(await (await fetch(PR.note.url + "/export.zip")).blob(), "zip");
       else await print(as);
-      PR.toast(t("匯出好了"), null, 1600);
+      PR.toast(t("匯出完成"), null, 1600);
     } catch (e) { PR.toast(t("匯出失敗：{msg}", { msg: PR.esc(e.message) }), null, 6000); }
   };
   PR.noteExportItems = () => [{ label: "PDF", icon: "pdf", fn: () => PR.noteExport("pdf") }, { label: "Word", icon: "word", fn: () => PR.noteExport("docx") }, { label: t("長圖"), icon: "image", fn: () => PR.noteExport("png") }, { label: t("網頁（一個 HTML 檔）"), icon: "globe", fn: () => PR.noteExport("html") }, { label: t("Markdown（含圖片）"), icon: "archive", fn: () => PR.noteExport("zip") }];

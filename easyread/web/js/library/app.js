@@ -19,11 +19,11 @@
     const dark = document.documentElement.dataset.theme === "dark";
     PR.menu(e.currentTarget, [
       { label: PR.t("批量操作"), icon: "check", disabled: !L.items.length, fn: () => { if (L.PAGES[L.view]) L.view = "all"; L.startPick(); } },
-      { label: PR.t("隨便開一份"), icon: "shuffle", disabled: !L.items.length, fn: () => { const l = L.PAGES[L.view] ? L.items : L.filtered(); if (l.length) L.openReader(l[Math.floor(Math.random() * l.length)].id); } },
+      { label: PR.t("隨機開啟"), icon: "shuffle", disabled: !L.items.length, fn: () => { const l = L.PAGES[L.view] ? L.items : L.filtered(); if (l.length) L.openReader(l[Math.floor(Math.random() * l.length)].id); } },
       { label: PR.t("關聯圖"), icon: "graph", fn: () => PR.openGraph({}) },
-      { label: PR.t("一打開看到"), icon: "l-home", sub: [["today", PR.t("今天")], ["all", PR.t("全部文件")]].map(([k, l]) => ({ label: l, checked: PR.ls.get("foli-start", "today") === k, fn: () => PR.ls.set("foli-start", k) })) },
+      { label: PR.t("啟動畫面"), icon: "l-home", sub: [["today", PR.t("今天")], ["all", PR.t("全部文件")]].map(([k, l]) => ({ label: l, checked: PR.ls.get("foli-start", "today") === k, fn: () => PR.ls.set("foli-start", k) })) },
       "-",
-      { label: dark ? PR.t("换成浅色") : PR.t("换成深色"), icon: dark ? "sun" : "moon", fn: () => PR.toggleTheme() },
+      { label: dark ? PR.t("淺色模式") : PR.t("深色模式"), icon: dark ? "sun" : "moon", fn: () => PR.toggleTheme() },
       { label: PR.t("设置"), icon: "gear", kbd: "⌘,", fn: () => PR.openSettings() },
     ]);
   };
@@ -108,7 +108,7 @@
     L.version = d.version;
     L.trashCount = d.trash || 0;
     const w = d.web || {};  // 剛從瀏覽器加進來的（webext.py）：說一聲，按了就打開
-    if (w.id && w.at !== L.webAt) { const first = L.webAt === undefined; L.webAt = w.at; if (!first || Date.now() / 1000 - w.at < 40) PR.toast(PR.t("從瀏覽器加進來了：{title}", { title: PR.esc(String(w.title || "").slice(0, 60)) }) + (w.notes ? PR.t("（{n} 則筆記）", { n: w.notes }) : ""), { label: PR.t("打開"), fn: () => PR.navigate("/read/" + w.id) }, 8000); } else if (L.webAt === undefined) L.webAt = 0;
+    if (w.id && w.at !== L.webAt) { const first = L.webAt === undefined; L.webAt = w.at; if (!first || Date.now() / 1000 - w.at < 40) PR.toast(PR.t("已從瀏覽器加入：{title}", { title: PR.esc(String(w.title || "").slice(0, 60)) }) + (w.notes ? PR.t("（{n} 則筆記）", { n: w.notes }) : ""), { label: PR.t("打開"), fn: () => PR.navigate("/read/" + w.id) }, 8000); } else if (L.webAt === undefined) L.webAt = 0;
     if (PR.libraryLocationNotice) PR.libraryLocationNotice(d);
     engineChip();
     // 多了、少了幾篇（匯入好了、刪掉、從回收站拿回來、別台同步過來）：重畫時其他卡片滑去補位、新的淡入（不是一下子全部跳過去）
@@ -146,7 +146,7 @@
       return '<span class="stat job"><span class="spin"></span>' + PR.esc(j.state === "queued" ? PR.t("排队中") : (j.message || PR.t("处理中"))) + pct + "</span>";
     }
     if (j && j.state === "error") return '<span class="stat err">' + (j.read ? PR.t("整理原文出错") : PR.t("翻译出错")) + "</span>";
-    if (j && j.state === "partial") return '<span class="stat err">' + (j.read ? PR.t("{n} 页没整理成功", { n: Object.keys(j.failed || {}).length }) : PR.t("{n} 页没译成功", { n: Object.keys(j.failed || {}).length })) + "</span>";
+    if (j && j.state === "partial") return '<span class="stat err">' + (j.read ? PR.t("{n} 頁整理失敗", { n: Object.keys(j.failed || {}).length }) : PR.t("{n} 頁翻譯失敗", { n: Object.keys(j.failed || {}).length })) + "</span>";
     const tr = i.done_pages - (i.en_pages || 0);
     if (i.en_pages && !tr) return '<span class="stat">' + PR.t("英文原文") + "</span>";
     if (i.pages && tr <= 0) return '<span class="stat">' + PR.t("{n} 页", { n: i.pages }) + "</span>";  // 沒翻譯過：只說幾頁（「已譯 0／103 頁」像是還欠著什麼）
@@ -233,16 +233,16 @@
   });
   L.welcomeHtml = () => emptyHtml();
   function emptyHtml() {
-    if (L.items.length) return emptyState(L.q.trim() ? "search" : "folder", PR.t("没有符合条件的论文"), PR.t("换个关键词或筛选试试。"));
+    if (L.items.length) return emptyState(L.q.trim() ? "search" : "folder", PR.t("没有符合条件的论文"), PR.t("請調整關鍵字或篩選條件。"));
     const ok = L.engineReady;
     return '<div class="welcome">' + PR.logo("hero") + "<h2>" + PR.t("把英文论文，读成舒服的中文") + "</h2>" +
-      '<p class="sub">' + PR.t("导入 PDF，后台逐页翻译；公式、表格照原文排好，随时对照原文，边读边划线、记笔记、提问。") + "</p>" +
+      '<p class="sub">' + PR.t("匯入 PDF 並於背景逐頁翻譯，可對照原文、畫線、新增筆記與提問。") + "</p>" +
       '<ol class="steps">' +
-      '<li class="' + (ok ? "done" : "") + '"><b>' + PR.t("选一个翻译引擎") + "</b><span>" + (ok === undefined ? '<span class="spin"></span> ' + PR.t("正在检测本机…") : ok ? PR.t("已就绪：{name}", { name: PR.esc(L.engineLabel) }) : PR.t("当前引擎还不能用，{hint}", { hint: L.engineHint || PR.t("去设置里选一个") })) + '</span><button class="btn sm ' + (ok ? "line" : "accent") + '" onclick="PR.openSettings()">' + (ok ? PR.t("换一个") : PR.t("去设置")) + "</button></li>" +
+      '<li class="' + (ok ? "done" : "") + '"><b>' + PR.t("选一个翻译引擎") + "</b><span>" + (ok === undefined ? '<span class="spin"></span> ' + PR.t("正在检测本机…") : ok ? PR.t("已就绪：{name}", { name: PR.esc(L.engineLabel) }) : PR.t("当前引擎还不能用，{hint}", { hint: L.engineHint || PR.t("去设置里选一个") })) + '</span><button class="btn sm ' + (ok ? "line" : "accent") + '" onclick="PR.openSettings()">' + (ok ? PR.t("更換") : PR.t("去设置")) + "</button></li>" +
       "<li><b>" + PR.t("导入论文") + "</b><span>" + PR.t("拖进 PDF、粘贴 arXiv 链接，或者直接在这个页面按 Ctrl+V") + "</span>" +
       '<button class="btn sm accent" onclick="PR.openImport()">' + PR.icon("plus", "sm") + PR.t("导入") + "</button></li>" +
-      '<li><b>' + PR.t("开始读") + "</b><span>" + PR.t("点段落出操作条，选中文字能划线、写笔记、提问；按 <kbd>?</kbd> 看快捷键") + "</span></li></ol>" +
-      '<p class="try">' + PR.t("没有现成的论文？试试") + ' <button class="linkish" onclick="PR.importRef(&quot;1706.03762&quot;)">Attention Is All You Need</button></p></div>';
+      '<li><b>' + PR.t("开始读") + "</b><span>" + PR.t("點選段落顯示操作列，選取文字可畫線、新增筆記與提問；快捷鍵：<kbd>?</kbd>") + "</span></li></ol>" +
+      '<p class="try">' + PR.t("範例論文") + ' <button class="linkish" onclick="PR.importRef(&quot;1706.03762&quot;)">Attention Is All You Need</button></p></div>';
   }
 
   /* 顶栏上的引擎状态：一眼看出现在用什么翻译、能不能用 */
@@ -255,11 +255,11 @@
       engineChip.pending = false;
       L.engineReady = r ? r.ready : true;
       const f = r && r.found && r.found[L.engine];
-      L.engineHint = f && !f.found ? PR.t("本机没找到 {name}", { name: L.engineLabel }) : L.engine === "openai" ? PR.t("API 还没填 Key") : "";
+      L.engineHint = f && !f.found ? PR.t("本機找不到 {name}", { name: L.engineLabel }) : L.engine === "openai" ? PR.t("API 未設定金鑰") : "";
       L.render();
     }
     chip.classList.toggle("bad", L.engineReady === false);
-    chip.title = L.engineReady === false ? PR.t("翻译引擎还不能用：{hint}（点这里设置）", { hint: L.engineHint || "" }) : PR.t("翻译引擎（点这里设置）");
+    chip.title = L.engineReady === false ? PR.t("翻譯引擎無法使用：{hint}", { hint: L.engineHint || "" }) : PR.t("翻譯引擎");
     // 頂欄不放文字狀態：引擎不能用時設定的齒輪上一顆紅點，滑鼠提示說原因
     const gear = PR.$("#settingsBtn");
     gear.classList.toggle("bad", L.engineReady === false);

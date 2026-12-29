@@ -104,7 +104,7 @@ window.PR = window.PR || {};
      不知道模型上下文多大时（API、Codex），条按 20 万算，右边只写 token 数 */
   function contextHtml(msgs) {
     const last = (msgs || []).map((m) => m.usage).filter((u) => u && u.calls && u.context).pop();
-    if (!last) return '<div class="us-ctx"><div class="us-row"><span>' + PR.t("上下文") + "</span><em>" + PR.t("还没提问") + '</em></div><div class="us-bar"></div></div>';
+    if (!last) return '<div class="us-ctx"><div class="us-row"><span>' + PR.t("上下文") + "</span><em>" + PR.t("尚未提問") + '</em></div><div class="us-bar"></div></div>';
     const c = last.context, total = c.cached + c.fresh + c.output, win = last.context_window;
     const scale = win || Math.max(200000, total);
     const seg = (n, cls, name) => n > 0 ? '<i class="' + cls + '" style="width:' + Math.max(0.6, (n / scale) * 100) + '%" title="' + name + " " + tokens(n) + '"></i>' : "";

@@ -16,9 +16,9 @@
     try { s.mcp = await PR.api("/api/mcp"); } catch (e) { s.mcpError = e.message; } finally { s.mcpLoading = false; redraw(); }
   }
   function row(t) {
-    const status = t.connected ? PR.t("已連接：關掉 {name} 再打開就能用", { name: t.name }) : t.installed ? PR.t("還沒連接") : PR.t("這台電腦上沒找到");
+    const status = t.connected ? PR.t("已連線，請重新啟動 {name}", { name: t.name }) : t.installed ? PR.t("未連線") : PR.t("未安裝");
     const btn = t.connected
-      ? '<button class="btn sm line" data-mcp="disconnect" data-id="' + PR.esc(t.id) + '"' + (busy ? " disabled" : "") + ">" + PR.t("拿掉") + "</button>"
+      ? '<button class="btn sm line" data-mcp="disconnect" data-id="' + PR.esc(t.id) + '"' + (busy ? " disabled" : "") + ">" + PR.t("移除") + "</button>"
       : '<button class="btn sm accent" data-mcp="connect" data-id="' + PR.esc(t.id) + '"' + (busy || !t.installed ? " disabled" : "") + ">" + (busy === t.id ? PR.t("連接中…") : PR.t("連接")) + "</button>";
     return '<div class="ai-app' + (t.installed ? "" : " off") + (t.connected ? " on" : "") + '">' + iconOf(t) +
       '<div class="ai-app-body"><b>' + PR.esc(t.name) + '</b><span title="' + PR.esc(t.path) + '">' + PR.esc(status) + "</span></div>" + btn + "</div>";
@@ -28,16 +28,16 @@
       if (!s.mcp && !s.mcpLoading && !s.mcpError) load(s);
       const list = (s.mcp && s.mcp.targets) || [];
       return '<div class="apps-settings">' +
-        '<p class="set-lead">' + PR.t("連接之後，那個 App 回答時讀得到你正在看的文件（哪一頁、選了什麼字），能搜尋整個文獻庫，也能把回答存成這份文件的筆記、請 FOLI 翻到某一頁。FOLI 沒開也讀得到文獻庫。") + "</p>" +
+        '<p class="set-lead">' + PR.t("連線後，應用程式可讀取目前文件與選取內容、搜尋文獻庫、儲存筆記並切換頁面。") + "</p>" +
         (s.mcpError ? '<p class="bad">' + PR.esc(s.mcpError) + "</p>" : "") +
         '<h4 class="set-h">' + PR.t("電腦上的 AI App") + "</h4>" +
-        (list.length ? '<div class="ai-apps">' + list.map(row).join("") + "</div>" : '<p class="hint">' + (s.mcpLoading ? PR.t("正在找電腦上的 AI App…") : "") + "</p>") +
-        '<h4 class="set-h">' + PR.t("右邊的外部工具欄") + '</h4><ul class="ai-notes"><li>' +
-        PR.t("ChatGPT、Claude、Gemini 的網頁版：直接在它的輸入框問就好，送出時會先附上正在讀的這一頁（問「整份」「這篇」時加上整份 PDF）。迴紋針裡可以關掉，也可以自己挑要附什麼；在文件裡選字，選字工具列有「問右邊的…」。") + "</li><li>" +
-        PR.t("回答裡的頁碼（第 5 頁、p. 5）點了左邊就翻過去；在回答上選字按右鍵，可以存成這一頁的筆記。") + "</li><li>" +
-        PR.t("在 ChatGPT、Claude 建一個叫「FOLI」的專案，在這裡開的新對話就都放進那個專案；迴紋針裡可以關掉，或改成別的專案。") + "</li><li>" +
-        PR.t("滑過一則回答：「書籤」（標題列的書籤跳回來）、「存成筆記」（改寫成筆記，存進這一頁）；在回答裡選字按「問這句」，開一個漂浮的小視窗接著原本的對話另外問。") + "</li><li>" +
-        PR.t("網頁版連不到這台電腦：只有你在它那邊按了送出，正在讀的那一頁才會跟著傳過去；同一段對話裡已經附過的那一頁不會再傳。") + "</li></ul></div>";
+        (list.length ? '<div class="ai-apps">' + list.map(row).join("") + "</div>" : '<p class="hint">' + (s.mcpLoading ? PR.t("搜尋 AI 應用程式中…") : "") + "</p>") +
+        '<h4 class="set-h">' + PR.t("外部 AI 側欄") + '</h4><ul class="ai-notes"><li>' +
+        PR.t("在 ChatGPT、Claude、Gemini 提問時會附上目前頁面，詢問整份文件時附上 PDF。可由迴紋針變更附件。") + "</li><li>" +
+        PR.t("點選回答中的頁碼可前往該頁；選取回答內容後按右鍵可儲存為筆記。") + "</li><li>" +
+        PR.t("在 ChatGPT 或 Claude 建立名為「FOLI」的專案後，新對話會自動加入該專案。") + "</li><li>" +
+        PR.t("游標移至回答可加入書籤或儲存為筆記；選取文字後可在浮動視窗繼續提問。") + "</li><li>" +
+        PR.t("僅在送出提問時傳送目前頁面，同一段對話不會重複傳送。") + "</li></ul></div>";
     },
     async click(e, s) {
       const b = e.target.closest("[data-mcp]");
@@ -45,13 +45,13 @@
       const t = ((s.mcp && s.mcp.targets) || []).find((x) => x.id === b.dataset.id);
       if (!t) return true;
       const on = b.dataset.mcp === "connect";
-      if (on && !(await PR.confirm({ title: PR.t("讓 {name} 連到 FOLI？", { name: t.name }), at: b, ok: PR.t("連接"),
-        body: (t.id === "claude-code" ? PR.t("會用 claude 指令在你的使用者設定裡加一個叫 foli 的 MCP 伺服器。") : PR.t("會在 {path} 加一個叫 foli 的 MCP 伺服器，其他設定不動，改之前先備份一份。", { path: t.path })) +
-          "\n" + PR.t("改好之後把 {name} 關掉再打開。", { name: t.name }) }))) return true;
+      if (on && !(await PR.confirm({ title: PR.t("允許 {name} 連線到 FOLI", { name: t.name }), at: b, ok: PR.t("連接"),
+        body: (t.id === "claude-code" ? PR.t("將透過 claude 指令新增 foli MCP 伺服器。") : PR.t("將在 {path} 新增 foli MCP 伺服器，並事先備份設定檔。", { path: t.path })) +
+          "\n" + PR.t("變更後請重新啟動 {name}。", { name: t.name }) }))) return true;
       busy = t.id; redraw();
       try {
         s.mcp = await PR.api("/api/mcp", { method: "POST", body: { do: on ? "connect" : "disconnect", id: t.id } });
-        PR.toast(on ? PR.t("已連接：關掉 {name} 再打開就能用", { name: t.name }) : PR.t("已拿掉"), null, 3500);
+        PR.toast(on ? PR.t("已連線，請重新啟動 {name}", { name: t.name }) : PR.t("已移除"), null, 3500);
       } catch (err) { PR.toast(PR.esc(err.message), null, 5000); }
       finally { busy = ""; redraw(); }
       return true;

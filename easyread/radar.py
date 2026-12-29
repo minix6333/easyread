@@ -28,10 +28,12 @@ _WORD = re.compile(r"[a-z][a-z0-9\-]{2,}")
 STOP = set("""the and for with that this from are our which can has have been was were will not but its their these those than then such into over under between via using use used uses based
 we you they also more most other both each all any some new novel propose proposed present show shows results result method methods approach approaches paper work model models data training task tasks
 performance state art however while where when how what why across without within towards toward through achieve achieves existing recent different various first two three one large high low better
-significantly github https code available project page effective efficient demonstrate experiments extensive outperforms improve improves improved provide address problem problems framework learning deep neural network networks analysis overview study survey toward""".split())
+significantly github https code available project page effective efficient demonstrate experiments extensive outperforms improve improves improved provide address problem problems framework learning deep neural network networks analysis overview study survey toward
+during training-time machine computational overhead cost costs process computer artificial intelligence time number set real world end key early multiple single small order same both even still often well main full general complex simple specific important
+authors university department figure table section preprint appendix""".split())
 SAY = (
-    "用{lang}把這篇新論文講給讀研究所的人聽，讓他三十秒內決定要不要讀。寫三小段，每段前面用粗體標出來：**在解什麼**、**怎麼做**、**結果**；"  # i18n-ok 提示詞
-    "每段一到兩句，用白話，專有名詞留英文，第一次出現時順便說它是什麼。最後一行寫「**值不值得讀**：…」，說適合誰、有什麼要小心的（只根據摘要，沒講的不要猜）。\n\n標題：{t}\n摘要：{s}"  # i18n-ok 提示詞
+    "用{lang}摘要這篇論文，讀者是同領域的研究生。分成四段，每段前以粗體標示：**研究問題**、**方法**、**結果**、**適用與限制**；"  # i18n-ok 提示詞
+    "每段一到兩句，專有名詞保留英文。只根據摘要，摘要未提及的內容不要推測。" + aistream.STYLE + "\n\n標題：{t}\n摘要：{s}"  # i18n-ok 提示詞
 )
 
 
@@ -61,8 +63,9 @@ def suggest(papers: list[dict], n: int = 8) -> list[str]:
     """從讀過的標題、摘要裡挑常出現的兩三個字的說法（active learning、object detection…）：一篇算一次。"""
     seen: Counter = Counter()
     docs: Counter = Counter()
+    titled: Counter = Counter()  # 有幾篇把它放在標題裡：真的是主題的說法，至少有一篇標題會寫
     for p in papers:
-        mine = set()
+        mine, whole = set(), set()
         for part, w in ((p.get("t"), 2), (p.get("abs"), 1)):
             toks = re.findall(r"[A-Za-z][A-Za-z0-9\-]+", re.sub(r"https?://\S+|\b\S+\.(?:com|org|io)\S*", " . ", str(part or "")))
             low = [t.lower() for t in toks]
@@ -73,12 +76,16 @@ def suggest(papers: list[dict], n: int = 8) -> list[str]:
                     if any(len(x) < 3 for x in g) or any(x in STOP and x not in heads for x in g) or g[0] in heads:
                         continue
                     mine.add((" ".join(g), w))
+                    after = low[i + k] if i + k < len(low) else ""
+                    if w == 2 and (len(after) < 3 or (after in STOP and after not in heads)):  # 標題裡後面還接著別的實詞的（end-to-end dynamic｜optimization）只是半截
+                        whole.add(" ".join(g))
         for g, w in mine:
             seen[g] += w
         docs.update({g for g, _ in mine})
+        titled.update(whole)
     out: list[str] = []
     for g, c in sorted(seen.items(), key=lambda kv: (-min(docs[kv[0]], 4), -kv[1]))[:120]:  # 好幾篇都講到的先
-        if c < 3 or any(g in o or o in g for o in out):
+        if c < 3 or (not titled[g] and docs[g] < 3) or any(g in o or o in g for o in out):
             continue
         out.append(g)
         if len(out) >= n:
@@ -150,7 +157,7 @@ def _fetch(root: Path, topics: list[str], cats: list[str], fresh: bool) -> tuple
         log.info("雷達：arXiv 沒回來 %s", e)  # i18n-ok 記錄
         if d.get("items"):
             return d["items"], int(d.get("at", 0))
-        raise ValueError(tr("連不上 arXiv，等一下再試")) from e
+        raise ValueError(tr("無法連線到 arXiv，請稍後再試")) from e
     f.parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(f, {"q": q, "at": int(time.time()), "items": items})
     return items, int(time.time())
@@ -190,7 +197,7 @@ def change(lib, body: dict) -> dict:
     op, now = body.get("op"), int(time.time())
     pid = str(body.get("id") or (body.get("item") or {}).get("id") or "")
     if op != "topics" and not sources.ARXIV_RE.fullmatch(pid):
-        raise ValueError(tr("沒有這一篇"))
+        raise ValueError(tr("找不到這篇論文"))
 
     def do(d):
         if op == "topics":

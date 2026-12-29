@@ -65,7 +65,7 @@
     else syncSettings();
     relayout();
   };
-  PR.bumpFont = (d) => { PR.setPref("fs", Math.min(28, Math.max(13, PR.prefs.fs + d)), true); PR.toast(PR.t("字号 {n} px", { n: PR.prefs.fs }), null, 900); };
+  PR.bumpFont = (d) => { PR.setPref("fs", Math.min(28, Math.max(13, PR.prefs.fs + d)), true); PR.toast(PR.t("字體大小 {n} px", { n: PR.prefs.fs }), null, 900); };
 
   const pct = (v, min, max) => Math.round(((Number(v) - min) / (max - min)) * 100);
   /* 一組磚：看得到選了會變什麼樣（字型寫在自己的字上、夜間頁面是一張小頁面） */
@@ -76,8 +76,8 @@
     const ic = (n) => PR.icon(n, "sm"), page = "<u><s></s><s></s><s></s></u>";
     PR.$("#settings").innerHTML =
       (PR.viewSegHtml ? '<div class="row view-row-narrow">' + PR.viewSegHtml(true) + "</div>" : "") +
-      (PR.xt ? "" : '<div class="aa-now" aria-hidden="true"><p>' + PR.t("讀得舒服，才讀得久。") + "</p><p>Reading should feel effortless.</p></div>" +
-      '<div class="aa-b">' + drag("fs", '<em style="font-size:12px">A</em>', '<em style="font-size:19px">A</em>', PR.t("字号"), 13, 28, 1, " px") + drag("measure", ic("shrink"), ic("wide"), PR.t("版心"), 26, 50, 1, PR.t(" 字")) + drag("lh", ic("alignl"), ic("rows"), PR.t("行距"), 1.5, 2.4, 0.05, "") + "</div>" +
+      (PR.xt ? "" : '<div class="aa-now" aria-hidden="true"><p>' + PR.t("預覽文字效果") + "</p><p>Reading should feel effortless.</p></div>" +
+      '<div class="aa-b">' + drag("fs", '<em style="font-size:12px">A</em>', '<em style="font-size:19px">A</em>', PR.t("字體大小"), 13, 28, 1, " px") + drag("measure", ic("shrink"), ic("wide"), PR.t("版面寬度"), 26, 50, 1, PR.t(" 字")) + drag("lh", ic("alignl"), ic("rows"), PR.t("行距"), 1.5, 2.4, 0.05, "") + "</div>" +
       tiles("font", "f", [["sans", PR.t("永") + "a", PR.t("黑体")], ["round", PR.t("永") + "a", PR.t("圓體")], ["serif", PR.t("永") + "a", PR.t("宋体")]]) +
       "<h5>" + PR.t("版面") + "</h5>" + tiles("layout", "two", [["pdf", ic("page"), PR.t("PDF 優先")], ["article", ic("origtext"), PR.t("文章優先")]])) +  // 瀏覽器裡沒有文章模式：字級、版心、版面那幾塊不出現
       "<h5>" + PR.t("頁面筆記") + "</h5>" + tiles("noteView", "", [["flags", ic("tag"), PR.t("標籤")], ["cards", ic("sticky"), PR.t("卡片")], ["dots", ic("spot"), PR.t("圓點")]]) +
@@ -115,7 +115,7 @@
     PR.setPref("fs", PR.prefs.fs);
     if (!vals) PR.toast(PR.t("排版已恢复默认"), null, 1200);
   };
-  PR.resetType = () => { ["fs", "measure", "lh"].forEach((k) => (PR.prefs[k] = DEF[k])); PR.setPref("fs", DEF.fs, true); PR.toast(PR.t("已恢复默认字号和版心"), null, 1200); };
+  PR.resetType = () => { ["fs", "measure", "lh"].forEach((k) => (PR.prefs[k] = DEF[k])); PR.setPref("fs", DEF.fs, true); PR.toast(PR.t("已還原預設字體大小與版面寬度"), null, 1200); };
 
   /* ---------- 顶栏 ---------- */
   PR.$("#backBtn").innerHTML = PR.icon("back");
@@ -124,7 +124,7 @@
     if (!S.demo) return;
     const back = PR.$("#backBtn");
     back.href = S.demo.home || "../"; back.title = PR.t("FOLI 主页"); back.style.display = "";
-    const pill = PR.el("a", { class: "demo-pill", href: S.demo.repo, target: "_blank", rel: "noopener", title: PR.t("这是在线演示；在 GitHub 上免费下载，装到自己电脑") }, PR.t("在线演示<span> · 免费下载</span>"));
+    const pill = PR.el("a", { class: "demo-pill", href: S.demo.repo, target: "_blank", rel: "noopener", title: PR.t("線上示範版本，可於 GitHub 免費下載") }, PR.t("在线演示<span> · 免费下载</span>"));
     PR.$("#bar .save-state").before(pill);
   };
   PR.$('[data-act="drawer"]').innerHTML = PR.icon("menu");
@@ -181,7 +181,7 @@
     if (j.state === "confirm") { html = PR.icon("alert", "sm"); title = PR.t("等你确认"); }
     else if (["queued", "running"].includes(j.state)) { html = '<span class="spin"></span>' + (j.total ? "<span>" + j.done + "/" + j.total + "</span>" : ""); title = j.message || PR.t("翻译中"); }
     else if (j.state === "error") { html = PR.icon("alert", "sm"); cls = "err"; title = (j.read ? PR.t("整理原文出错") : PR.t("翻译出错")) + (j.error ? PR.t("：") + j.error : ""); }
-    else if (j.state === "partial") { html = PR.icon("alert", "sm"); cls = "err"; const n = Object.keys(j.failed || {}).length; title = (j.read ? PR.t("{n} 页没整理成功", { n }) : PR.t("{n} 页没译成功", { n })) + (j.error ? PR.t("：") + j.error : ""); }
+    else if (j.state === "partial") { html = PR.icon("alert", "sm"); cls = "err"; const n = Object.keys(j.failed || {}).length; title = (j.read ? PR.t("{n} 頁整理失敗", { n }) : PR.t("{n} 頁翻譯失敗", { n })) + (j.error ? PR.t("：") + j.error : ""); }
     el.innerHTML = html;
     el.title = title;
     el.className = "job-state" + (cls ? " " + cls : "");
@@ -365,7 +365,7 @@
   function pdfTocHtml() {
     const toc = PR.pdfToc();
     if (!toc) { PR.pdfLinks().then(() => { if (tab === "toc") PR.renderDrawer(); }); return '<nav class="toc"></nav>'; }
-    if (!toc.length) return '<div class="toc-none">' + (PR.hasArt && PR.hasArt("pages") ? PR.art("pages") : "") + "<p>" + PR.t("這份 PDF 沒有目錄") + '</p><button class="btn sm" data-tab-go="pages">' + PR.t("看頁面") + "</button></div>";
+    if (!toc.length) return '<div class="toc-none">' + (PR.hasArt && PR.hasArt("pages") ? PR.art("pages") : "") + "<p>" + PR.t("這份 PDF 沒有目錄") + '</p><button class="btn sm" data-tab-go="pages">' + PR.t("檢視頁面") + "</button></div>";
     const cur = pdfTocNow(), counts = {}, at = (n) => { let k = -1; toc.forEach((x, i) => { if (x.p < n.page || (x.p === n.page && (x.y == null || x.y <= (n.rects ? n.rects[0][1] : n.region ? n.region[1] : n.at ? n.at[1] : 0) + 0.01))) k = i; }); return k; };
     for (const n of PR.myNotes ? PR.myNotes() : []) if (n.page) { const k = at(n); if (k >= 0) counts[k] = (counts[k] || 0) + 1; }
     return '<nav class="toc pdf">' + toc.map((x, i) => '<a href="#page=' + x.p + '" data-pt="' + i + '" class="l' + Math.min(3, x.l) + (i === cur ? " on" : "") + '"><span class="t">' + PR.esc(x.t) + "</span>" + (counts[i] ? '<span class="cnt">' + counts[i] + "</span>" : "") + '<span class="pg">' + x.p + "</span></a>").join("") + "</nav>";
@@ -392,7 +392,7 @@
     }
     const done = new Set((S.paper.translation || {}).done_pages || []);
     const miss = ((S.paper.meta || {}).pages || []).filter((p) => !done.has(p.n));
-    if (miss.length) html += '<div class="group">' + ((S.job || {}).read || (S.paper.translation || {}).en_pages?.length ? PR.t("还没整理的页") : PR.t("未译的页")) + '</div>' + miss.map((p) => '<a href="#orig-' + p.n + '" data-go-orig="' + p.n + '" class="l1"><span class="n"></span><span class="t">' + PR.t("原文第 {n} 页", { n: p.n }) + "</span></a>").join("");
+    if (miss.length) html += '<div class="group">' + ((S.job || {}).read || (S.paper.translation || {}).en_pages?.length ? PR.t("未整理的頁面") : PR.t("未译的页")) + '</div>' + miss.map((p) => '<a href="#orig-' + p.n + '" data-go-orig="' + p.n + '" class="l1"><span class="n"></span><span class="t">' + PR.t("原文第 {n} 页", { n: p.n }) + "</span></a>").join("");
     return html + "</nav>";
   }
   /* 「術語」分頁：AI 整理的術語與符號表（lexicon.js）；翻譯過的文件，改譯法的那張表在它的「譯名」那一格 */
@@ -401,27 +401,27 @@
   PR.renderNav = () => PR.renderDrawer();
   function glossaryHtml() {
     const g = S.paper.glossary || [];
-    return '<p class="hint" style="margin:0 0 10px">' + PR.t("译法不合心意？改右边的译法，再点“替换”，会把正文里的旧译法换成新的（记为你的修改，公式不动，随时可在段落右键“恢复译者稿”）。") + "</p>" +
-      (g.length ? '<table class="terms-t">' + g.map((t, i) => "<tr><td>" + PR.esc(t.en) + '</td><td><input class="input term-in" data-i="' + i + '" value="' + PR.esc(t.zh) + '"></td><td><button class="btn sm line" data-term="' + i + '">' + PR.t("替换") + "</button></td></tr>").join("") + "</table>" : '<p class="hint">' + PR.t("这篇论文还没有术语表。") + "</p>") +
-      '<div class="term-free"><div class="hint" style="margin:14px 0 6px">' + PR.t("任意替换") + '</div><div style="display:flex;gap:6px"><input class="input" id="tFrom" placeholder="' + PR.t("原译法") + '"><input class="input" id="tTo" placeholder="' + PR.t("新译法") + '"><button class="btn sm line" data-term="free">' + PR.t("替换") + "</button></div></div>";
+    return '<p class="hint" style="margin:0 0 10px">' + PR.t("編輯右側譯法後按「替換」，內文的舊譯法會一併更新（公式不變，可從段落選單還原）。") + "</p>" +
+      (g.length ? '<table class="terms-t">' + g.map((t, i) => "<tr><td>" + PR.esc(t.en) + '</td><td><input class="input term-in" data-i="' + i + '" value="' + PR.esc(t.zh) + '"></td><td><button class="btn sm line" data-term="' + i + '">' + PR.t("替换") + "</button></td></tr>").join("") + "</table>" : '<p class="hint">' + PR.t("這篇論文沒有術語表。") + "</p>") +
+      '<div class="term-free"><div class="hint" style="margin:14px 0 6px">' + PR.t("自訂") + '</div><div style="display:flex;gap:6px"><input class="input" id="tFrom" placeholder="' + PR.t("原译法") + '"><input class="input" id="tTo" placeholder="' + PR.t("新译法") + '"><button class="btn sm line" data-term="free">' + PR.t("替换") + "</button></div></div>";
   }
   function aboutHtml() {
     const tr = S.paper.translation || {};
     const m = S.paper.meta || {};
     const pdf = PR.pdfUrl(1);
-    const status = S.demo ? PR.t("这是 FOLI 的在线演示。你在这里做的划线和笔记只存在这个浏览器里，别人看不到。装到自己电脑上，就能导入任意论文、后台翻译、边读边问 AI。")
+    const status = S.demo ? PR.t("FOLI 線上示範版本，畫線與筆記僅儲存於此瀏覽器。")
       : PR.store.mode === "server"
       ? PR.t("你改的译文、笔记、划线写进论文目录的 reader.json（每次保存记日志，每 10 分钟留快照）。翻译方只写 paper.json 和 discussion.json，不会覆盖你的内容。")
-      : PR.t("这是离线单文件版：修改只存在当前浏览器里。要把修改带回文献库，点“导出我的修改”得到一个 JSON，再运行 easyread merge。");
+      : PR.t("離線單檔版本，變更僅儲存於此瀏覽器。請以「匯出我的修改」匯出 JSON，再執行 easyread merge 合併。");
     const en = (tr.en_pages || []).length, done = (tr.done_pages || []).length;
     return '<div class="about"><h3>' + (en ? PR.t("英文原文") : PR.t("译文")) + "</h3><p>" + (en ? PR.t("{done} / {n} 页，其中 {en} 页没有翻译。", { done, n: (m.pages || []).length, en }) : PR.t("{done} / {n} 页。", { done, n: (m.pages || []).length })) + PR.esc(tr.note || "") + "</p>" +
       "<h3>" + PR.t("保存") + "</h3><p>" + status + "</p>" + (PR.store.pending ? "<p>" + PR.t("还有 {n} 条修改在等待写入。", { n: PR.store.pending }) + "</p>" : "") +
       '<div class="row">' + (pdf ? '<a class="btn sm line" href="' + pdf + '" target="_blank" rel="noopener">' + PR.t("打开原 PDF") + "</a>" : "") +
       '<button class="btn sm line" data-x="md">' + PR.t("导出笔记…") + "</button>" + (PR.store.mode === "static" && !S.demo ? '<button class="btn sm line" data-x="ops">' + PR.t("导出我的修改") + "</button>" : "") + "</div>" +
-      "<h3>" + PR.t("怎么用") + "</h3><p>" + PR.t("在 PDF 上選字：畫線、寫筆記、翻譯、問 AI。選不到字的圖和投影片用右下角的框選。筆記收起來是一顆小圓點，點它打開。上課時開筆記面板的「本頁」，跟著頁面邊聽邊打。") + "</p>" +
+      "<h3>" + PR.t("使用說明") + "</h3><p>" + PR.t("選取文字後可畫線、新增筆記、翻譯與詢問 AI；無法選取的圖片請使用框選。") + "</p>" +
       "<h3>" + PR.t("快捷键") + "</h3>" + (PR.keysOn
         ? '<div class="keyrows">' + PR.KEY_ACTIONS.filter(([id, , , , need]) => PR.keymap[id] && (!need || PR.feature(need))).map(([id, label]) => "<kbd>" + PR.esc(PR.keyOf(id)) + "</kbd><span>" + label + "</span>").join("") +
-          "<kbd>1–8</kbd><span>" + PR.t("選字之後：八種顏色的畫線") + "</span><kbd>Esc</kbd><span>" + PR.t("关闭面板、取消选中") + "</span></div>" + PR.shortcutRows()
+          "<kbd>1–8</kbd><span>" + PR.t("選字之後：八種顏色的畫線") + "</span><kbd>Esc</kbd><span>" + PR.t("關閉面板、取消選取") + "</span></div>" + PR.shortcutRows()
         : "<p>" + PR.t("快捷键已关闭。") + "</p>") +
       '<button class="btn sm line" data-x="keys">' + PR.t("设置快捷键和功能") + "</button></div>";
   }
@@ -452,8 +452,8 @@
       if (t.dataset.term === "free") { from = PR.$("#tFrom").value.trim(); to = PR.$("#tTo").value.trim(); }
       else { const g = S.paper.glossary[+t.dataset.term]; from = g.zh; to = PR.$('.term-in[data-i="' + t.dataset.term + '"]').value.trim(); }
       const n = PR.replaceTerm(from, to, true);
-      if (!n) return PR.toast(PR.t("正文里没找到“{s}”", { s: PR.esc(from) }));
-      PR.confirm({ title: PR.t("替换 {n} 处？", { n }), body: PR.t("把正文里的“{from}”换成“{to}”。", { from, to }), ok: PR.t("替换"), at: t })
+      if (!n) return PR.toast(PR.t("內文找不到「{s}」", { s: PR.esc(from) }));
+      PR.confirm({ title: PR.t("替換 {n} 處", { n }), body: PR.t("將內文的「{from}」替換為「{to}」。", { from, to }), ok: PR.t("替换"), at: t })
         .then((ok) => { if (ok) { PR.replaceTerm(from, to); PR.toast(PR.t("已替换 {n} 处", { n })); } });
       return;
     }

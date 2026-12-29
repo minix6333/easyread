@@ -33,7 +33,7 @@
     const name = item.label || PR.t("自选文件夹");
     if (item.incomplete) return card("cloud", "", name, item.path, PR.t("上次迁移到这里没有完成，原文献库不受影响"), button("cleanup", PR.t("清理未完成的迁移"), item.path, busy), "warn");
     const using = item.path === s.cloud.path, off = disabled(s) || !item.writable || using;
-    const stateText = using ? PR.t("正在用") : !item.writable ? PR.t("不可写") : item.papers ? PR.t("里面已有 {n} 篇", { n: item.papers }) : PR.t("空文件夹");
+    const stateText = using ? PR.t("正在用") : !item.writable ? PR.t("不可写") : item.papers ? PR.t("已有 {n} 篇", { n: item.papers }) : PR.t("空文件夹");
     const acts = using ? "" : item.papers
       ? button("use", PR.t("切换"), item.path, off, true) + button("merge", PR.t("合并"), item.path, off)
       : button("copy", PR.t("迁移"), item.path, off, true);
@@ -56,7 +56,7 @@
           r.skipped.map((x) => '<li class="cloud-path">' + PR.esc(x.id + ": " + x.reason) + '</li>').join("") + '</ul></details>' : "") : "") +
       (r && r.old_path ? '<p class="hint cloud-path">' + PR.esc(PR.t("原文献库保留在：{path}", { path: r.old_path })) + "</p>" : "") +
       (window.easyreadDesktop && window.easyreadDesktop.relaunch ? button("restart", PR.t("现在重启"), "", busy)
-        : '<p class="hint">' + PR.t("请关掉 FOLI 再重新打开") + "</p>") + "</div>";
+        : '<p class="hint">' + PR.t("請重新啟動 FOLI") + "</p>") + "</div>";
   }
 
   PR.settingsTabs.cloud = {
@@ -67,21 +67,20 @@
         '<p class="hint">' + (s.cloudLoading ? PR.t("正在检查文献库位置…") : "") + "</p>" + button("refresh", PR.t("重试"), "", s.cloudLoading) + "</div>";
       const inCloud = cloudOf(d), others = (d.candidates || []).filter((c) => c.path !== d.path);
       return '<div class="cloud-settings">' +
-        '<p class="set-lead">' + PR.t("网盘的同步文件夹也在电脑上，网盘客户端会把里面的文件自动传到云端。把文献库迁移到那里，换台电脑登录同一个网盘，论文、译文、笔记都还在。") + "</p>" +
+        '<p class="set-lead">' + PR.t("將文獻庫移至雲端硬碟的同步資料夾，即可在多台電腦使用相同的論文、譯文與筆記。") + "</p>" +
         (s.cloudError ? '<p class="bad">' + PR.esc(s.cloudError) + "</p>" : "") + result(s) +
         '<h4 class="set-h">' + PR.t("本机") + "</h4>" +
         card(inCloud ? "cloud" : "folder", "", inCloud ? PR.t("在 {name} 里，会自动同步", { name: inCloud.label }) : PR.t("在本机，不会同步"), d.path,
           d.temp ? PR.t("当前是临时文献库，不能更改位置。") : "", button("reveal", PR.t("打开文件夹"), "", busy) + button("custom", PR.t("迁移…"), "", disabled(s), true)) +
         '<div class="cloud-head"><h4 class="set-h">' + PR.t("网盘") + '</h4><button class="linkish" data-cloud="refresh"' + (busy || d.restart_required ? " disabled" : "") + ">" + PR.t("重新检测") + "</button></div>" +
         '<div class="cloud-cards">' + others.map((c) => target(s, c)).join("") + (s.cloudCustom && s.cloudCustom.path !== d.path ? target(s, Object.assign({ custom: true }, s.cloudCustom)) : "") +
-        card("plus", "", PR.t("其他网盘"), "", (d.candidates || []).length ? PR.t("坚果云、Google Drive 等：选它们的同步文件夹") : PR.t("没检测到 Google Drive、OneDrive、Dropbox、iCloud。坚果云等：选它们的同步文件夹"),
+        card("plus", "", PR.t("其他网盘"), "", (d.candidates || []).length ? PR.t("選擇其他同步資料夾") : PR.t("未偵測到雲端硬碟，請手動選擇同步資料夾"),
           button("custom", PR.t("选择文件夹…"), "", disabled(s)), "ghost") + "</div>" +
         (busy ? '<p class="cloud-progress" role="status"><span class="spin"></span> ' + PR.t("正在处理文献库，请不要关闭 FOLI…") + "</p>" : "") +
         '<h4 class="set-h">' + PR.t("注意") + '</h4><ul class="cloud-notes"><li>' +
         PR.t("迁移是复制，原来的文件夹保留不删。") + "</li><li>" +
-        PR.t("两台电脑可以同时开着：笔记各自记录、自动合并；翻译时另一台会看到“另一台电脑正在翻译”。") + "</li><li>" +
-        PR.t("iCloud 和 Google Drive 的省空间模式可能让文件只留在云端。请把 EasyRead 文件夹设为始终保留在此设备上。") + "</li><li>" +
-        PR.t("百度网盘、迅雷没有实时同步文件夹，不适合放文献库。") + "</li></ul></div>";
+        PR.t("支援多台電腦同時使用，筆記會自動合併。") + "</li><li>" +
+        PR.t("iCloud 和 Google Drive 的省空间模式可能让文件只留在云端。请把 EasyRead 文件夹设为始终保留在此设备上。") + "</li></ul></div>";
     },
     async click(e, s) {
       const b = e.target.closest("[data-cloud]");
@@ -93,12 +92,12 @@
         if (action === "reveal") { await PR.api("/api/library/reveal", { method: "POST", body: {} }); return true; }
         if (action === "restart") {
           if (window.easyreadDesktop && window.easyreadDesktop.relaunch) await window.easyreadDesktop.relaunch();
-          else PR.toast(PR.t("请关掉 FOLI 再重新打开"));
+          else PR.toast(PR.t("請重新啟動 FOLI"));
           return true;
         }
         if (action === "forget") { s.cloudCustom = null; redraw(); return true; }
         if (action === "cleanup") {
-          if (!(await PR.confirm({ title: PR.t("清理未完成的迁移？"), body: PR.t("只删除上次迁移复制到 {path} 的内容，那里原有的论文和你现在用的文献库都不动。", { path: b.dataset.path }), ok: PR.t("清理") }))) return true;
+          if (!(await PR.confirm({ title: PR.t("清理未完成的遷移"), body: PR.t("僅刪除上次遷移至 {path} 的內容，原有論文與目前文獻庫不受影響。", { path: b.dataset.path }), ok: PR.t("清理") }))) return true;
           busy = true; redraw();
           await PR.api("/api/library/cleanup", { method: "POST", body: { path: b.dataset.path } });
           if (s.cloudCustom && s.cloudCustom.path === b.dataset.path) s.cloudCustom = await PR.api("/api/library/inspect", { method: "POST", body: { path: b.dataset.path } });
@@ -141,13 +140,13 @@
         const dest = await PR.api("/api/library/inspect", { method: "POST", body: { path: target } });
         const path = dest.path || target;
         const mine = PR.t("{n} 篇论文 · {size}", { n: d.papers, size: size(d.bytes || 0) });
-        const first = action === "use" ? PR.t("以后直接用那里的论文")
+        const first = action === "use" ? PR.t("使用該位置的論文")
           : action === "merge" ? PR.t("重复的论文会跳过")
-          : PR.t("复制完逐个核对，以后都存在新位置");
+          : PR.t("複製後逐一驗證，之後使用新位置");
         const yes = await PR.migrateDialog({
           title: action === "use" ? PR.t("切换文献库") : action === "merge" ? PR.t("合并文献库") : PR.t("迁移文献库"),
           from: d.path, to: path,
-          meta: action === "use" ? PR.t("那里有 {n} 篇论文", { n: dest.papers }) : mine,
+          meta: action === "use" ? PR.t("包含 {n} 篇論文", { n: dest.papers }) : mine,
           notes: [first, PR.t("原来的文件夹保留，不会删除"), PR.t("开始前请关闭其他阅读窗口，完成后需要重启")],
           ok: action === "use" ? PR.t("切换") : action === "merge" ? PR.t("开始合并") : PR.t("开始迁移"),
         });
@@ -170,7 +169,7 @@
       PR.$(".main").insertBefore(node, PR.$("#list"));
     }
     node.innerHTML = '<span>' + PR.esc(restart ? PR.t("文献库位置已更改，请先重启再继续阅读。") :
-      PR.t("文献库正在另一台电脑（{host}）上打开。笔记会自动合并；别在两台同时翻译同一篇。", { host })) + "</span>" +
+      PR.t("文獻庫正在另一台電腦（{host}）開啟，請避免同時翻譯同一篇論文。", { host })) + "</span>" +
       (!restart ? '<button class="btn sm" data-cloud-dismiss>' + PR.t("关闭") + "</button>" : "");
     node.onclick = (e) => { if (!restart && e.target.closest("[data-cloud-dismiss]")) { dismissedHost = host; node.remove(); } };
   };

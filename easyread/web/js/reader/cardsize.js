@@ -51,7 +51,7 @@
     const ui = uiOf(card);
     if (!card.classList.contains("check")) card.classList.toggle("fold", !!ui.fold);  // AI 的核對提示預設就收成一行，由 margin.js 管（以前在這裡被攤開，一長串把讀者自己的筆記往下擠掉幾百像素）
     const hd = card.querySelector(":scope > .hd");
-    if (hd && !hd.title) hd.title = card.closest(".pv-margin") ? PR.t("拖動移動；雙擊收起或展開") : PR.t("雙擊收起或展開");
+    if (hd && !hd.title) hd.title = card.closest(".pv-margin") ? PR.t("拖曳移動，雙擊收合或展開") : PR.t("點兩下收合或展開");
     card.classList.toggle("sized", !!(ui.mw || ui.mh));
     card.classList.toggle("tall", !!ui.mh);
     card.classList.toggle("wide", !!ui.mw);

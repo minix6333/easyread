@@ -83,10 +83,10 @@ function selectionItems(text, zh, send) {
   const page = pageIn(t);
   return [
     { type: "separator" },
-    { label: zh ? "存成筆記" : "Save as a note", click: () => send({ action: "save", text: t.slice(0, 60000) }) },
-    { label: zh ? "在小視窗問這段" : "Ask about this in a small window", click: () => send({ action: "aside", text: t.slice(0, 1500) }) },
-    { label: zh ? "在文件裡找這段" : "Find in the document", click: () => send({ action: "find", text: t.slice(0, 200) }) },
-    ...(page ? [{ label: zh ? `跳到第 ${page} 頁` : `Go to page ${page}`, click: () => send({ action: "page", page }) }] : []),
+    { label: zh ? "儲存為筆記" : "Save as a note", click: () => send({ action: "save", text: t.slice(0, 60000) }) },
+    { label: zh ? "在浮動視窗提問" : "Ask about this in a small window", click: () => send({ action: "aside", text: t.slice(0, 1500) }) },
+    { label: zh ? "在文件中搜尋" : "Find in the document", click: () => send({ action: "find", text: t.slice(0, 200) }) },
+    ...(page ? [{ label: zh ? `前往第 ${page} 頁` : `Go to page ${page}`, click: () => send({ action: "page", page }) }] : []),
   ];
 }
 

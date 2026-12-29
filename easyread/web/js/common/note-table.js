@@ -77,12 +77,12 @@
   nT.html = function (text, view) {
     const g = PR.blocksTableGrid(text), kind = (view || "").split(/\s+/)[0];
     const body = CHART.test(kind) ? chart(g.rows, kind) : kind === "cards" ? cards(g.rows) : kind === "timeline" ? timeline(g.rows) : kind === "kanban" ? kanban(g.rows) : table(g);
-    return '<div class="tv' + (kind ? " v" : "") + '" data-v="' + kind + '">' + body + '<div class="tv-bar tv-x bk-keep"><button type="button" data-tv="view" title="' + t("換一種看法") + '">' + ic((VIEWS().find((x) => x[0] === kind) || VIEWS()[0])[1]) + ic("chevron") + "</button>" + (kind ? '<button type="button" data-tv="edit" title="' + t("改資料") + '">' + ic("edit") + "</button>" : '<button type="button" data-tv="sum" title="' + t("加一列合計") + '">' + ic("sigma") + "</button>") + '<button type="button" data-tv="more" title="' + t("更多") + '">' + ic("more") + "</button></div></div>";
+    return '<div class="tv' + (kind ? " v" : "") + '" data-v="' + kind + '">' + body + '<div class="tv-bar tv-x bk-keep"><button type="button" data-tv="view" title="' + t("切換檢視") + '">' + ic((VIEWS().find((x) => x[0] === kind) || VIEWS()[0])[1]) + ic("chevron") + "</button>" + (kind ? '<button type="button" data-tv="edit" title="' + t("編輯資料") + '">' + ic("edit") + "</button>" : '<button type="button" data-tv="sum" title="' + t("新增合計列") + '">' + ic("sigma") + "</button>") + '<button type="button" data-tv="more" title="' + t("更多") + '">' + ic("more") + "</button></div></div>";
   };
   function table(g) {
     const val = nT.calc(g.rows), numeric = g.rows[0].map((_, c) => { const xs = g.rows.slice(1).map((r) => r[c]).filter((s) => String(s || "").trim()); return xs.length > 0 && xs.every((s) => !isNaN(num(s)) || s.trim()[0] === "="); });
     const al = (c) => ({ l: "left", r: "right", c: "center" })[g.align[c]] || (numeric[c] ? "right" : "");
-    const td = (tag, s, r, c) => "<" + tag + (al(c) ? ' style="text-align:' + al(c) + '"' : "") + (numeric[c] ? ' class="num"' : "") + ">" + (val[r][c] != null ? '<span class="fx" title="' + esc(s) + '">' + fmt(val[r][c]) + "</span>" : md(s || "")) + (tag === "th" && g.rows.length > 2 ? '<button type="button" class="tv-x tv-sort" data-tv="sort" data-c="' + c + '" title="' + t("照這一欄排（再按一次反過來）") + '">' + ic("sortv") + "</button>" : "") + "</" + tag + ">";
+    const td = (tag, s, r, c) => "<" + tag + (al(c) ? ' style="text-align:' + al(c) + '"' : "") + (numeric[c] ? ' class="num"' : "") + ">" + (val[r][c] != null ? '<span class="fx" title="' + esc(s) + '">' + fmt(val[r][c]) + "</span>" : md(s || "")) + (tag === "th" && g.rows.length > 2 ? '<button type="button" class="tv-x tv-sort" data-tv="sort" data-c="' + c + '" title="' + t("依此欄排序") + '">' + ic("sortv") + "</button>" : "") + "</" + tag + ">";
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + g.rows[0].map((s, c) => td("th", s, 0, c)).join("") + "</tr></thead><tbody>" + g.rows.slice(1).map((r, i) => "<tr>" + r.map((s, c) => td("td", s, i + 1, c)).join("") + "</tr>").join("") + "</tbody></table></div>";
   }
 
@@ -94,7 +94,7 @@
   const axisN = (v) => (Math.abs(v) >= 1e6 ? +(v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e4 ? +(v / 1e3).toFixed(1) + "K" : String(+v.toPrecision(6)));
   function chart(rows, kind) {
     const d = nT.series(rows);
-    if (!d.series.length || !d.cats.length) return '<div class="ch none">' + ic("chart") + "<span>" + t("放一欄數字進來就會畫成圖") + "</span></div>";
+    if (!d.series.length || !d.cats.length) return '<div class="ch none">' + ic("chart") + "<span>" + t("輸入數值欄位以產生圖表") + "</span></div>";
     const legend = d.series.length > 1 && kind !== "pie" ? '<div class="ch-leg">' + d.series.map((s, k) => '<span><i style="background:' + col(k) + '"></i>' + esc(plain(s.name) || "–") + "</span>").join("") + "</div>" : "";
     const svg = kind === "pie" ? pie(d) : kind === "hbar" ? hbar(d) : kind === "scatter" ? scatter(rows, d) : xy(d, kind);
     return '<figure class="ch k-' + kind + '" data-d="' + esc(JSON.stringify({ c: d.cats.map(plain), s: d.series.map((s) => [plain(s.name), s.data]) })) + '">' + (d.series.length === 1 && kind !== "pie" ? '<div class="ch-ttl">' + esc(plain(d.series[0].name)) + "</div>" : "") + legend + svg + "</figure>";
@@ -155,10 +155,10 @@
   /* ---------- 翻卡、時間軸、看板 ---------- */
   function cards(rows) {
     const it = rows.slice(1).filter((r) => r.some((s) => String(s || "").trim()));
-    return '<div class="fc" data-at="0" tabindex="-1"><div class="fc-in">' + it.map((r, i) => '<div class="fc-c' + (i ? "" : " on") + '" data-tv="flip"><div class="fc-f"><em>' + esc(plain(rows[0][0] || "")) + "</em><div>" + md(r[0] || "") + '</div></div><div class="fc-b"><em>' + esc(plain(rows[0][1] || "")) + "</em><div>" + r.slice(1).filter(Boolean).map(md).join("<br>") + "</div></div></div>").join("") + '</div><div class="fc-bar tv-x"><button type="button" data-tv="fprev">' + ic("back") + '</button><span class="fc-n">1 / ' + it.length + '</span><i class="fc-p"><i style="width:' + (100 / Math.max(1, it.length)) + '%"></i></i><button type="button" data-tv="fmix" title="' + t("打散順序") + '">' + ic("shuffle") + '</button><button type="button" data-tv="fnext">' + ic("next") + "</button></div></div>";
+    return '<div class="fc" data-at="0" tabindex="-1"><div class="fc-in">' + it.map((r, i) => '<div class="fc-c' + (i ? "" : " on") + '" data-tv="flip"><div class="fc-f"><em>' + esc(plain(rows[0][0] || "")) + "</em><div>" + md(r[0] || "") + '</div></div><div class="fc-b"><em>' + esc(plain(rows[0][1] || "")) + "</em><div>" + r.slice(1).filter(Boolean).map(md).join("<br>") + "</div></div></div>").join("") + '</div><div class="fc-bar tv-x"><button type="button" data-tv="fprev">' + ic("back") + '</button><span class="fc-n">1 / ' + it.length + '</span><i class="fc-p"><i style="width:' + (100 / Math.max(1, it.length)) + '%"></i></i><button type="button" data-tv="fmix" title="' + t("隨機順序") + '">' + ic("shuffle") + '</button><button type="button" data-tv="fnext">' + ic("next") + "</button></div></div>";
   }
   const timeline = (rows) => '<ol class="tl">' + rows.slice(1).filter((r) => r.some((s) => String(s || "").trim())).map((r) => '<li><time>' + md(r[0] || "") + "</time><i></i><div><b>" + md(r[1] || "") + "</b>" + r.slice(2).filter((s) => String(s || "").trim()).map((s) => "<p>" + md(s) + "</p>").join("") + "</div></li>").join("") + "</ol>";
-  const kanban = (rows) => '<div class="kb">' + rows[0].map((h, c) => { const it = rows.slice(1).map((r, i) => [r[c], i + 1]).filter((x) => String(x[0] || "").trim()); return '<section data-c="' + c + '"><header><i style="background:' + col([0, 3, 2, 6, 4, 1, 5, 7][c % 8]) + '"></i><b>' + md(h || "") + "</b><em>" + it.length + '</em><button type="button" class="tv-x" data-tv="kadd" title="' + t("加一張") + '">' + ic("plus") + '</button></header><div class="kb-l">' + it.map((x) => '<div class="kb-c tv-x" data-r="' + x[1] + '" data-c="' + c + '">' + md(x[0]) + "</div>").join("") + "</div></section>"; }).join("") + "</div>";
+  const kanban = (rows) => '<div class="kb">' + rows[0].map((h, c) => { const it = rows.slice(1).map((r, i) => [r[c], i + 1]).filter((x) => String(x[0] || "").trim()); return '<section data-c="' + c + '"><header><i style="background:' + col([0, 3, 2, 6, 4, 1, 5, 7][c % 8]) + '"></i><b>' + md(h || "") + "</b><em>" + it.length + '</em><button type="button" class="tv-x" data-tv="kadd" title="' + t("新增圖片") + '">' + ic("plus") + '</button></header><div class="kb-l">' + it.map((x) => '<div class="kb-c tv-x" data-r="' + x[1] + '" data-c="' + c + '">' + md(x[0]) + "</div>").join("") + "</div></section>"; }).join("") + "</div>";
 
   /* ---------- 小工具和操作 ---------- */
   nT.attach = () => {};
@@ -181,11 +181,11 @@
     if (k === "sort") { const i = +b.dataset.c, up = nT.sort(c.g.rows, i, false), same = JSON.stringify(up) === JSON.stringify(c.g.rows); return put(c, same ? nT.sort(c.g.rows, i, true) : up); }
     if (k === "more") return PR.menu(b, [
       { label: t("對調列和欄"), icon: "swap", fn: () => put(c, c.g.rows[0].map((_, i) => c.g.rows.map((r) => r[i])), []) },
-      { label: t("加一列平均"), icon: "sigma", fn: () => put(c, c.g.rows.concat([c.g.rows[0].map((_, i) => (i ? (c.g.rows.slice(1).some((r) => !isNaN(num(r[i]))) ? "=avg" : "") : t("平均")))])) },
-      c.view ? { label: t("在下面也放一份表格"), icon: "table", fn: () => c.ed.insertAfterId(c.id, PR.blocksGridTable(c.g.rows, c.g.align)) } : { label: t("在下面放一張圖表"), icon: "chart", fn: () => c.ed.insertAfterId(c.id, "<!-- table: bar -->\n" + PR.blocksGridTable(c.g.rows, c.g.align)) }, "-",
-      { label: t("複製（貼得進試算表）"), icon: "copy", fn: () => navigator.clipboard.writeText(csv(c.g.rows, "\t")).then(() => PR.toast(t("已複製"), null, 1200)) },
-      { label: t("存成 CSV"), icon: "download", fn: () => { const l = PR.el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + csv(c.g.rows, ",")], { type: "text/csv" })), download: "table.csv" }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); } },
-      CHART.test(c.view.split(/\s+/)[0]) ? { label: t("存成圖片"), icon: "image", fn: () => savePng(c.b.querySelector(".ch")) } : null]);
+      { label: t("新增平均列"), icon: "sigma", fn: () => put(c, c.g.rows.concat([c.g.rows[0].map((_, i) => (i ? (c.g.rows.slice(1).some((r) => !isNaN(num(r[i]))) ? "=avg" : "") : t("平均")))])) },
+      c.view ? { label: t("在下方加入表格"), icon: "table", fn: () => c.ed.insertAfterId(c.id, PR.blocksGridTable(c.g.rows, c.g.align)) } : { label: t("在下方加入圖表"), icon: "chart", fn: () => c.ed.insertAfterId(c.id, "<!-- table: bar -->\n" + PR.blocksGridTable(c.g.rows, c.g.align)) }, "-",
+      { label: t("複製為試算表格式"), icon: "copy", fn: () => navigator.clipboard.writeText(csv(c.g.rows, "\t")).then(() => PR.toast(t("已複製"), null, 1200)) },
+      { label: t("儲存為 CSV"), icon: "download", fn: () => { const l = PR.el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + csv(c.g.rows, ",")], { type: "text/csv" })), download: "table.csv" }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); } },
+      CHART.test(c.view.split(/\s+/)[0]) ? { label: t("儲存為圖片"), icon: "image", fn: () => savePng(c.b.querySelector(".ch")) } : null]);
     const fc = b.closest(".fc");
     if (fc) {
       const all = Array.from(fc.querySelectorAll(".fc-c")), i = +fc.dataset.at;
@@ -195,7 +195,7 @@
       if (k === "fprev") return go((i + all.length - 1) % all.length, -1);
       if (k === "fmix") { const box = fc.querySelector(".fc-in"); all.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).forEach((x) => box.append(x[1])); const now = Array.from(fc.querySelectorAll(".fc-c")); now.forEach((x) => x.classList.remove("on", "flip")); now[0].classList.add("on"); fc.dataset.at = 0; fc.querySelector(".fc-n").textContent = "1 / " + now.length; fc.querySelector(".fc-p i").style.width = 100 / now.length + "%"; return; }
     }
-    if (k === "kadd") { const col0 = +b.closest("section").dataset.c, v = await PR.promptText({ title: t("加一張"), ok: t("加入"), at: b, max: 200 }); if (!v) return; const rows = c.g.rows.map((r) => r.slice()); rows.push(rows[0].map((_, i) => (i === col0 ? v : ""))); return put(c, compact(rows)); }
+    if (k === "kadd") { const col0 = +b.closest("section").dataset.c, v = await PR.promptText({ title: t("新增圖片"), ok: t("加入"), at: b, max: 200 }); if (!v) return; const rows = c.g.rows.map((r) => r.slice()); rows.push(rows[0].map((_, i) => (i === col0 ? v : ""))); return put(c, compact(rows)); }
   }, true);
   document.addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest(".bk-b .tv-bar, .bk-b .tv-sort, .bk-b .fc")) { e.stopPropagation(); if (!e.target.closest("[contenteditable]")) e.preventDefault(); } }, true);
   async function savePng(fig) {  // 圖表存成 PNG：樣式先算死在 SVG 裡

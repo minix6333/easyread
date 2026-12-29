@@ -113,7 +113,7 @@
     const want = (list || []).slice(0, 12);
     if (PR.chatLink && PR.chatLink.forward("pages", want)) return;
     if (PR.side !== "chat") { PR.openSide("chat"); autoContext(); }
-    load().then(() => { st.refs = []; want.forEach((p) => addRef("", "", p)); render(); focusInput(); if ((list || []).length > want.length) PR.toast(PR.t("一次最多問 {n} 頁，先帶前面的", { n: want.length })); });
+    load().then(() => { st.refs = []; want.forEach((p) => addRef("", "", p)); render(); focusInput(); if ((list || []).length > want.length) PR.toast(PR.t("一次最多 {n} 頁，已附上前 {n} 頁", { n: want.length })); });
   };
 
   /* ---------- 圖片 ---------- */
@@ -135,7 +135,7 @@
         if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
         st.uploading--;
         addImage(d.src);
-      } catch (e) { st.uploading--; render(); PR.toast(PR.t("圖片沒附上：{msg}", { msg: PR.esc(e.message) })); }
+      } catch (e) { st.uploading--; render(); PR.toast(PR.t("無法附加圖片：{msg}", { msg: PR.esc(e.message) })); }
     }
     return true;
   }
@@ -170,7 +170,7 @@
   PR.waitHint = function (id) {
     const m = st.models.find((x) => x.id === (id || st.model));
     if (!m || m.engine === "claude" || m.engine === "openai") return "";
-    return '<span class="wait-hint">' + PR.t("{model} 寫完才會一次顯示，通常 10–30 秒", { model: PR.esc(m.label || m.name) }) + "</span>";
+    return '<span class="wait-hint">' + PR.t("{model} 完成後一次顯示，約 10–30 秒", { model: PR.esc(m.label || m.name) }) + "</span>";
   };
   /* 現在用哪個模型：問 AI 面板、便利貼裡的提問、筆記卡片共用一個（ask.js、margin.js 用） */
   PR.chatModel = {
@@ -245,7 +245,7 @@
   }
   function refChip(r, i, auto) {
     const label = ctxLabel(r);
-    const tip = (auto ? PR.t("会带上你正在读的这段：") : PR.t("引用：")) + label + "\n" + PR.t("想一起问几段：把正文里选中的文字拖进来，或点段落上的“问 AI”");
+    const tip = (auto ? PR.t("会带上你正在读的这段：") : PR.t("引用：")) + label + "\n" + PR.t("可拖入選取文字，或使用段落的「問 AI」加入多個段落");
     return '<span class="chip-ctx' + (auto ? " auto" : "") + '" title="' + PR.esc(tip) + '">' + PR.icon(auto ? "book" : "link", "sm") + "<span>" + PR.esc(label) +
       '</span><button data-c="' + (auto ? "noauto" : "unref") + '" data-i="' + i + '" title="' + PR.t("不带这段") + '">×</button></span>';
   }
@@ -313,7 +313,7 @@
       st.threads = r.threads || st.threads;
       render();
       if (on) PR.toast(PR.t("加了書籤：上面的書籤可以跳回這一則"), null, 2500);
-    } catch (err) { PR.toast(PR.t("沒加成：{msg}", { msg: PR.esc(err.message) })); }
+    } catch (err) { PR.toast(PR.t("加入失敗：{msg}", { msg: PR.esc(err.message) })); }
   }
   PR.chatMarks = { list: marks, jump: jumpTo };
 
@@ -321,9 +321,9 @@
   function headHtml() {
     const t = thread();
     return '<div class="ch-head"><button class="ch-title" data-c="list" title="' + PR.t("全部对话") + '">' + PR.icon("menu", "sm") + "<span>" + PR.md(t ? t.title : PR.t("新对话"), { cite: false, xref: false }) + "</span>" + PR.icon("chevron", "sm") + "</button>" +
-      '<span class="grow"></span>' + (marks().length ? '<button class="btn icon" data-c="marks" title="' + PR.t("書籤：跳回標起來的那一則") + '">' + PR.icon("mark", "sm") + "</button>" : "") +
+      '<span class="grow"></span>' + (marks().length ? '<button class="btn icon" data-c="marks" title="' + PR.t("前往書籤") + '">' + PR.icon("mark", "sm") + "</button>" : "") +
       (PR.canChat() && PR.chatDoc ? PR.chatDoc.button() : "") +
-      (PR.canChat() ? '<button class="btn icon" data-c="overview" title="' + PR.t("整份導讀：各部分的主題、要懂的觀念、先備知識和數學（上課前先看）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("list", "sm") + "</button>" : "") +
+      (PR.canChat() ? '<button class="btn icon" data-c="overview" title="' + PR.t("整份導讀：各部分主題、重要觀念、先備知識與數學") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("list", "sm") + "</button>" : "") +
       (PR.chatPlus && PR.canChat() && t && (t.messages || []).length ? '<button class="btn icon" data-c="chat-more" title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</button>" : "") +
       '<button class="btn icon" data-c="new" title="' + PR.t("新对话") + '">' + PR.icon("plus", "sm") + "</button>" +
       (PR.chatOnly ? '<button class="btn icon" data-c="dock" title="' + PR.t("收回主視窗的側邊") + '">' + PR.icon("dock", "sm") + "</button>"
@@ -336,8 +336,8 @@
       '<div class="tm">' + PR.t("{n} 问", { n: Math.round((t.messages || []).length / 2) }) + " · " + PR.esc(when(t.updated)) + "</div>" +
       '<button class="tx" data-c="rename" title="' + (st.streaming ? PR.t("请先停止当前回答") : PR.t("改名")) + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.icon("edit", "sm") + '</button><button class="tx" data-c="del" title="' + (st.streaming ? PR.t("请先停止当前回答") : PR.t("删除")) + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.icon("trash", "sm") + "</button></div>").join("");
     // 對話多了（超過六串）：最上面一格搜尋，打字就只留標題對得上的（不重畫，只藏起來）
-    const find = st.threads.length > 6 ? '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="find" placeholder="' + PR.t("找對話") + '" autocomplete="off"></label>' : "";
-    return '<div class="ch-list"><button class="ch-thread newt" data-c="new">' + PR.icon("plus", "sm") + PR.t("新对话") + "</button>" + find + (rows || '<div class="ch-none">' + PR.art("chat", "sm") + "<p>" + PR.t("还没有对话。") + "</p></div>") + "</div>";
+    const find = st.threads.length > 6 ? '<label class="ch-find">' + PR.icon("search", "sm") + '<input type="search" data-c="find" placeholder="' + PR.t("搜尋對話") + '" autocomplete="off"></label>' : "";
+    return '<div class="ch-list"><button class="ch-thread newt" data-c="new">' + PR.icon("plus", "sm") + PR.t("新对话") + "</button>" + find + (rows || '<div class="ch-none">' + PR.art("chat", "sm") + "<p>" + PR.t("沒有對話。") + "</p></div>") + "</div>";
   }
   function msgHtml(m, i) {
     if (m.role === "user") {
@@ -355,33 +355,33 @@
       (live ? '<div class="web-live" hidden></div>' : "") + '<div class="src-slot">' + PR.sourcesHtml(m.sources, live ? { live: true } : null) + "</div>" +
       (!live && !m.error && PR.chatPlus ? PR.chatPlus.nexts(m, i) : "") +
       // 回答底下一排圖示：複製、加入筆記、放到頁邊（字在滑鼠提示裡）
-      (!live && !m.error && m.id ? '<div class="acts"><button data-c="copy" title="' + PR.t("复制") + '" aria-label="' + PR.t("复制") + '">' + PR.icon("copy", "sm") + '</button><button data-c="tonote" title="' + PR.t("加入筆記：加進論文筆記的某個分類，或這一頁的筆記") + '" aria-label="' + PR.t("加入筆記") + '">' + PR.icon("notebook", "sm") + "</button>" + (PR.canChat() ? '<button data-c="pin" title="' + PR.t("放到页边：作为 AI 讨论放到这段旁边") + '" aria-label="' + PR.t("放到页边") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("sticky") ? "sticky" : "note", "sm") + "</button>" : "") +
+      (!live && !m.error && m.id ? '<div class="acts"><button data-c="copy" title="' + PR.t("复制") + '" aria-label="' + PR.t("复制") + '">' + PR.icon("copy", "sm") + '</button><button data-c="tonote" title="' + PR.t("加入筆記") + '" aria-label="' + PR.t("加入筆記") + '">' + PR.icon("notebook", "sm") + "</button>" + (PR.canChat() ? '<button data-c="pin" title="' + PR.t("加入頁緣") + '" aria-label="' + PR.t("加入頁緣") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("sticky") ? "sticky" : "note", "sm") + "</button>" : "") +
         (PR.chatPlus ? PR.chatPlus.acts(m) : "") +
-        (thread() && !thread().local ? '<button data-c="mark" class="' + (m.mark ? "on" : "") + '" title="' + (m.mark ? PR.t("拿掉書籤") : PR.t("加書籤：聊到後面可以從上面的書籤跳回這一則")) + '" aria-label="' + PR.t("書籤") + '">' + PR.icon(m.mark ? "markon" : "markadd", "sm") + "</button>" : "") +
+        (thread() && !thread().local ? '<button data-c="mark" class="' + (m.mark ? "on" : "") + '" title="' + (m.mark ? PR.t("移除書籤") : PR.t("加書籤：聊到後面可以從上面的書籤跳回這一則")) + '" aria-label="' + PR.t("書籤") + '">' + PR.icon(m.mark ? "markon" : "markadd", "sm") + "</button>" : "") +
         (m.usage && m.usage.calls ? '<span class="cm-usage" title="' + PR.t("输入 {input}（缓存命中 {cached}），输出 {output}", { input: PR.fmtTokens(m.usage.input), cached: PR.fmtTokens(m.usage.cached), output: PR.fmtTokens(m.usage.output) }) + '">' + PR.fmtTokens(m.usage.input + m.usage.output) + " token</span>" : "") + "</div>" : "") + "</div>";
   }
   function emptyHtml() {
     if (st.scope && PR.chatScope) {  // 一起問好幾份：建議的問題換成跨文件的
-      const lib = [PR.t("這幾份在處理同一個問題時，做法有什麼不同？"), PR.t("有哪些共同的結論？哪裡說法互相矛盾？"), PR.t("哪幾份和我現在讀的這份最相關？為什麼？"), PR.t("幫我寫一段文獻回顧，每一句標出處")];
+      const lib = [PR.t("比較這幾份文件處理相同問題的方法。"), PR.t("整理共同結論與互相矛盾之處。"), PR.t("列出與目前文件最相關的文件並說明原因。"), PR.t("撰寫文獻回顧，逐句標註出處")];
       const IC = ["layers", "bulb", "link", "notebook"];
-      return '<div class="ch-empty"><h3>' + PR.esc(PR.t("一起問：{what}", { what: PR.chatScope.label(st.scope) })) + "</h3>" +
+      return '<div class="ch-empty"><h3>' + PR.esc(PR.t("提問範圍：{what}", { what: PR.chatScope.label(st.scope) })) + "</h3>" +
         '<div class="chips">' + lib.map((q, i) => '<button data-c="suggest"><span class="ic">' + PR.icon(IC[i], "sm") + '</span><span class="tx">' + PR.esc(q) + "</span></button>").join("") + "</div></div>";
     }
     const counts = markCounts();
     const colors = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-    const sug = [PR.t("这段在说什么？用大白话讲一遍"), PR.t("这个公式每一项是什么意思？怎么推出来的？"), PR.t("这里的结论靠得住吗？有什么前提？")];
-    if (colors.length) sug.unshift(PR.t("我标{color}的那些地方，彼此有什么联系？", { color: colorName(colors[0]) }), PR.t("把我划过线的内容串成一条主线讲讲"));
+    const sug = [PR.t("用淺顯的文字說明這段內容。"), PR.t("說明這個公式各項的意義與推導過程。"), PR.t("評估這裡的結論與前提。")];
+    if (colors.length) sug.unshift(PR.t("整理{color}畫線內容之間的關聯。", { color: colorName(colors[0]) }), PR.t("依據我的畫線內容整理全文主軸"));
     const ICONS = ["bulb", "question", "list", "sparkle", "book"];
-    const overview = PR.canChat() ? '<button data-c="overview" class="ov"><span class="ic">' + PR.icon("book", "sm") + '</span><span class="tx">' + PR.esc(PR.t("整份在講什麼？各部分的主題、要懂的觀念、先備知識和數學——上課前先看")) + "</span></button>" +
+    const overview = PR.canChat() ? '<button data-c="overview" class="ov"><span class="ic">' + PR.icon("book", "sm") + '</span><span class="tx">' + PR.esc(PR.t("課前預習：各部分主題、重要觀念、先備知識與數學")) + "</span></button>" +
       // 考我：AI 一題一題出、讀者答完批改（chat.py 的 MODES.quiz）
-      '<button data-c="quiz"><span class="ic">' + PR.icon("l-brain", "sm") + '</span><span class="tx">' + PR.esc(PR.t("考考我：一題一題問我，答完幫我批改")) + "</span></button>" : "";
+      '<button data-c="quiz"><span class="ic">' + PR.icon("l-brain", "sm") + '</span><span class="tx">' + PR.esc(PR.t("測驗模式：逐題作答並批改")) + "</span></button>" : "";
     return '<div class="ch-empty"><h3>' + PR.t("理解、質疑、延伸這份文件") + "</h3>" +
       '<div class="chips">' + overview + sug.map((q, i) => '<button data-c="suggest"><span class="ic">' + PR.icon(ICONS[i % ICONS.length], "sm") + '</span><span class="tx">' + PR.esc(q) + "</span></button>").join("") + "</div></div>";
   }
   function composerHtml() {
     if (!PR.canChat()) {
       const repo = (S.demo && S.demo.repo) || "https://github.com/Edwardxlai/easyread";
-      return '<div class="ch-compose ch-readonly"><b>' + PR.t("这是演示里的对话记录，这里不能提问") + "</b><span>" + PR.t("装到自己电脑上之后，边读边问 Claude、GPT 或免费模型；可以引用多段，问“我标红的那些”也能找到。") + "</span>" +
+      return '<div class="ch-compose ch-readonly"><b>' + PR.t("示範版本不支援提問") + "</b><span>" + PR.t("安裝後可使用 Claude、GPT 或免費模型提問，並引用多個段落。") + "</span>" +
         '<a class="btn sm accent" href="' + repo + '" target="_blank" rel="noopener">' + PR.t("去 GitHub 安装 ↗") + "</a></div>";
     }
     const m = modelOf(st.model);
@@ -392,18 +392,18 @@
     // 简明回答（ASD-STE100 写作规则）：一个小开关放在模型旁边，不单独占一行
     const brief = st.answerStyle === "ste100";
     const style = '<button class="ch-pill' + (brief ? " on" : "") + '" data-c="style"' + (st.streaming ? " disabled" : "") + ' aria-pressed="' + brief + '" title="' +
-      PR.esc(PR.t("简明回答：短句、一句只讲一件事、步骤分条列出，数字和前提条件一个不丢。会把全文一起发给模型作依据，用量更多。")) + '" aria-label="' + PR.t("简明回答") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("brief") ? "brief" : "list", "sm") + "</button>";
+      PR.esc(PR.t("簡明回答：以短句與條列呈現，保留數字與前提條件。會附上全文，用量較多。")) + '" aria-label="' + PR.t("简明回答") + '">' + PR.icon(PR.hasIcon && PR.hasIcon("brief") ? "brief" : "list", "sm") + "</button>";
     // 上網查資料：一顆地球（開著是強調色）；模型不能上網時是灰的、說明為什麼
     const webOk = PR.web.ok(m), webOn = webOk && PR.web.on();
     const web = '<button class="ch-web' + (webOn ? " on" : "") + '" data-c="web"' + (st.streaming || !webOk ? " disabled" : "") + ' aria-pressed="' + webOn + '" title="' +
-      PR.esc(!webOk ? PR.t("這個模型不能上網查") : webOn ? PR.t("可以上網查資料（需要時才查）") : PR.t("不上網查")) + '">' + PR.icon("globe", "sm") + "</button>";
+      PR.esc(!webOk ? PR.t("這個模型不能上網查") : webOn ? PR.t("允許網路搜尋") : PR.t("不上網查")) + '">' + PR.icon("globe", "sm") + "</button>";
     const imgs = st.images.length || st.uploading ? '<div class="ch-imgs">' + st.images.map((src, i) => '<span class="ch-img"><img class="' + clipCls(src).trim() + '" src="' + PR.esc(clipUrl(src)) + '" alt=""><button data-c="unimg" data-i="' + i + '" title="' + PR.t("不附這張") + '">×</button></span>').join("") +
       (st.uploading ? '<span class="ch-img busy"><span class="spin"></span></span>' : "") + "</div>" : "";
     return '<div class="ch-compose">' + (PR.chatScope ? PR.chatScope.picker(st) : "") + '<div class="ch-chips">' + chips + "</div>" + imgs +
-      '<div class="ch-slash" hidden></div><textarea id="chatInput" rows="1" placeholder="' + (PR.chatPlus ? PR.t("問點什麼…　打 / 看指令") : PR.t("问点什么…")) + '">' + PR.esc(st.draft) + "</textarea>" +
-      '<div class="ch-bar"><button class="ch-attach" data-c="attach" title="' + PR.t("附圖片（也可以直接貼上）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("clip", "sm") + "</button>" + (PR.chatPlus ? '<button class="ch-attach" data-c="slash" title="' + PR.t("常用的問法和自己的指令（/）") + '">' + PR.icon("l-zap", "sm") + "</button>" : "") + web +
+      '<div class="ch-slash" hidden></div><textarea id="chatInput" rows="1" placeholder="' + (PR.chatPlus ? PR.t("輸入問題…　/ 指令") : PR.t("輸入問題…")) + '">' + PR.esc(st.draft) + "</textarea>" +
+      '<div class="ch-bar"><button class="ch-attach" data-c="attach" title="' + PR.t("附圖片（也可以直接貼上）") + '"' + (st.streaming ? " disabled" : "") + ">" + PR.icon("clip", "sm") + "</button>" + (PR.chatPlus ? '<button class="ch-attach" data-c="slash" title="' + PR.t("指令（/）") + '">' + PR.icon("l-zap", "sm") + "</button>" : "") + web +
       (PR.chatScope ? PR.chatScope.button(st) + PR.chatScope.menu(st) : "") +
-      '<button class="ch-model" data-c="menu" title="' + PR.t("换模型和思考强度") + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.esc(m.label) + PR.chatEffort.suffix(st, m) + PR.icon("chevron", "sm") + "</button>" + style + menu +
+      '<button class="ch-model" data-c="menu" title="' + PR.t("模型與思考強度") + '"' + (st.streaming ? ' disabled' : '') + '>' + PR.esc(m.label) + PR.chatEffort.suffix(st, m) + PR.icon("chevron", "sm") + "</button>" + style + menu +
       '<span class="grow"></span>' + PR.usageChip(st.limits, thread() && thread().messages, st.usageOpen) +
       (st.usageOpen ? PR.usagePop(st.limits, thread() && thread().messages) : "") + (st.streaming ? '<button class="ch-send stop" data-c="stop" title="' + PR.t("停止") + '">' + PR.icon("stop", "sm") + "</button>"
         : '<button class="ch-send" data-c="send" title="' + PR.t("发送（Enter）；换行用 Shift+Enter") + '">' + PR.icon("arrowUp", "sm") + "</button>") + "</div></div>";
@@ -563,7 +563,7 @@
         if (msg.docs && PR.chatScope) msg.content = PR.chatScope.cite(msg.content, msg.docs);
         msg.content += "\n\n" + PR.t("（已停止）");
       }
-      else msg.error = PR.t("没能回答：{msg}", { msg: e.message });
+      else msg.error = PR.t("回答失敗：{msg}", { msg: e.message });
     }
     st.streaming = null;
     if (PR.tabBusy) PR.tabBusy(false);
@@ -633,8 +633,8 @@
     if (c === "send") return send(PR.$("#chatInput").value);
     if (c === "stop" && st.streaming) return st.streaming.ctrl.abort();
     if (c === "suggest") return send(b.textContent);
-    if (c === "quiz") { if (st.streaming) return; return send(PR.t("考考我：一題一題問我，答完幫我批改"), null, null, { mode: "quiz" }); }
-    if (c === "overview") { if (st.streaming) return; return send(PR.t("整份在講什麼？每個部分的主題、要懂的觀念、需要的先備知識和數學。"), null, null, { mode: "overview" }); }
+    if (c === "quiz") { if (st.streaming) return; return send(PR.t("測驗模式：逐題作答並批改"), null, null, { mode: "quiz" }); }
+    if (c === "overview") { if (st.streaming) return; return send(PR.t("整理各部分的主題、重要觀念、先備知識與數學。"), null, null, { mode: "overview" }); }
     if (c === "unref") { st.refs.splice(+b.dataset.i, 1); return render(); }
     if (c === "noauto") { st.noAuto = true; return render(); }
     if (c === "go") return PR.chatOnly ? PR.chatLink.go(b.dataset.anchor, +b.dataset.page) : b.dataset.anchor ? PR.jumpTo("b-" + b.dataset.anchor) : PR.openPage(+b.dataset.page);
@@ -649,7 +649,7 @@
     if (c === "del" && row) {
       const t = st.threads.find((x) => x.id === row.dataset.t);
       if (!t) return;
-      if (!(await PR.confirm({ title: PR.t("删除这个对话？"), body: PR.t("「{title}」。已经放到页边的讨论不受影响。", { title: t.title }), ok: PR.t("删除"), danger: true, at: row }))) return;
+      if (!(await PR.confirm({ title: PR.t("刪除這個對話"), body: PR.t("「{title}」。頁緣的討論不受影響。", { title: t.title }), ok: PR.t("删除"), danger: true, at: row }))) return;
       if (!t.local) await PR.api("/api/p/" + PR.pid + "/chat/delete", { method: "POST", body: { thread: t.id } });
       st.threads = st.threads.filter((x) => x !== t);
       if (st.cur === t.id) { st.cur = null; st.answerStyle = "standard"; st.scope = null; st.scopeOpen = false; st.scopePick = null; }
@@ -667,9 +667,9 @@
     if (c === "pin" && m) {
       try {
         await PR.api("/api/p/" + PR.pid + "/chat/pin", { method: "POST", body: { thread: st.cur, id: m.id } });
-        PR.toast(PR.t("已放到页边")); setTimeout(() => PR.poll && PR.poll(), 200);
+        PR.toast(PR.t("已加入頁緣")); setTimeout(() => PR.poll && PR.poll(), 200);
         PR.chatLink && PR.chatLink.changed();
-      } catch (err) { PR.toast(PR.t("没放成：{msg}", { msg: PR.esc(err.message) })); }
+      } catch (err) { PR.toast(PR.t("加入失敗：{msg}", { msg: PR.esc(err.message) })); }
     }
   });
   document.addEventListener("click", (e) => {  // 点对话列表里的一行：切过去

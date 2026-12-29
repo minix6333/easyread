@@ -95,7 +95,7 @@
   PR.setCover = async function (page, box) {
     try {
       await PR.api("/api/p/" + PR.pid + "/item", { method: "POST", body: { cover: box ? { page, box } : null } });
-      PR.toast(box ? PR.t("已設為封面（在文獻庫的卡片上）") : PR.t("封面改回自動的"), null, 2600);
+      PR.toast(box ? PR.t("已設為封面（在文獻庫的卡片上）") : PR.t("還原預設封面"), null, 2600);
     } catch (e) { PR.toast(PR.t("保存失败：{msg}", { msg: PR.esc(e.message) })); }
   };
 })(window.PR);

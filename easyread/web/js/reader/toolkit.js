@@ -8,31 +8,31 @@
   const pdf = () => PR.pdfMain && PR.pdfMain();
   /* id, 圖示, 名字, 做什麼, 開著嗎, 有沒有, 大磚 */
   const TOOLS = () => [
-    ["xray", "xray", PR.t("透視"), () => PR.xrayHere(), null, () => PR.xrayHere && server(), 1],
+    ["xray", "xray", PR.t("論文分析"), () => PR.xrayHere(), null, () => PR.xrayHere && server(), 1],
     ["present", "present", PR.t("放映"), () => PR.present(), null, () => PR.present],
-    ["wall", "wall", PR.t("頁面牆"), () => PR.wall(), null, () => PR.wall, 1],
+    ["wall", "wall", PR.t("頁面總覽"), () => PR.wall(), null, () => PR.wall, 1],
     ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
     ["ink", "pen", PR.t("畫筆"), () => PR.toggleInk(), () => PR.inkMode && PR.inkMode(), () => PR.toggleInk && pdf(), 1],
-    ["tour", "pointer", PR.t("帶看"), () => PR.toggleTour(), () => PR.tourOn && PR.tourOn(), () => PR.toggleTour && server() && pdf()],
-    ["circle", "circleask", PR.t("圈起來問"), () => PR.toggleCircle(), () => PR.circleMode && PR.circleMode(), () => PR.toggleCircle && pdf()],
+    ["tour", "pointer", PR.t("頁面導覽"), () => PR.toggleTour(), () => PR.tourOn && PR.tourOn(), () => PR.toggleTour && server() && pdf()],
+    ["circle", "circleask", PR.t("圈選"), () => PR.toggleCircle(), () => PR.circleMode && PR.circleMode(), () => PR.toggleCircle && pdf()],
     ["loupe", "zoomIn", PR.t("放大鏡"), () => PR.toggleLoupe(), () => PR.loupeOn && PR.loupeOn(), () => PR.toggleLoupe && pdf()],
-    ["clip", "clip", PR.t("夾頁"), () => PR.clipPage(), () => PR.clips && PR.clips().some((c) => c.p === PR.pdfPage()), () => PR.clipPage && pdf()],
+    ["clip", "clip", PR.t("暫存頁面"), () => PR.clipPage(), () => PR.clips && PR.clips().some((c) => c.p === PR.pdfPage()), () => PR.clipPage && pdf()],
     ["skim", "highlighter", PR.t("AI 畫重點"), () => PR.toggleSkim(), () => PR.skimOn && PR.skimOn(), () => PR.toggleSkim && server()],
     ["gist", "summary", PR.t("精簡"), () => PR.toggleGist(), () => !!(PR.gistOn && PR.gistOn()), () => PR.toggleGist && server() && !pdf()],
     ["mind", "mind", PR.t("心智圖"), () => PR.openMind(), null, () => PR.openMind && server()],
-    ["gallery", "gallery", PR.t("圖表集"), () => PR.openGallery(), null, () => PR.openGallery],
+    ["gallery", "gallery", PR.t("圖表"), () => PR.openGallery(), null, () => PR.openGallery],
     ["record", "mic", PR.t("錄音"), () => PR.toggleRecord(), () => PR.recording && PR.recording(), () => PR.toggleRecord && server()],
     ["speak", "speak", PR.t("朗讀"), () => PR.toggleSpeak(), () => PR.speaking && PR.speaking(), () => PR.toggleSpeak],
     ["ruler", "rulerline", PR.t("閱讀尺"), () => PR.toggleRuler(), () => PR.rulerOn && PR.rulerOn(), () => PR.toggleRuler],
     ["roll", "down", PR.t("自動捲動"), () => PR.toggleRoll(), () => PR.rollOn && PR.rollOn(), () => PR.toggleRoll],
-    ["zen", "expand", PR.t("沉浸"), () => PR.toggleZen(), () => PR.zenOn && PR.zenOn(), () => PR.toggleZen],
-    ["write", "textT", PR.t("寫在頁面上"), () => PR.toggleTextMode(), () => PR.textMode && PR.textMode(), () => PR.toggleTextMode && pdf()],
+    ["zen", "expand", PR.t("專注模式"), () => PR.toggleZen(), () => PR.zenOn && PR.zenOn(), () => PR.toggleZen],
+    ["write", "textT", PR.t("文字"), () => PR.toggleTextMode(), () => PR.textMode && PR.textMode(), () => PR.toggleTextMode && pdf()],
     ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
     ["recall", "eye", PR.t("背誦"), () => PR.toggleRecall(), () => PR.recallOn && PR.recallOn(), () => PR.toggleRecall],
     ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
-    ["stars", "graph", PR.t("文獻星圖"), () => PR.openStars({ doc: PR.pid, title: PR.titles(PR.state.paper.meta || {}).main }), null, () => PR.openStars && server() && !/^(slides|notes)$/.test((PR.state.paper.meta || {}).kind || "")],
-    ["quiz", "todo", PR.t("考卷"), () => PR.openExam({ docs: [PR.pid], title: PR.titles ? PR.titles(PR.state.paper.meta || {}).short : "" }), null, () => PR.openExam && PR.canChat && PR.canChat() && PR.feature("chat")],
-    ["export", "exportfile", PR.t("帶走"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
+    ["stars", "graph", PR.t("引用關係"), () => PR.openStars({ doc: PR.pid, title: PR.titles(PR.state.paper.meta || {}).main }), null, () => PR.openStars && server() && !/^(slides|notes)$/.test((PR.state.paper.meta || {}).kind || "")],
+    ["quiz", "todo", PR.t("測驗"), () => PR.openExam({ docs: [PR.pid], title: PR.titles ? PR.titles(PR.state.paper.meta || {}).short : "" }), null, () => PR.openExam && PR.canChat && PR.canChat() && PR.feature("chat")],
+    ["export", "exportfile", PR.t("匯出"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
   ].filter((t) => t[5]());
   let box = null, at = -1;
   const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
@@ -44,7 +44,7 @@
   }
   function draw() {
     const L = PR.pageLight ? PR.pageLight() : null;
-    box.innerHTML = '<div class="tk-grid">' + tiles() + "</div>" + (L && pdf() ? '<div class="tk-sl">' + slider("light", "l-sun", PR.t("頁面亮度"), L.light, 35) + slider("warm", "l-flame", PR.t("頁面暖度（晚上讀眼睛比較舒服）"), L.warm, 0) + "</div>" : "");
+    box.innerHTML = '<div class="tk-grid">' + tiles() + "</div>" + (L && pdf() ? '<div class="tk-sl">' + slider("light", "l-sun", PR.t("頁面亮度"), L.light, 35) + slider("warm", "l-flame", PR.t("頁面色溫"), L.warm, 0) + "</div>" : "");
   }
   PR.toolkitOpen = () => !!box;
   PR.toggleToolkit = function (on) {
@@ -54,7 +54,7 @@
     if (b) b.classList.toggle("on", on);
     if (!on) { const p = box; box = null; p.classList.remove("open"); setTimeout(() => p.remove(), 220); return; }
     PR.closeMenu && PR.closeMenu(); PR.hidePopover && PR.hidePopover(); PR.$("#settings").classList.remove("open");
-    box = PR.el("div", { id: "toolkit", role: "menu", "aria-label": PR.t("工具盤") });
+    box = PR.el("div", { id: "toolkit", role: "menu", "aria-label": PR.t("工具") });
     at = -1;
     draw();
     document.body.append(box);

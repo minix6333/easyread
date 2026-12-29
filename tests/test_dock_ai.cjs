@@ -73,8 +73,8 @@ test("the right-click menu offers to jump to a page mentioned in the selected te
   assert.equal(bridge.pageIn("no page here, p < 0.05"), 0);
   const sent = [];
   const items = bridge.selectionItems("見第 3 頁", true, (m) => sent.push(m));
-  assert.deepEqual(items.filter((i) => i.label).map((i) => i.label), ["存成筆記", "在小視窗問這段", "在文件裡找這段", "跳到第 3 頁"]);
-  items.find((i) => i.label === "跳到第 3 頁").click();
+  assert.deepEqual(items.filter((i) => i.label).map((i) => i.label), ["儲存為筆記", "在浮動視窗提問", "在文件中搜尋", "前往第 3 頁"]);
+  items.find((i) => i.label === "前往第 3 頁").click();
   assert.deepEqual(sent, [{ action: "page", page: 3 }]);
   assert.deepEqual(bridge.selectionItems("   ", true, () => {}), []);
 });
