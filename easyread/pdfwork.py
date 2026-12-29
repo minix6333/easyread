@@ -138,6 +138,57 @@ def extract_text(pdf: Path, out_dir: Path) -> int:
         return len(doc)
 
 
+def _form_window(obj) -> tuple[float, float, float, float] | None:
+    """這個物件所在的 Form 露出來的範圍（它的 /BBox：pdfium 放在裁切路徑的第一條）。圖裡常有畫到框外、其實看不到的東西。"""
+    import ctypes
+
+    import pypdfium2.raw as c
+    try:
+        clip = c.FPDFPageObj_GetClipPath(obj.raw)
+        n = c.FPDFClipPath_CountPathSegments(clip, 0) if clip and c.FPDFClipPath_CountPaths(clip) > 0 else 0
+        pts = []
+        for k in range(min(n, 24)):
+            x, y = ctypes.c_float(), ctypes.c_float()
+            if c.FPDFPathSegment_GetPoint(c.FPDFClipPath_GetPathSegment(clip, 0, k), x, y):
+                pts.append((x.value, y.value))
+    except Exception:  # noqa: BLE001 —— 舊的 pdfium 沒有這幾個函式：當作沒有裁切
+        return None
+    return (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)) if len(pts) >= 3 else None
+
+
+def _address(obj) -> int:
+    """pdfium 物件的位址（Python 那一層的 id 會重複用，不能拿來當快取的鑰匙）。"""
+    import ctypes
+    try:
+        return ctypes.cast(obj.raw, ctypes.c_void_p).value or 0
+    except Exception:  # noqa: BLE001
+        return id(obj)
+
+
+def object_bounds(obj, windows: dict | None = None) -> tuple[float, float, float, float] | None:
+    """頁面物件的範圍，換算成整頁的座標；完全在框外、看不到的回 None。論文的圖多半包在 Form XObject 裡（LaTeX 的 \\includegraphics），
+    pdfium 給的是那個小空間裡的座標，要一層層乘回來。windows：同一頁共用的快取（同一個 Form 的裁切範圍只查一次）。"""
+    l, b, r, t = obj.get_bounds()
+    up = getattr(obj, "container", None)
+    if up is not None:
+        key = _address(up)
+        win = windows.get(key, 0) if windows is not None else 0
+        if win == 0:
+            win = _form_window(obj)
+            if windows is not None:
+                windows[key] = win
+        if win:
+            l, b, r, t = max(l, win[0]), max(b, win[1]), min(r, win[2]), min(t, win[3])
+            if r <= l or t <= b:
+                return None
+    while up is not None:
+        m = up.get_matrix()
+        pts = [m.on_point(x, y) for x in (l, r) for y in (b, t)]
+        l, r, b, t = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
+        up = getattr(up, "container", None)
+    return l, b, r, t
+
+
 def _char_box(box, bounds, rotation: int) -> list[float] | None:
     """PDF canvas -> rendered page, respecting CropBox origin and page rotation."""
     l, b, r, t = box

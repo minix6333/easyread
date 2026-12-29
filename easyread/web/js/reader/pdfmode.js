@@ -316,18 +316,19 @@
   };
   /* 工具列和浮動按鈕的圖示（reader.html 裡只留空按鈕） */
   [["[data-pv='prev']", "back"], ["[data-pv='next']", "next"], ["[data-pv='zoom-out']", "zoomOut"], ["[data-pv='zoom-in']", "zoomIn"], ["[data-pv='pdf']", "download"], ["[data-pv='close']", "x"],
-    ["[data-fab='region']", "region"], ["[data-fab='text']", "textT"], ["[data-fab='ink']", "pen"], ["[data-fab='noteview']", "tag"], ["[data-fab='notes']", "notebook"], ["[data-fab='chat']", "sparkle"]].forEach(([sel, name]) => {
+    ["[data-fab='circle']", "circleask"], ["[data-fab='region']", "region"], ["[data-fab='text']", "textT"], ["[data-fab='ink']", "pen"], ["[data-fab='noteview']", "tag"], ["[data-fab='notes']", "notebook"], ["[data-fab='chat']", "sparkle"]].forEach(([sel, name]) => {
     const el = PR.$(sel);
     if (el) el.innerHTML = PR.icon(name, el.classList.contains("fab") ? "" : "sm");
   });
   const fl = PR.$(".pv-follow");
   if (fl) fl.insertAdjacentHTML("beforeend", PR.icon("follow", "sm"));
-  PR.syncFabs = () => PR.$$("[data-fab]").forEach((f) => f.classList.toggle("on", f.dataset.fab === "region" ? !!(PR.regionMode && PR.regionMode()) : f.dataset.fab === "text" ? !!(PR.textMode && PR.textMode()) : f.dataset.fab === "ink" ? !!(PR.inkMode && PR.inkMode()) : PR.side === f.dataset.fab));
+  PR.syncFabs = () => PR.$$("[data-fab]").forEach((f) => f.classList.toggle("on", f.dataset.fab === "circle" ? !!(PR.circleMode && PR.circleMode()) : f.dataset.fab === "region" ? !!(PR.regionMode && PR.regionMode()) : f.dataset.fab === "text" ? !!(PR.textMode && PR.textMode()) : f.dataset.fab === "ink" ? !!(PR.inkMode && PR.inkMode()) : PR.side === f.dataset.fab));
   document.addEventListener("click", (e) => {
     const f = e.target.closest && e.target.closest("[data-fab]");
     if (f) {
       if (f.dataset.fab === "notes") PR.toggleNotesPanel();
       else if (f.dataset.fab === "chat") PR.toggleChat();
+      else if (f.dataset.fab === "circle") PR.toggleCircle && PR.toggleCircle();
       else if (f.dataset.fab === "region") PR.toggleRegion && PR.toggleRegion();
       else if (f.dataset.fab === "text") PR.toggleTextMode && PR.toggleTextMode();
       else if (f.dataset.fab === "ink") PR.toggleInk && PR.toggleInk();

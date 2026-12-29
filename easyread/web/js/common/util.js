@@ -487,6 +487,28 @@ window.PR = window.PR || {};
   PR.hasIcon = (name) => !!P[name];
   PR.icons = { menu: PR.icon("menu"), edit: PR.icon("edit", "sm"), note: PR.icon("note", "sm") };
 
+  /* 伺服器一行一個 JSON 地送（AI 做的東西）：收到一行就叫一次 fn */
+  PR.readLines = async function (res, fn) {
+    const rd = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await rd.read();
+      buf += value ? dec.decode(value, { stream: true }) : "";
+      for (let i; (i = buf.indexOf("\n")) >= 0;) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) fn(JSON.parse(line)); }
+      if (done) { if (buf.trim()) fn(JSON.parse(buf)); return; }
+    }
+  };
+  /* 請 AI 做一件事（POST，一行一個 JSON 回來）：回傳最後的 data；on 收中途的每一行 */
+  PR.aiJob = async function (url, body, o) {
+    o = o || {};
+    const res = await fetch(url, { method: "POST", signal: o.signal, headers: { "Content-Type": "application/json", "X-Token": PR.token || "" }, body: JSON.stringify(body || {}) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "HTTP " + res.status);
+    let data = null, err = "";
+    await PR.readLines(res, (ev) => { if (ev.done) data = ev.data === undefined ? ev : ev.data; else if (ev.error) err = ev.error; else if (o.on) o.on(ev); });
+    if (data === null) throw new Error(err || PR.t("AI 沒有回答"));
+    return data;
+  };
+
   PR.toast = function (html, action, ms) {
     let t = PR.$("#toast");
     if (!t) { t = PR.el("div", { id: "toast", role: "status" }); document.body.appendChild(t); }

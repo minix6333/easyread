@@ -26,7 +26,7 @@ const UI = {
   folderopen: "folder-open", folderplus: "add-folder", notes: "notebook-minimalistic", doc: "document-text", insert: "paragraph-spacing", textsize: "lucide:a-large-small",
   emphasis: "text-square", caption: "subtitles", check2: "check-circle", circle: "circle", history: "history", words: "text-selection", map: "map-point", globe: "global", linkout: "square-arrow-right-up", websearch: "magnifier-check",
   langs: "translate", cols2: "columns-2", sticky: "sticker-square", unread: "circle-dashed", reading: "circle-dot", chats: "dialog", layers: "layers", summary: "notes-minimalistic", brief: "text-align-left", gauge: "speedometer-middle", origtext: "book-bookmark", notepen: "pen-new-square",
-  scope: "text-selection", mark: "bookmark", markadd: "bookmark-plus", markon: "bookmark-check", pip: "pip", pinoff: "pin-off", chatplus: "chat-round-plus",
+  scope: "text-selection", circleask: "own:circleask", mark: "bookmark", markadd: "bookmark-plus", markon: "bookmark-check", pip: "pip", pinoff: "pin-off", chatplus: "chat-round-plus",
   pen: "pen", eraser: "eraser", shapes: "ruler-cross-pen", line: "lucide:slash", arrow2: "arrow-right-up", tri: "lucide:triangle", stamp: "verified-check", redo2: "undo-right-round", lasso: "lucide:lasso-select",
   present: "presentation-graph", play: "play", pause: "pause", sback: "skip-previous", sfwd: "skip-next", back10: "rewind-10-seconds-back", fwd10: "rewind-10-seconds-forward", stopc: "stop-circle", timer: "stopwatch", spot: "flashlight-on", pointer: "cursor",
   wall: "widget-2", rulerline: "scanner-2", speak: "soundwave", volume: "volume-loud", mic: "microphone-3", micoff: "microphone-3-off", expand: "full-screen", shrink: "quit-full-screen", captions: "subtitles",
@@ -38,6 +38,10 @@ const UI = {
   word: "file-type", sheet: "sheet", html: "file-code", share: "export", diamond: "lucide:diamond", oval: "ellipse", front: "layer-arrow-up", backz: "layer-arrow-down", gridlines: "grid-3x3", diff: "git-diff", camera: "camera", foldall: "chevrons-down-up", unfoldall: "chevrons-up-down",
   template: "widget-4", tagi: "tag", at: "mention-circle", percent: "percent", archive: "archive-minimalistic", fit: "maximize-square-minimalistic", dots9: "grip", linkbox: "square-share-line", listplus: "list-plus", merge: "git-merge", footer: "panel-bottom", spline: "lucide:spline", connector: "routing-2",
   contrast: "contrast", droplets: "waterdrops", blend: "blend", sparkle1: "star-shine", caseaa: "lucide:case-sensitive", ruler: "ruler", waves: "lucide:waves",
+};
+/* 自己畫的（兩套裡都沒有的）：[線條, 實心] */
+const OWN = {
+  circleask: ['<path d="M20.4 11.4c0 3.700-3.900 6.500-8.600 6.500S3 15 3 11s3.900-7.200 8.700-7.200c1.300 0 2.500.2 3.600.6"/><path d="M8.200 17.400c-1.700.9-2.500 2-1.900 3.100"/><path class="d" d="m19 1.900.95 2.650 2.650.95-2.650.95L19 9.100l-.95-2.650-2.650-.95 2.650-.95z"/>', '<path opacity=".5" d="M11.700 3.800C6.900 3.800 3 7 3 11s4.100 6.900 8.800 6.900 8.600-2.800 8.600-6.500c0-1.200-.3-2.300-.9-3.300L19 9.600l-1.500-3.900-3.200-1.200c-.8-.4-1.700-.7-2.600-.7"/><path d="m19 1.900.95 2.650 2.650.95-2.650.95L19 9.100l-.95-2.650-2.650-.95 2.650-.95z"/>'],
 };
 const PICK = [
   ["study", { "graduation-cap": "square-academic-cap", "book-open": "book-2", library: "library", "notebook-pen": "pen-new-square", "pen-line": "pen-2", pencil: "pen", highlighter: "highlighter", bookmark: "bookmark", school: "buildings", presentation: "presentation-graph", languages: "translate", quote: "quote", feather: "feather", scroll: "notes-minimalistic", newspaper: "feed", "file-text": "document-text" }],
@@ -68,6 +72,7 @@ function solid(body) {
   }).replace(/<g>([\s\S]*?)<\/g>/g, "$1");
 }
 function make(name) {
+  if (name.startsWith("own:")) { const [o, f] = OWN[name.slice(4)]; return '<g class="f">' + f + '</g><g class="o">' + o + "</g>"; }
   if (name.startsWith("lucide:")) {
     const file = path.join(LU, name.slice(7) + ".svg"); if (!fs.existsSync(file)) throw new Error("Lucide 沒有：" + name);
     return '<g class="o">' + lines(/<svg[^>]*>([\s\S]*?)<\/svg>/.exec(fs.readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, ""))[1]) + "</g>";

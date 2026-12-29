@@ -148,7 +148,10 @@ def _measure(root: Path) -> list[dict]:
                 w, h = page.get_size()
                 imgs = []
                 for obj in page.get_objects(filter=[c.FPDF_PAGEOBJ_IMAGE], max_depth=3):
-                    l, b, r, t = obj.get_bounds()
+                    at = pdfwork.object_bounds(obj)
+                    if not at:
+                        continue
+                    l, b, r, t = at
                     l, r, b, t = max(0.0, l), min(w, r), max(0.0, b), min(h, t)
                     if r > l and t > b:
                         try:  # 圖本身的內容（原始資料的開頭）：同一張底圖每頁一樣；掃描的每頁位置一樣、內容不一樣

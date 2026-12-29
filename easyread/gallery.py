@@ -17,7 +17,7 @@ from . import derive, paths, pdfwork
 from .log import log
 from .store import Workspace, read_json, write_json_atomic
 
-VERSION = 4
+VERSION = 6
 CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?)|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
 
 
@@ -77,7 +77,7 @@ def _objects(pdf: Path) -> list[dict]:
         for i in range(len(doc)):
             with closing(doc[i]) as page:
                 bounds, rot = page.get_bbox(), page.get_rotation()
-                imgs, vecs, n = [], [], 0
+                imgs, vecs, n, wins = [], [], 0, {}
                 for obj in page.get_objects(max_depth=3):
                     n += 1
                     if n > 6000:  # 向量圖動輒上萬條線：夠看出範圍就好
@@ -85,7 +85,8 @@ def _objects(pdf: Path) -> list[dict]:
                     if obj.type not in (c.FPDF_PAGEOBJ_IMAGE, c.FPDF_PAGEOBJ_PATH):
                         continue
                     try:
-                        b = pdfwork._char_box(obj.get_bounds(), bounds, rot)
+                        at = pdfwork.object_bounds(obj, wins)
+                        b = pdfwork._char_box(at, bounds, rot) if at else None
                     except Exception:  # noqa: BLE001
                         continue
                     if not b:

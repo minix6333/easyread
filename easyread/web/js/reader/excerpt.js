@@ -15,6 +15,7 @@
   const shell = () => (PR.framed && window.parent.easyreadShell) || null;
 
   /* 選的字 → 一塊 Markdown：引文＋出處 */
+  PR.sourceLine = (page) => "—— [" + docTitle().replace(/[\[\]]/g, "") + (page ? PR.t("，第 {page} 頁", { page }) : "") + "](/read/" + PR.pid + (page ? "#page=" + page : "") + ")";
   PR.excerptMd = function (sel) {
     const quote = String((sel && sel.quote) || "").replace(/\s+/g, " ").trim().replace(/\$/g, "\\$");
     if (!quote) return "";
@@ -29,9 +30,12 @@
     return "> " + quote + "\n>\n> —— [" + docTitle().replace(/[\[\]]/g, "") + (page ? PR.t("，第 {page} 頁", { page }) : "") + "](" + url + ")";
   };
 
-  async function addTo(note, md) {
+  /* md 裡的 region:0 是圈起來的那一塊：先請伺服器從 PDF 切好、放進那份筆記自己的圖裡，再換成真的檔名 */
+  const cutIn = async (id, md, region) => (region ? md.replace("region:0", (await PR.api("/api/notes/" + id + "/region", { method: "POST", body: Object.assign({ paper: PR.pid }, region) })).src) : md);
+  async function addTo(note, md, region) {
     const w = shell() ? shell().frameOf("/note/" + note.id) : null;
     try {
+      md = await cutIn(note.id, md, region);
       const live = !!(w && w.PR && w.PR.note && w.PR.note.append && w.PR.note.append(md));
       if (live) {  // 開著的那一份：順便把這份文件記進它的「關聯的文件」
         const n = w.PR.note.st.note, have = (n && n.papers) || [];
@@ -42,18 +46,19 @@
       if (!live && PR.notesChanged) PR.notesChanged();
     } catch (e) { PR.toast(PR.t("沒加成：{msg}", { msg: PR.esc(e.message) })); }
   }
-  async function create(md) {
+  async function create(md, region) {
     try {
-      const n = await PR.api("/api/notes", { method: "POST", body: { title: PR.t("{t} 的摘錄", { t: docTitle() }), body: md + "\n", papers: [PR.pid] } });
+      const n = await PR.api("/api/notes", { method: "POST", body: { title: PR.t("{t} 的摘錄", { t: docTitle() }), body: region ? "" : md + "\n", papers: [PR.pid] } });
+      if (region) await PR.api("/api/notes/" + n.id + "/append", { method: "POST", body: { md: await cutIn(n.id, md, region), paper: PR.pid } });
       PR.ls.set(LAST, n.id);
       if (PR.notesChanged) PR.notesChanged();
       PR.toast(PR.t("已建一份筆記，摘錄放進去了"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 5200);
     } catch (e) { PR.toast(PR.t("沒建成：{msg}", { msg: PR.esc(e.message) })); }
   }
 
-  /* 挑要加到哪一份：at 是選單出現的地方（選的字底下） */
-  PR.excerptMenu = async function (sel, at) {
-    const md = PR.excerptMd(sel);
+  /* 挑要加到哪一份：at 是選單出現的地方（選的字底下）。opts：{md: 直接給要放的內容, region: {page, rect}（md 裡用 region:0 代表那張圖）} */
+  PR.excerptMenu = async function (sel, at, opts) {
+    const md = (opts && opts.md) || PR.excerptMd(sel), region = opts && opts.region;
     if (!md) return;
     let notes = [];
     try { notes = (await PR.api("/api/notes")).items || []; } catch (e) { /* 取不到清單：至少還能建新的 */ }
@@ -62,9 +67,9 @@
     const rank = (n) => (open.has(n.id) ? 2 : 0) + (n.id === last ? 1 : 0);
     notes.sort((a, b) => rank(b) - rank(a) || String(b.updated).localeCompare(String(a.updated)));
     const icon = (n) => (n.icon && PR.hasIcon("l-" + n.icon) ? "l-" + n.icon : PR.hasIcon("notes") ? "notes" : "notebook");
-    PR.menu(at, [{ head: PR.t("加到筆記") }, { label: PR.t("新筆記"), icon: "plus", fn: () => create(md) }].concat(
+    PR.menu(at, [{ head: PR.t("加到筆記") }, { label: PR.t("新筆記"), icon: "plus", fn: () => create(md, region) }].concat(
       notes.length ? ["-"] : [],
-      notes.slice(0, 8).map((n) => ({ label: n.title || PR.t("未命名筆記"), icon: icon(n), checked: open.has(n.id), fn: () => addTo(n, md) }))));
+      notes.slice(0, 8).map((n) => ({ label: n.title || PR.t("未命名筆記"), icon: icon(n), checked: open.has(n.id), fn: () => addTo(n, md, region) }))));
   };
 
   /* 拖：選著字開始拖的時候，把摘錄的 Markdown 一起帶上（文字本身瀏覽器會自己帶，拖到問 AI 的輸入框那條路照舊） */

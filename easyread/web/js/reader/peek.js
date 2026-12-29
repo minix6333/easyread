@@ -42,6 +42,7 @@
 
   let hover = null, hoverPage = null, showT = 0, raf = 0, last = null, cur = null, pinned = false;
   document.addEventListener("mousemove", (e) => {
+    if (e.altKey || (document.body.classList.contains("loupe-on") || document.body.classList.contains("touring"))) return;  // 按著 ⌥：在放大、在圈，不要跳預覽
     last = e;
     if (!raf) raf = requestAnimationFrame(onMove);
   }, { passive: true });

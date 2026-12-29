@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -578,6 +578,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
             return self._json(200, {**activity.home(lib), "web": webext.recent(lib), "sheet_todos": sheets.todos(lib.root)})
+        if path == "/api/exams":  # 考卷（exam.py）
+            return self._json(200, {"items": exam.listing(lib.root)})
+        if path.startswith("/api/exams/"):
+            return self._json(200, exam.get(lib.root, path.split("/")[3]))
         if path == "/api/cards":  # 整個文獻庫的複習卡：每份幾張、幾張到期（cards.py）
             return self._json(200, cards.overview(lib))
         if path == "/api/cards/queue":  # 現在要複習的卡（到期的），ids=只看那幾份
@@ -661,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"cards": cards.items(ws)})
             if action == "lexicon":  # 術語與符號表（lexicon.py）
                 return self._json(200, lexicon.load(ws))
+            if action == "tours":  # 帶看過的頁（closeup.py）
+                return self._json(200, closeup.tours(ws))
             if action == "insight":  # AI 做的逐頁導讀、重點句、心智圖（insight.py）：有什麼就回什麼
                 return self._json(200, {k: insight.load(ws, k) for k in insight.KINDS})
             if action == "gallery":  # 整份的圖和表（圖表集；gallery.py）
@@ -850,6 +856,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self._body() or b"{}")
             activity.ping(lib.root, body.get("sec") or 0, str(body.get("doc") or ""), body.get("words") or 0, str(body.get("day") or ""))
             return self._json(200, {"ok": True})
+        if path == "/api/exams" or path.startswith("/api/exams/"):
+            return exam.handle_post(self, lib, path.split("/")[3:], json.loads(self._body() or b"{}"))
         if path.startswith("/api/sheets"):  # 快速記事（sheets.py）
             return self._sheets_post(lib, path)
         if path == "/api/notes":  # 新筆記
@@ -888,6 +896,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, notes.duplicate(lib.root, nid))
             if action == "append":  # 在最後接一段（閱讀頁的「加到筆記」）
                 return self._json(200, notes.append(lib.root, nid, body.get("md") or "", body.get("paper") or ""))
+            if action == "region":  # 閱讀頁圈起來的一塊：從 PDF 切好，放進這份筆記自己的圖裡
+                src = lib.ws(str(body.get("paper") or ""))
+                if not src:
+                    raise ValueError(tr("找不到這份文件"))
+                cut = src.root / clips.region(src.root, body.get("page"), body.get("rect"))
+                return self._json(200, {"src": notes.clip(lib.root, nid, cut.read_bytes(), "image/png")})
             if action == "ai":  # 筆記 AI（edit / write），串流
                 n = notes.get(lib.root, nid)
                 if not n:
@@ -1009,6 +1023,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"threads": chat_store.threads(ws)})
             if action == "audio":  # 錄音：記時間點、收好、改名、刪掉
                 return self._json(200, audio.change(ws, body))
+            if action == "closeup" and len(parts) > 5:  # 圈起來的一塊：抄公式和表格、拆公式；這一頁帶著看（closeup.py）
+                return closeup.handle(self, ws, parts[5], body)
             if action == "insight" and len(parts) > 5:  # 請 AI 做導讀／重點句／心智圖：一段一段送回來
                 return insight.handle(self, ws, parts[5], body)
             if action == "lexicon":  # 請 AI 整理術語與符號（build），或拿掉一條（delete, t）

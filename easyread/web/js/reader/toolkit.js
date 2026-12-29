@@ -12,6 +12,10 @@
     ["wall", "wall", PR.t("頁面牆"), () => PR.wall(), null, () => PR.wall, 1],
     ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
     ["ink", "pen", PR.t("畫筆"), () => PR.toggleInk(), () => PR.inkMode && PR.inkMode(), () => PR.toggleInk && pdf(), 1],
+    ["tour", "pointer", PR.t("帶看"), () => PR.toggleTour(), () => PR.tourOn && PR.tourOn(), () => PR.toggleTour && server() && pdf()],
+    ["circle", "circleask", PR.t("圈起來問"), () => PR.toggleCircle(), () => PR.circleMode && PR.circleMode(), () => PR.toggleCircle && pdf()],
+    ["loupe", "zoomIn", PR.t("放大鏡"), () => PR.toggleLoupe(), () => PR.loupeOn && PR.loupeOn(), () => PR.toggleLoupe && pdf()],
+    ["clip", "clip", PR.t("夾頁"), () => PR.clipPage(), () => PR.clips && PR.clips().some((c) => c.p === PR.pdfPage()), () => PR.clipPage && pdf()],
     ["skim", "highlighter", PR.t("AI 畫重點"), () => PR.toggleSkim(), () => PR.skimOn && PR.skimOn(), () => PR.toggleSkim && server()],
     ["gist", "summary", PR.t("精簡"), () => PR.toggleGist(), () => !!(PR.gistOn && PR.gistOn()), () => PR.toggleGist && server() && !pdf()],
     ["mind", "mind", PR.t("心智圖"), () => PR.openMind(), null, () => PR.openMind && server()],
@@ -25,11 +29,11 @@
     ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
     ["recall", "eye", PR.t("背誦"), () => PR.toggleRecall(), () => PR.recallOn && PR.recallOn(), () => PR.toggleRecall],
     ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
-    ["quiz", "l-brain", PR.t("考考我"), () => { PR.toggleChat(true); setTimeout(() => { const b = PR.$('#chatpanel [data-c="quiz"]'); if (b) b.click(); else PR.chatQuiz && PR.chatQuiz(); }, 350); }, null, () => PR.canChat && PR.canChat() && PR.feature("chat")],
+    ["quiz", "todo", PR.t("考卷"), () => PR.openExam({ docs: [PR.pid], title: PR.titles ? PR.titles(PR.state.paper.meta || {}).short : "" }), null, () => PR.openExam && PR.canChat && PR.canChat() && PR.feature("chat")],
     ["export", "exportfile", PR.t("帶走"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
   ].filter((t) => t[5]());
   let box = null, at = -1;
-  const key = (id) => { const k = PR.keyOf(id); return k ? "<kbd>" + k + "</kbd>" : ""; };
+  const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
   function tiles() {
     return TOOLS().map(([id, icon, name, , onNow, , big], i) => '<button class="tk-t' + (big ? " big" : "") + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" style="--i:' + i + '"><span class="ic">' + PR.icon(icon) + "</span><span class=\"nm\">" + name + "</span>" + key(id) + "</button>").join("");
   }

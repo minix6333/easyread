@@ -12,7 +12,7 @@
     document.head.append(el);
   }));
   /* 文獻庫那一頁平常沒有載 Markdown 和公式的程式：第一次複習時才載 */
-  const ready = () => (PR.md ? Promise.resolve() : Promise.all([need("/web/vendor/katex/katex.min.css", true), need("/web/vendor/katex/katex.min.js").then(() => need("/web/js/common/markup.js"))]));
+  const ready = PR.mathReady = () => (PR.md ? Promise.resolve() : Promise.all([need("/web/vendor/katex/katex.min.css", true), need("/web/vendor/katex/katex.min.js").then(() => need("/web/js/common/markup.js"))]));
   const md = (s) => (PR.md ? PR.md(s || "", { cite: false, xref: false }) : PR.esc(s || ""));
   const GRADES = () => [[1, PR.t("再一次")], [2, PR.t("困難")], [3, PR.t("良好")], [4, PR.t("簡單")]];
 

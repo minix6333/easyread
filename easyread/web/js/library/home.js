@@ -53,8 +53,9 @@
     return (show.length ? '<div class="tds">' + show.map(L.todoRow).join("") + "</div>" : none("checks", t("都做完了"))) + (all.length > show.length ? '<button type="button" class="hm-more" data-h="todos">' + t("還有 {n} 件", { n: all.length - show.length }) + ic("next") + "</button>" : "");
   }
   function wReview() {
-    if (!cards || !cards.cards) return none("l-brain", t("在文件或筆記裡做複習卡，到期時會出現在這裡"));
-    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期了") : t("今天沒有到期的")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>";
+    const exam = PR.openExam ? '<button type="button" class="hr-x" data-exam>' + PR.icon("todo", "sm") + t("考卷") + "</button>" : "";
+    if (!cards || !cards.cards) return none("l-brain", t("在文件或筆記裡做複習卡，到期時會出現在這裡")) + exam;
+    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期了") : t("今天沒有到期的")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>" + exam;
   }
   function wNotes() {
     const list = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated))).slice(0, 7);
