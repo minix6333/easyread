@@ -1,7 +1,7 @@
 // 開發用：瀏覽器擴充功能從頭到尾跑一次（真的 Chrome／Edge，沒有視窗、自己的暫存設定，不碰你平常用的那一個）。
 //   node scripts/ext_check.mjs --base http://127.0.0.1:8795 [--ext 資料夾] [--bin 瀏覽器] [--shots 資料夾]
 // --base 是測試用的 FOLI（隔離的文獻庫）：會加一份小論文進去，測完刪掉。沒裝瀏覽器就說一聲跳過。
-// 檢查：點連結直接用 FOLI 開（網址看得出來的、看不出來的）、畫線和筆記、沒開 FOLI 也能讀、加入後筆記跟過去、兩邊同步、
+// 檢查：在原本的分頁裡用 FOLI 開、網址不變（網址看得出來的、看不出來的）、外部 AI 在側邊欄、畫線和筆記、沒開 FOLI 也能讀、加入後筆記跟過去、兩邊同步、
 //       有密碼、開不了、不是 PDF、下載的不攔、背景程式被收掉再開。
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -16,7 +16,7 @@ const BIN = arg("bin", "") || ["/Applications/Google Chrome.app/Contents/MacOS/G
 if (!BIN) { console.log("沒有 Chrome 或 Edge，跳過"); process.exit(0); }
 const T = fs.mkdtempSync(path.join(os.tmpdir(), "foli-extcheck-")), t0 = Date.now(), sleep = (ms) => new Promise((f) => setTimeout(f, ms));
 let ok = 0, bad = 0;
-const check = (n, v, d) => { v ? ok++ : bad++; if (!v) console.log("FAIL  " + n + "  → " + JSON.stringify(d === undefined ? null : d).slice(0, 500)); };
+const check = (n, v, d) => { if (process.env.DBG) console.log(((Date.now() - t0) / 1000).toFixed(1) + "s " + n); v ? ok++ : bad++; if (!v) console.log("FAIL  " + n + "  → " + JSON.stringify(d === undefined ? null : d).slice(0, 500)); };
 const bye = (c) => { try { chrome && chrome.kill(); } catch (e) { /* 關了 */ } site.close(); setTimeout(() => { fs.rmSync(T, { recursive: true, force: true }); process.exit(c); }, 300); };
 setTimeout(() => { console.log("TIMEOUT"); bye(3); }, 85000).unref();
 
@@ -56,22 +56,26 @@ const S = "http://localhost:" + site.address().port;
 let ext = arg("ext", "");
 if (!ext) { ext = T + "/ext"; execFileSync(PY, [path.join(ROOT, "scripts/build_ext.py"), ext], { stdio: "ignore" }); }
 const chrome = spawn(BIN, ["--headless=new", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "--user-data-dir=" + T + "/profile", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--use-mock-keychain", "--password-store=basic", "--window-size=1440,900", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-const wait = new Map(), subs = new Set(); let seq = 0, buf = "";
+const wait = new Map(), subs = new Set(); let seq = 0, buf = "", quick = false;
 chrome.stdio[4].setEncoding("utf8");
 chrome.stdio[4].on("data", (d) => { buf += d; let i; while ((i = buf.indexOf("\0")) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); const w = m.id && wait.get(m.id); if (w) { wait.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); } else for (const f of subs) f(m); } });
-const send = (method, params = {}, sessionId) => new Promise((a, b) => { const id = ++seq; wait.set(id, [a, b]); chrome.stdio[3].write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + "\0"); });
+/* 換頁的那一刻問的話，那一格可能已經不在了、永遠不回答：最多等八秒 */
+const send = (method, params = {}, sessionId) => new Promise((a, b) => { const id = ++seq, h = setTimeout(() => { wait.delete(id); b(new Error("沒有回答 " + method)); }, quick ? 900 : 8000); wait.set(id, [(x) => { clearTimeout(h); a(x); }, (e) => { clearTimeout(h); b(e); }]); chrome.stdio[3].write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + "\0"); });
 const targets = async () => (await send("Target.getTargets", { filter: [{}] })).targetInfos;
 async function attach(targetId) {
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }), ctx = new Map(), errs = [], s = (m, a) => send(m, a, sessionId);
   subs.add((m) => { if (m.sessionId !== sessionId) return; if (m.method === "Runtime.executionContextCreated") { const c = m.params.context; if (c.auxData && c.auxData.isDefault) ctx.set(c.auxData.frameId, c.id); } if (m.method === "Runtime.executionContextsCleared") ctx.clear(); if (m.method === "Runtime.exceptionThrown") errs.push((m.params.exceptionDetails.exception || {}).description || m.params.exceptionDetails.text); });
   await s("Runtime.enable"); await s("Page.enable").catch(() => {});
   const ev = async (expression, contextId) => { const x = await s("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true, ...(contextId ? { contextId } : {}) }); if (x.exceptionDetails) throw new Error((x.exceptionDetails.exception || {}).description || x.exceptionDetails.text); return x.result.value; };
-  const inner = async (e) => { const walk = (n) => [n.frame, ...(n.childFrames || []).flatMap(walk)], f = walk((await s("Page.getFrameTree")).frameTree).find((x) => /[?&]in=1/.test(x.url) && ctx.has(x.id)); if (!f) throw new Error("還沒有閱讀頁"); return ev(e, ctx.get(f.id)); };
-  const until = async (e, ms = 12000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(60)) if (await inner("!!(" + e + ")").catch(() => false)) return true; return false; };
+  const deep = async (e) => { const walk = (n) => [n.frame, ...(n.childFrames || []).flatMap(walk)], f = walk((await s("Page.getFrameTree")).frameTree).find((x) => /[?&]in=1/.test(x.url) && ctx.has(x.id)); if (!f) throw new Error("還沒有閱讀頁"); return ev(e, ctx.get(f.id)); };
+  /* 閱讀頁多半在原本那個 PDF 分頁裡（另一個行程的 iframe），也可能整個分頁就是擴充功能的頁面 */
+  const kids = new Map(), viewer = async () => { const k = (await targets()).filter((t) => t.type === "iframe" && t.url.startsWith("chrome-extension://") && t.url.includes("/read/") && (!t.parentFrameId || t.parentFrameId === targetId)).pop(); if (!k) return null; if (!kids.has(k.targetId)) kids.set(k.targetId, await attach(k.targetId)); return kids.get(k.targetId); };
+  const inner = async (e) => { const v = await viewer(); return v ? v.deep(e) : deep(e); };
+  const until = async (e, ms = 12000) => { quick = true; try { for (const t = Date.now(); Date.now() - t < ms; await sleep(60)) if (await inner("!!(" + e + ")").catch(() => false)) return true; return false; } finally { quick = false; } };
   const mouse = (type, x, y, down) => s("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !down ? "none" : "left", buttons: down || type === "mousePressed" ? 1 : 0, clickCount: type === "mouseMoved" ? 0 : 1 });
   const drag = async (x0, y0, x1, y1) => { await mouse("mouseMoved", x0, y0); await mouse("mousePressed", x0, y0); for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12, true); await sleep(8); } await mouse("mouseReleased", x1, y1); await sleep(350); };
   const shot = async (n) => { if (shots) fs.writeFileSync(path.join(shots, n + ".png"), Buffer.from((await s("Page.captureScreenshot", { format: "png" })).data, "base64")); };
-  return { s, ev, inner, until, drag, shot, errs, targetId, go: (url) => s("Page.navigate", { url }), type: async (t) => { for (const text of t) await s("Input.insertText", { text }); }, enter: async () => { for (const type of ["keyDown", "keyUp"]) await s("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); } };
+  return { s, ev, deep, viewer, inner, until, drag, shot, errs, targetId, go: (url) => s("Page.navigate", { url }), type: async (t) => { for (const text of t) await s("Input.insertText", { text }); }, enter: async () => { for (const type of ["keyDown", "keyUp"]) await s("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); } };
 }
 const id = (await send("Extensions.loadUnpacked", { path: ext })).id;
 check("編號是固定的那一個", id === "dcfpahpmmhmmnbcfohndnadcddfmlbmb", id);
@@ -84,7 +88,7 @@ const page = await attach((await send("Target.createTarget", { url: "about:blank
 
 let t = Date.now(); await page.go(S + "/a.pdf"); check("點 PDF 的網址直接用 FOLI 開", await page.until(READY)); const first = Date.now() - t;
 await sleep(500); await page.shot("ext-1"); const pid = await page.inner("PR.pid");
-check("網址換成文件的編號", new RegExp("/read/" + pid + "$").test(await page.ev("location.href")), await page.ev("location.href"));
+check("在原本的分頁裡：網址不變", (await page.ev("location.href")) === S + "/a.pdf", await page.ev("location.href")); check("分頁的標題換成論文的", /Extension Check Paper/.test(await page.ev("document.title")), await page.ev("document.title"));
 check("目錄從 PDF 認出來", (await page.inner("fetch('/api/p/'+PR.pid+'/links').then(r=>r.json()).then(d=>(d.toc||[]).length)")) >= 0);
 await J("/api/p/" + pid + "/delete", {}).catch(() => {});  // 上次測到一半留下來的
 const spot = (n) => page.inner(`(()=>{const e=[...document.querySelectorAll('.pv-text span')].filter(x=>x.textContent.length>40)[${n}],r=e.getBoundingClientRect(),f=window.frameElement.getBoundingClientRect();return{x:f.left+r.left,y:f.top+r.top+r.height/2,w:r.width}})()`);
@@ -105,15 +109,17 @@ if (process.env.DBG) console.log("ops後", (await notes()).map((n) => n.id), awa
 await page.inner("PR.poll&&PR.poll()"); let got = false; for (let i = 0; i < 24 && !got; i++) { await sleep(400); got = await page.inner("fetch('/api/p/'+PR.pid+'/versions').then(()=>fetch('/api/p/'+PR.pid+'/part/reader')).then(r=>r.json()).then(d=>!!d.data.notes.fromapp1)"); }
 if (process.env.DBG) console.log(await page.inner("Promise.all([fetch('/api/p/'+PR.pid+'/versions').then(r=>r.text()),fetch('/api/ext/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:PR.pid})}).then(r=>r.text())])"), W.errs);
 check("程式那邊寫的，瀏覽器裡看得到", got); await page.shot("ext-2");
-check("閱讀頁沒有錯誤", !page.errs.length, page.errs.slice(0, 3));
+{ const v = await page.viewer(), e = page.errs.concat(v ? v.errs : []); check("閱讀頁沒有錯誤", !e.length, e.slice(0, 3)); }
 
 await page.go(S + "/view"); check("網址看不出是 PDF 的也接得到", await page.until(READY));
 await page.go(S + "/locked.pdf"); check("有密碼的會問", await page.until("document.querySelector('.xt-fail input[type=password]')")); await page.inner("document.querySelector('.xt-fail input').focus()"); await page.type("abc123"); await page.enter(); check("密碼對了就開", await page.until(READY));
-await page.go(S + "/login.pdf"); check("給的是網頁：說清楚", await page.until("document.querySelector('.xt-fail')&&/網頁|web page/.test(document.querySelector('.xt-fail').textContent)"));  // i18n-ok
-await page.go(S + "/none.pdf"); check("沒有這個檔案：說清楚", await page.until("document.querySelector('.xt-fail')&&/404/.test(document.querySelector('.xt-fail').textContent)"));
-await W.ev("chrome.storage.local.set({skip:['localhost']})"); await page.inner("fetch('/api/ext/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({set:{skip:['localhost']}})})"); await page.go(S + "/a.pdf"); await sleep(900); check("說好不要的網站就不攔", !/chrome-extension/.test(await page.ev("location.href").catch(() => "")), await page.ev("location.href").catch(() => "")); await W.ev("chrome.storage.local.set({skip:[]})");
+for (const [u, re, what] of [["/login.pdf", /Sign in/, "給的是登入頁：讓它顯示，登入完就看得到"], ["/none.pdf", /A paper/, "沒有這個檔案：顯示網站自己說的"]]) { await page.go(S + u); await sleep(500); check(what, re.test(await page.ev("document.body.innerText")) && !(await page.ev("document.querySelector('iframe')&&1")), await page.ev("document.body.innerHTML.slice(0,200)")); }
+await page.go("chrome-extension://" + id + "/open?" + S + "/login.pdf"); check("從擴充功能的頁面開、抓到的是網頁：說清楚", await page.until("document.querySelector('.xt-fail')&&/網頁|web page/.test(document.querySelector('.xt-fail').textContent)"));  // i18n-ok
+await page.inner("fetch('/api/ext/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({set:{skip:['localhost']}})}).then(r=>r.status)"); await page.go(S + "/a.pdf"); await sleep(900); check("說好不要的網站：留著瀏覽器自己的檢視器，只有右下角一顆", (await page.ev("!document.querySelector('iframe')&&document.body.lastElementChild.tagName==='DIV'").catch(() => false)), await page.ev("document.body.innerHTML.slice(0,200)").catch(() => "")); await W.ev("chrome.storage.local.set({skip:[]})");
 await send("Target.closeTarget", { targetId: W.targetId }).catch(() => {}); await sleep(500);
-await page.go("chrome-extension://" + id + "/read/" + pid); check("背景程式被收掉之後照樣開得起來", await page.until(READY));
+await page.go("chrome-extension://" + id + "/read/" + pid); check("背景程式被收掉之後照樣開得起來（擴充功能自己的頁面）", await page.until(READY));
+await page.go(S + "/a.pdf"); await page.until(READY); await page.inner("document.querySelector('#xtDock').click()"); let sd = null; for (let i = 0; i < 40 && !sd; i++) { await sleep(150); sd = (await targets()).find((x) => x.url.includes("/side.html")); } check("外部 AI 開在瀏覽器的側邊欄", !!sd);
+if (sd) { const q = await attach(sd.targetId); let seen = ""; for (let i = 0; i < 40 && !/Extension Check Paper/.test(seen); i++) { await sleep(150); seen = await q.ev("(document.querySelector('#sdoc')||{}).textContent||''").catch(() => ""); } check("側邊欄寫著正在看哪一篇", /Extension Check Paper/.test(seen), seen); check("側邊欄沒有錯誤", !q.errs.length, q.errs.slice(0, 3)); }
 await J("/api/p/" + pid + "/delete", {});
 console.log(`== ${ok} ok, ${bad} fail  第一次打開 ${first} ms，共 ${Math.round((Date.now() - t0) / 1000)} 秒`);
 bye(bad ? 1 : 0);

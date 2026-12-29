@@ -156,7 +156,7 @@ class Build(unittest.TestCase):
         self.assertNotIn("debugger", self.m["permissions"])
 
     def test_pages_load_only_files_that_exist_and_have_no_inline_script(self):
-        for page in ("reader.html", "frame.html", "shelf.html", "popup.html", "away.html"):
+        for page in ("reader.html", "frame.html", "side.html", "shelf.html", "popup.html", "away.html"):
             html = (self.out / page).read_text(encoding="utf-8")
             for src in re.findall(r'(?:src|href)="(/[^"#?]+\.(?:js|css|svg|png|webp))"', html):
                 self.assertTrue((self.out / src.lstrip("/")).is_file(), f"{page}: {src}")

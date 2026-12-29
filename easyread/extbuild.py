@@ -53,20 +53,37 @@ def reader_page(lang: str) -> tuple[str, str, str]:
     return i18n.inject(html, lang), _bundle(js), "\n".join(f"/* {c} */\n" + (WEB / c).read_text(encoding="utf-8").rstrip() for c in css)
 
 
-def frame_page(lang: str) -> tuple[str, str, str]:
-    """外殼 frame.html：從 web/shell.html 改——分頁列、總覽、快速開啟是程式才要的，換成擴充功能自己的小外殼。"""
+NOT_SHELL = ("js/shell.js", "js/palette.js", "js/overview.js", "js/shell-fx.js", "js/shell-sheets.js", "js/common/prepaint.js")  # 分頁列、總覽、快速開啟、快速記事：程式才要的
+
+
+def _shell_page(lang: str, name: str, js: str, keep: tuple = ()) -> tuple[str, str]:
+    """從 web/shell.html 改的一頁：樣式照舊，程式換成打包好的那一支。"""
     html = (WEB / "shell.html").read_text(encoding="utf-8")
-    skip = ("js/shell.js", "js/palette.js", "js/overview.js", "js/shell-fx.js", "js/common/prepaint.js")
-    js = [s for s in _scripts(html) if s not in skip]
-    at = js.index("js/dock-ai.js")
     css = re.findall(r'<link rel="stylesheet" href="/web/(css/[^"]+)">', html)
     html = re.sub(r'<link rel="stylesheet" href="/web/css/[^"]+">\n', "", html)
     html = re.sub(r'<script src="/web/[^"]+"></script>\n', "", html)
-    html = html.replace('<div id="boot" aria-hidden="true"><i class="foli-mark hero"></i></div>\n', "").replace('<div id="tabs" role="tablist"></div>\n', "")
+    for x in ('<div id="boot" aria-hidden="true"><i class="foli-mark hero"></i></div>\n', '<div id="tabs" role="tablist"></div>\n', '<div id="panes"></div>\n', '<div id="frames"></div>\n'):
+        if not any(k in x for k in keep):
+            html = html.replace(x, "")
     html = html.replace("</head>", '<link rel="stylesheet" href="/web/css/ext-frame.css">\n<link rel="stylesheet" href="/ext/shell.css">\n<script src="/web/js/common/prepaint.js"></script>\n</head>', 1)
-    html = html.replace("</body>", '<script src="/web/js/ext-frame.js"></script>\n<script src="/ext/shell.js"></script>\n</body>', 1)
-    code = _bundle(js[:at]) + "\n/* ext/page/webview.js */\n" + (EXT / "page/webview.js").read_text(encoding="utf-8") + "\n;" + _bundle(js[at:])
-    return i18n.inject(html, lang), code, "\n".join(f"/* {c} */\n" + (WEB / c).read_text(encoding="utf-8").rstrip() for c in css)
+    html = html.replace("<body>", f'<body class="{name}">', 1)
+    html = html.replace("</body>", "".join(f'<script src="{x}"></script>\n' for x in js.split()) + "</body>", 1)
+    return i18n.inject(html, lang), "\n".join(f"/* {c} */\n" + (WEB / c).read_text(encoding="utf-8").rstrip() for c in css)
+
+
+def frame_page(lang: str) -> tuple[str, str, str]:
+    """閱讀頁的外框 frame.html：底下的流體，加上和側邊欄說話的那一支（page/shell.js）。外部 AI 不在這裡，在 side.html。"""
+    js = [s for s in _scripts((WEB / "shell.html").read_text(encoding="utf-8")) if s not in NOT_SHELL and not s.startswith("js/dock")]
+    html, css = _shell_page(lang, "xframe-page", "/web/js/ext-frame.js /ext/shell.js", ("frames", "panes"))  # panes：閱讀頁靠它認出自己在外殼裡（frame-bridge.js）
+    return html, _bundle(js), css
+
+
+def side_page(lang: str) -> tuple[str, str]:
+    """瀏覽器側邊欄的外部 AI side.html：程式右邊那一欄的幾支照原樣用；前面先放 webview.js（瀏覽器裡沒有桌面版的 <webview>，做一個一樣的）。"""
+    js = [s for s in _scripts((WEB / "shell.html").read_text(encoding="utf-8")) if s not in NOT_SHELL]
+    at = js.index("js/dock-ai.js")
+    html, _ = _shell_page(lang, "xside", "/web/js/ext-side.js /ext/side.js")
+    return html, _bundle(js[:at]) + "\n/* ext/page/webview.js */\n" + (EXT / "page/webview.js").read_text(encoding="utf-8") + "\n;" + _bundle(js[at:])
 
 
 def manifest() -> dict:
@@ -88,7 +105,8 @@ def build(dest: Path, lang: str | None = None) -> Path:
             shutil.copy2(WEB / f, tmp / "web" / f)
         html, js, css = reader_page(lang)
         fhtml, fjs, fcss = frame_page(lang)
-        for rel, text in {"frame.html": fhtml, "web/js/ext-frame.js": fjs, "web/css/ext-frame.css": fcss, "reader.html": html, "web/js/ext.js": js, "web/css/ext.css": css, "web/js/common/prepaint.js": (WEB / "js/common/prepaint.js").read_text(encoding="utf-8")}.items():
+        shtml, sjs = side_page(lang)
+        for rel, text in {"side.html": shtml, "web/js/ext-side.js": sjs, "frame.html": fhtml, "web/js/ext-frame.js": fjs, "web/css/ext-frame.css": fcss, "reader.html": html, "web/js/ext.js": js, "web/css/ext.css": css, "web/js/common/prepaint.js": (WEB / "js/common/prepaint.js").read_text(encoding="utf-8")}.items():
             p = tmp / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding="utf-8")
@@ -99,6 +117,7 @@ def build(dest: Path, lang: str | None = None) -> Path:
         shutil.copytree(EXT / "_locales", tmp / "_locales")
         shutil.copy2(EXT / "bg.js", tmp / "bg.js")
         shutil.copy2(EXT / "guest.js", tmp / "guest.js")
+        shutil.copy2(EXT / "inplace.js", tmp / "inplace.js")
         # 放進網頁的那一支不能用模組：把認網址的那幾個函式直接接在前面，包在一起不外漏
         sites = re.sub(r"^export (?=function|const)", "", (EXT / "lib/sites.js").read_text(encoding="utf-8"), flags=re.M)
         (tmp / "site.js").write_text("(function () {\n" + sites + "\n" + (EXT / "site.js").read_text(encoding="utf-8") + "\n})();\n", encoding="utf-8")

@@ -98,6 +98,6 @@
     port.postMessage({ id: q.id, r: how, err });
   }
 
-  if (inside) return connect("foli-guest");
+  if (inside) return connect("foli-guest#" + (/^foli-/.test(window.name) ? window.name : ""));
   if (window === window.top) chrome.runtime.sendMessage({ foli: "guest" }).then((r) => { if (r && r.viewer) connect("foli-guest:" + r.viewer); }, () => {});
 })();

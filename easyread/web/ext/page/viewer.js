@@ -25,8 +25,9 @@
   const group = $(".topbar .bar-group");
   group.before(add);
   group.after(dock);
+  const leave = () => (outer() && outer().leave) || { native: (url) => api("native", { key: X.key, url }) }, again = () => window.parent.location.reload();
   const outer = () => { try { return window.parent !== window && window.parent.PR; } catch (e) { return null; } };
-  dock.addEventListener("click", () => { const o = outer(); if (o && o.dock) o.dock.toggle(); });
+  dock.addEventListener("click", () => { const o = outer(); if (o && o.side) o.side.toggle(); });  // 瀏覽器的側邊欄（page/shell.js）
   add.addEventListener("click", (e) => {
     e.stopPropagation();
     if (info && info.where === "library") return PR.menu(add, [
@@ -100,7 +101,7 @@
       m.title_en && { label: t("複製 BibTeX"), icon: "quote", fn: () => copy(bib(), t("BibTeX 複製好了")) },
       { label: t("下載 PDF"), icon: "download", fn: () => { const a = PR.el("a", { href: "/p/" + key() + "/source.pdf", download: (m.title_en || "paper").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80) + ".pdf" }); a.click(); } },
       "-",
-      { label: t("改用瀏覽器原本的檢視器"), icon: "browser", fn: () => api("native", { key: X.key, url }) },
+      { label: t("改用瀏覽器原本的檢視器"), icon: "browser", fn: () => leave().native(url) },
       h && { label: t("{h} 的 PDF 都不要用 FOLI 開", { h }), icon: "eyeoff", fn: async () => { await api("skip", { host: h, on: true }); PR.toast(t("以後 {h} 的 PDF 用瀏覽器原本的方式開", { h: PR.esc(h) }), { label: t("还原"), fn: () => api("skip", { host: h, on: false }) }, 6000); } },
       "-",
       { label: info && info.on ? t("到 FOLI") : t("打開 FOLI"), icon: "home", fn: launch },
@@ -146,12 +147,12 @@
     body.classList.add("xt-failed");
     card.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-xf]"); if (!b) return;
-      if (b.dataset.xf === "native") return api("native", { key: X.key, url });
-      if (b.dataset.xf === "shelf") return (window.top.location.href = "/");
-      await api("retry", { key: X.key }); window.top.location.reload();
+      if (b.dataset.xf === "native") return leave().native(url);
+      if (b.dataset.xf === "shelf") return void window.open("/", "_blank");
+      await api("retry", { key: X.key }); again();
     });
     const f = card.querySelector("form");
-    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return window.top.location.reload(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); card.querySelector("p").textContent = t("密碼不對，再試一次"); f.querySelector("input").select(); }); }
+    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return again(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); card.querySelector("p").textContent = t("密碼不對，再試一次"); f.querySelector("input").select(); }); }
   }
   /* 閱讀頁自己讀不到時只會寫一行字：換成看得懂的卡片。這支比 main.js 晚跑，可能在這之前就已經失敗了 */
   async function why() {
@@ -172,7 +173,7 @@
       const c = PR.el("div", { class: "xt-need" }, '<i class="xt-mark lg"></i><h3>' + t("AI 在 FOLI 裡") + "</h3><p>" + t("打開 FOLI，這裡就能問；它會讀整份 PDF 和你畫的線。") + '</p><button class="btn primary" data-xn="go">' + t("打開 FOLI") + '</button><button class="btn" data-xn="ext">' + ic("globe") + t("先用 ChatGPT、Claude") + "</button>");
       p.append(c);
       if (!p._keep) { p._keep = new MutationObserver(() => { if (!X.on && !p.querySelector(":scope > .xt-need")) p.append(c); }); p._keep.observe(p, { childList: true }); }  // 面板重畫時會把它清掉
-      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等 FOLI 打開"); launch(); } else { const o = outer(); if (o && o.dock) o.dock.toggle(true); } });
+      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等 FOLI 打開"); launch(); } else { const o = outer(); if (o && o.side) o.side.toggle(true); } });
     }
     if (on && PR.chatModel && PR.chatModel.reload && !X.gated) { X.gated = true; }
   }

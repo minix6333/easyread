@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
   if (p === "/") return e.respondWith(page("shelf.html"));
 });
 /* 從網頁點過來的：網址接在問號後面，原樣（不編碼）。先開始抓 PDF，再把畫面換成閱讀頁——兩件事同時進行 */
-async function enter(u) {
+async function enter(u) {  // 也可能是原本那個 PDF 分頁裡的一格（inplace.js）
   const url = sites.pdfUrl(u.href.slice(u.href.indexOf("?") + 1).replace(/^u=/, "").replace(/^(https?)%3A/i, (m, s) => s + ":")), clean = url.replace(/#.*$/, "");
   if (!/^https?:\/\//.test(clean)) return page("shelf.html");
   const key = await docs.keyOf(clean), kv = await db.get("kv", "url:" + key);
@@ -32,13 +32,14 @@ async function enter(u) {
 
 /* ---------- 閱讀頁叫的：要動到分頁、視窗的 ---------- */
 Object.assign(api.acts, {
-  async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await nav.native(b.tab || tab.id, url); },
+  /* 擴充功能自己的分頁要改用瀏覽器原本的：把這個分頁帶去那份 PDF 的網址，跟 inplace.js 說這一次不要換 */
+  async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await goPdf(tab.id, url, "native"); return { ok: !!url }; },
   async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); if (b.set.embed) await nav.embeds(); } return nav.settings(); },
   clean: async () => { let n = 0; for (const d of await db.all("docs")) if (!d.pending && d.url && (await db.hasPdf(d.id))) { await db.dropPdf(d.id); n++; } return { n }; },  // PDF 檔清掉（打開時照網址再抓），筆記留著
   async skip(b) { const s = await nav.settings(), h = b.host; await chrome.storage.local.set({ skip: b.on ? [...new Set([...s.skip, h])] : s.skip.filter((x) => x !== h) }); await nav.apply(); return nav.settings(); },
   embed: (b) => nav.allowEmbed(b.host),
   async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）；記著是哪一頁開的，那個視窗裡的 guest.js 才連得回來
-    let w = await chrome.windows.get((await chrome.tabs.get(b.viewer).catch(() => null) || {}).windowId || chrome.windows.WINDOW_ID_CURRENT);
+    let w = await chrome.windows.get(b.win || chrome.windows.WINDOW_ID_CURRENT);
     if (w.state === "maximized" || w.state === "fullscreen") w = await chrome.windows.update(w.id, { state: "normal" }).then(() => chrome.windows.get(w.id));
     // 兩個視窗並排，都不超出螢幕（瀏覽器不准開在看不到的地方，會整個開不成）
     const s = b.screen || { l: w.left, t: w.top, w: w.width, h: w.height }, L = Math.max(s.l, Math.min(w.left, s.l + s.w - 760)), T0 = Math.max(s.t, w.top), right = Math.min(s.l + s.w, Math.max(L + 900, w.left + w.width)), all = right - L, H = Math.min(w.height, s.t + s.h - T0);
@@ -71,7 +72,8 @@ chrome.runtime.onMessage.addListener((m, from, reply) => {
       const url = sites.pdfUrl(m.url), h = docs.hints.get(sites.same(url)) || {}, paper = sites.isPdfUrl(url) || !!h.pdf;
       return paper ? { paper, url: h.pdf || url, title: h.title_en || "", state: (await known([m.url]))[m.url] || {} } : {};
     }
-    if (m.foli === "open") { const url = chrome.runtime.getURL("open") + "?" + sites.pdfUrl(m.url); if (m.here && from.tab) await chrome.tabs.update(from.tab.id, { url }); else await chrome.tabs.create({ url, index: from.tab ? from.tab.index + 1 : undefined, openerTabId: from.tab && from.tab.id }); return {}; }
+    if (m.foli === "open") { const url = sites.pdfUrl(m.url); if (m.tab || (m.here && from.tab)) await goPdf(m.tab || from.tab.id, url, "foli"); else await goPdf(0, url, "foli", from.tab ? from.tab.index + 1 : undefined, from.tab && from.tab.windowId); return {}; }
+    if (m.foli === "stuck") { if (from.tab) await chrome.tabs.update(from.tab.id, { url: chrome.runtime.getURL("open") + "?" + m.url }); return {}; }  // 那一頁放不進東西（沙箱）：改開擴充功能自己的頁面
     if (m.foli === "add") {
       const url = sites.pdfUrl(m.url), key = await docs.keyOf(url);
       if (m.meta) docs.hints.set(sites.same(url), m.meta);
@@ -82,6 +84,18 @@ chrome.runtime.onMessage.addListener((m, from, reply) => {
     return {};
   })().then(reply, (e) => reply({ error: String(e.message || e), code: e.code || "" }));
   return true;
+});
+/* 打開一份 PDF：到它自己的網址，inplace.js 在那裡換成 FOLI（how: "foli"，就算自動打開關著）或這一次不要換（"native"） */
+async function goPdf(tab, url, how, index, windowId) {
+  await chrome.storage.local.set({ once: { url: url.replace(/#.*$/, ""), at: Date.now(), how } });
+  if (tab) { const t = await chrome.tabs.get(tab).catch(() => null); if (t && (t.url || "").replace(/#.*$/, "") === url.replace(/#.*$/, "")) return chrome.tabs.reload(tab); return chrome.tabs.update(tab, { url }); }
+  return chrome.tabs.create({ url, index, windowId });
+}
+/* 網址看得出是 PDF 的：分頁一開始往那裡去就先抓，不用等網站回答完 */
+chrome.webNavigation.onBeforeNavigate.addListener(async (d) => {
+  if (d.frameId !== 0 || !sites.isPdfUrl(d.url)) return;
+  const s = await nav.settings(); if (!s.auto || s.skip.includes(new URL(d.url).hostname.replace(/^www\./, ""))) return;
+  const url = d.url.replace(/#.*$/, ""); docs.start(await docs.keyOf(url), url);
 });
 /* 這些連結哪些已經在文獻庫、哪些在瀏覽器裡看過 */
 async function known(urls) {
@@ -106,7 +120,7 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   if (d.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("/") + "?hello=1" });
 });
 chrome.contextMenus.onClicked.addListener(async (i, tab) => {
-  const go = (u) => chrome.tabs.create({ url: chrome.runtime.getURL("open") + "?" + sites.pdfUrl(u), index: tab ? tab.index + 1 : undefined });
+  const go = (u) => goPdf(0, sites.pdfUrl(u), "foli", tab ? tab.index + 1 : undefined, tab && tab.windowId);
   if (i.menuItemId === "open") go(i.linkUrl);
   else if (i.menuItemId === "here") go(i.pageUrl);
   else if (i.menuItemId === "shelf") chrome.tabs.create({ url: chrome.runtime.getURL("/") });
@@ -127,7 +141,7 @@ chrome.omnibox.onInputEntered.addListener(async (q) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), go = (url) => chrome.tabs.update(tab.id, { url });
   if (q.startsWith("read:")) return go(chrome.runtime.getURL("read/" + q.slice(5)));
   if (q.startsWith("app:")) return go("easyread://open?id=" + q.slice(4));
-  if (/^https?:\/\//.test(q) || /^\d{4}\.\d{4,5}/.test(q)) return go(chrome.runtime.getURL("open") + "?" + (/^http/.test(q) ? q : "https://arxiv.org/pdf/" + q));
+  if (/^https?:\/\//.test(q) || /^\d{4}\.\d{4,5}/.test(q)) return goPdf(tab.id, sites.pdfUrl(/^http/.test(q) ? q : "https://arxiv.org/pdf/" + q), "foli");
   go(chrome.runtime.getURL("/") + "?q=" + encodeURIComponent(q));
 });
 
@@ -142,3 +156,7 @@ chrome.alarms.onAlarm.addListener(async () => {
 });
 link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().then(() => docs.catchUp()).then(() => docs.share()).catch(() => {}); });
 nav.embeds().catch(() => {});
+/* 外部 AI 的側邊欄：快捷鍵 Alt+Shift+A 開關（面板自己說它開著沒，page/side.js） */
+const side = new BroadcastChannel("foli-side"), opened = new Set();
+side.addEventListener("message", (e) => { const m = e.data || {}; if (m.k === "side") { if (m.on) opened.add(m.win); else opened.delete(m.win); } });
+chrome.commands.onCommand.addListener((c, tab) => { if (c !== "side" || !tab) return; if (opened.has(tab.windowId)) side.postMessage({ k: "close", win: tab.windowId }); else chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {}); });

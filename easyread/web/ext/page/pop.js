@@ -36,6 +36,11 @@
     await load();
   }
   document.addEventListener("click", (e) => {
+    const l = e.target.closest("a.row, a.cd"), d = l && items.find((x) => l.getAttribute("href") === "/read/" + x.id);
+    if (!d || e.defaultPrevented || e.button || e.target.closest("button") || !navigator.onLine || !/^https?:/.test(d.url)) return;
+    e.preventDefault(); ask({ foli: "open", url: d.url }).then(() => pop && window.close());
+  });
+  document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-add]");
     if (b) { e.preventDefault(); e.stopPropagation(); return add(b.dataset.add, b); }
     const x = e.target.closest("[data-del]");
@@ -53,12 +58,14 @@
   async function here() {
     const box = $("#here"), [tabNow] = await chrome.tabs.query({ active: true, currentWindow: true }), url = (tabNow && tabNow.url) || "";
     const a = await ask({ foli: "about", url }).catch(() => ({}));
+    if (a && a.paper && !a.inside) a.inside = !!((await chrome.tabs.sendMessage(tabNow.id, { foli: "inplace" }, { frameId: 0 }).catch(() => null)) || {}).on;  // 已經在用 FOLI 看（網址還是那篇論文的）
     if (!a || !a.paper) { box.innerHTML = ""; return; }
     const st = a.state || {};
     box.innerHTML = '<div class="hc"><small>' + t("這一頁") + "</small><b>" + esc(a.title || (tabNow.title || "").replace(/ · FOLI$/, "")) + '</b><div class="ha">' + (a.inside ? "" : '<button class="btn primary" data-go>' + ic("l-book-open") + (st.ratio > 0.02 ? t("接著讀") : t("用 FOLI 讀")) + "</button>") +
       (st.where === "library" ? '<span class="btn is-in">' + ic("check2") + t("在文獻庫") + "</span>" : st.where === "pending" ? '<span class="btn is-in">' + ic("clock") + t("等 FOLI 打開") + "</span>" : '<button class="btn" data-put>' + ic("folderplus") + t("加入文獻庫") + "</button>") + "</div></div>";
+    if (a.inside && chrome.sidePanel) { const x = PR.el("button", { class: "btn" }, ic("globe") + t("外部 AI")); box.querySelector(".ha").append(x); x.addEventListener("click", () => { chrome.sidePanel.open({ windowId: tabNow.windowId }); window.close(); }); }
     const go = box.querySelector("[data-go]"), put = box.querySelector("[data-put]");
-    if (go) go.addEventListener("click", async () => { await chrome.tabs.update(tabNow.id, { url: chrome.runtime.getURL("open") + "?" + a.url }); window.close(); });
+    if (go) go.addEventListener("click", async () => { await ask({ foli: "open", url: a.url, tab: tabNow.id }); window.close(); });
     if (put) put.addEventListener("click", async () => { put.innerHTML = '<i class="spin"></i>' + t("加入中"); const r = await ask({ foli: "add", url: a.url }); if (r.error) { PR.toast(esc(r.error)); return here(); } await load(); here(); });
   }
   function recent() {

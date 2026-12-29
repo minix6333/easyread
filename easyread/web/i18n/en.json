@@ -2939,7 +2939,7 @@
  "貼上連結、DOI、PDF 就匯入": "Paste a link, DOI or PDF to import",
  "跳到第 {n} 頁": "Go to page {n}",
  "透明": "Clear",
- "這一份": "This document",
+ "這一份": "This one",
  "這兩週": "Last two weeks",
  "這半年": "Last six months",
  "連結": "Link",
@@ -3174,5 +3174,7 @@
  "黑卡": "Black card",
  "黑卡：想法": "Black card: ideas",
  "（空白）": "(blank)",
- "一句話記下來，寫在今天的那張紙上": "Jot one line onto today's sheet"
+ "一句話記下來，寫在今天的那張紙上": "Jot one line onto today's sheet",
+ "還沒有開著的論文": "No paper open",
+ "打開一份 PDF，問的時候就會附上那一頁": "Open a PDF and its page goes along with your question"
 }

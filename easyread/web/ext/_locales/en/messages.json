@@ -1,7 +1,20 @@
 {
-  "desc": { "message": "Open papers on the web in FOLI: highlight, take notes, ask AI, and add the keepers to your library with everything you marked." },
-  "menuOpen": { "message": "Open this PDF in FOLI" },
-  "menuAdd": { "message": "Add to FOLI library" },
-  "menuHere": { "message": "Read this paper in FOLI" },
-  "menuShelf": { "message": "Papers seen on the web" }
+  "desc": {
+    "message": "Open papers on the web in FOLI: highlight, take notes, ask AI, and add the keepers to your library with everything you marked."
+  },
+  "menuOpen": {
+    "message": "Open this PDF in FOLI"
+  },
+  "menuAdd": {
+    "message": "Add to FOLI library"
+  },
+  "menuHere": {
+    "message": "Read this paper in FOLI"
+  },
+  "menuShelf": {
+    "message": "Papers seen on the web"
+  },
+  "cmdSide": {
+    "message": "Toggle the external AI side panel"
+  }
 }
