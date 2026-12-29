@@ -32,7 +32,9 @@ class WebExt(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         for k, v in {"HOME": self.tmp / "home", "CACHE_DIR": self.tmp / "home/cache", "CONFIG_PATH": self.tmp / "home/config.json"}.items():
             if hasattr(config, k):
-                self.enterContext(mock.patch.object(config, k, v))
+                p = mock.patch.object(config, k, v)  # 3.10 沒有 enterContext
+                p.start()
+                self.addCleanup(p.stop)
         (self.tmp / "home").mkdir()
         (self.tmp / "lib").mkdir()
         self.lib = Library(self.tmp / "lib")
