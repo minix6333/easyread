@@ -345,7 +345,7 @@
     }
     if (strip.lastChild !== plus) strip.append(plus);
     const end = (many ? '<button class="btn icon" data-act="closepane" title="' + PR.t("收起這一格") + '">' + PR.icon("x", "sm") + "</button>" : "") +
-      '<button class="btn icon" data-act="split" title="' + PR.t("並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
+      (PR.sheets1 ? PR.sheets1.button() : "") + '<button class="btn icon" data-act="split" title="' + PR.t("並排再開一格（⌘\\）") + '"' + (st.panes.length >= 3 ? " disabled" : "") + ">" + PR.icon("panel", "sm") + "</button>" +
       (PR.overview ? '<button class="btn icon" data-act="overview" title="' + PR.t("所有分頁（⌘⇧A）") + '">' + PR.icon("layers", "sm") + (far.length ? '<i class="far-dot"></i>' : "") + "</button>" : "") +
       (PR.stylePicker ? '<button class="btn icon" data-act="style" title="' + PR.t("換風格") + '"><i class="style-dot"></i></button>' : "") + (PR.dock ? PR.dock.button() : "");
     if (tabsEnd._html !== end) { tabsEnd._html = end; tabsEnd.innerHTML = end; }
@@ -547,8 +547,9 @@
   });
   /* 鍵盤（外殼自己收到的、每一格轉過來的、桌面版選單送來的都走這裡）：
      ⌘W 關目前這個分頁（文獻庫關不掉；只剩文獻庫時桌面版照舊是關視窗）、⌘⇧T 把剛關掉的開回來、⌘K／⌘T 快速開啟（palette.js） */
-  function key(k, shift) {
+  function key(k, shift, m) {
     const low = String(k).toLowerCase();
+    if (low === "sheets") { if (PR.sheets1) PR.sheets1.open(m && m.id ? { id: m.id } : {}); return; }  // 浮著的那張按了「回桌面」（electron/sheet-float.cjs）
     if (low === "w" && !shift) {
       const cur = M.focused(st).tab;
       if (cur !== LIB) closeTab(cur);
@@ -557,6 +558,7 @@
     }
     if (low === "t" && shift) { reopen(); return; }
     if (low === "a" && shift) { if (PR.overview) PR.overview.toggle(); return; }
+    if (low === "j" && !shift) { if (PR.sheets1) PR.sheets1.toggle(); return; }  // 快速記事（shell-sheets.js）
     if ((low === "k" || low === "t") && !shift) { if (PR.palette) PR.palette.toggle(); return; }
     if (low === "tab") { const t = M.step(st, shift ? -1 : 1); if (t) { render(); focusFrame(t.id); } return; }  // ⌃Tab／⌃⇧Tab：下一個／上一個分頁（和瀏覽器一樣）
     if (k === "\\") { if (M.split(st)) { render(); focusFrame(M.focused(st).tab); } return; }
@@ -568,11 +570,11 @@
     const low = e.key.toLowerCase();
     // Mac 上要的是 ⌘（⌃W、⌃K、⌃T 是文字框裡刪字、對調的老快捷鍵，不能搶）；其他系統是 Ctrl。⌃Tab 兩邊都是下一個分頁
     const cmd = /Mac|iPhone|iPad/.test(navigator.platform || "") ? e.metaKey && !e.ctrlKey : e.ctrlKey;
-    const mine = (cmd && (low === "w" || low === "t" || (low === "k" && !e.shiftKey))) || (low === "tab" && e.ctrlKey && !e.metaKey) || (cmd && e.shiftKey && low === "a");
+    const mine = (cmd && (low === "w" || low === "t" || ((low === "k" || low === "j") && !e.shiftKey))) || (low === "tab" && e.ctrlKey && !e.metaKey) || (cmd && e.shiftKey && low === "a");
     if (/^[1-9]$/.test(e.key) || e.key === "\\" || (e.shiftKey && "[]{}".includes(e.key)) || mine) { e.preventDefault(); key(e.key, e.shiftKey); }
   });
   // 桌面版（macOS）：⌘W、⌘⇧T 是選單上的項目（不然 ⌘W 是系統的「關視窗」，整個視窗就沒了），按了由主程式送過來
-  try { if (window.easyreadDesktop && window.easyreadDesktop.onShellKey) window.easyreadDesktop.onShellKey((m) => key(String((m && m.key) || ""), !!(m && m.shift))); } catch (e) { /* 不是桌面版 */ }
+  try { if (window.easyreadDesktop && window.easyreadDesktop.onShellKey) window.easyreadDesktop.onShellKey((m) => key(String((m && m.key) || ""), !!(m && m.shift), m)); } catch (e) { /* 不是桌面版 */ }
   /* 按下去就切換（不等放開，和瀏覽器一樣——等放開才換，每一次都慢個一百毫秒）。downOn：這一下已經由 pointerdown 處理過了 */
   const activate = (id) => { if (M.focused(st).tab === id && frames[id]) { focusFrame(id); return; } M.show(st, id); render(); focusFrame(id); };
   let downOn = "";
@@ -584,6 +586,7 @@
     const act = e.target.closest("[data-act]");
     if (act && act.dataset.act === "new") { if (PR.palette) PR.palette.toggle(); return; }
     if (act && act.dataset.act === "overview") { if (PR.overview) PR.overview.toggle(); return; }
+    if (act && act.dataset.act === "sheets") { if (PR.sheets1) PR.sheets1.toggle(); return; }
     if (act && act.dataset.act === "split") { if (M.split(st)) { render(); focusFrame(M.focused(st).tab); } return; }
     if (act && act.dataset.act === "style") { PR.stylePicker(act, () => { goHome(""); let n = 0; const t = setInterval(() => { const w = libWin(); if (w && w.PR && w.PR.openSettings) { clearInterval(t); w.PR.openSettings("look"); } else if (++n > 40) clearInterval(t); }, 80); }); return; }
     if (act && act.dataset.act === "dock") { PR.dock.toggle(); return; }
@@ -753,6 +756,8 @@
     show: (id) => { M.show(st, id); render(); focusFrame(id); },
     frameOf: (path) => { const t = st.tabs.find((x) => x.url.split(/[?#]/)[0] === path && frames[x.id]); return t ? frames[t.id].contentWindow : null; },
     lib: libWin,
+    /* 主頁那一疊紙：每一張在哪裡（外殼的座標）；沒在看主頁就沒有（library/stack.js） */
+    homeRects: () => { try { const w = libWin(), f = frames[LIB]; if (!w || !f || !st.panes.some((p) => p.tab === LIB) || !w.PR || !w.PR.stack) return null; const r = w.PR.stack.rects(), o = f.getBoundingClientRect(); return r && r.map((q) => Object.assign({}, q, { x: q.x + o.left, y: q.y + o.top })); } catch (e) { return null; } },
     split: () => key("\\"),
     reopen, closed: () => closed.length,
     refocus: () => focusFrame(M.focused(st).tab),

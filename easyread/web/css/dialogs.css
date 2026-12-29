@@ -70,3 +70,4 @@
 .xs-c { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 5px 0 12px; border-radius: 10px; font: 500 13px/1 var(--ui); color: var(--ink); background: var(--fill-2); }
 .xs-c button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; color: var(--ink-3); } .xs-c button:hover { color: var(--ink); background: var(--fill-3, var(--fill-2)); } .xs-c svg { width: 12px; height: 12px; }
 .xs-u { display: flex; align-items: center; gap: 22px; padding: 14px 16px; border-radius: 16px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--rule-2); font: 13px/1.4 var(--ui); color: var(--ink-3); } .xs-u b { margin-right: 5px; font: 650 17px/1 var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; } .xs-u i { flex: 1; }
+.gkey { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .gkey > span { flex: 1; } .gkey .kcap { min-width: 74px; }

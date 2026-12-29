@@ -43,3 +43,9 @@
 /* ============ 開場：文獻庫載得比較久時，中間一枚標誌慢慢亮起來（快的話根本看不到，不會多等） ============ */
 #boot { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none; opacity: 0; animation: boot-in .5s ease-out .32s forwards; } #boot .foli-mark { width: 92px; height: 92px; animation: boot-m 2.4s ease-in-out .32s infinite; } @keyframes boot-in { to { opacity: 1; } } @keyframes boot-m { 0%, 100% { transform: scale(.97); filter: brightness(.86); } 50% { transform: scale(1.03); filter: brightness(1.18); } } #boot.bye { animation: none; opacity: 0; transition: opacity .3s; }
 @media (prefers-reduced-motion: reduce) { #boot .foli-mark { animation: none; } }
+
+/* ============ 快速記事（shell-sheets.js）：最上面一層透明的；打開時整個 App 淡出，只剩底下的流體 ============ */
+#sheets1 { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; border: 0; background: transparent; visibility: hidden; pointer-events: none; }
+#sheets1.on { visibility: visible; pointer-events: auto; }
+#tabs, #frames, #panes, #dock { transition: opacity .34s ease; }
+body.sheets-on :is(#tabs, #frames, #panes, #dock, #dockGrip) { opacity: 0; pointer-events: none; }

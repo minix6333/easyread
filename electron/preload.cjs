@@ -30,6 +30,10 @@ contextBridge.exposeInMainWorld("easyreadDesktop", {
     ipcRenderer.on("easyread:shell-key", listener);
     return () => ipcRenderer.removeListener("easyread:shell-key", listener);
   },
+  // 快速記事浮在最上面的一張（sheet-float.cjs）：主視窗用 open／key（全系統快捷鍵，"" 是關掉）；小視窗自己用 close／home／new／id／pin
+  sheetFloat: (r) => ipcRenderer.invoke("easyread:sheet-float", "open", r),
+  sheetKey: (key) => ipcRenderer.invoke("easyread:sheet-float", "key", key),
+  sheetAct: (action, arg) => ipcRenderer.invoke("easyread:sheet-float", action, arg),
   updateState: () => ipcRenderer.invoke("easyread:update-state"),
   downloadUpdate: () => ipcRenderer.invoke("easyread:update-download"),
   installUpdate: () => ipcRenderer.invoke("easyread:update-install"),

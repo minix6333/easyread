@@ -1,6 +1,6 @@
 // 開發用：主頁「今天」和文件清單的各種看法，用真的滑鼠和鍵盤走一遍。
 //   node_modules/.bin/electron scripts/home_check.cjs [--base http://localhost:8765] [--only 關鍵字]
-// 會建一兩份「隨手記」筆記、改幾份文件的狀態再改回來，最後刪掉建的筆記——請對著測試用的文獻庫跑。每一項印 ok／FAIL，結束碼 0＝全過。
+// 會寫一張「隨手記」的紙、改幾份文件的狀態再改回來，最後刪掉建的筆記——請對著測試用的文獻庫跑。每一項印 ok／FAIL，結束碼 0＝全過。
 const { app, BrowserWindow } = require("electron");
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const base = opt("--base", "http://localhost:8765"), only = opt("--only", ""), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,18 +22,18 @@ app.whenReady().then(async () => {
   try { wc.debugger.attach("1.3"); await Promise.race([wc.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true }), sleep(1500)]); } catch (e) { /* 沒有就算了 */ }  // 要先載入過一頁，不然會一直等
   await js("['foli-start','foli-lib-view','foli-side-fold','foli-lib-insp','easyread-lib-side'].forEach(k=>localStorage.removeItem(k));1"); await open();
   await js("PR.lib.side.home=null;PR.lib.side.smart=[];PR.savePrefs('library',{home:null,smart:[]},true);PR.lib.render();1"); await sleep(300);
-  const part = (n) => !only || n.includes(only), made = [];
+  const part = (n) => !only || n.includes(only), made = [], sheets = [];
 
   if (part("今天")) {
     step = "today";
     const d = await js("({view:PR.lib.view, ks:Array.from(document.querySelectorAll('.hm-w')).map(x=>x.dataset.k), w:document.querySelector('.hm').offsetWidth, over:document.querySelector('.main').scrollWidth-document.querySelector('.main').clientWidth, insp:PR.lib.inspOpen(), big:!!document.querySelector('.hc-a .cv-sh img'), heat:document.querySelectorAll('.hh-g i').length})");
-    check("一打開是「今天」：九塊、沒有橫向捲動、右欄不佔位置、熱圖有格子", d.view === "today" && d.ks.length === 9 && d.over <= 0 && !d.insp && d.big && d.heat > 150, d);
+    check("一打開是「今天」：每一塊都在、沒有橫向捲動、右欄不佔位置、熱圖有格子", d.view === "today" && d.ks.length === 10 && d.over <= 0 && !d.insp && d.big && d.heat > 150, d);
     await click(".hm-q input"); await type("檢查用的一句話"); await key("Enter"); await sleep(900); await click(".hm-q input"); await type("[] 檢查用的待辦 @2026-01-02"); await key("Enter"); await sleep(1100);
-    const n = await js("(async()=>{const n=PR.lib.notes.find(x=>/^隨手記 \\d{4}-\\d\\d$/.test(x.title));if(!n)return null;const b=(await PR.api('/api/notes/'+n.id)).body;return {id:n.id,b}})()"); if (n) made.push(n.id);
-    check("上面的框：打字按 Enter 記進隨手記（有時間）；「[] 」開頭是待辦；同一天只有一個日期標題", n && /- \d\d:\d\d 檢查用的一句話/.test(n.b) && /- \[ \] 檢查用的待辦 @2026-01-02/.test(n.b) && (n.b.match(/^### /gm) || []).length === 1, n);
+    const n = await js("(async()=>{await PR.lib.loadSheets();const s=PR.lib.sheets.find(x=>/^# 隨手記 /.test(x.text)&&!x.deleted);return s?{id:s.id,b:s.text,t:s.times}:null})()"); if (n) sheets.push(n.id);
+    check("上面的框：打字按 Enter 記到今天那張紙上（有時間）；「[] 」開頭是待辦；同一天只有一張", n && /\n\n檢查用的一句話/.test(n.b) && /- \[ \] 檢查用的待辦 @2026-01-02/.test(n.b) && n.t.filter(Boolean).length >= 2 && (await js("PR.lib.sheets.filter(x=>/^# 隨手記 /.test(x.text)&&!x.deleted).length")) === 1, n);
     const row = await js("(()=>{const r=Array.from(document.querySelectorAll('.w-todo .td')).find(x=>/檢查用的待辦/.test(x.textContent));return r?{i:Array.from(document.querySelectorAll('.w-todo .td')).indexOf(r),late:!!r.querySelector('.due.late')}:null})()");
     check("待辦出現在「要做的」最上面（過期的紅色）", row && row.i === 0 && row.late, row);
-    if (row) { await click(".w-todo .td-c", row.i); await sleep(1300); const v = await js("(async()=>[(await PR.api('/api/notes/" + n.id + "')).body.includes('- [x] 檢查用的待辦'), !/檢查用的待辦/.test(document.querySelector('.w-todo').textContent)])()"); check("在主頁勾掉：筆記裡也勾了，列表上收掉", v[0] && v[1], v); }
+    if (row) { await click(".w-todo .td-c", row.i); await sleep(1300); const v = await js("(async()=>[(await PR.api('/api/sheets')).items.find(x=>x.id==='" + n.id + "').text.includes('- [x] 檢查用的待辦'), !/檢查用的待辦/.test(document.querySelector('.w-todo').textContent)])()"); check("在主頁勾掉：紙上也勾了，列表上收掉", v[0] && v[1], v); }
     await click(".hm-e"); const a = await at('.hm-w[data-k="quote"]'), b = await at('.hm-w[data-k="cont"]'); await js("document.querySelector('.main').scrollTop=0;1"); await sleep(150); const a2 = await js("(()=>{const r=document.querySelector('.hm-w[data-k=\"goal\"]').getBoundingClientRect(),q=document.querySelector('.hm-w[data-k=\"cont\"]').getBoundingClientRect();return [[r.left+r.width/2,r.top+20],[q.left+60,q.top+60]]})()"); await drag(a2[0], a2[1]);
     const ord = await js("Array.from(document.querySelectorAll('.hm-w')).map(x=>x.dataset.k).slice(0,2).join()"); check("排版面：把「目標」拖到最前面", ord === "goal,cont", ord);
     await js("document.querySelector('.hm-w[data-k=\"week\"] [data-w=\"0\"]').click();1"); await sleep(400); const off = await js("[!document.querySelector('.hm-w[data-k=\"week\"]'), !!document.querySelector('[data-on=\"week\"]')]"); check("收起一塊，下面可以加回來", off[0] && off[1], off);
@@ -63,7 +63,8 @@ app.whenReady().then(async () => {
     await click(".tb-c"); await sleep(150); await click(".tb-c", 1); await sleep(150); await click('[data-tr="restore-many"]'); await sleep(900); const b1 = await js("PR.lib.notes.filter(n=>n.title.startsWith('" + tag + "')).map(n=>n.id)"); check("勾兩個一起拿回來", b1.length === 2, b1);
     for (const id of b1) await js("PR.api('/api/notes/" + id + "/delete',{method:'POST',body:{}})"); await js("PR.lib.openTrash();1"); await sleep(700); await click(".tb-q input"); await type(tag); await sleep(300); await click(".tb-c"); await click(".tb-c", 1); await click('[data-tr="purge-many"]'); await sleep(400); await js("document.querySelector('[data-cf=\"ok\"]').click();1"); await sleep(1200); check("勾兩個一起徹底刪除", await js("document.querySelectorAll('.tb-c').length===0"), await js("Array.from(document.querySelectorAll('.tb-c b')).map(x=>x.textContent)"));
   }
-  step = "clean"; for (const id of made) await js("PR.api('/api/notes/" + id + "/delete',{method:'POST',body:{}})").catch(() => {});
+  step = "clean"; for (const id of sheets) await js("PR.api('/api/sheets/" + id + "',{method:'POST',body:{deleted:true}})").catch(() => {});
+  for (const id of made) await js("PR.api('/api/notes/" + id + "/delete',{method:'POST',body:{}})").catch(() => {});
   await js("PR.savePrefs('library',{home:null,smart:[]},true);['foli-start','foli-lib-view','foli-side-fold'].forEach(k=>localStorage.removeItem(k));1"); await sleep(400);
   check("整個過程主控台沒有錯誤", errors.length === 0, errors.slice(0, 5));
   console.log(bad ? bad + " 項沒過" : "全部通過"); win.destroy(); app.exit(bad ? 1 : 0);

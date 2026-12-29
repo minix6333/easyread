@@ -107,7 +107,7 @@
   }
   const acts = () => [
     { title: t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", about: t("空白的一份，開成分頁"), run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
-    { title: t("隨手記"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("一句話記下來，收進這個月的隨手記"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
+    { title: t("隨手記"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("一句話記下來，寫在今天的那張紙上"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
     { title: t("导入论文"), icon: "upload", words: "import pdf arxiv doi 匯入 新增 文件", about: t("PDF、連結、arXiv 編號、DOI、論文標題"), run: () => inLib((P) => P.openImport()) },  // i18n-ok
     { title: t("今天"), icon: "l-home", words: "home today dashboard 主頁 首頁", about: t("繼續讀、要做的、複習、目標"), run: () => inLib((P, L) => L.goView("today")) },  // i18n-ok
     { title: t("全部文件"), icon: "folder", words: "library all papers 文獻庫", run: () => inLib((P, L) => L.goView("all")), quiet: true },  // i18n-ok
@@ -116,6 +116,8 @@
     { title: t("統計"), icon: "chart", words: "stats statistics 熱圖 時間", run: () => inLib((P, L) => L.goView("stats")), quiet: true },  // i18n-ok
     { title: t("回收站"), icon: "trash", words: "trash bin deleted 垃圾桶 刪掉 還原", run: () => inLib((P, L) => L.openTrash()), quiet: true },  // i18n-ok
     { title: t("關聯圖"), icon: "graph", words: "graph links relation 連結", run: () => inLib((P) => P.openGraph && P.openGraph({})), quiet: true },  // i18n-ok
+    { title: t("快速記事"), icon: "sheets", kbd: PR.kbd("⌘J"), words: "sheet paper quick note meeting 紙 開會 記一下 便條", run: () => PR.sheets1 && PR.sheets1.open(), quiet: true },  // i18n-ok 關鍵字
+    { title: t("新的一張紙"), icon: "plus", words: "new sheet paper meeting 開會 記一下", run: () => PR.sheets1 && PR.sheets1.open({ fresh: true }) },  // i18n-ok 關鍵字
     { title: t("所有分頁"), icon: "layers", kbd: PR.kbd("⌘⇧A"), words: "tabs overview 總覽", run: () => PR.overview && PR.overview.open(), quiet: true },  // i18n-ok
     { title: t("分割視窗"), icon: "panel", kbd: PR.kbd("⌘\\"), words: "split 並排 分割", about: t("左右並排兩份、三份"), run: () => S.split() },  // i18n-ok
     { title: dark() ? t("换成浅色") : t("换成深色"), icon: dark() ? "sun" : "moon", words: "theme dark light 主題 外觀 深色 淺色", run: () => PR.toggleTheme && PR.toggleTheme() },  // i18n-ok
@@ -197,6 +199,11 @@
   function hitRows(res, q) {
     const out = [];
     for (const r of res) {
+      if (r.kind === "sheet") {  // 快速記事的紙：打開桌面、拿那一張到中間
+        const h = r.hits[0] || {}, s = String(h.snippet || ""), a = h.mark ? h.mark[0] : 0, b = h.mark ? h.mark[1] : 0;
+        out.push({ title: r.title || t("快速記事"), where: t("快速記事") + (r.archived ? " · " + t("收起來的") : ""), page: null, snip: esc(s.slice(0, a)) + "<mark>" + esc(s.slice(a, b)) + "</mark>" + esc(s.slice(b)), icon: ic("sheets"), run: () => PR.sheets1 && PR.sheets1.open({ id: r.id }) });
+        continue;
+      }
       const doc = r.kind === "note" ? data.notes.find((n) => n.id === r.id) : data.papers.find((p) => p.id === r.id);
       if (!doc) continue;
       const title = r.kind === "note" ? noteTitle(doc) : paperTitle(doc);

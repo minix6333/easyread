@@ -1,0 +1,112 @@
+/* 快速記事的桌面（/sheets，外殼上面的一層）和浮在最上面的一張（/sheets?float=…）。
+   紙的底、顏色由 js/sheets/paper.js 給（變數寫在每一張上）；一行 30px、第一行從 58px 開始，和 paper.js 畫的線對齊。 */
+@property --hs { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --hy { syntax: "<length>"; inherits: false; initial-value: 0px; }
+html:has(body.sheets) { background: transparent; }
+body.sheets { margin: 0; overflow: hidden; height: 100vh; background: transparent; color: var(--ink); font-family: var(--ui); }
+html:not([data-flux]) body.sheets:not(.float) { background: var(--canvas-c, var(--bg)); }
+#desk { position: fixed; inset: 0; overflow: hidden; }
+#desk[hidden] { display: block; visibility: hidden; pointer-events: none; }
+#desk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 42%, transparent 30%, color-mix(in srgb, var(--canvas-c, var(--bg)) 58%, transparent)); opacity: 0; transition: opacity .5s; pointer-events: none; }
+#desk.in::before { opacity: 1; }
+#layer { position: absolute; inset: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#desk.fly #layer { opacity: 0; }
+
+/* ---------- 一張紙 ---------- */
+.sh { --tx: 0px; --ty: 0px; --rz: 0rad; --sc: 1; position: absolute; left: 0; top: 0; outline: 0; border-radius: 3.5px; user-select: none; cursor: grab; transform: translate(var(--tx), calc(var(--ty) + var(--hy))) rotate(var(--rz)) scale(calc(var(--sc) * var(--hs)));
+  box-shadow: 0 1px 2px rgba(9, 10, 23, .17), 0 16px 38px -14px rgba(9, 10, 23, .36); transition: --hs .24s cubic-bezier(.3, 1.5, .5, 1), --hy .24s ease-out, box-shadow .24s, opacity .2s; }
+:root[data-theme="dark"] .sh { box-shadow: 0 1px 2px rgba(9, 10, 23, .26), 0 16px 38px -14px rgba(9, 10, 23, .54); }
+.sh.clear { box-shadow: 0 1px 2px rgba(9, 10, 23, .1), 0 16px 38px -14px rgba(9, 10, 23, .22); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+.sh.flat { transform: none !important; transition: none; }
+.sh:not(.on):hover { --hs: 1.03; --hy: -4px; box-shadow: 0 2px 4px rgba(9, 10, 23, .14), 0 26px 54px -16px rgba(9, 10, 23, .46); }
+#desk.dragging .sh, #desk.dragging { cursor: grabbing; }
+.sh.dim { opacity: .22; }
+.sh.on { cursor: auto; user-select: text; }
+.sh-bg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.sh-h { position: absolute; z-index: 2; inset: 0 0 auto 0; height: 46px; cursor: grab; }
+.sh-h time { position: absolute; left: 28px; top: 25px; font: 500 11.5px/1 var(--mono, var(--ui)); letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.sh[data-s="legal"] .sh-h time { top: 36px; }
+.sh.lined .sh-h time, .sh.clock .sh-h time { left: 60px; }
+.sh-t { position: absolute; z-index: 1; inset: 58px 0 0 0; padding: 0 28px 26px; overflow: hidden; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.sh.lined .sh-t, .sh.clock .sh-t { padding-left: 60px; }
+.sh.live .sh-t { overflow-y: auto; overscroll-behavior: contain; }
+.sh.over:not(.live) .sh-t { -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent); mask-image: linear-gradient(#000 calc(100% - 64px), transparent); }
+.sh-m { position: absolute; left: 0; top: 0; width: 46px; }
+.sh-m i { position: absolute; right: 5px; font: 500 10.5px/30px var(--mono, var(--ui)); letter-spacing: -.02em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* 編輯器在紙上：一行 30px、沒有框、沒有把手 */
+.sh .bk { --bk-gutter: 0px; font: 400 16.5px/30px var(--ui); color: var(--ink); }
+.sh.mono .bk { font-family: var(--mono, monospace); font-size: 14.5px; letter-spacing: -.01em; }
+.sh .bk .bk-b, .sh .bk.compact .bk-b { --pt: 0px; --pb: 0px; padding: 0; border-radius: 6px; min-height: 30px; }
+.sh .bk.compact .bk-b.hl-1, .sh .bk.compact .bk-b.hl-2, .sh .bk.compact .bk-b.hl-3 { --pt: 0px; }
+.sh .bk-gut { display: none; }
+.sh .bk-t p { margin: 0; }
+.sh .bk-h1, .sh .bk-h2, .sh .bk-h3, .sh .bk-b.hl-1 .bk-in, .sh .bk-b.hl-2 .bk-in, .sh .bk-b.hl-3 .bk-in { line-height: 30px; letter-spacing: -.012em; }
+.sh .bk-h1 { font-size: 23px; font-weight: 680; } .sh .bk-h2 { font-size: 19.5px; font-weight: 660; } .sh .bk-h3 { font-size: 17px; font-weight: 660; }
+.sh .bk-mark { width: 20px; margin: 0; line-height: 30px; text-align: left; } .sh .bk-mark.b::before { margin: 0 0 2px 3px; width: 5.5px; height: 5.5px; }
+.sh .bk-mark.todo { width: 17px; height: 17px; margin: 6.5px 10px 0 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--ink-2) 75%, transparent); }
+.sh .bk-mark.todo:hover { box-shadow: inset 0 0 0 1.6px var(--accent); }
+.sh .bk-mark.todo.on { background: var(--accent); box-shadow: none; } .sh .bk-mark.todo.on::after { left: 6px; top: 3px; border-color: var(--accent-ink); }
+.sh .bk-b.in-1 { padding-left: 24px; } .sh .bk-b.in-2 { padding-left: 48px; } .sh .bk-b.in-3 { padding-left: 72px; }
+.sh .bk-quote { padding: 0 0 0 13px; } .sh .bk-callout { padding: 5px 12px; margin: 2px 0; }
+.sh .bk-hr { margin: 14.5px 0; } .sh .bk-b.t-image { padding: 4px 0; } .sh img { border-radius: 8px; max-width: 100%; }
+.sh .bk-ph, .sh .bk-rich[data-ph]:empty::before { color: var(--ink-3); opacity: .7; }
+.sh ::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.sh .bk-tools { z-index: 5; }
+.sh a { color: var(--accent); }
+.sh .bk ::-webkit-scrollbar { width: 8px; }
+
+/* ---------- 正在寫的那張旁邊的工具、下面那一排 ---------- */
+#tools { position: absolute; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: 17px; background: var(--smoke, var(--pop-solid)); box-shadow: 0 0 0 .5px var(--line, var(--rule-2)), var(--hi), 0 18px 44px -20px rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; translate: -8px 0; transition: opacity .18s, translate .26s cubic-bezier(.2, 1.2, .4, 1); }
+#tools.on { opacity: 1; pointer-events: auto; translate: 0 0; }
+#desk.fly #tools { opacity: 0; pointer-events: none; }
+#tools > i { height: 1px; margin: 4px 7px; background: var(--rule-2); }
+#tools .btn.icon, #bar .btn.icon { width: 36px; height: 36px; border-radius: 12px; color: var(--ink-2); background: transparent; box-shadow: none; }
+#tools .btn.icon:hover, #bar .btn.icon:hover { color: var(--ink); background: var(--row-hover); }
+#tools .btn.icon:active, #bar .btn.icon:active { transform: scale(.92); }
+#tools .lit, #bar .lit { color: var(--accent) !important; background: var(--row-on) !important; }
+#tools .busy svg { animation: dk-think 1.1s ease-in-out infinite; } @keyframes dk-think { 50% { opacity: .3; scale: .8; } }
+#tools.low { left: 50%; bottom: 76px; flex-direction: row; translate: -50% 0; } #tools.low > i { width: 1px; height: auto; margin: 7px 4px; }
+#bar { position: absolute; z-index: 32; left: 50%; bottom: 20px; translate: -50% 90px; opacity: 0; transition: translate .5s cubic-bezier(.2, 1.1, .3, 1), opacity .3s; }
+#desk.in #bar { translate: -50% 0; opacity: 1; transition-delay: .16s; }
+.dk-b, .dk-d { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 20px; background: var(--smoke, var(--pop-solid)); box-shadow: 0 0 0 .5px var(--line, var(--rule-2)), var(--hi), 0 22px 54px -22px rgba(0, 0, 0, .55); transition: opacity .2s, scale .3s cubic-bezier(.2, 1.3, .4, 1); }
+.dk-b > i { width: 1px; height: 20px; margin: 0 5px; background: var(--rule-2); }
+#bar .big { width: 44px; border-radius: 14px; color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); } #bar .big:hover { color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); filter: brightness(1.08); }
+#bar .thin { width: 22px; margin-left: -1px; } #bar .thin svg { width: 13px; height: 13px; rotate: 180deg; }
+#bar .btn.icon { position: relative; } #bar em { position: absolute; top: 3px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; font: 650 9.5px/14px var(--ui); font-style: normal; text-align: center; color: var(--ink); background: var(--fill-3, var(--row-on)); box-shadow: 0 0 0 1.5px var(--pop-solid); }
+.dk-d { position: absolute; left: 50%; bottom: 0; translate: -50% 0; opacity: 0; scale: .9; pointer-events: none; gap: 8px; padding: 8px; white-space: nowrap; }
+.dk-d span { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 16px; border-radius: 14px; font: 600 13.5px/1 var(--ui); color: var(--ink-2); background: var(--fill); transition: background .15s, color .15s, scale .25s cubic-bezier(.2, 1.5, .4, 1); }
+.dk-d span.on { color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); scale: 1.07; } .dk-d span[data-d="bin"].on { color: #fff; background: #e5484d; }
+#desk.dragging .dk-b { opacity: 0; scale: .94; pointer-events: none; } #desk.dragging .dk-d { opacity: 1; scale: 1; pointer-events: auto; }
+
+/* ---------- 挑紙、抽屜 ---------- */
+.dk-pop { position: absolute; z-index: 40; width: 316px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-radius: 22px; background: var(--pop-solid); box-shadow: 0 0 0 .5px var(--line, var(--rule-2)), var(--hi), 0 30px 80px -26px rgba(0, 0, 0, .6); opacity: 0; scale: .94; transition: opacity .16s, scale .26s cubic-bezier(.2, 1.3, .4, 1); }
+.dk-pop.open { opacity: 1; scale: 1; }
+.dk-pop button { display: grid; justify-items: center; gap: 6px; padding: 6px 2px 5px; border-radius: 13px; font: 500 11.5px/1.2 var(--ui); color: var(--ink-2); transition: background .14s; }
+.dk-pop button:hover { background: var(--row-hover); color: var(--ink); } .dk-pop button.on { background: var(--row-on); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.dk-pop canvas { width: 52px; height: 66px; border-radius: 3px; box-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 6px 14px -6px rgba(0, 0, 0, .4); transition: rotate .3s cubic-bezier(.2, 1.6, .4, 1), translate .3s; } .dk-pop button:hover canvas { rotate: -3deg; translate: 0 -2px; }
+#drawer1 { position: absolute; z-index: 31; left: 50%; bottom: 88px; width: min(1020px, calc(100vw - 48px)); translate: -50% 30px; opacity: 0; pointer-events: none; border-radius: 26px; background: var(--pop-solid); box-shadow: 0 0 0 .5px var(--line, var(--rule-2)), var(--hi), 0 40px 110px -30px rgba(0, 0, 0, .65); transition: opacity .2s, translate .38s cubic-bezier(.2, 1.1, .3, 1); }
+#drawer1.open { opacity: 1; translate: -50% 0; pointer-events: auto; }
+#drawer1 header { display: flex; align-items: center; gap: 12px; padding: 14px 14px 4px 16px; } #drawer1 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); } #drawer1 .seg button { height: 28px; padding: 0 13px; border-radius: 9px; font: 600 12.5px/1 var(--ui); color: var(--ink-3); } #drawer1 .seg .on { color: var(--ink); background: var(--row-on); box-shadow: var(--hi), inset 0 0 0 .5px var(--ctl-line); }
+.dk-q { flex: 1; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 12px; color: var(--ink-3); background: var(--fill); } .dk-q input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 13.5px/1 var(--ui); color: var(--ink); } .dk-q input::placeholder { color: var(--ink-3); }
+.dk-l { display: flex; gap: 14px; min-height: 226px; padding: 12px 18px 22px; overflow-x: auto; scrollbar-width: thin; }
+.dk-c { position: relative; flex: none; width: 168px; height: 204px; box-sizing: border-box; padding: 26px 16px 14px; border-radius: 3px; cursor: pointer; text-align: left; box-shadow: 0 1px 2px rgba(0, 0, 0, .16), 0 12px 24px -12px rgba(0, 0, 0, .4); transition: translate .25s cubic-bezier(.2, 1.4, .4, 1), rotate .25s; }
+.dk-c:nth-child(odd) { rotate: -.9deg; } .dk-c:nth-child(3n) { rotate: 1.1deg; } .dk-c:hover, .dk-c:focus-visible { translate: 0 -6px; rotate: 0deg; outline: 0; }
+.dk-c canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; } .dk-c > :not(canvas) { position: relative; }
+.dk-c b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 650 13.5px/1.4 var(--ui); color: var(--ink); } .dk-c p { margin: 4px 0 0; height: 90px; overflow: hidden; white-space: pre-line; font: 11.5px/1.6 var(--ui); color: var(--ink-2); -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.dk-c small { position: absolute !important; left: 16px; bottom: 12px; font: 500 10.5px/1 var(--mono, var(--ui)); color: var(--ink-3); } .dk-c .btn.icon { position: absolute !important; right: 6px; bottom: 5px; width: 26px; height: 26px; border-radius: 8px; color: var(--ink-3); opacity: 0; } .dk-c:hover .btn.icon { opacity: 1; }
+.dk-0 { flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; font: 450 13.5px/1.6 var(--ui); color: var(--ink-3); }
+
+/* ---------- 浮在最上面的一張 ---------- */
+body.float { background: transparent; } body.float #desk { display: none; }
+#float { position: fixed; inset: 0; } #float[hidden] { display: none; }
+body.float .sh { inset: 0; width: auto !important; height: auto !important; border-radius: 12px; overflow: hidden; box-shadow: none; transform: none; cursor: auto; user-select: text; }
+body.float .sh-bg { border-radius: 12px; }
+body.float .sh-h { height: 40px; -webkit-app-region: drag; cursor: default; }
+body.float .sh-h time { top: 17px; left: 26px; } body.float .sh.lined .sh-h time, body.float .sh.clock .sh-h time { left: 60px; } body.float .sh[data-s="legal"] .sh-h time { top: 7px; color: rgba(255, 255, 255, .8); }
+body.float .sh-t { inset: 58px 0 0 0; padding: 0 24px 60px 26px; overflow-y: auto; } body.float .sh.lined .sh-t, body.float .sh.clock .sh-t { padding-left: 60px; }
+.fl-t { position: absolute; z-index: 4; right: 8px; top: 7px; display: flex; gap: 1px; opacity: 0; transition: opacity .16s; -webkit-app-region: no-drag; } body.float:hover .fl-t, .fl-t:focus-within { opacity: 1; }
+.fl-t .btn.icon { width: 28px; height: 28px; border-radius: 9px; color: var(--ink-2); background: transparent; box-shadow: none; } .fl-t .btn.icon:hover { color: var(--ink); background: var(--row-hover); } .fl-t .lit { color: var(--accent); } .fl-t svg { width: 15px; height: 15px; }
+.sh[data-s="legal"] .fl-t .btn.icon { color: rgba(255, 255, 255, .82); } .sh[data-s="legal"] .fl-t .btn.icon:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+@media (prefers-reduced-motion: reduce) { .sh, #bar, #tools, #drawer1, .dk-pop { transition: none; } }
+body.sheets:not(.float) #toast { bottom: 92px; }

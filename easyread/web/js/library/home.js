@@ -42,11 +42,12 @@
     const out = [];
     for (const n of L.notes) for (const x of n.todos || []) out.push({ k: "n:" + n.id + ":" + x.i, text: x.text, due: x.due, i: x.i, note: n.id, from: n.title || t("未命名筆記"), url: "/note/" + n.id, icon: n.icon, color: n.color });
     for (const x of (H && H.todos) || []) { const p = byId(x.paper); if (p) out.push({ k: "p:" + x.paper + ":" + x.id, text: x.text, due: x.due, paper: x.paper, nid: x.id, from: short(p) + (x.page ? " · p." + x.page : ""), url: "/read/" + x.paper + (x.page ? "#page=" + x.page : "") }); }
+    for (const x of (H && H.sheet_todos) || []) out.push({ k: "s:" + x.sheet + ":" + x.i, text: x.text, due: x.due, i: x.i, sheet: x.sheet, from: x.from || t("快速記事"), url: "/sheets#" + x.sheet });
     const now = dkey(new Date());
     return out.sort((a, b) => dueRank(a.due, now) - dueRank(b.due, now) || String(a.due || "9").localeCompare(String(b.due || "9")));
   };
   const gone = new Set();
-  L.todoRow = (x) => '<div class="td" data-k="' + esc(x.k) + '"><button type="button" class="td-c" data-h="tick" title="' + t("做完了") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b><small>" + esc(x.from) + "</small></a>" + (x.due ? PR.dueHtml(x.due) : "") + "</div>";
+  L.todoRow = (x) => '<div class="td" data-k="' + esc(x.k) + '"><button type="button" class="td-c" data-h="tick" title="' + t("做完了") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + (x.sheet ? ' data-sheet="' + x.sheet + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b><small>" + esc(x.from) + "</small></a>" + (x.due ? PR.dueHtml(x.due) : "") + "</div>";
   function wTodo() {
     const all = L.allTodos().filter((x) => !gone.has(x.k)), show = all.slice(0, 6);
     return (show.length ? '<div class="tds">' + show.map(L.todoRow).join("") + "</div>" : none("checks", t("都做完了"))) + (all.length > show.length ? '<button type="button" class="hm-more" data-h="todos">' + t("還有 {n} 件", { n: all.length - show.length }) + ic("next") + "</button>" : "");
@@ -109,8 +110,9 @@
     if (el.querySelector(":scope > .welcome")) el.innerHTML = "";
     if (!el.querySelector(".hm")) {
       const d = new Date();
-      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button></header><div class="hm-j"></div><div class="hm-g"></div><footer class="hm-off"></footer></div>';
+      el.innerHTML = '<div class="hm"><header class="hm-h"><h2>' + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "long", day: "numeric" })) + "<small>" + esc(d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "long" })) + '</small></h2><form class="hm-q">' + ic("notepen") + '<input spellcheck="false" autocomplete="off" placeholder="' + t("記一下、[] 待辦、貼上論文連結…") + '"><kbd>↩</kbd></form><button type="button" class="hm-e" data-h="edit" title="' + t("排版面") + '">' + ic("sliders") + '</button><div class="hm-s"></div></header><div class="hm-j"></div><div class="hm-g"></div><footer class="hm-off"></footer></div>';
       wire(el);
+      if (PR.stack) PR.stack.mount(el.querySelector(".hm-s"));
       if (!H) load();
     }
     const c = conf(), g = el.querySelector(".hm-g"), names = NAME(), jobs = L.items.filter((i) => i.job && ["queued", "running", "confirm"].includes(i.job.state)), jb = el.querySelector(".hm-j");
@@ -156,24 +158,19 @@
     let ok = true;
     try {
       if (x.note) { const w = PR.openFrame && PR.openFrame("/note/" + x.note), api = w && w.PR && w.PR.note; if (api && api.tick && api.tick(x.i, x.text)) ok = true; else ok = (await PR.api("/api/notes/" + x.note + "/tick", { method: "POST", body: { i: x.i, text: x.text } })).ok; }
+      else if (x.sheet) ok = (await PR.api("/api/sheets/" + x.sheet + "/tick", { method: "POST", body: { i: x.i, text: x.text } })).ok;
       else { const d = await PR.api("/api/p/" + x.paper + "/tick", { method: "POST", body: { id: x.nid } }); ok = d.ok; }
     } catch (e) { ok = false; PR.toast(esc(e.message)); }
     if (!ok) { row.classList.remove("ok"); return; }
-    setTimeout(() => { gone.add(x.k); if (x.note) { const n = noteOf(x.note); if (n) n.todos = (n.todos || []).filter((q) => q.i !== x.i || q.text !== x.text); } else if (H) H.todos = H.todos.filter((q) => q.id !== x.nid); row.style.height = row.offsetHeight + "px"; row.classList.add("bye"); setTimeout(() => { L.render(); PR.renderSide(); }, 260); }, 420);
+    setTimeout(() => { gone.add(x.k); if (x.note) { const n = noteOf(x.note); if (n) n.todos = (n.todos || []).filter((q) => q.i !== x.i || q.text !== x.text); } else if (x.sheet) { if (H) H.sheet_todos = (H.sheet_todos || []).filter((q) => q.sheet !== x.sheet || q.i !== x.i || q.text !== x.text); } else if (H) H.todos = H.todos.filter((q) => q.id !== x.nid); row.style.height = row.offsetHeight + "px"; row.classList.add("bye"); setTimeout(() => { L.render(); PR.renderSide(); }, 260); }, 420);
   };
-  /* 隨手記：一個月一份筆記，一天一個標題 */
+  /* 隨手記：打字按 Enter 記到今天那張紙上；論文的網址就匯入 */
   async function capture(text) {
     const s = text.trim(); if (!s) return;
     if (/^(https?:\/\/\S+|\d{4}\.\d{4,5}(v\d+)?)$/.test(s) && (/arxiv|openreview|\.pdf($|\?)|doi\.org|aclanthology|biorxiv/i.test(s) || /^\d{4}\./.test(s))) { PR.importRef(s); return; }
-    const d = new Date(), name = t("隨手記") + " " + d.getFullYear() + "-" + pad(d.getMonth() + 1), day = "### " + (d.getMonth() + 1) + "/" + d.getDate() + " " + d.toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "short" }), todo = /^(?:\[ ?\]|【】|「」)\s*/.exec(s), line = todo ? "- [ ] " + s.slice(todo[0].length) : "- " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " " + s;
-    let n = L.notes.find((x) => x.title === name);
-    if (!n) { n = await PR.api("/api/notes", { method: "POST", body: { title: name, icon: "zap", color: "yellow", body: day + "\n\n" + line } }); }
-    else {
-      const w = PR.openFrame && PR.openFrame("/note/" + n.id), api = w && w.PR && w.PR.note, now = api && w.PR.notePages ? w.PR.notePages.value() : (await PR.api("/api/notes/" + n.id)).body || "", tail = now.lastIndexOf(day), md = tail >= 0 ? line : day + "\n\n" + line;
-      if (!(api && api.append && api.append(md))) await PR.api("/api/notes/" + n.id + "/append", { method: "POST", body: { md } });
-    }
-    PR.toast(todo ? t("加進待辦了") : t("記下來了"), { label: t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 3600);
-    await L.loadNotes(true);
+    const x = await L.jot(s, $(".hm-q"));  // 記在今天那張「隨手記」紙上（stack.js）；以前是一個月一份筆記
+    PR.toast(/^(?:\[ ?\]|【】|［］)/.test(s) ? t("加進待辦了") : t("記下來了"), { label: t("打開"), fn: () => PR.openSheets({ id: x.id }) }, 3600);
+    await load(true);
   }
   L.capture = capture;
   function wire(el) {
@@ -187,6 +184,7 @@
     const b = e.target.closest("[data-h]"), w = e.target.closest("[data-w]"), on = e.target.closest("[data-on]");
     if (on) { const c = conf(); c.hide = c.hide.filter((k) => k !== on.dataset.on); saveConf(c); return L.render(); }
     if (w && edit) { const k = w.closest(".hm-w").dataset.k, c = conf(), d = +w.dataset.w, S = [3, 4, 5, 6, 8, 12]; if (!d) c.hide = c.hide.concat(k); else c.w[k] = S[Math.max(0, Math.min(S.length - 1, S.indexOf(c.w[k]) + d))] || 6; saveConf(c); return flip(() => L.render()); }
+    const sh = !b && e.target.closest("[data-sheet]"); if (sh) { e.preventDefault(); e.stopPropagation(); return PR.openSheets({ id: sh.dataset.sheet }); }
     if (edit && !b) { e.preventDefault(); return; }
     if (!b) return;
     const k = b.dataset.h;

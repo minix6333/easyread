@@ -91,9 +91,18 @@
   };
 
   /* ---------- 快捷键 ---------- */
+  /* 全系統的快捷鍵（桌面版）：在別的程式裡按也會浮出一張快速記事的紙（electron/sheet-float.cjs）。記在這台，不跟著帳號走 */
+  const GK = "Control+Alt+N", outer = () => { try { return (window.top.easyreadDesktop && window.top.PR && window.top.PR.sheets1) || null; } catch (e) { return null; } };
+  const MAC = /Mac/.test(navigator.platform || ""), pretty = (k) => k.split("+").map((x) => ({ Control: MAC ? "⌃" : "Ctrl+", Alt: MAC ? "⌥" : "Alt+", Shift: MAC ? "⇧" : "Shift+", Command: "⌘", Super: "Win+", Space: PR.t("空格") })[x] || x).join("");
+  function globalRow(s) {
+    const o = outer(); if (!o || !o.key) return "";
+    const v = PR.ls.get("foli-sheet-key", null), k = v == null ? GK : v;
+    return '<div class="switch-row big gkey"><span><b>' + PR.t("在任何程式裡叫出一張紙") + "</b><small>" + PR.t("開會、看投影片時按一下，浮出一張快速記事；再按一下收起來。") + '</small></span><button type="button" class="kcap' + (s.recording === "global" ? " rec" : k ? "" : " off") + '" data-gkey>' + (s.recording === "global" ? PR.t("按一組鍵…") : k ? PR.esc(pretty(k)) : PR.t("未设置")) + '</button><button type="button" class="kx" data-gkey-off title="' + PR.t("不用這個快捷鍵") + '">' + PR.t("清除") + "</button></div>";
+  }
+  async function setGlobal(k) { const o = outer(); if (!o) return; const r = await o.key(k); if (r && !r.ok) PR.toast(PR.t("這組按鍵用不了（可能被別的程式用走了），換一組試試")); }
   T.keys = {
     render(s) {
-      let h = '<label class="switch-row big"><span><b>' + PR.t("启用快捷键") + "</b><small>" + PR.t("关掉后只剩 Esc。单个字母的快捷键打字时不会触发，但点着页面时按到会触发。") + '</small></span><input type="checkbox" class="switch" id="keysOn"' + (s.ui.keys_on ? " checked" : "") + "></label>";
+      let h = globalRow(s) + '<label class="switch-row big"><span><b>' + PR.t("启用快捷键") + "</b><small>" + PR.t("关掉后只剩 Esc。单个字母的快捷键打字时不会触发，但点着页面时按到会触发。") + '</small></span><input type="checkbox" class="switch" id="keysOn"' + (s.ui.keys_on ? " checked" : "") + "></label>";
       h += '<div class="keys-list' + (s.ui.keys_on ? "" : " dim") + '">';
       let grp = "";
       for (const [id, label, , group, need] of PR.KEY_ACTIONS) {
@@ -107,6 +116,8 @@
     },
     click(e, s) {
       const r = e.target.closest("[data-krec]"), off = e.target.closest("[data-koff]");
+      if (e.target.closest("[data-gkey]")) { s.recording = s.recording === "global" ? null : "global"; return true; }
+      if (e.target.closest("[data-gkey-off]")) { s.recording = null; setGlobal(""); return true; }
       if (r) { s.recording = s.recording === r.dataset.krec ? null : r.dataset.krec; return true; }
       if (off) { s.ui.keys[off.dataset.koff] = ""; s.recording = null; return true; }
       if (e.target.closest("[data-kreset]")) { s.ui.keys = PR.defaultKeys(); s.recording = null; return true; }
@@ -116,6 +127,11 @@
     key(e, s) {
       if (e.key === "Escape") { s.recording = null; return true; }
       if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return false;
+      if (s.recording === "global") {
+        const mods = [e.ctrlKey && "Control", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && (MAC ? "Command" : "Super")].filter(Boolean), c = /^Key([A-Z])$/.exec(e.code) || /^Digit(\d)$/.exec(e.code), key = c ? c[1] : e.code === "Space" ? "Space" : /^F\d+$/.test(e.key) ? e.key : "";
+        if (!key || (!mods.some((x) => x !== "Shift") && !/^F\d+$/.test(key))) { PR.toast(PR.t("要加上 {k} 其中一個", { k: MAC ? "⌃ ⌥ ⌘" : "Ctrl / Alt" })); return false; }
+        s.recording = null; setGlobal(mods.concat(key).join("+")).then(() => PR.settingsRender && PR.settingsRender()); return true;
+      }
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (/^[1-8]$/.test(k)) { PR.toast(PR.t("1–8 留給選字之後的畫線")); return false; }
       const taken = Object.keys(s.ui.keys).find((id) => s.ui.keys[id] === k && id !== s.recording);

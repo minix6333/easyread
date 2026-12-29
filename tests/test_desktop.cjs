@@ -61,6 +61,7 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
     : name === "./deep-link.cjs" ? require("../electron/deep-link.cjs")
     : name === "./native-dock.cjs" ? require("../electron/native-dock.cjs")
     : name === "./embed-bridge.cjs" ? require("../electron/embed-bridge.cjs")
+    : name === "./sheet-float.cjs" ? require("../electron/sheet-float.cjs")
     : name === "electron-updater" ? { autoUpdater: {} }
     : name === "./window-state.cjs" ? { options: () => ({ opts: { width: 1440, height: 960 }, maximized: false }), track() {} }
     : require(name);

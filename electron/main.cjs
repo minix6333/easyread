@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, shell, ipcMain, session, nativeTheme, webContents } = require("electron");
+const { app, BrowserWindow, dialog, Menu, shell, ipcMain, session, nativeTheme, webContents, globalShortcut, screen } = require("electron");
 const { execFileSync, spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -11,6 +11,7 @@ const { registerUpdates } = require("./desktop-updates.cjs");
 const deepLink = require("./deep-link.cjs");
 const { createNativeDock } = require("./native-dock.cjs");
 const embedBridge = require("./embed-bridge.cjs");
+const { createSheetFloat } = require("./sheet-float.cjs");
 
 // 視窗快取等放 %APPDATA%\EasyRead（預設會用 package.json 的 name，叫 easyread-desktop）。
 // 論文和設定不放這裡：打包後的後端預設用 ~/EasyRead，和 pip 安裝版同一個位置，使用者找得到、好備份。
@@ -238,6 +239,20 @@ function front() {
   mainWindow.show();
   mainWindow.focus();
 }
+
+// 快速記事浮在最上面的一張、全系統的快捷鍵（sheet-float.cjs）
+const sheetFloat = createSheetFloat({
+  app, BrowserWindow, globalShortcut, screen, preload: path.join(__dirname, "preload.cjs"),
+  getUrl: () => backendUrl, getMain: () => mainWindow, openExternal: (url) => shell.openExternal(url),
+  openMain: (id) => { front(); if (mainWindow) mainWindow.webContents.send("easyread:shell-key", { key: "sheets", id: String(id || "") }); },
+});
+ipcMain.handle("easyread:sheet-float", (event, action, arg) => {
+  if (sheetFloat.mine(event.sender)) return sheetFloat.act(event.sender, action, arg);
+  trustedWindow(event);
+  if (action === "open") return sheetFloat.open(arg);
+  if (action === "key") return sheetFloat.setKey(arg);
+  return false;
+});
 
 // 視窗還在啟動時先記下，後端就緒後 createWindow 直接開啟這篇
 function openLink(target) {
@@ -536,6 +551,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", event => {
     nativeDock.restoreNow();
     nativeDock.dispose();
+    sheetFloat.dispose();
     if (quitting) return;
     quitting = true;
     if (!backend) return;

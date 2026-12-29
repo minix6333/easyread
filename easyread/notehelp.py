@@ -429,8 +429,33 @@ def note_prompt(note: dict, body: dict) -> str:
     return localize(text if tw.is_tw(code) else tw.to_cn(text), code)
 
 
+TIDY_ASK = (  # i18n-ok 提示詞
+    "下面是讀者開會、聽課時隨手記在一張紙上的東西：字很省，順序就是當下記的順序（**14:05** 這種是那一句記下的時間）。"  # i18n-ok 提示詞
+    "把它整理成會後看得懂的一張紙：\n"  # i18n-ok 提示詞
+    "- 第一行用「# 」寫標題：看得出是什麼會、什麼主題就寫，看不出來就用原本的第一行。\n"  # i18n-ok 提示詞
+    "- 接著依序分段，每段用「### 」小標題：重點、決定、待辦、還沒解決的。紙上沒有的那一段整段不要寫；內容很少就不用硬分。\n"  # i18n-ok 提示詞
+    "- 待辦一件一行「- [ ] 」，紙上寫得出是誰做、什麼時候要就寫上；日期算得出來的，在那一行最後加上 @YYYY-MM-DD（今天是 {today}）。已經勾掉的寫「- [x] 」。\n"  # i18n-ok 提示詞
+    "- 只整理紙上有的：不要補背景、不要猜沒寫的事。看不懂的縮寫照原樣留著；數字、人名、英文術語照原本的寫法。\n"  # i18n-ok 提示詞
+    "- 省掉的字補回來，寫成自然、完整的句子，但每一點還是一句話。時間不用留。不要客套話，不要說明你做了什麼，只輸出整理好的 Markdown。"  # i18n-ok 提示詞
+)
+
+
+def tidy_prompt(note: dict) -> str:
+    """快速記事（sheets.py）：把一張紙上隨手記的整理好。"""
+    from datetime import date
+    md = str(note.get("body") or "")[:NOTE_BUDGET]
+    code = langs.reply_code(None)
+    text = f"用{langs.reply_lang(None)}。" + TIDY_ASK.replace("{today}", date.today().isoformat()) + "\n\n紙上寫的：\n<<<\n" + md.strip() + "\n>>>"  # i18n-ok 提示詞
+    return localize(text if tw.is_tw(code) else tw.to_cn(text), code)
+
+
 def handle_note(handler, body: dict, note: dict, cwd) -> None:
     mode = body.get("mode")
+    if mode == "tidy":
+        if not str(note.get("body") or "").strip():
+            raise ValueError(tr("這張紙還是空的"))
+        ecfg, m = chat_models.engine_cfg(config.load(), body.get("model"))
+        return _stream(handler, ecfg, m, tidy_prompt(note), cwd, [], langs.reply_code(None))
     if mode not in ("edit", "write", "auto", "asnote"):
         raise ValueError(tr("mode 只能是 edit / write / auto"))
     if mode == "edit" and not str(body.get("selection") or "").strip():

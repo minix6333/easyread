@@ -123,3 +123,15 @@ body:is([data-lib="today"], [data-lib="todos"], [data-lib="stats"], [data-lib="t
 .hx-c > button:hover { color: var(--accent); background: var(--fill-2); }
 .hx-c > button svg { width: 17px; height: 17px; }
 .hm-0.row { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 0; padding: 2px 4px 4px; text-align: left; } .hm-0.row svg { width: 54px; height: 54px; flex: none; } .hm-0.row span { flex: 1; }
+/* 右上角那一疊紙（stack.js） */
+.hm-s { position: relative; flex: none; width: 150px; height: 74px; }
+.stk { position: absolute; left: 50%; top: 50%; width: 132px; height: 132px; translate: -50% -52%; cursor: pointer; border-radius: 24px; }
+.stk-p { position: absolute; left: 50%; top: 50%; box-sizing: border-box; border-radius: 12px; overflow: hidden; pointer-events: auto; transition: transform .42s cubic-bezier(.2, 1.35, .4, 1), opacity .18s; box-shadow: 0 5px 12px rgba(9, 10, 23, .14), 0 50px 90px -30px rgba(9, 10, 23, .4); }
+:root[data-theme="dark"] .stk-p { box-shadow: 0 5px 12px rgba(0, 0, 0, .3), 0 50px 90px -30px rgba(0, 0, 0, .7); }
+.stk-p canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stk-p > div { position: relative; padding: 52px 28px 0; font: 400 23px/36px var(--ui); color: var(--ink); text-align: left; } .stk-p.lined > div { padding-left: 62px; }
+.stk-p h4 { margin: 0 0 4px; font: 680 33px/42px var(--ui); } .stk-p p { margin: 0; overflow-wrap: anywhere; } .stk-p .td, .stk-p .li { padding-left: 34px; position: relative; } .stk-p .td::before { content: ""; position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 3px var(--ink-2); } .stk-p .td.ok { color: var(--ink-3); text-decoration: line-through; } .stk-p .td.ok::before { background: var(--accent); box-shadow: none; } .stk-p .li::before { content: ""; position: absolute; left: 7px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+.stk.away .stk-p { opacity: 0; transition: none; }
+.stk::after { content: attr(data-n); position: absolute; z-index: 12; right: 2px; bottom: 6px; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; font: 650 11.5px/20px var(--ui); text-align: center; color: var(--ink); background: var(--pop-solid, var(--sheet)); box-shadow: 0 0 0 .5px var(--line), 0 4px 12px -4px rgba(0, 0, 0, .4); transition: opacity .2s; } .stk[data-n=""]::after, .stk.away::after { opacity: 0; }
+.stk-fly { position: fixed; z-index: 90; max-width: 380px; padding: 3px 10px; border-radius: 9px; font: 500 14px/1.5 var(--ui); color: #2c2716; background: #fff0a0; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform-origin: 0 50%; pointer-events: none; }
+@container (max-width: 760px) { .hm-s { width: 104px; } }

@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -515,6 +515,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._page(WEB / "reader.html")
         if path.startswith("/note/"):  # 獨立筆記（notes.py）
             return self._page(WEB / "note.html")
+        if path == "/sheets":  # 快速記事的桌面（外殼上面的一層，或一張浮在最上面的小視窗；web/js/sheets）
+            return self._page(WEB / "sheets.html")
+        if path == "/api/sheets":
+            v = sheets.version(lib.root)
+            if parse_qs(url.query).get("v") == [v]:
+                return self._json(200, {"same": True, "version": v})
+            return self._json(200, {"items": sheets.listing(lib.root), "version": sheets.version(lib.root), "token": app.token})
+        if path.startswith("/sheets/clips/"):
+            return self._file(sheets.clip_path(lib.root, path.rsplit("/", 1)[1]), cache=True)
         if path == "/api/notes":
             return self._json(200, {"items": notes.listing(lib.root), "folders": notes.folder_styles(lib.root), "token": app.token})
         if path.startswith("/api/notes/") and path.count("/") > 3:
@@ -568,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/web/"):  # 瀏覽器擴充功能（webext.py）
             return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
-            return self._json(200, {**activity.home(lib), "web": webext.recent(lib)})
+            return self._json(200, {**activity.home(lib), "web": webext.recent(lib), "sheet_todos": sheets.todos(lib.root)})
         if path == "/api/cards":  # 整個文獻庫的複習卡：每份幾張、幾張到期（cards.py）
             return self._json(200, cards.overview(lib))
         if path == "/api/cards/queue":  # 現在要複習的卡（到期的），ids=只看那幾份
@@ -729,6 +738,27 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"error": f"{type(e).__name__}: {e}"})
 
     # ---------- 瀏覽器擴充功能 ----------
+    def _sheets_post(self, lib, path: str):
+        bits = path.split("/")  # ['', 'api', 'sheets', id 或動作?, 動作?]
+        a, act = bits[3] if len(bits) > 3 else "", bits[4] if len(bits) > 4 else ""
+        if a == "clip":  # 貼上來的圖：請求體是圖片
+            return self._json(200, {"src": sheets.clip(lib.root, self._body(), self.headers.get("Content-Type") or "")})
+        body = json.loads(self._body() or b"{}")
+        if not a:  # 存一張
+            return self._json(200, {**sheets.save(lib.root, body.get("sheet") or {}, body.get("base")), "version": sheets.version(lib.root)})
+        if a == "move":
+            return self._json(200, {"n": sheets.move(lib.root, body.get("items") or []), "version": sheets.version(lib.root)})
+        if act == "tick":
+            return self._json(200, {"ok": sheets.tick(lib.root, a, int(body.get("i") or 0), str(body.get("text") or ""), body.get("done") is not False)})
+        if act == "note":
+            return self._json(200, sheets.to_note(lib.root, a))
+        if act == "ai":  # AI 整理：和筆記同一套（notehelp.py），把這張紙當一份小筆記給它
+            s = sheets.get(lib.root, a)
+            if not s:
+                raise ValueError(tr("沒有這張紙"))
+            return notehelp.handle_note(self, body, {"id": a, "title": sheets.title(s), "body": sheets.with_times(s), "papers": []}, sheets.folder(lib.root))
+        return self._json(200, {"sheet": sheets.patch(lib.root, a, body), "version": sheets.version(lib.root)})
+
     def _web_get(self, path: str, q: dict):
         app, lib, act = self.app, self.app.lib, path[len("/api/web/"):]
         if act == "hello":  # 擴充功能問好：版本、權杖、分類、AI 能不能用
@@ -820,6 +850,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self._body() or b"{}")
             activity.ping(lib.root, body.get("sec") or 0, str(body.get("doc") or ""), body.get("words") or 0, str(body.get("day") or ""))
             return self._json(200, {"ok": True})
+        if path.startswith("/api/sheets"):  # 快速記事（sheets.py）
+            return self._sheets_post(lib, path)
         if path == "/api/notes":  # 新筆記
             body = json.loads(self._body() or b"{}")
             return self._json(200, notes.create(lib.root, str(body.get("title") or ""), str(body.get("body") or ""), body.get("papers"),

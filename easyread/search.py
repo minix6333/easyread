@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import notes, paths
+from . import notes, paths, sheets
 from .store import read_json
 
 _CJK = "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"  # 日文假名、中日韓的字  # i18n-ok
@@ -174,5 +174,12 @@ def search(lib, q: str, limit: int = MAX_DOCS) -> dict:
             m = _match(body[1], phrase, terms)
             if m:
                 found.append((int(m[2]), 1, {"kind": "note", "id": d.name, "n": 1, "hits": [{"where": "text", **_snippet(body[0], m[0], m[1])}]}))
+    for s in sheets.listing(lib.root):  # 快速記事的紙（丟掉的不找）。自己寫的、字又少：排在一整篇論文提到好幾次的前面
+        if s.get("deleted"):
+            continue
+        shown = plain(s["text"])
+        m = _match(_fold(shown), phrase, terms)
+        if m:
+            found.append((99 if m[2] else 3, 1, {"kind": "sheet", "id": s["id"], "n": 1, "title": sheets.title(s), "archived": bool(s.get("archived")), "hits": [{"where": "text", **_snippet(shown, m[0], m[1])}]}))
     found.sort(key=lambda x: (-x[0], -x[1]))
     return {"q": q, "results": [x[2] for x in found[: max(1, min(50, int(limit or MAX_DOCS)))]], "total": len(found), "ms": round((time.perf_counter() - t0) * 1000)}

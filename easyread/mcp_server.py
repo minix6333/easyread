@@ -260,7 +260,7 @@ class Server:
             if pid and r.get("id") != pid:
                 continue
             ws = lib.ws(r["id"]) if r.get("kind") == "paper" else None
-            title = handoff.title(ws) if ws else r.get("id")
+            title = handoff.title(ws) if ws else r.get("title") or r.get("id")
             hits = [{"page": h.get("page"), "in": "user's note" if h.get("where") == "note" else "text", "snippet": h.get("text") or h.get("snippet") or ""} for h in r.get("hits", [])]
             rows.append({"doc_id": r.get("id"), "kind": r.get("kind"), "title": title, "matches": r.get("n"), "hits": hits})
         return json.dumps(rows, ensure_ascii=False, indent=1) if rows else f"No matches for {q!r}."
