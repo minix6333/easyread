@@ -151,7 +151,9 @@ const cli = (...args) => execFileSync(PY, ['-m', 'easyread', ...args], { env, cw
     console.log('7. 改译文、译者稿更新不覆盖');
     const editId = paras[2];
     await page.evaluate((id) => document.getElementById('b-' + id).scrollIntoView({ block: 'center' }), editId);
-    await page.dblclick('#b-' + editId + ' .zh', { position: { x: 40, y: 12 } });
+    await page.dblclick('#b-' + editId + ' .zh', { position: { x: 40, y: 12 } });  // 點兩下只是選字，不會變成編輯
+    if (await page.$('#b-' + editId + ' textarea.editor')) throw new Error('點兩下跳進了編輯');
+    await page.evaluate((id) => PR.editZh(document.querySelector('#b-' + id + ' .zh')), editId);
     await page.waitForSelector('#b-' + editId + ' textarea.editor');
     await page.$eval('#b-' + editId + ' textarea.editor', (t) => { t.value = '【我的译法】' + t.value; t.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.keyboard.press('Control+Enter');

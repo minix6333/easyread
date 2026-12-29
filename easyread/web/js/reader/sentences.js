@@ -91,7 +91,7 @@
   };
 
   /* 点同步标记：和点划线一样（划线弹改色菜单，笔记和问题打开编辑）。
-     整段的同步标记只有段边那道色条能点，点段落其余地方照常（出操作条、双击改译文）；正在改这段时不拦 */
+     整段的同步标记只有段边那道色条能点，点段落其余地方照常（出操作条）；正在改这段时不拦 */
   document.addEventListener("click", (e) => {
     const el = e.target.closest && e.target.closest("[data-mirror]");
     if (!el || e.target.closest("mark.hl, a, button, textarea") || el.querySelector("textarea") || getSelection().toString()) return;

@@ -684,7 +684,7 @@
  "正文里没找到“{s}”": "“{s}” not found in the text",
  "正文（到参考文献为止）": "Main text only (up to references)",
  "段落操作条里的“原文”": "“Original” in the paragraph toolbar",
- "段落操作条里的“改译文”（也可以双击段落）": "“Edit translation” in the paragraph toolbar (or double-click the paragraph)",
+ "段落操作条里的“改译文”（快捷键 E）": "“Edit translation” in the paragraph toolbar (shortcut: E)",
  "每批页数": "Pages per batch",
  "每条附上原文引用": "Quote the original with each item",
  "没删成：": "Couldn't delete: ",
