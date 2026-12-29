@@ -69,6 +69,25 @@
     return { ids: lines.map((x) => x.id), gone: cut ? [was] : [] };
   };
 
+  /* 三方合併：base 是上次存好的、mine 是手上的、theirs 是別處（別的視窗、另一台、校對）存的。
+     一句一句比：我改過的用我的，沒改過的用別處的；順序和增減也一樣，兩邊新加的都留著 */
+  PR.talkMerge = function (base, mine, theirs) {
+    const J = JSON.stringify, lines = (ps) => new Map(ps.flatMap((p) => p.lines.map((x) => [x.id, x]))), parts = (ps) => new Map(ps.map((p) => [p.id, p]));
+    const B = lines(base), M = lines(mine), T = lines(theirs), bp = parts(base), mp = parts(mine), tp = parts(theirs), shape = (ps) => J(ps.map((p) => [p.id, p.lines.map((x) => x.id)]));
+    const line = (id) => { const b = B.get(id), m = M.get(id), t = T.get(id); return !m ? t : !t ? m : J(m) !== J(b) ? m : t; };
+    const moved = shape(mine) !== shape(base), kept = (id) => !(B.has(id) && !T.has(id) && J(M.get(id)) === J(B.get(id)));  // 別處刪掉、我也沒改過的：跟著刪
+    const out = (moved ? mine : theirs).map((p) => {
+      const b = bp.get(p.id) || {}, m = mp.get(p.id), t = tp.get(p.id), o = Object.assign({}, t || m, { lines: p.lines.filter((x) => !moved || kept(x.id)).map((x) => line(x.id)) });
+      if (m && t) for (const k of ["t", "z", "ask", "cue", "cut", "next"]) { const v = J(m[k]) !== J(b[k]) ? m[k] : t[k]; if (v === undefined) delete o[k]; else o[k] = v; }
+      return o;
+    });
+    if (moved) theirs.forEach((p) => p.lines.forEach((x, j) => {  // 別處新加的句子：接在它原本前一句的後面
+      if (B.has(x.id) || M.has(x.id)) return;
+      const pv = p.lines[j - 1], at = pv && PR.talkFind(out, pv.id), to = at ? out[at[0]] : out.find((y) => y.id === p.id); if (to) to.lines.splice(at ? at[1] + 1 : 0, 0, x);
+    }));
+    return out;
+  };
+
   /* 存成筆記、複製用的 Markdown。o：{zh 要不要中文, id 文件代號, text 固定的字（翻譯過）} */
   PR.talkMd = function (t, o) {
     o = o || {};

@@ -25,12 +25,14 @@ app.whenReady().then(async () => {
   await js(`PR.shell.open("/read/${doc}","");1`); await until(() => F(D, "!!(window.PR&&PR.pageNodes&&PR.pageNodes().length)"), "論文");
   await js(`PR.shell.open("/note/${note}","");1`); await until(() => F(N, "document.body&&document.body.classList.contains('note-ready')"), "筆記");
   await js('PR.setLook("pair",false);PR.setLook("skinL",null);PR.setLook("skinD",null);PR.setLook("looks",[]);PR.setTheme("dark");1'); await sleep(700);
-  const click = async (sel, ms) => { await js(`document.querySelector(${JSON.stringify(sel)}).click();1`); await sleep(ms || 700); };
+  /* 藏著的分頁等空下來才一格一格換（PR.lookLater），切過去的當下也會先換好：這裡等它們都換完再比 */
+  const caught = async () => { for (let i = 0; i < 60; i++) { if ((await Promise.all([L, D, N].map((r) => F(r, "!!(window.PR&&PR.lookStale)").catch(() => false)))).every((x) => !x)) return; await sleep(100); } };
+  const click = async (sel, ms) => { await js(`document.querySelector(${JSON.stringify(sel)}).click();1`); await sleep(ms || 700); await caught(); };
   const D5 = "JSON.stringify((({skin,flux,surface,corner,tex,type}) => [skin,flux,surface||'glass',corner||'squircle',tex||'none',type||'tech'])(document.documentElement.dataset))";
 
   step = "set"; await click('[data-act="style"]'); await click('#stylepop [data-set="survey"]', 1000);
   const a = await all(D5);
-  check("換整套：外殼、文獻庫、閱讀頁、筆記頁同一刻都換了（場景、材質、邊角、字）", a.every((x) => x === JSON.stringify(["flux-contour", "contour", "line", "cut", "none", "tech"])), a);
+  check("換整套：外殼、文獻庫、閱讀頁、筆記頁都換了（場景、材質、邊角、字）", a.every((x) => x === JSON.stringify(["flux-contour", "contour", "line", "cut", "none", "tech"])), a);
   check("面板還開著、選中的是那一套", await js(`document.querySelector("#stylepop.open .sc.on").dataset.set==="survey"`));
   step = "parts";
   for (const [k, v] of [["surface", "solid"], ["corner", "round"], ["uifont", "serif"], ["tex", "laid"]]) await click(`#stylepop [data-lk="${k}"][data-v="${v}"]`, 420);
@@ -39,7 +41,7 @@ app.whenReady().then(async () => {
   check("書卷：筆記的標題真的是宋體", /Newsreader|Foli Serif/.test(await F(N, "getComputedStyle(document.querySelector('.note-title,#noteTitle')).fontFamily")));
   step = "tune";
   const acc = () => F(L, "(()=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent')||'#000';const e=document.createElement('i');e.style.color='var(--accent)';document.body.append(e);const v=getComputedStyle(e).color;e.remove();return v})()"), c0 = await acc();
-  await js(`(()=>{const r=document.querySelector('#stylepop input[data-tune="h"]');r.value=150;r.dispatchEvent(new Event("input",{bubbles:true}))})();1`); await sleep(500);
+  await js(`(()=>{const r=document.querySelector('#stylepop input[data-tune="h"]');r.value=150;r.dispatchEvent(new Event("input",{bubbles:true}))})();1`); await sleep(500); await caught();
   const c1 = await acc(); await click('#stylepop [data-ld="untune"]', 500);
   check("微調色相：強調色跟著轉；按回復就回到原來的", c1 !== c0 && (await acc()) === c0, { c0, c1 });
   step = "mine"; await js(`document.querySelector('#stylepop [data-ld="save"]').click();1`); await sleep(400);

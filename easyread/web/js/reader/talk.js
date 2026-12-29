@@ -2,7 +2,7 @@
    三個畫面：講稿、模擬提問（talk-quiz.js）、計時練習（talk-drill.js）。
    講稿：左邊是時間軸，每一段的高度就是它的時間，拖著可以換順序；中間直接打字改；滑到一句，旁邊的工具滑過來（朗讀、改寫、討論、插入、刪除）；
    右邊：討論、常用說法、發音、論文頁面、校對結果（talk-side.js）。英文稿每一句底下是中文，可以藏起來；停頓和重讀也可以打開來看。
-   關掉的時候如果還在寫，就在後面繼續寫，好了會說。存檔：改完半秒自己存（talk.py 的 save，別的視窗改過就換成最新的）。
+   關掉的時候如果還在寫，就在後面繼續寫，好了會說。存檔：改完半秒自己存（talk.py 的 save，別的視窗、另一台改過就一句一句合併）。
    PR.tlk：給另外幾支用的（S 現在的狀態、改講稿、朗讀、加字卡…）。純函式在 talk-core.js。 */
 (function (PR) {
   "use strict";
@@ -36,7 +36,7 @@
     document.body.append(el); document.body.classList.add("talk-on");
     requestAnimationFrame(() => el && el.classList.add("on"));
     const mine = S;
-    try { const [d] = await Promise.all([PR.api(url), PR.chatModel ? PR.chatModel.load() : 0]); if (S !== mine) return; S.list = d.talks || []; } catch (e) { if (S !== mine) return; S.list = []; PR.toast(esc(e.message)); }
+    try { const [d] = await Promise.all([PR.api(url), PR.chatModel ? PR.chatModel.load() : 0]); if (S !== mine) return; S.list = d.talks || []; revive(); } catch (e) { if (S !== mine) return; S.list = []; PR.toast(esc(e.message)); }
     const last = (pref().last || {})[PR.pid];
     use(S.list.find((x) => x.id === last) || S.list[S.list.length - 1] || null);
     if (o && o.mode && S.cur) mode(o.mode);
@@ -53,6 +53,7 @@
   }
   PR.closeTalk = close;
   function use(x) {
+    if (x) snap(x);
     S.cur = x; S.at = ""; S.hist = []; S.redo = []; S.warn = {}; S.setup = !x; S.fixAt = "";
     if (x) { const p = pref(); keep({ last: Object.assign({}, p.last, { [PR.pid]: x.id }) }); }
     if (!x && S.mode !== "script") S.mode = "script";
@@ -68,17 +69,25 @@
   function note() { S.hist.push(JSON.stringify(cur().parts)); if (S.hist.length > 80) S.hist.shift(); S.redo = []; }
   function step(from, to) { if (!from.length || !cur()) return; leave(); to.push(JSON.stringify(cur().parts)); cur().parts = JSON.parse(from.pop()); changed(); script(); }
   let saveT = 0, saving = null;
-  function changed() { cur().parts.forEach((p) => { p.sec = PR.talkPartSec(p, en()); }); S.dirty = cur().id; clearTimeout(saveT); saveT = setTimeout(flush, 600); rail(); head(); }
-  async function flush() {
-    clearTimeout(saveT);
-    if (!S || !S.dirty || !cur() || S.dirty !== cur().id) return;
-    if (saving) { await saving; return flush(); }
-    const x = cur(), mine = S; S.dirty = "";
-    saving = PR.api(url, { method: "POST", body: { op: "save", id: x.id, base: x.updated, talk: { parts: x.parts, one: x.one, ex: x.ex, words: x.words, fixes: (x.fixes || []).map((f) => f.id) } }, keepalive: true }).then((r) => {
-      if (S !== mine) return;
-      if (r.conflict) { Object.assign(x, r.talk); if (cur() === x) { S.hist = []; draw(); } PR.toast(t("這份講稿已在其他視窗修改，已載入最新內容")); } else x.updated = r.talk.updated;
-    }, (e) => { if (S === mine) S.dirty = x.id; PR.toast(t("無法儲存：{msg}", { msg: esc(e.message) })); }).finally(() => { saving = null; });
-    await saving;
+  const DRAFT = "foli-talk-draft", snap = (x) => { if (!x._base) x._base = JSON.stringify(x.parts); return x; };  // _base：伺服器上那一份的內容，合併時當底
+  function changed() {
+    const x = snap(cur()); x.parts.forEach((p) => { p.sec = PR.talkPartSec(p, en()); });
+    S.dirty = x.id; PR.ls.set(DRAFT, { doc: PR.pid, id: x.id, base: x._base, parts: x.parts });  // 還沒存進去之前先留一份：剛好關掉、沒存成，下次打開接回來
+    clearTimeout(saveT); saveT = setTimeout(flush, 600); rail(); head();
+  }
+  async function flush(tries) {
+    clearTimeout(saveT); if (saving) await saving;
+    const mine = S, x = mine && mine.dirty && (mine.cur && mine.cur.id === mine.dirty ? mine.cur : (mine.list || []).find((y) => y.id === mine.dirty)); if (!x) return;
+    mine.dirty = ""; const sent = JSON.stringify(x.parts); let again = false;
+    saving = PR.api(url, { method: "POST", body: { op: "save", id: x.id, base: x.updated, talk: { parts: x.parts, one: x.one, ex: x.ex, words: x.words, fixes: (x.fixes || []).map((f) => f.id) } } }).then((r) => {
+      if (r.conflict) { const t0 = r.talk; x.parts = PR.talkMerge(JSON.parse(x._base || sent), x.parts, t0.parts); x._base = JSON.stringify(t0.parts); Object.assign(x, { updated: t0.updated, fixes: t0.fixes, checked: t0.checked, chat: t0.chat, quiz: t0.quiz }); mine.dirty = x.id; again = true; if (S === mine && cur() === x && S.mode === "script") { if (S.edit) S.stale = true; else script(); } return; }
+      x.updated = r.talk.updated; x._base = sent; const d = PR.ls.get(DRAFT, null); if (d && d.id === x.id && !mine.dirty) PR.ls.del ? PR.ls.del(DRAFT) : PR.ls.set(DRAFT, null);
+    }, (e) => { mine.dirty = x.id; PR.toast(t("無法儲存：{msg}", { msg: esc(e.message) })); }).finally(() => { saving = null; });
+    await saving; if (again && (tries || 0) < 3) return flush((tries || 0) + 1);  // 合併好的再存一次
+  }
+  function revive() {  // 上次沒存進去的：和伺服器上的合起來
+    const d = PR.ls.get(DRAFT, null); if (!d || d.doc !== PR.pid) return; const x = S.list.find((y) => y.id === d.id); PR.ls.set(DRAFT, null); if (!x) return;
+    snap(x); try { const m = PR.talkMerge(JSON.parse(d.base), d.parts, x.parts); if (JSON.stringify(m) !== x._base) { x.parts = m; S.dirty = x.id; setTimeout(flush, 400); } } catch (e) { /* 草稿壞了：用伺服器上的 */ }
   }
   const find = (id) => { const p = PR.talkFind(cur().parts, id); return p ? cur().parts[p[0]].lines[p[1]] : null; };
   const partOf = (id) => { const p = PR.talkFind(cur().parts, id); return p ? cur().parts[p[0]] : cur().parts.find((x) => x.id === id) || null; };
@@ -206,7 +215,8 @@
   function leave() {
     const e = S && S.edit; if (!e || !e.n.isConnected) { if (S) S.edit = null; return; }
     S.edit = null;
-    const v = raw(e.n), p = partOf(String(e.id).split(":")[0]);
+    const v = raw(e.n), p = partOf(String(e.id).split(":")[0]), stale = S.stale; S.stale = false; if (stale) setTimeout(() => { if (S && !S.edit && S.mode === "script") script(); }, 0);
+    if (p && !v && e.f === "t" && !/:/.test(e.id) && v === e.was) { const x = find(e.id); if (x) { p.lines.splice(p.lines.indexOf(x), 1); changed(); script(); } return; }
     if (!p || v === e.was) { if (e.f === "t" && !en() && /\$/.test(v)) { const x = find(e.id); if (x) e.n.innerHTML = show(x); } return; }
     note();
     if (e.f === "pt") p.t = v || p.t; else if (e.f === "pz") p.z = v; else if (e.f === "nt") { if (v) p.next.t = v; else delete p.next; } else if (e.f === "nz") p.next.z = v;
@@ -224,9 +234,9 @@
   let laterT = 0; const waiting = new Set();
   function later(id) { waiting.add(id); clearTimeout(laterT); laterT = setTimeout(review, 2600); }
   async function review() {
-    if (!S || !waiting.size || S.jobs.check || !cur()) return;
+    if (!S || !waiting.size || !cur() || S.jobs.check) return waiting.clear();
     const ids = Array.from(waiting).filter((id) => find(id)); waiting.clear(); if (!ids.length) return;
-    await flush(); const mine = S, x = cur();
+    await flush(); if (!S || !cur()) return; const mine = S, x = cur();
     try {
       const d = await PR.aiJob(url + "/check", { id: x.id, only: ids, model: model(), same: true }, {});
       if (S !== mine || cur() !== x) return;
@@ -337,9 +347,11 @@
     try {
       const d = await PR.aiJob(url + "/check", { id: x.id, model: model() }, { signal: c.signal });
       if (S !== mine) return;
-      const chat = x.chat, quiz = x.quiz; Object.assign(x, d, { chat, quiz }); delete S.jobs.check;
-      if (cur() === x) { S.hist = []; if (S.mode === "script") { script(); rail(); if (d.fixes.length && !auto) shine(d.fixes.map((f) => f.id).slice(0, 1)); } if (!auto || (d.fixes.length && S.side)) { S.side = "fix"; keep({ side: "fix" }); } side(); }
-      if (!d.fixes.length) PR.toast(t("校對完成，沒有需要修改的句子")); else if (!S.side || S.side !== "fix") PR.toast(t("校對完成，已修改 {n} 句", { n: d.fixes.length }), { label: t("查看"), fn: () => { S.side = "fix"; side(); head(); } }, 6000);
+      delete S.jobs.check; const hit = [];
+      for (const f of d.fixes) { const nx = /:next$/.test(f.id), l = nx ? (x.parts.find((p) => p.id === f.id.split(":")[0]) || {}).next : x.parts.flatMap((p) => p.lines).find((y) => y.id === f.id); if (l && l.t === f.was) { l.t = f.t; if (f.z) l.z = f.z; hit.push(f.id); } }  // 校對的時候自己又改過的，用自己的
+      Object.assign(x, { fixes: d.fixes, checked: d.checked, updated: d.updated, _base: JSON.stringify(d.parts) }); if (JSON.stringify(x.parts) !== x._base) { S.dirty = x.id; clearTimeout(saveT); saveT = setTimeout(flush, 600); }
+      if (cur() === x) { if (S.mode === "script") { if (S.edit) S.stale = true; else script(); rail(); if (hit.length && !auto) shine(hit.slice(0, 1)); } if (!auto || (d.fixes.length && S.side)) { S.side = "fix"; keep({ side: "fix" }); } side(); }
+      if (auto && (!PR.talkIsOpen() || !d.fixes.length)) { /* 自動校對：沒事不用說 */ } else if (!d.fixes.length) PR.toast(t("校對完成，沒有需要修改的句子")); else if (!S.side || S.side !== "fix") PR.toast(t("校對完成，已修改 {n} 句", { n: d.fixes.length }), { label: t("查看"), fn: () => { S.side = "fix"; side(); head(); } }, 6000);
     } catch (e) { if (S === mine && e.name !== "AbortError") PR.toast(t("無法完成校對：{msg}", { msg: esc(e.message) })); } finally { delete mine.jobs.check; if (S === mine) head(); }
   }
   function unfix(i) {
@@ -394,7 +406,7 @@
   function more(at) {
     const x = cur();
     PR.menu(at, [{ label: t("存成筆記"), icon: "notepen", fn: () => toNote(at) }, { label: t("複製講稿"), icon: "copy", fn: async () => { leave(); await navigator.clipboard.writeText(PR.talkMd(x, { zh: S.zh }).replace(/^#+ /gm, "")); PR.toast(t("已複製"), null, 1500); } },
-      { label: t("朗讀語音"), icon: "volume", fn: () => voices(at) }, "-", { head: t("朗讀速度") }].concat([0.8, 0.92, 1, 1.15].map((r) => ({ label: r + "×", checked: rate() === r, fn: () => keep({ rate: r }) })), ["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush(); use(null); } }, { label: t("刪除這份講稿"), icon: "trash", danger: true, fn: () => drop(x) }]));
+      { label: t("朗讀語音"), icon: "volume", fn: () => voices(at) }, "-", { head: t("朗讀速度") }].concat([0.8, 0.92, 1, 1.15].map((r) => ({ label: r + "×", checked: rate() === r, fn: () => keep({ rate: r }) })), ["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush().then(() => use(null)); } }, { label: t("刪除這份講稿"), icon: "trash", danger: true, fn: () => drop(x) }]));
   }
   function voices(at) {  // 系統裡有的聲音；換了馬上念一句聽聽看
     const l = en() ? "en" : "zh", now = PR.voiceFor && PR.voiceFor(l), list = PR.voicesOf ? PR.voicesOf(l).slice(0, 12) : [];
@@ -402,7 +414,7 @@
     PR.menu(at, list.map((v) => ({ label: v.name.replace(/\s*\(.*?\)\s*$/, ""), hint: v.lang, checked: v === now, fn: () => { PR.setVoice(l, v.voiceURI); sayList([{ t: cur().parts[0].lines[0].t, en: en() }]); } })));
   }
   function pick(at) {
-    PR.menu(at, S.list.map((x) => ({ label: name(x), icon: x.lang === "en" ? "l-languages" : "talk", checked: x === cur(), hint: new Date(x.created).toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "numeric", day: "numeric" }), fn: () => { leave(); flush().then(() => use(x)); } })).concat(["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush(); use(null); } }]));
+    PR.menu(at, S.list.map((x) => ({ label: name(x), icon: x.lang === "en" ? "l-languages" : "talk", checked: x === cur(), hint: new Date(x.created).toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "numeric", day: "numeric" }), fn: () => { leave(); flush().then(() => use(x)); } })).concat(["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush().then(() => use(null)); } }]));
   }
   async function drop(x) {
     leave(); await flush();
@@ -501,5 +513,5 @@
     if (/^[1-3]$/.test(e.key)) { e.preventDefault(); mode(["script", "quiz", "drill"][+e.key - 1]); } else if (e.key === " " && S.mode === "script" && cur() && !S.making) { e.preventDefault(); if (synthQ) stopSay(); else sayList(all(S.at && find(S.at) ? S.at : "")); }
   }, true);
   PR.on("chat-model", () => { if (el && S && S.setup) { const b = q('[data-tc="model"]'); if (b) b.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === model())); } });
-  addEventListener("pagehide", () => { if (S) { leave(); flush(); } stopSay(); });
+  addEventListener("pagehide", () => { if (S) { leave(); flush(); } stopSay(); });  // 來不及送出去的有草稿（changed 寫的）
 })(window.PR);

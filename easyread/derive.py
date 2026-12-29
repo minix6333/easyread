@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import threading
 from contextlib import closing
@@ -84,7 +85,7 @@ def page_image(root: Path, n: int) -> Path | None:
                     return None
                 with closing(doc[n - 1]) as page, closing(pdfwork.draw(page, 2.4)) as bitmap:
                     with bitmap.to_pil() as raw, raw.convert("RGB") as img:
-                        tmp = out.with_name(out.name + ".part")
+                        tmp = out.with_name(f"{out.name}.{os.getpid()}.part")  # MCP 伺服器是另一個行程，可能同時在做同一頁
                         img.save(tmp, "WEBP", quality=84, method=1)  # 讀者正在等這一頁：快一點（method 4 要兩倍半的時間，檔案只小兩成）
                         tmp.replace(out)
         except Exception:  # noqa: BLE001

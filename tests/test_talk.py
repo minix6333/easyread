@@ -176,6 +176,17 @@ class Check(Base):
             got = self.run_(talk.check, id=t["id"], model="a")
         self.assertEqual((got["checked"]["model"], got["checked"]["n"]), ("M-a", 0))
 
+    def test_only_a_few_lines_gives_advice_without_saving(self):
+        t = self.made()
+        x = t["parts"][0]["lines"][1]
+        self.reply(json.dumps([{"n": 1, "t": "They argue that this helps.", "zh": "z", "why": "w"}]))
+        got = self.run_(talk.check, id=t["id"], model="a", only=[x["id"]], same=True)
+        self.assertEqual([(f["id"], f["t"]) for f in got["fixes"]], [(x["id"], "They argue that this helps.")])
+        cur = talk.get(self.ws, t["id"])
+        self.assertEqual((cur["parts"][0]["lines"][1]["t"], cur["updated"]), (x["t"], t["updated"]))
+        self.assertTrue(self.asked[-1].endswith("那幾頁"))  # 一句話只帶那一頁，不用把整篇再讀一遍
+        self.assertEqual(self.run_(talk.check, id=t["id"], only=["l000000"])["fixes"], [])
+
     def test_transition_can_be_fixed_too(self):
         t = self.made()
         self.reply(json.dumps([{"n": 3, "t": "That's the idea. Now let's see how it works.", "zh": "想法就這樣。"}]))

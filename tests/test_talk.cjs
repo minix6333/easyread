@@ -40,6 +40,18 @@ test("套用修改：換掉的第一句沿用代號、頁碼和圖", () => {
   assert.equal(PR.talkApply(p, { op: "delete", at: "nope", lines: [] }), null);
   assert.equal(new Set(p.flatMap((q) => q.lines.map((x) => x.id))).size, 5);
 });
+test("三方合併：兩邊改不同的句子都留著，同一句以自己的為準", () => {
+  const copy = () => JSON.parse(JSON.stringify(parts())), T = (p) => p.map((x) => x.id + ":" + x.lines.map((l) => l.t).join("|"));
+  let b = copy(), m = copy(), t = copy(); m[0].lines[0].t = "mine"; t[0].lines[1].t = "theirs"; t[0].next = { t: "their next" }; m[1].t = "my title";
+  let o = PR.talkMerge(b, m, t); assert.deepEqual(T(o), ["p1:mine|theirs", "p2:Three."]); assert.deepEqual([o[0].next.t, o[1].t], ["their next", "my title"]);
+  m = copy(); t = copy(); m[0].lines[0].t = "mine"; t[0].lines[0].t = "theirs"; assert.equal(PR.talkMerge(b, m, t)[0].lines[0].t, "mine");
+  // 我換了順序、加了一句；別處刪掉一句（我沒動過的）、也加了一句、改了一句
+  m = copy(); t = copy(); m.reverse(); m[1].lines.push({ id: "new1", t: "added by me" }); t[0].lines.splice(1, 1); t[0].lines.push({ id: "new2", t: "added there" }); t[1].lines[0].t = "changed there";
+  o = PR.talkMerge(b, m, t); assert.deepEqual(T(o), ["p2:changed there", "p1:One.|added there|added by me"]);
+  // 別處刪掉的那一句我剛改過：留著
+  m = copy(); t = copy(); m.reverse(); m[1].lines[1].t = "I edited this"; t[0].lines.splice(1, 1); assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p2:Three.", "p1:One.|I edited this"]);
+  assert.deepEqual(PR.talkMerge(b, copy(), copy()), b);
+});
 test("存成筆記", () => {
   const md = PR.talkMd({ lang: "en", one: "一句話", parts: parts(), words: [{ w: "a|b", ipa: "/x/", say: "X", z: "甲" }] }, { id: "abc", words: "發音", head: ["字", "音標", "念法", "意思"] });
   assert.match(md, /^> 一句話\n\n## 1\. A\n\n\*1:00\*\n\nOne\. \[p\.3\]\(\/read\/abc#page=3\)\n\n> 一\n\nTwo\.\n\n→ Next\./);

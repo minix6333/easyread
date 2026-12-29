@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import threading
@@ -29,7 +30,7 @@ def save_image(img, out: Path, fmt: str, **kw) -> None:
     直接寫的話，另一個執行緒（背景預先做圖的、同一頁的另一個請求）會在寫到一半時看到「檔案已經在了」就拿去回給瀏覽器——
     那是半張圖，瀏覽器還會照快取標頭記一天，那一頁之後怎麼開都是壞的。"""
     out = Path(out)
-    tmp = out.with_name(f"{out.name}.{threading.get_ident()}.part")
+    tmp = out.with_name(f"{out.name}.{os.getpid()}-{threading.get_ident()}.part")
     try:
         img.save(tmp, fmt, **kw)
         tmp.replace(out)

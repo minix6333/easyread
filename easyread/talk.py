@@ -8,7 +8,7 @@
   words: [{w, ipa, say, z}]（英文稿：要唸對的詞）, fixes（校對改了哪幾句）, checked, chat（討論）, quiz（模擬提問）
 英文稿的 t 帶朗讀標記：「 / 」停一下、**重讀**；畫面上平常不顯示。
 產生（make）是一行一個 JSON 地寫，寫好一句送一句；寫完另外請一個模型校對一次（check；有別家的模型就用別家的）。
-script 區塊（討論裡改講稿的那種）由頁面自己套用，套用後整份存回來（save，base 對不上就回最新的那份，不互相蓋掉）。
+script 區塊（討論裡改講稿的那種）由頁面自己套用，套用後整份存回來（save，base 對不上就回最新的那份，由頁面逐句合併再存）。
 """
 from __future__ import annotations
 
@@ -428,12 +428,16 @@ def check(ws: Workspace, body: dict, cancel, send) -> None:
                 continue
             back.append((x["id"], x["t"]))
             rows.append(f"{len(back)}. {x['t']}" + (f"（{x.get('z') or ''}）" if en else "") + (f" [p.{x['page']}]" if x.get("page") else ""))  # i18n-ok 標點
-    text = d.local((P.CHECK_EN if en else P.CHECK_ZH).format(title=d.title, lang=d.lang)) + d.local("\n講稿：\n") + "\n".join(rows) + d.local(P.TEXT) + d.body(48000)  # i18n-ok 提示詞
+    if not back:
+        send({"done": True, "data": {"fixes": []}})
+        return
+    paper = docmap.pages_block(ws, sorted({x["page"] for p in t["parts"] for x in p["lines"] if x["id"] in only and x.get("page")})[:3], 3500) if only else d.body(48000)
+    text = d.local((P.CHECK_EN if en else P.CHECK_ZH).format(title=d.title, lang=d.lang)) + d.local("\n講稿：\n") + "\n".join(rows) + (d.local(P.TEXT) + paper if paper else "")  # i18n-ok 提示詞
     raw, used = "", ""
     for mid in dict.fromkeys([other(asked) if not body.get("same") else None, asked]):
         if mid is None and raw:
             continue
-        ecfg, m = aistream.engine(mid or asked, "medium")
+        ecfg, m = aistream.engine(mid or asked, "low" if only else "medium")
         used = m.get("label") or chat_models.label(m)
         send({"step": "check", "model": used, "n": len(back)})
         try:
@@ -454,6 +458,9 @@ def check(ws: Workspace, body: dict, cancel, send) -> None:
         s = s if en else d.fix(s)
         if plain(s) != plain(was):
             fixes.append({"id": lid, "was": was, "t": s, "z": d.fix(_s(o.get("zh"), LINE)) if en else "", "why": d.fix(_s(o.get("why"), 160)), "kind": "fact" if o.get("kind") == "fact" else "en" if en else "zh"})
+    if only:  # 讀者自己改的句子：只回建議，要不要用由他決定
+        send({"done": True, "data": {"fixes": fixes}})
+        return
 
     def fn(cur):
         done = []
@@ -466,8 +473,7 @@ def check(ws: Workspace, body: dict, cancel, send) -> None:
                     x["t"] = f["t"]
                     if f["z"]:
                         x["z"] = f["z"]
-        old = [y for y in cur.get("fixes") or [] if y.get("id") not in {z["id"] for z in done}] if only else []
-        cur["fixes"] = (old + done)[-KEEP_FIXES:]
+        cur["fixes"] = done[-KEEP_FIXES:]
         cur["checked"] = {"model": used, "at": now_iso(), "n": len(done)}
         cur["updated"] = now_iso()
     send({"done": True, "data": _change(ws, t["id"], fn)})
@@ -657,7 +663,7 @@ def handle(handler, ws: Workspace, sub: str, body: dict):
     if fn is None:
         raise ValueError(tr("找不到這份講稿"))
     key = (ws.id, sub)
-    if sub in ("make", "check", "quiz"):  # 同一份文件同一件事一次一個：連按兩下不要寫出兩份
+    if sub in ("make", "quiz") or (sub == "check" and not body.get("only")):  # 同一份文件同一件事一次一個：連按兩下不要寫出兩份
         with _lock:
             if key in _busy:
                 raise ValueError(tr("正在產生中"))
