@@ -117,13 +117,14 @@
     const me = hand = {
       items, done: false,
       move(x, y) { h.move(x, y); if (tag) tag.style.transform = "translate(" + x + "px," + y + "px)"; },
-      drop(to) { if (me.done) return Promise.resolve(); me.done = true; if (hand === me) hand = null; if (tag) tag.remove(); if (to) back(); return h.drop(to).then(back, back); },
+      keep() { me.mine = true; setTimeout(() => { if (!me.done) me.drop(null); }, 900); },  // 放好了，等清單重畫完才知道落在哪：dragend 先不要送回原位
+      drop(to, o) { if (me.done) return Promise.resolve(); me.done = true; if (hand === me) hand = null; if (tag) tag.remove(); if (to && !(o && o.land)) back(); return h.drop(to, o).then(back, back); },
     };
     return me;
   };
   document.addEventListener("dragover", (e) => { if (!hand) return; e.preventDefault(); hand.move(e.clientX, e.clientY); }, { passive: false, capture: true });  // 哪裡都算「放得下」：macOS 才不會等拖曳影子慢慢滑回去才通知
   document.addEventListener("drop", (e) => { if (hand) e.preventDefault(); });
-  document.addEventListener("dragend", () => { if (hand) hand.drop(null); });
+  document.addEventListener("dragend", () => { if (hand && !hand.mine) hand.drop(null); });
   L.inHand = () => hand;
   /* 新匯入的：從放開的地方（或視窗上緣）落到清單上自己的那張卡 */
   L.arrive = function (ids, at) {

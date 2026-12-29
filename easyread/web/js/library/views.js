@@ -143,8 +143,9 @@
   box.addEventListener("drop", (e) => {
     const s = dragId && e.target.closest && e.target.closest(".lb section"); if (!s) return;
     e.preventDefault(); const it = L.byId(dragId), by = s.closest(".lb").dataset.by, k = s.dataset.key, from = e.target.ownerDocument.querySelector('.lb .row.moving'), old = from ? from.closest("section").dataset.key : ""; dragId = null;
-    if (!it || old === k) return; L.moveNext = true;
+    if (!it || old === k) return; L.moveNext = true; const h = L.inHand && L.inHand(); if (h) h.keep();
     if (by === "status") L.patchMany([[it.id, { status: k }]]); else if (by === "cat") L.patchMany([[it.id, { tags: (it.tags || []).filter((x) => x !== old).concat(k || []) }]]); else L.patch(it.id, { meta_override: Object.assign({}, it.meta_override, { kind: k }) });
+    if (h) setTimeout(() => { const row = PR.$('.lb section[data-key="' + CSS.escape(k) + '"] .row[data-id="' + CSS.escape(it.id) + '"]'); if (row) row.classList.add("taken"); h.drop(row ? PR.paperRect(row) : null, { land: true }).then(() => row && row.classList.remove("taken")); }, 60);  // 落在新的那一欄、自己的卡上
   });
   $("#list").style.setProperty("--cw", V.size + "px");
 })(typeof window !== "undefined" && window.PR ? window.PR : globalThis.PR || (globalThis.PR = {}));

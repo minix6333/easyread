@@ -4,7 +4,7 @@
        whole：紙的長寬照圖自己的；swallow：飛進按鈕、資料夾（越來越小，到了就被吃掉）；hold：先飛到 to 附近等著（最多 hold 毫秒），再叫一次 to() 才落地
    crush([{img | text, from}], to) 揉成一團丟進 to（垃圾桶），沒給 to 就掉出畫面；回 Promise
    unfold({img | text, from, to}) 一團攤開、飛到 to（從垃圾桶拿回來）；回 Promise
-   carry([{img | text, from}], {x, y}) 拿起一疊紙跟著游標走，回 {move(x, y), drop(to)}：to 是放進去的地方，沒給就飛回原位
+   carry([{img | text, from}], {x, y}) 拿起一疊紙跟著游標走，回 {move(x, y), drop(to, {land})}：to 是放進去的地方（land：落在那個位置），沒給就飛回原位
    turn({bm, rect, dir}) 翻頁（放映）：dir > 0 從右下角捲起來、捲到左邊外面，< 0 從左邊攤回來；bm 是解好的圖，叫的人自己收
    做不到（沒有顯示卡、減少動態、視窗沒在前面）都回 null，叫的人用原來的簡單動畫。
    PR.flightIn(el)：另外開一份畫在 el 裡（全螢幕的時候看不到最外層的畫布），用完叫 end()。 */
@@ -233,17 +233,17 @@
         return {
           n: list.length,
           move(x, y) { P.x = x; P.y = y; if (!done) { for (const [b, i] of pack) follow(b, i); wake(); } },
-          drop(to) {
+          drop(to, o) {  // o.land：落在 to 那個位置（看板換欄），不是被吃進去
             if (done) return Promise.resolve();
             done = true; hold--;
-            const r = box(to);
+            const r = box(to), land = !!(o && o.land && r);
             return Promise.all(pack.map(([b, i]) => new Promise((ok) => {
               b.held = false; b.K = null; b.age = 0;
               setTimeout(() => {
-                if (r) { into(b, r); b.u.z += 260; b.age = 0; b.max = 0.6; b.rest = () => { drop(b); ok(); }; } else { aim(b, b.home); b.age = 0; b.max = 0.85; b.rest = () => { fade(b, 0.3); ok(); }; }
+                if (r && !land) { into(b, r); b.u.z += 260; b.age = 0; b.max = 0.6; b.rest = () => { drop(b); ok(); }; } else { aim(b, land ? r : b.home); b.age = 0; b.max = 0.85; b.rest = () => { fade(b, 0.3); ok(); }; }
                 wake();
               }, i * 55);
-            }))).then(() => { if (r && to.animate) bump(to); });
+            }))).then(() => { if (r && !land && to.animate) bump(to); });
           },
         };
       },
@@ -281,7 +281,7 @@
     unfold(o) { const p = P(); return p ? p.unfold(Object.assign({}, o, { from: conv(o.from), to: conv(o.to) })) : null; },
     carry(list, at) {
       const p = P(), o = off(), h = p && p.carry(each(list), { x: at.x + o.x, y: at.y + o.y });
-      return h ? { n: h.n, move: (x, y) => h.move(x + o.x, y + o.y), drop: (to) => h.drop(conv(to)).then(() => { if (to && to.animate) bump(to); }) } : null;
+      return h ? { n: h.n, move: (x, y) => h.move(x + o.x, y + o.y), drop: (to, o) => h.drop(conv(to), o).then(() => { if (to && to.animate && !(o && o.land)) bump(to); }) } : null;
     },
   };
 })(window.PR);
