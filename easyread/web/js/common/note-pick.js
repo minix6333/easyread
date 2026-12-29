@@ -25,7 +25,15 @@
     let stream;
     try { stream = await (PR.memoStream ? PR.memoStream() : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })); } catch (e) { return PR.toast(t("沒辦法用麥克風：請到系統設定允許 FOLI 使用麥克風")); }
     const chunks = [], rec = new MediaRecorder(stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 48000 }), box = float(o.at, '<div class="memo"><button type="button" class="m-stop" data-m="ok" title="' + t("錄好了") + '">' + ic("stop") + '</button><canvas width="260" height="56"></canvas><b>0:00</b><button type="button" data-m="pause" title="' + t("暫停") + '">' + ic("pause") + '</button><button type="button" data-m="x" title="' + t("不要了") + '">' + ic("x") + "</button></div>", "is-memo");
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const d0 = new Date(), cap = () => (d0.getMonth() + 1) + "/" + d0.getDate() + " " + String(d0.getHours()).padStart(2, "0") + ":" + String(d0.getMinutes()).padStart(2, "0") + " · " + mmss(sec);
+    // 錄的時候每隔幾秒在這台留一份（drafts.js）：關了分頁、當掉，下次打開這份筆記會放回來。錄得越長留得越疏（一次要寫整段）
+    const draft = PR.drafts ? PR.drafts.start("memo") : null, whole = () => new Blob(chunks, { type: "audio/webm" });
+    let size = 0, kept = performance.now();
+    rec.ondataavailable = (e) => {
+      if (!e.data.size) return;
+      chunks.push(e.data); size += e.data.size;
+      if (draft && performance.now() - kept > Math.max(3000, size / 250)) { kept = performance.now(); draft.keep({ blob: whole(), cap: cap() }); }
+    };
     const ac = new AudioContext(), an = ac.createAnalyser(), buf = new Uint8Array(128), cv = box.querySelector("canvas"), x = cv.getContext("2d"), lv = [];
     an.fftSize = 256; ac.createMediaStreamSource(stream).connect(an);
     let sec = 0, last = performance.now(), raf = 0, tick = 0;
@@ -46,10 +54,17 @@
     box.addEventListener("click", (e) => {
       const b = e.target.closest("[data-m]"); if (!b) return;
       if (b.dataset.m === "pause") { if (rec.state === "recording") rec.pause(); else rec.resume(); b.innerHTML = ic(rec.state === "paused" ? "play" : "pause"); box.classList.toggle("held", rec.state === "paused"); return; }
-      if (b.dataset.m === "x") { rec.onstop = null; rec.stop(); return end(); }
+      if (b.dataset.m === "x") { rec.onstop = null; rec.ondataavailable = null; rec.stop(); if (draft) draft.done(); return end(); }
       rec.onstop = async () => {
         end();
-        try { const d = new Date(), src = await o.upload(new File([new Blob(chunks, { type: "audio/webm" })], "memo.webm", { type: "audio/webm" })); if (src) o.onDone(src, (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + " · " + mmss(sec)); } catch (err) { PR.toast(esc(err.message)); }
+        try {
+          const src = await o.upload(new File([whole()], "memo.webm", { type: "audio/webm" }));
+          if (src) o.onDone(src, cap());
+          if (draft) draft.done();
+        } catch (err) {  // 沒存進去：錄的還在草稿裡，下次打開這份筆記會放回來
+          if (draft) { await draft.keep({ blob: whole(), cap: cap() }); draft.stop(); }
+          PR.toast(PR.t("沒存進去：{msg}", { msg: esc(err.message) }));
+        }
       };
       rec.stop();
     });

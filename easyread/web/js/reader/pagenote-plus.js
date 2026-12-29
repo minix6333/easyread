@@ -72,6 +72,36 @@
     }
     if (i) { repaint(); PR.toast(PR.t("圖貼在第 {p} 頁了：抓右下角改大小，拖著換位置", { p: spot.page }), null, 2600); }
   }
+  /* 上次在這份文件的筆記裡沒收好的白板、語音（drafts.js）：放回原來那一則；本來就是新的、找不到了，就放進現在這一頁的筆記 */
+  let restored = false;
+  function restore() {
+    if (restored || !S.reader || PR.store.mode !== "server" || !PR.restoreDrafts) return;
+    restored = true;
+    const R = S.reader, star = (v) => (v && v.star ? { star: true } : {});
+    PR.restoreDrafts({
+      upload: async (f) => { const r = await fetch("/api/p/" + PR.pid + "/clip", { method: "POST", headers: { "Content-Type": f.type || "image/png", "X-Token": PR.token || "" }, body: f }), d = await r.json(); if (!r.ok) throw new Error(d.error || "HTTP " + r.status); return d.src; },
+      swap(ref, src) {
+        const old = "](" + ref + ")", fix = (s) => s.split(old).join("](" + src + ")"), has = (v) => String((v || {}).body || "").includes(old);
+        const n = PR.myNotes().find(has), p = Object.keys(R.page_notes || {}).find((k) => has(R.page_notes[k]));
+        if (n) PR.saveNote(Object.assign({}, n, { body: fix(n.body) }));
+        else if (p) PR.commit(Object.assign({ op: "page_note", page: +p, body: fix(R.page_notes[p].body) }, star(R.page_notes[p])));
+        else if (has(R.paper_note)) PR.commit({ op: "paper_note", body: fix(R.paper_note.body) });
+        else return false;
+        return true;
+      },
+      add(md) {
+        const p = (PR.pdfPage && PR.pdfPage()) || 1, v = (R.page_notes || {})[p] || {};
+        PR.commit(Object.assign({ op: "page_note", page: p, body: [v.body, md].filter(Boolean).join("\n\n") }, star(v)));
+      },
+      said(k) {
+        repaint();
+        PR.toast(k === "board" ? PR.t("上次沒收好的白板，放回筆記裡了") : PR.t("上次沒收好的語音，放回筆記裡了"), { label: PR.t("看看"), fn: () => PR.toggleNotesPanel && PR.toggleNotesPanel(true) }, 6000);
+      },
+    });
+  }
+  PR.on("pages-built", () => setTimeout(restore, 900));  // 等它回到上次讀的那一頁
+  setTimeout(restore, 5000);  // 文章模式不排頁面
+
   const pics = (dt) => Array.from((dt && dt.files) || []).filter((f) => /^image\//.test(f.type));
   document.addEventListener("paste", (e) => {
     if (!pdf() || PR.store.mode !== "server" || e.defaultPrevented || (e.target.closest && e.target.closest("textarea, input, [contenteditable], .side-panel:not(#pageview)"))) return;

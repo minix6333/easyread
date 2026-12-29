@@ -2965,5 +2965,7 @@
  "顆粒": "Grain amount",
  "風格": "Style",
  "黃": "yellow",
- "點": "click"
+ "點": "click",
+ "上次沒收好的白板，放回筆記裡了": "The whiteboard you didn’t finish last time is back in your note",
+ "上次沒收好的語音，放回筆記裡了": "The recording you didn’t finish last time is back in your note"
 }

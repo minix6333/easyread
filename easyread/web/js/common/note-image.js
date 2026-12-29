@@ -238,8 +238,17 @@
   }, true);
   document.addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest(".bk-b [data-im], .im-bar")) { if (!e.target.isContentEditable) e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener("dblclick", (e) => { const f = e.target.closest && e.target.closest(".bk-b .im:not(.aud):not(.doc) .im-f"); if (!f) return; e.preventDefault(); e.stopPropagation(); hide(); const c = at(f); if (c && c.x.board) board(c); else zoom(c); }, true);
+  /* 把某一張圖換掉（上次沒收好的白板放回來時用，見 drafts.js）。bg：在圖上畫的，原本那張留著可以還原 */
+  PR.swapPicture = function (root, ref, src, bg) {
+    const img = root && root.querySelector('img[data-src="' + CSS.escape(ref) + '"]'), c = img && at(img);
+    if (!c || !c.x) return false;
+    if (bg) c.x.o = c.x.o || c.x.src;
+    c.x.src = src;
+    put(c, c.list);
+    return true;
+  };
   /* 白板：打開來繼續畫，存成新的一張換上去 */
-  function board(c) { if (PR.openBoard) PR.openBoard({ src: urlOf(c.x.src), upload: c.ed.api.upload, onDone: (src) => { c.x.src = src; put(c, c.list); } }); }
+  function board(c) { if (PR.openBoard) PR.openBoard({ ref: c.x.src, src: urlOf(c.x.src), upload: c.ed.api.upload, onDone: (src) => { c.x.src = src; put(c, c.list); } }); }
 
   function zoom(c) {  // 放大看：整份筆記的圖都能左右換
     if (!c) return;
@@ -298,7 +307,7 @@
   /* ---------- 在圖上畫（用白板的畫筆，board.js）：畫好合成一張新的圖，原本那張留著可以還原 ---------- */
   function draw(c) {
     if (!PR.openBoard) return;
-    PR.openBoard({ bg: urlOf(c.x.src), title: t("在圖上畫"), onSave: async (data, toBlob) => {
+    PR.openBoard({ ref: c.x.src, bg: urlOf(c.x.src), title: t("在圖上畫"), onSave: async (data, toBlob) => {
       const blob = await toBlob();
       const src = await c.ed.api.upload(new File([blob], "draw.png", { type: "image/png" }));
       if (!src) return;

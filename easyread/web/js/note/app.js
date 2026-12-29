@@ -307,10 +307,15 @@
     loadModels();
     if (!(st.note.title || "").trim() && !(st.note.body || "").trim()) title.focus();
     document.body.classList.add("note-ready");
+    if (PR.restoreDrafts) PR.restoreDrafts({ upload, swap: (ref, src, bg) => PR.swapPicture($("#noteEd"), ref, src, bg), add: (md) => PR.noteEd.insert(md),
+      said: (k, src) => PR.toast(k === "board" ? PR.t("上次沒收好的白板，放回筆記裡了") : PR.t("上次沒收好的語音，放回筆記裡了"), { label: PR.t("看看"), fn: () => {
+        const e = $('#noteEd [data-src="' + CSS.escape(src) + '"]');
+        if (e) e.scrollIntoView({ block: "center", behavior: "smooth" });
+      } }, 6000) });
     return true;
   }
   PR.note.ready = boot();
   Promise.resolve(PR.note.ready).finally(() => PR.painted && PR.painted());  // 外殼等這一格畫好才換上來
 
-  PR.canSleep = () => !Object.keys(pending).length && !PR.$(".bk-b.editing, .bk-preview");  // 外殼要不要讓這一格先休息（shell.js 的 sweep）
+  PR.canSleep = () => !Object.keys(pending).length && !PR.$(".bk-b.editing, .bk-preview") && !(PR.drafts && PR.drafts.any());  // 外殼要不要讓這一格先休息（shell.js 的 sweep）；正在畫白板、錄音的不行
 })(window.PR);

@@ -121,10 +121,11 @@
 
   PR.openBoard = async function (o) {
     let data = { v: 1, paper: document.documentElement.dataset.theme === "dark" ? "dark" : "white", els: [] };
-    if (o.src) { try { const got = B.read(await (await fetch(o.src)).text()); if (got) data = got; } catch (e) { /* 讀不到就從空白開始 */ } }
+    if (o.restore) data = { v: 1, paper: o.restore.paper || data.paper, els: o.restore.els || [] };  // 上次畫到一半的（drafts.js）
+    else if (o.src) { try { const got = B.read(await (await fetch(o.src)).text()); if (got) data = got; } catch (e) { /* 讀不到就從空白開始 */ } }
     let bgSize = null;
-    if (o.bg) { const im = new Image(); im.src = o.bg; try { await im.decode(); } catch (e) { return PR.toast(PR.t("這張圖打不開")); } bgSize = [im.naturalWidth, im.naturalHeight]; }
-    let els = data.els.map((e) => Object.assign({ id: nid() }, e)), tool = o.bg ? "pen" : els.length ? "select" : pref.tool, sel = new Set(), undo = [], redo = [], view = { x: 0, y: 0, z: 1 }, space = false, act = null, clipb = null, dirty = false, field = null;
+    if (o.bg) { const im = new Image(); im.src = o.bg; try { await im.decode(); } catch (e) { return o.quiet ? null : PR.toast(PR.t("這張圖打不開")); } bgSize = [im.naturalWidth, im.naturalHeight]; }
+    let els = data.els.map((e) => Object.assign({ id: nid() }, e)), tool = o.bg ? "pen" : els.length ? "select" : pref.tool, sel = new Set(), undo = [], redo = [], view = { x: 0, y: 0, z: 1 }, space = false, act = null, clipb = null, dirty = !!o.restore, field = null;
     const dark = () => data.paper === "dark";
     const box = PR.el("div", { class: "bd bk-keep", role: "dialog", "aria-label": o.title || PR.t("白板") });
     box.innerHTML = '<div class="bd-top"><button type="button" data-b="more" title="' + PR.t("更多") + '">' + ic("more") + '</button><b>' + PR.esc(o.title || PR.t("白板")) + '</b><span class="grow"></span><button type="button" data-b="undo" title="' + PR.kbd(PR.t("復原（⌘Z）")) + '">' + ic("undo2") + '</button><button type="button" data-b="redo" title="' + PR.kbd(PR.t("重做（⇧⌘Z）")) + '">' + ic("redo2") + '</button><s></s><button type="button" data-b="zo">' + ic("minus") + '</button><button type="button" class="z" data-b="fit" title="' + PR.t("看全部") + '">100%</button><button type="button" data-b="zi">' + ic("plus") + '</button><s></s><button type="button" class="ok" data-b="done">' + PR.t("完成") + "</button></div>" +
@@ -313,6 +314,16 @@
     }
     const save = (blob, name) => { const l = PR.el("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); };
     let leaving = false;
+    /* 每一秒看一下有沒有動過，有就在這台留一份：按完成（或「不存，離開」）才清掉。正在畫的這一筆放開了再留 */
+    const draft = PR.drafts ? PR.drafts.start("board") : null;
+    let sig = "", last;
+    const beat = draft && !o.quiet ? setInterval(() => {
+      if (!dirty || act || leaving) return;
+      const top = undo[undo.length - 1], now = undo.length + "|" + redo.length + "|" + els.length + "|" + data.paper;
+      if (now === sig && top === last) return;
+      sig = now; last = top;
+      draft.keep({ ref: o.ref || "", bg: o.bg || "", paper: data.paper, els });
+    }, 1000) : 0;
     async function close(keep) {
       if (leaving) return;
       if (field) field.end();
@@ -322,8 +333,18 @@
           if (o.onSave) await o.onSave({ paper: data.paper, els }, toPng);
           else if (o.upload && els.length) { const src = await o.upload(new File([B.svg({ paper: data.paper, els })], "board.svg", { type: "image/svg+xml" })); if (src && o.onDone) o.onDone(src); }
         }
-      } catch (e) { leaving = false; return PR.toast(PR.t("沒存進去：{msg}", { msg: PR.esc(e.message) })); }
+      } catch (e) {
+        if (o.quiet) { if (draft) draft.stop(); return leave(); }  // 放不回去（伺服器連不上）：草稿留著，下次再放
+        leaving = false;
+        return PR.toast(PR.t("沒存進去：{msg}", { msg: PR.esc(e.message) }));
+      }
+      if (draft) draft.done();
+      leave();
+    }
+    function leave() {
+      clearInterval(beat);
       document.removeEventListener("keydown", key, true); document.removeEventListener("keyup", keyup, true); document.removeEventListener("paste", paste, true);
+      if (o.quiet) return box.remove();
       document.documentElement.classList.remove("board-on");
       box.classList.remove("open"); setTimeout(() => box.remove(), 260);
     }
@@ -372,12 +393,13 @@
         { label: PR.t("全部清掉"), icon: "eraser", disabled: !els.length, fn: () => { snap(); els = []; sel.clear(); paint(); } },
         { label: PR.t("不存，離開"), icon: "x", danger: true, fn: () => close(false) }].filter(Boolean), { align: "left" });
     });
+    box._board = { get els() { return els; }, close, setTool, fit, view };  // 測試、放回草稿用
+    if (o.quiet) return box;  // 只是要把草稿收好：不出現在畫面上
     document.addEventListener("keydown", key, true); document.addEventListener("keyup", keyup, true); document.addEventListener("paste", paste, true);
     document.documentElement.classList.add("board-on");
     setTool(tool); fit();
     requestAnimationFrame(() => box.classList.add("open"));
     svg.focus();
-    box._board = { get els() { return els; }, close, setTool, fit, view };  // 測試用
     return box;
   };
 })(typeof window !== "undefined" && window.PR ? window.PR : globalThis.PR || (globalThis.PR = {}));
