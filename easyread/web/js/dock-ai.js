@@ -233,7 +233,7 @@
   function active() {
     const app = PR.dock && PR.dock.current && PR.dock.current();
     if (!app || app.kind === "app" || !isAI(app.url)) return null;
-    const v = document.querySelector('#dock webview.dock-view[data-app="' + app.id + '"]');
+    const v = document.querySelector('#dock .dock-view[data-app="' + app.id + '"]');
     return v && v._foli ? { app, v } : null;
   }
   /* ---------- 新對話放進「FOLI」專案（ChatGPT、Claude） ---------- */
@@ -326,7 +326,7 @@
   }
   function pressEnter(v) { v.focus(); for (const ev of [{ type: "keyDown", keyCode: "Return" }, { type: "char", keyCode: "\r" }, { type: "keyUp", keyCode: "Return" }]) v.sendInputEvent(ev); }
   /* 漂浮小視窗送出問題時：右邊原本那段對話（一則一則轉成 Markdown）當成檔案附上，這段小視窗的對話裡附過、內容也沒變就不再附 */
-  const mainView = (app) => (app ? document.querySelector('#dock webview.dock-view[data-app="' + app.id + '"]') : null);
+  const mainView = (app) => (app ? document.querySelector('#dock .dock-view[data-app="' + app.id + '"]') : null);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   async function giveChat(v, has, path) {
     const main = mainView(v._app);

@@ -23,7 +23,7 @@ from . import VERSION, chat_store, config, derive, langs
 from .i18n import tr
 from .library import Library
 from .log import log
-from .store import Workspace, now_iso, read_json, snapshot_ops
+from .store import Workspace, now_iso, read_json, snapshot_ops, write_json_atomic
 
 EXT_ID = "dcfpahpmmhmmnbcfohndnadcddfmlbmb"
 ORIGIN = f"chrome-extension://{EXT_ID}"
@@ -228,6 +228,89 @@ def _carry(guest: Workspace, ws: Workspace) -> None:
                 shutil.copy2(f, ws.root / "clips" / f.name)
 
 
+# ---------- 瀏覽器裡最近看的（主頁「在瀏覽器看過的」） ----------
+
+def recent_save(items) -> int:
+    """擴充功能把最近看的清單送過來（標題、網址、讀到哪、幾則筆記、一張小圖）。只留清單，PDF 在瀏覽器那邊。"""
+    root = folder()
+    (root / "thumbs").mkdir(parents=True, exist_ok=True)
+    rows = []
+    for d in items if isinstance(items, list) else []:
+        pid = str((d or {}).get("id") or "")
+        if not re.fullmatch(r"[0-9a-f]{12}", pid) or not re.match(r"^https?://", str(d.get("url") or "")):
+            continue
+        rows.append({"id": pid, "url": str(d["url"])[:2000], "title": str(d.get("title") or "")[:400], "authors": str(d.get("authors") or "")[:400], "year": str(d.get("year") or "")[:12],
+                     "opened": int(d.get("opened") or 0), "page": int(d.get("page") or 1), "pages": int(d.get("pages") or 0), "notes": int(d.get("notes") or 0)})
+        thumb = str(d.get("thumb") or "")
+        if thumb and len(thumb) < 400_000:
+            try:
+                raw = base64.b64decode(thumb)
+            except ValueError:
+                raw = b""
+            if raw[:2] == b"\xff\xd8":
+                (root / "thumbs" / f"{pid}.jpg").write_bytes(raw)
+    write_json_atomic(root / "recent.json", {"items": rows[:60], "at": now_iso()})
+    keep = {r["id"] for r in rows}
+    for f in (root / "thumbs").glob("*.jpg"):
+        if f.stem not in keep:
+            f.unlink(missing_ok=True)
+    return len(rows)
+
+
+def recent(lib: Library) -> list[dict]:
+    rows = (read_json(folder() / "recent.json") or {}).get("items") or []
+    return [{**r, "thumb": (folder() / "thumbs" / f"{r['id']}.jpg").exists()} for r in rows if not lib.own(r["id"])]
+
+
+def thumb(pid: str) -> Path | None:
+    p = folder() / "thumbs" / f"{pid}.jpg"
+    return p if re.fullmatch(r"[0-9a-f]{12}", pid or "") and p.exists() else None
+
+
+def take(app, pid: str) -> dict:
+    """在主頁按「＋」：交過來過的直接加；不然照網址抓。網頁上寫的筆記，擴充功能下次對齊時會送過來（docs.js 的 align）。"""
+    if app.lib.guest(pid):
+        return add(app, pid, {})
+    row = next((r for r in (read_json(folder() / "recent.json") or {}).get("items") or [] if r["id"] == pid), None)
+    if not row:
+        raise ValueError(tr("找不到這一篇"))
+    data, name, meta = app.lib.fetch(row["url"])
+    ws, fresh = app.lib.create_from_pdf(data, name, {**{"title_en": row["title"], "authors": row["authors"], "year": row["year"]}, **{k: v for k, v in meta.items() if v}})
+    ws.patch_item({"from_web": now_iso()})
+    if fresh:
+        app.jobs.enqueue(ws, translate_after=False)
+    return {"id": ws.id, "new": fresh, "where": "library"}
+
+
+def show(what: str) -> bool:
+    """打開擴充功能的資料夾，或瀏覽器的「擴充功能」頁。找不到那個瀏覽器回 False（前端改成複製網址）。"""
+    import os
+    import subprocess
+    import sys
+
+    from .reader_files import reveal
+    if what == "show":
+        reveal(home())
+        return True
+    edge = what == "edge"
+    url = ("edge" if edge else "chrome") + "://extensions/"
+    if sys.platform == "darwin":
+        exe = Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" if edge else "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+        tries = [exe, Path.home() / str(exe).lstrip("/")]
+    elif sys.platform.startswith("win"):
+        rel = r"Microsoft\Edge\Application\msedge.exe" if edge else r"Google\Chrome\Application\chrome.exe"
+        tries = [Path(os.environ[k]) / rel for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA") if os.environ.get(k)]
+    else:
+        from shutil import which
+        hit = which("microsoft-edge" if edge else "google-chrome")
+        tries = [Path(hit)] if hit else []
+    for p in tries:
+        if p.exists():
+            subprocess.Popen([str(p), url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+            return True
+    return False
+
+
 def forget(pid: str) -> bool:
     d = folder() / pid
     if not re.fullmatch(r"[0-9a-f]{12}", pid or "") or not d.is_dir():
@@ -240,7 +323,7 @@ def sweep(days: int = KEEP_DAYS) -> int:
     """太久沒看的暫存清掉（開程式時一次）。"""
     root, n, now = folder(), 0, datetime.now().astimezone()
     for d in root.iterdir() if root.is_dir() else []:
-        if not d.is_dir():
+        if not re.fullmatch(r"[0-9a-f]{12}", d.name):
             continue
         at = str((read_json(d / "item.json") or {}).get("last_opened") or "")
         try:

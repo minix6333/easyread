@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   const p = u.pathname;
   if (p.startsWith("/api/") || p.startsWith("/p/") || p === "/webimg" || p.startsWith("/backdrop")) return e.respondWith(api.handle(e.request, u));
   if (p === "/open") return e.respondWith(enter(u));
-  if (p.startsWith("/read/")) return e.respondWith(page("reader.html"));
+  if (p.startsWith("/read/")) return e.respondWith(page(u.searchParams.has("in") ? "reader.html" : "frame.html"));  // 外殼（右邊放得下外部 AI）和裡面那一格
   if (p.startsWith("/note/") || p === "/library") return e.respondWith(page("away.html"));  // 程式裡才有的頁面：帶去那邊
   if (p === "/") return e.respondWith(page("shelf.html"));
 });
@@ -35,18 +35,23 @@ Object.assign(api.acts, {
   async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await nav.native(b.tab || tab.id, url); },
   async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); } return nav.settings(); },
   async skip(b) { const s = await nav.settings(), h = b.host; await chrome.storage.local.set({ skip: b.on ? [...new Set([...s.skip, h])] : s.skip.filter((x) => x !== h) }); await nav.apply(); return nav.settings(); },
-  async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）
+  embed: (b) => nav.allowEmbed(b.host),
+  async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）；記著是哪一頁開的，那個視窗裡的 guest.js 才連得回來
     const w = await chrome.windows.getCurrent(), W = Math.round(Math.min(560, Math.max(420, w.width * 0.36)));
     if (w.state === "maximized" || w.state === "fullscreen") await chrome.windows.update(w.id, { state: "normal" });
     await chrome.windows.update(w.id, { width: w.width - W });
     const x = await chrome.windows.create({ type: "popup", url: b.url, left: w.left + w.width - W, top: w.top, width: W, height: w.height });
-    return { id: x.id };
+    const tab = x.tabs && x.tabs[0] && x.tabs[0].id, wins = (await chrome.storage.session.get("wins")).wins || {};
+    wins[tab] = b.viewer;
+    await chrome.storage.session.set({ wins });
+    return { id: x.id, tab };
   },
 });
 
 /* ---------- 網頁那邊（site.js）、彈出面板叫的 ---------- */
 chrome.runtime.onMessage.addListener((m, from, reply) => {
   (async () => {
+    if (m.foli === "guest") { const wins = (await chrome.storage.session.get("wins")).wins || {}; return { viewer: (from.tab && wins[from.tab.id]) || 0 }; }
     if (m.foli === "hint") { if (m.meta) docs.hints.set(sites.same(m.url), Object.assign({}, docs.hints.get(sites.same(m.url)), m.meta)); return {}; }
     if (m.foli === "prefetch") {  // 滑鼠停在 PDF 連結上：先抓，點下去就開
       const url = sites.pdfUrl(m.url), key = await docs.keyOf(url);
@@ -56,6 +61,12 @@ chrome.runtime.onMessage.addListener((m, from, reply) => {
       return {};
     }
     if (m.foli === "known") return known(m.urls);
+    if (m.foli === "about") {  // 彈出面板：這一頁是不是論文、看過沒
+      const x = new RegExp("^" + self.location.origin + "/read/([^/?#]+)").exec(m.url);
+      if (x) { const id = await docs.resolve(x[1]).catch(() => ""), d = id && (await docs.record(id)); return d ? { paper: true, inside: true, url: d.url, title: (d.meta || {}).title_en, state: { where: d.pending ? "pending" : d.where, ratio: d.ratio } } : {}; }
+      const url = sites.pdfUrl(m.url), h = docs.hints.get(sites.same(url)) || {}, paper = sites.isPdfUrl(url) || !!h.pdf;
+      return paper ? { paper, url: h.pdf || url, title: h.title_en || "", state: (await known([m.url]))[m.url] || {} } : {};
+    }
     if (m.foli === "open") { const url = chrome.runtime.getURL("open") + "?" + sites.pdfUrl(m.url); if (m.here && from.tab) await chrome.tabs.update(from.tab.id, { url }); else await chrome.tabs.create({ url, index: from.tab ? from.tab.index + 1 : undefined, openerTabId: from.tab && from.tab.id }); return {}; }
     if (m.foli === "add") {
       const url = sites.pdfUrl(m.url), key = await docs.keyOf(url);
@@ -121,8 +132,9 @@ chrome.alarms.onAlarm.addListener(async () => {
   const a = await link.hello(true);
   if (!a) return;
   await docs.flush();
+  await docs.catchUp().catch(() => {});
   // 程式更新過、把資料夾裡的擴充功能也換新了：沒有開著的閱讀頁時自己重新載入（重新載入會關掉那些分頁）
   if (a.ext && a.ext !== chrome.runtime.getManifest().version && !(await chrome.tabs.query({ url: chrome.runtime.getURL("*") })).length) chrome.runtime.reload();
 });
-link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().catch(() => {}); });
+link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().then(() => docs.catchUp()).then(() => docs.share()).catch(() => {}); });
 nav.embeds().catch(() => {});

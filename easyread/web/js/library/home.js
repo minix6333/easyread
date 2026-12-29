@@ -13,8 +13,8 @@
   const mins = (s) => (s >= 3600 ? (s / 3600).toFixed(s >= 36000 ? 0 : 1).replace(/\.0$/, "") + " " + t("小時") : Math.round(s / 60) + " " + t("分鐘"));
 
   /* ---------- 版面 ---------- */
-  const ORDER = ["cont", "goal", "todo", "review", "quote", "notes", "heat", "week", "cats", "added"], WIDTH = { cont: 8, goal: 4, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
-  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的") });
+  const ORDER = ["cont", "goal", "todo", "review", "quote", "notes", "web", "heat", "week", "cats", "added"], WIDTH = { web: 12, cont: 8, goal: 4, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
+  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的"), web: t("在瀏覽器看過的") });
   const conf = () => { const c = L.side.home || {}; return { order: (c.order || []).filter((k) => ORDER.includes(k)).concat(ORDER.filter((k) => !(c.order || []).includes(k))), hide: c.hide || ["added"], w: Object.assign({}, WIDTH, c.w || {}) }; };
   const saveConf = (c) => { L.side.home = c; PR.ls.set("easyread-lib-side", L.side); PR.savePrefs("library", { home: c }); };
 
@@ -95,7 +95,13 @@
     return '<div class="ha">' + L.items.slice().sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 5).map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "xs") + "<b>" + esc(PR.titles(i).main) + "</b><time>" + esc(PR.relTime(i.added)) + "</time></a>").join("") + "</div>";
   }
   const none = (icon, s) => '<div class="hm-0">' + PR.art({ book: "docs", plus: "inbox", checks: "done", "l-brain": "cards", quote: "notes", folder: "docs" }[icon] || "docs", "sm") + "<span>" + s + "</span></div>";
-  const W = { cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
+  /* 瀏覽器擴充功能裡看過、還沒加進來的：點了在瀏覽器接著看，「＋」加進文獻庫（那邊畫的線、寫的筆記會跟著過來） */
+  function wWeb() {
+    const list = ((H && H.web) || []).slice(0, 12);
+    if (!list.length) return '<div class="hm-0">' + PR.art("inbox", "sm") + "<span>" + t("裝了瀏覽器擴充功能，在網頁上看過的論文會出現在這裡") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("裝起來") + "</button></div>";
+    return '<div class="hx">' + list.map((d) => '<div class="hx-c" data-web="' + esc(d.id) + '"><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="hx-i">' + (d.thumb ? '<img alt="" loading="lazy" src="/api/web/thumb?id=' + esc(d.id) + '">' : "") + "</span><b>" + esc(d.title || d.url) + "</b><small>" + [esc(String(d.authors || "").split(",")[0]), esc(d.year || "")].filter(Boolean).join(" · ") + "</small></a>" + (d.notes ? '<em>' + ic("note") + d.notes + "</em>" : "") + '<button type="button" data-h="webadd" title="' + t("加進文獻庫") + '">' + ic("folderplus") + "</button></div>").join("") + "</div>";
+  }
+  const W = { web: wWeb, cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
 
   /* ---------- 畫 ---------- */
   L.renderHome = function (el) {
@@ -184,6 +190,13 @@
     if (edit && !b) { e.preventDefault(); return; }
     if (!b) return;
     const k = b.dataset.h;
+    if (k === "websetup") { PR.openSettings("web"); return; }
+    if (k === "webadd") {
+      const c = b.closest("[data-web]"), id = c.dataset.web;
+      b.disabled = true; b.innerHTML = '<i class="spin"></i>';
+      PR.api("/api/web/take", { method: "POST", body: { id } }).then(async () => { if (PR.flyTo) await PR.flyTo(c.querySelector(".hx-i"), PR.$('#side [data-view="all"]') || PR.$("#side")); await L.load(); await load(true); PR.toast(t("加進文獻庫了")); }, (e) => { b.disabled = false; b.innerHTML = ic("folderplus"); PR.toast(esc(e.message)); });
+      return;
+    }
     e.preventDefault(); e.stopPropagation();
     if (k === "edit") { edit = !edit; return L.render(); }
     if (k === "tick") return L.tickTodo(b.closest(".td"));

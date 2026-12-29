@@ -108,7 +108,7 @@ def region(root: Path, page, rect) -> str:
             w, h = pdf_page.get_size()
             long_side = max((x1 - x0) * w, (y1 - y0) * h, 1.0)
             scale = max(1.0, min(6.0, MAX_SIDE / long_side, math.sqrt(MAX_PIXELS / max(w * h, 1.0))))
-            with closing(pdf_page.render(scale=scale)) as bitmap, bitmap.to_pil() as raw, raw.convert("RGB") as img:
+            with closing(pdfwork.draw(pdf_page, scale)) as bitmap, bitmap.to_pil() as raw, raw.convert("RGB") as img:
                 W, H = img.size
                 with img.crop((int(x0 * W), int(y0 * H), max(int(x0 * W) + 1, int(math.ceil(x1 * W))), max(int(y0 * H) + 1, int(math.ceil(y1 * H))))) as part:
                     out.parent.mkdir(exist_ok=True)

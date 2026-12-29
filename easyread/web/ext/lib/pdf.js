@@ -66,10 +66,20 @@ function withPage(d, n, fn) {
 }
 
 /* ---------- 畫 ---------- */
+/* LaTeX 的論文每個引用外面都有一圈綠框紅框（連結的外框，印出來不會有）：不畫。連結本身還在，指著照樣預覽 */
+function plain(page) {
+  for (let i = core.FPDFPage_GetAnnotCount(page) - 1; i >= 0; i--) {
+    const a = core.FPDFPage_GetAnnot(page, i);
+    if (!a) continue;
+    if (core.FPDFAnnot_GetSubtype(a) === 2) core.FPDFAnnot_SetBorder(a, 0, 0, 0);
+    core.FPDFPage_CloseAnnot(a);
+  }
+}
 function paint(page, w, h, x0, y0, W, H) {  // 整頁畫成 W×H，取其中 (x0, y0) 起的 w×h
   const bm = core.FPDFBitmap_Create(w, h, 0);
   if (!bm) throw new PdfError("memory");
   try {
+    plain(page);
     core.FPDFBitmap_FillRect(bm, 0, 0, w, h, 0xffffffff);
     core.FPDF_RenderPageBitmap(bm, page, -x0, -y0, W, H, 0, 0x01 | 0x10);  // 註解也畫、直接給 RGBA
     const p = core.FPDFBitmap_GetBuffer(bm), stride = core.FPDFBitmap_GetStride(bm);

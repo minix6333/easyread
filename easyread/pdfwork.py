@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import median
 
 from . import paths
+from .log import log
 from .store import write_json_atomic
 
 # PDFium is not thread-safe, even when threads open separate documents.
@@ -53,17 +54,48 @@ def open_pdf(pdf: Path):
         yield doc
 
 
+PLAIN = ".plain"  # 頁面圖的資料夾裡有這個：連結外框已經拿掉了（derive.tidy）
+
+
+def boxed(page) -> bool:
+    """這一頁有沒有會畫出外框的連結。"""
+    from pypdfium2 import raw
+    return any(raw.FPDFAnnot_GetSubtype(a) == raw.FPDF_ANNOT_LINK for i in range(raw.FPDFPage_GetAnnotCount(page.raw)) if (a := raw.FPDFPage_GetAnnot(page.raw, i)))
+
+
+def plain_links(page) -> None:
+    """LaTeX 的論文每個引用外面都有一圈綠框紅框（連結的外框，印出來不會有）：畫之前拿掉。只改記憶體裡的，不動檔案；連結本身還在。"""
+    from pypdfium2 import raw
+    try:
+        for i in range(raw.FPDFPage_GetAnnotCount(page.raw)):
+            a = raw.FPDFPage_GetAnnot(page.raw, i)
+            if not a:
+                continue
+            if raw.FPDFAnnot_GetSubtype(a) == raw.FPDF_ANNOT_LINK:
+                raw.FPDFAnnot_SetBorder(a, 0, 0, 0)
+            raw.FPDFPage_CloseAnnot(a)
+    except Exception:  # noqa: BLE001  拿不掉就照原樣畫
+        log.debug("連結的外框拿不掉", exc_info=True)
+
+
+def draw(page, scale: float):
+    """畫一頁（回傳 pypdfium2 的 bitmap，用完要關）。所有要畫頁面的地方都走這裡，看起來才一致。"""
+    plain_links(page)
+    return page.render(scale=scale)
+
+
 def render_pages(pdf: Path, out_dir: Path, scale: float = 2.4, quality: int = 84) -> list[dict]:
     out_dir.mkdir(parents=True, exist_ok=True)
     pages = []
     with open_pdf(pdf) as doc:
         for i in range(len(doc)):
-            with closing(doc[i]) as page, closing(page.render(scale=scale)) as bitmap:
+            with closing(doc[i]) as page, closing(draw(page, scale)) as bitmap:
                 w, h = page.get_size()
                 with bitmap.to_pil() as raw, raw.convert("RGB") as img:
                     name = f"page-{i + 1:03d}.webp"
                     save_image(img, out_dir / name, "WEBP", quality=quality, method=5)
                 pages.append({"n": i + 1, "w": round(w, 2), "h": round(h, 2), "img": f"pages/{name}"})
+    (out_dir / PLAIN).touch()
     return pages
 
 
@@ -136,7 +168,7 @@ def crop(root: Path, page: int, box: list[float], out_name: str, scale: float | 
                 width_pt, _ = pdf_page.get_size()
                 want = max(1.0, (box[2] - box[0]) * width_pt)
                 scale = max(CROP_SCALE[0], min(CROP_SCALE[1], CROP_TARGET / want))
-        with closing(doc[page - 1]) as pdf_page, closing(pdf_page.render(scale=scale)) as bitmap:
+        with closing(doc[page - 1]) as pdf_page, closing(draw(pdf_page, scale)) as bitmap:
             with bitmap.to_pil() as raw, raw.convert("RGB") as img:
                 W, H = img.size
                 x0, y0, x1, y1 = box
@@ -391,7 +423,7 @@ def engine_image(root: Path, n: int) -> Path:
         if not out.exists():
             out.parent.mkdir(parents=True, exist_ok=True)
             with open_pdf(root / "source.pdf") as doc:
-                with closing(doc[n - 1]) as page, closing(page.render(scale=2.0)) as bitmap:
+                with closing(doc[n - 1]) as page, closing(draw(page, 2.0)) as bitmap:
                     with bitmap.to_pil() as raw, raw.convert("RGB") as img:
                         save_image(img, out, "JPEG", quality=82)
     return out
@@ -448,7 +480,7 @@ def page_variant(root: Path, rel: str, width: int) -> Path | None:
         with open_pdf(pdf) as doc:
             with closing(doc[int(m.group(1)) - 1]) as page:
                 w, _ = page.get_size()
-                with closing(page.render(scale=min(8.0, width / max(w, 1)))) as bitmap, bitmap.to_pil() as raw, raw.convert("RGB") as img:
+                with closing(draw(page, min(8.0, width / max(w, 1)))) as bitmap, bitmap.to_pil() as raw, raw.convert("RGB") as img:
                     save_image(img, out, "JPEG", quality=90, subsampling=0)
     return out
 

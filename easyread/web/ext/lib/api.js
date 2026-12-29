@@ -48,7 +48,11 @@ async function file(name, rel, u) {
     return new Response(blob, { headers: { "Content-Type": blob.type, "Cache-Control": "max-age=600" } });
   }
   if ((m = /^extract\/page-(\d+)\.chars\.json$/.exec(rel))) return json(pdf.chars(await docs.open(id), +m[1]));
-  if (rel === "cover.webp") return new Response(await cover(await docs.open(id)), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=3600" } });
+  if (rel === "cover.webp") {  // 書架、彈出面板的小圖：做一次就留著，不用為了一張小圖把整份 PDF 打開
+    let b = await db.get("clips", id + "/cover");
+    if (!b) { b = await cover(await docs.open(id)); await db.put("clips", id + "/cover", b); }
+    return new Response(b, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=3600" } });
+  }
   if (rel === "source.pdf") return new Response(await db.loadPdf(id), { headers: { "Content-Type": "application/pdf" } });
   if (rel.startsWith("clips/")) {
     const b = await db.get("clips", id + "/" + rel);
@@ -56,7 +60,11 @@ async function file(name, rel, u) {
   }
   return forward(new Request(u.href), "/p/" + id + "/" + rel, u);
 }
-const cover = (d) => { const p = d.pages[0], k = p.w > p.h ? 1 : Math.min(1, (p.w / p.h) * 0.62); return pdf.region(d, 1, [0, 0, 1, k], "image/jpeg"); };
+async function cover(d) {  // 第一頁上面那一塊，縮成 640 寬
+  const p = d.pages[0], k = p.w > p.h ? 1 : Math.min(1, (p.w / p.h) * 0.66), im = await createImageBitmap(await pdf.image(d, 1, 1000)), c = new OffscreenCanvas(640, Math.round((640 * im.height * k) / im.width));
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, im.width, im.height * k, 0, 0, c.width, c.height);
+  return c.convertToBlob({ type: "image/jpeg", quality: 0.86 });
+}
 
 /* ---------- 一份文件 ---------- */
 const NEED = new Set(["quick", "notehelp", "insight", "lexicon", "cards", "translate", "ask", "answer", "discussion_del", "brief", "gallery", "item", "handoff", "reveal", "cancel", "supp"]);  // 要程式才做得到的
@@ -85,6 +93,7 @@ async function doc(req, name, rest, u) {
   if (act === "clip") return clip(req, id);
   if (act === "log") return json({ text: "" });
   if (act === "audio") return json(EMPTY.audio);
+  if (act === "handoff") { const b = await req.clone().json().catch(() => ({})); if (b.do === "file") return give(id, b); }
   // 其他都要程式：讀的（還沒交過去就是沒有）、做的（先把 PDF 交過去）
   if (get) {
     const w = await docs.whereIs(id);
@@ -95,6 +104,14 @@ async function doc(req, name, rest, u) {
   return forward(req, path, u);
 }
 
+/* 給外部 AI 的檔案（目前這一頁、整份、框起來的一塊）：程式那邊回的是電腦上的路徑，這裡回的是擴充功能裡的網址＋檔名（page/webview.js 拿去交） */
+async function give(id, b) {
+  const rec = await docs.record(id), t = String((rec.meta || {}).title_en || "paper").replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 60), n = +b.page || 1;
+  if (b.kind === "pdf") return json({ path: "/p/" + id + "/source.pdf\n" + t + ".pdf", name: t + ".pdf" });
+  if (b.kind === "clip") { const src = "clips/x-" + n + "-" + (b.rect || []).map((v) => Math.round(v * 1000)).join("_") + ".png"; await db.put("clips", id + "/" + src, await pdf.region(await docs.open(id), n, b.rect.map(Number))); return json({ path: "/p/" + id + "/" + src + "\n" + t + " p" + n + ".png", name: t + " p" + n + ".png" }); }
+  return json({ path: "/p/" + id + "/pages/page-" + String(n).padStart(3, "0") + ".webp?w=1600\n" + t + " p" + n + ".jpg", name: t + " p" + n + ".jpg" });
+}
+const texts = new Map();
 async function paper(id) {
   const d = await docs.open(id), rec = await docs.record(id), m = rec.meta || {};
   return { schema: 2, meta: Object.assign({ title_zh: "", title_en: "", authors: "" }, m, { source: sites.fileName(rec.url, m), pdf: "source.pdf", url: m.url || sites.landing(rec.url) || "", kind: rec.kind, page_count: d.n, pages: d.pages }), translation: { scope: "", done_pages: [], note: "" }, glossary: [], references: [], blocks: [] };
@@ -104,6 +121,7 @@ async function state(id) {
   let rec = await docs.record(id);
   if (!rec.pages) rec = await docs.update(id, (x) => { x.pages = d.n; x.w = d.pages[0].w; x.h = d.pages[0].h; x.kind = docs.kindOf(d); });
   await docs.update(id, (x) => { x.opened = Date.now(); });
+  if (!(await db.get("clips", id + "/cover"))) cover(d).then((b) => db.put("clips", id + "/cover", b)).then(docs.share, () => {}); else docs.share();
   if (!rec.learned) docs.learn(id).catch(() => {});  // 標題、作者晚一點到沒關係，不要擋著開
   last.delete(id);
   sync(id).then((ch) => { if (ch) docs.say({ foli: "remote", id }); }).catch(() => {});
@@ -152,6 +170,7 @@ const OFFLINE = { "/api/library": { items: [], token: "ext", jobs: {}, engine: "
   "/api/jobs": { jobs: [] }, "/api/webimg": { items: [], off: true }, "/api/search": { results: [] }, "/api/mcp": {}, "/api/log": { text: "" } };
 async function general(req, p, u) {
   if (p === "/api/prefs") return prefs(req);
+  if (p === "/api/handoff/text") { const b = await body(req), k = "t" + Date.now(); texts.set(k, String(b.text || "")); if (texts.size > 8) texts.delete(texts.keys().next().value); return json({ path: "/api/ext/text?k=" + k + "\n" + (b.name || "chat") + ".md", name: (b.name || "chat") + ".md" }); }
   if (p === "/api/focus" || p === "/api/activity") {
     const b = await body(req), id = b.id || b.doc, rec = id && (await docs.record(id));
     if ((p === "/api/focus" ? rec && rec.where : true) && (await link.hello())) link.json(p, b).catch(() => {});
@@ -185,6 +204,7 @@ async function own(req, act, u) {
     return json({ id, url: rec.url, landing: sites.landing(rec.url) || (rec.meta || {}).url || "", meta: rec.meta, where: w.where, tags: w.tags || rec.wantTags || [], pending: !!rec.pending, on: w.on, app: a && { version: a.version, tags: a.tags, docs: a.docs, ready: a.ready }, notes: rec.notes || 0 });
   }
   if (act === "add") return json(await docs.add(await docs.resolve(b.key || b.id), b));
+  if (act === "text") return new Response(texts.get(b.k) || "", { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
   if (act === "hello") { const a = await link.hello(true); return json({ on: !!a, app: a && { version: a.version, tags: a.tags, docs: a.docs, ready: a.ready, ext: a.ext }, base: link.where() }); }
   if (act === "job") { const j = docs.jobOf(b.key); return json(j ? { got: j.got, total: j.total, id: j.id, url: j.url, error: j.error ? { code: j.error.code || "", message: j.error.message, status: j.error.status || 0 } : null } : {}); }
   if (act === "retry") { const kv = await db.get("kv", "url:" + b.key); if (kv) docs.start(b.key, kv.url, { retry: true }); return json({ ok: !!kv }); }

@@ -25,7 +25,8 @@
   const group = $(".topbar .bar-group");
   group.before(add);
   group.after(dock);
-  dock.addEventListener("click", () => PR.xdock && PR.xdock.toggle());
+  const outer = () => { try { return window.parent !== window && window.parent.PR; } catch (e) { return null; } };
+  dock.addEventListener("click", () => { const o = outer(); if (o && o.dock) o.dock.toggle(); });
   add.addEventListener("click", (e) => {
     e.stopPropagation();
     if (info && info.where === "library") return PR.menu(add, [
@@ -146,11 +147,11 @@
     card.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-xf]"); if (!b) return;
       if (b.dataset.xf === "native") return api("native", { key: X.key, url });
-      if (b.dataset.xf === "shelf") return (location.href = "/");
-      await api("retry", { key: X.key }); location.reload();
+      if (b.dataset.xf === "shelf") return (window.top.location.href = "/");
+      await api("retry", { key: X.key }); window.top.location.reload();
     });
     const f = card.querySelector("form");
-    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return location.reload(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); f.querySelector("input").select(); }); }
+    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return window.top.location.reload(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); f.querySelector("input").select(); }); }
   }
   /* 閱讀頁自己讀不到時只會寫一行字：換成看得懂的卡片 */
   const load0 = PR.load;
@@ -175,7 +176,7 @@
       const c = PR.el("div", { class: "xt-need" }, '<i class="xt-mark lg"></i><h3>' + t("AI 在 FOLI 裡") + "</h3><p>" + t("打開 FOLI，這裡就能問；它會讀整份 PDF 和你畫的線。") + '</p><button class="btn primary" data-xn="go">' + t("打開 FOLI") + '</button><button class="btn" data-xn="ext">' + ic("globe") + t("先用 ChatGPT、Claude") + "</button>");
       p.append(c);
       if (!p._keep) { p._keep = new MutationObserver(() => { if (!X.on && !p.querySelector(":scope > .xt-need")) p.append(c); }); p._keep.observe(p, { childList: true }); }  // 面板重畫時會把它清掉
-      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等 FOLI 打開"); launch(); } else if (PR.xdock) PR.xdock.toggle(true); });
+      c.addEventListener("click", (e) => { const b = e.target.closest("[data-xn]"); if (!b) return; if (b.dataset.xn === "go") { b.classList.add("busy"); b.innerHTML = '<i class="spin"></i>' + t("等 FOLI 打開"); launch(); } else { const o = outer(); if (o && o.dock) o.dock.toggle(true); } });
     }
     if (on && PR.chatModel && PR.chatModel.reload && !X.gated) { X.gated = true; }
   }

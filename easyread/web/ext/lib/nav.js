@@ -26,10 +26,19 @@ export async function native(tabId, url) {
   await chrome.tabs.update(tabId, { url });
   setTimeout(() => chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [id] }).catch(() => {}), 8000);
 }
-/* 外部 AI 的網站放得進閱讀頁右邊那一欄：只有擴充功能自己的頁面嵌它們時，才拿掉「不准被嵌」的標頭；平常開那些網站完全不動 */
-export const AI_SITES = ["chatgpt.com", "chat.openai.com", "auth.openai.com", "claude.ai", "gemini.google.com", "accounts.google.com", "aistudio.google.com", "notebooklm.google.com", "perplexity.ai", "www.perplexity.ai", "copilot.microsoft.com", "chat.deepseek.com", "grok.com", "poe.com", "chat.mistral.ai", "www.kimi.com", "kimi.com", "chat.qwen.ai", "translate.google.com", "www.deepl.com", "scholar.google.com", "www.semanticscholar.org"];
+/* 外部 AI 的網站放得進閱讀頁右邊那一欄：只有擴充功能自己的頁面嵌它們時，才拿掉「不准被嵌」的標頭；平常開那些網站完全不動。
+   登入頁不在裡面（帳號密碼要在看得到網址的一般分頁輸入）；說了不給嵌的（Claude）也不在，開在旁邊的視窗（page/webview.js）。 */
+const AI_SITES = ["chatgpt.com", "gemini.google.com", "aistudio.google.com", "notebooklm.google.com", "www.perplexity.ai", "perplexity.ai", "copilot.microsoft.com", "chat.deepseek.com", "grok.com", "poe.com", "chat.mistral.ai", "www.kimi.com", "kimi.com", "chat.qwen.ai"];
+const NEVER = /(^|\.)(accounts\.google\.com|auth\.openai\.com|login\.[a-z.]+|signin\.[a-z.]+|claude\.ai|paypal\.com)$|bank/i;
 export async function embeds() {
-  const old = (await chrome.declarativeNetRequest.getSessionRules()).filter((r) => r.id < 1000).map((r) => r.id);
-  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old, addRules: [{ id: 1, priority: 1, action: { type: "modifyHeaders", responseHeaders: ["x-frame-options", "content-security-policy", "content-security-policy-report-only", "cross-origin-embedder-policy", "cross-origin-opener-policy", "cross-origin-resource-policy"].map((header) => ({ header, operation: "remove" })) },
-    condition: { resourceTypes: ["sub_frame"], initiatorDomains: [chrome.runtime.id], requestDomains: AI_SITES } }] });
+  const extra = (await chrome.storage.local.get("embed")).embed || [], old = (await chrome.declarativeNetRequest.getSessionRules()).filter((r) => r.id < 1000).map((r) => r.id);
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: old, addRules: [{ id: 1, priority: 1, action: { type: "modifyHeaders", responseHeaders: ["x-frame-options", "content-security-policy"].map((header) => ({ header, operation: "remove" })) },
+    condition: { resourceTypes: ["sub_frame"], initiatorDomains: [chrome.runtime.id], requestDomains: [...new Set([...AI_SITES, ...extra])] } }] });
+}
+/* 自己加進那一欄的網站 */
+export async function allowEmbed(host) {
+  if (!host || NEVER.test(host) || AI_SITES.includes(host)) return { ok: !NEVER.test(host || "") };
+  const extra = (await chrome.storage.local.get("embed")).embed || [];
+  if (!extra.includes(host)) { await chrome.storage.local.set({ embed: [...extra, host].slice(-40) }); await embeds(); }
+  return { ok: true };
 }

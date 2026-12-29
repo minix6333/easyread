@@ -15,7 +15,7 @@
     { "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*", "https://gemini.google.com/*", "https://aistudio.google.com/*", "https://notebooklm.google.com/*", "https://www.perplexity.ai/*", "https://copilot.microsoft.com/*", "https://chat.deepseek.com/*", "https://grok.com/*", "https://poe.com/*", "https://chat.mistral.ai/*", "https://www.kimi.com/*", "https://chat.qwen.ai/*"],
       "js": ["dock-guest.js", "guest.js"], "run_at": "document_idle", "all_frames": true }
   ],
-  "web_accessible_resources": [{ "resources": ["open", "read/*", "icons/*", "site.css"], "matches": ["<all_urls>"] }],
+  "web_accessible_resources": [{ "resources": ["open", "read/*", "icons/*"], "matches": ["<all_urls>"] }],
   "omnibox": { "keyword": "foli" },
   "commands": { "_execute_action": { "suggested_key": { "default": "Alt+F" } } },
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },

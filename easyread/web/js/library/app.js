@@ -107,6 +107,8 @@
     L.autoTranslate = !!d.auto_translate;
     L.version = d.version;
     L.trashCount = d.trash || 0;
+    const w = d.web || {};  // 剛從瀏覽器加進來的（webext.py）：說一聲，按了就打開
+    if (w.id && w.at !== L.webAt) { const first = L.webAt === undefined; L.webAt = w.at; if (!first || Date.now() / 1000 - w.at < 40) PR.toast(PR.t("從瀏覽器加進來了：{title}", { title: PR.esc(String(w.title || "").slice(0, 60)) }) + (w.notes ? PR.t("（{n} 則筆記）", { n: w.notes }) : ""), { label: PR.t("打開"), fn: () => PR.navigate("/read/" + w.id) }, 8000); } else if (L.webAt === undefined) L.webAt = 0;
     if (PR.libraryLocationNotice) PR.libraryLocationNotice(d);
     engineChip();
     // 多了、少了幾篇（匯入好了、刪掉、從回收站拿回來、別台同步過來）：重畫時其他卡片滑去補位、新的淡入（不是一下子全部跳過去）

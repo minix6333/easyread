@@ -34,4 +34,5 @@ export async function dropPdf(id) { await (await caches.open(BOX)).delete(at(id)
 export async function trim() {  // 只留最近看的那些的 PDF；筆記、畫的線一直留著，再打開時重新抓
   const docs = (await all("docs")).sort((a, b) => (b.opened || 0) - (a.opened || 0));
   for (const d of docs.slice(MAX)) if (!d.pending) await dropPdf(d.id);
+  for (const d of docs) if (!d.opened && Date.now() - (d.added || 0) > 6 * 3600e3) { await dropPdf(d.id); await del("docs", d.id); }  // 滑過連結先抓的、後來沒打開
 }

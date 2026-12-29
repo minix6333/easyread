@@ -7,7 +7,7 @@ import time
 import webbrowser
 from http.server import ThreadingHTTPServer
 
-from . import VERSION, cloudsync, config, detect, sync, trash
+from . import VERSION, cloudsync, config, detect, sync, trash, webext
 from .log import log, setup as setup_log
 from .presence import Presence
 from .server import App, Handler
@@ -45,6 +45,7 @@ def serve(port: int | None = None, open_browser: bool = False, path: str = "/", 
     app.sync = sync.Puller(app.lib.root)  # 文獻庫在同步資料夾：背景合併別台電腦的筆記（不是就什麼都不做）
     app.sync.start()
     trash.later(app.lib.root)  # 上次徹底刪除時被別的程式開著、沒清乾淨的檔案：開好之後在背景清掉（trash.py）
+    threading.Thread(target=lambda: (webext.sweep(), webext.refresh_if_installed()), daemon=True, name="webext").start()  # 太久沒看的暫存清掉；擴充功能換成這一版的
     app.presence = Presence(app.jobs.busy, httpd.shutdown, exit_on_close)
     if not config.temp_library():
         write_json_atomic(config.SERVER_INFO, {"url": url, "pid": os.getpid(), "started": now_iso()})

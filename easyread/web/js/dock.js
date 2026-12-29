@@ -394,14 +394,14 @@
         { label: PR.t("複製這一頁的網址"), icon: "copy", fn: () => navigator.clipboard.writeText(here()).then(() => PR.toast(PR.t("已复制"), null, 1200)) },
         "-",
         { label: PR.t("從這一欄拿掉"), icon: "x", fn: () => { M.remove(st, cur.id); render(); } },
-        { label: PR.t("登出並清除所有外部工具的資料…"), icon: "trash", fn: async () => {
+        desktop && !window.easyreadDesktop.clearEmbedData ? null : { label: PR.t("登出並清除所有外部工具的資料…"), icon: "trash", fn: async () => {
           if (!(await PR.confirm({ title: PR.t("清除外部工具的資料？"), body: PR.t("嵌在這一欄的網站會全部登出，快取也會清掉；FOLI 自己的論文和筆記不受影響。"), ok: PR.t("清除"), danger: true, at: b }))) return;
           try { if (desktop && window.easyreadDesktop.clearEmbedData) await window.easyreadDesktop.clearEmbedData(); } catch (err) { return PR.toast(PR.esc(err.message)); }
           for (const id of Object.keys(views)) { views[id].remove(); delete views[id]; }
           render();
           PR.toast(PR.t("已清除"), null, 1500);
         } },
-      ]);
+      ].filter(Boolean));
     }
   });
 

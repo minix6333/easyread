@@ -82,7 +82,7 @@ def page_image(root: Path, n: int) -> Path | None:
             with pdfwork.open_pdf(pdf) as doc:
                 if n > len(doc):
                     return None
-                with closing(doc[n - 1]) as page, closing(page.render(scale=2.4)) as bitmap:
+                with closing(doc[n - 1]) as page, closing(pdfwork.draw(page, 2.4)) as bitmap:
                     with bitmap.to_pil() as raw, raw.convert("RGB") as img:
                         tmp = out.with_name(out.name + ".part")
                         img.save(tmp, "WEBP", quality=84, method=1)  # 讀者正在等這一頁：快一點（method 4 要兩倍半的時間，檔案只小兩成）
@@ -110,10 +110,51 @@ def missing(root: Path) -> bool:
                 and (ext / "page-001.txt").exists() and (ext / f"page-{total:03d}.txt").exists())
 
 
+def tidy(root: Path, gate=None) -> bool:
+    """以前畫的頁面圖，論文的引用外面有一圈綠框紅框（連結的外框）：打開時在背景把那幾頁重畫一次，一份只做一次。"""
+    pages, pdf, key = paths.derived(root, "pages"), root / "source.pdf", str(root) + "#tidy"
+    if (pages / pdfwork.PLAIN).exists() or not pdf.exists() or not (pages / "page-001.webp").exists():
+        return False
+    with _guard:
+        if key in _warming:
+            return False
+        _warming.add(key)
+    if gate:
+        gate.begin()
+
+    def run():
+        try:
+            with pdfwork.open_pdf(pdf) as doc:
+                hits = []
+                for i in range(len(doc)):
+                    with closing(doc[i]) as page:
+                        if pdfwork.boxed(page):
+                            hits.append(i + 1)
+            for n in hits:
+                with _lock(root):
+                    (pages / f"page-{n:03d}.webp").unlink(missing_ok=True)
+                page_image(root, n)
+                for f in pages.glob(f"w*/page-{n:03d}.*"):
+                    f.unlink(missing_ok=True)
+            (pages / pdfwork.PLAIN).touch()
+            if hits:
+                log.info("%s：%d 頁的連結外框拿掉了", root.name, len(hits))  # i18n-ok 終端機記錄
+        except Exception:  # noqa: BLE001
+            log.exception("重畫頁面圖失敗 %s", root)
+        finally:
+            with _guard:
+                _warming.discard(key)
+            if gate:
+                gate.end()
+    threading.Thread(target=run, daemon=True, name="tidy").start()
+    return True
+
+
 def ensure(root: Path, gate=None) -> bool:
     """打開論文時叫。缺東西就：文字馬上抽（問 AI、選字都靠它），頁面圖在背景一頁一頁做。回傳有沒有動手。"""
     root = Path(root)
     if not missing(root):
+        tidy(root, gate)
         return False
     extract(root)
     key = str(root)

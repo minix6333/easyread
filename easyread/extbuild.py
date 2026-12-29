@@ -43,14 +43,30 @@ def reader_page(lang: str) -> tuple[str, str, str]:
     css = re.findall(r'<link rel="stylesheet" href="/web/(css/[^"]+)">', html)
     html = re.sub(r'<link rel="stylesheet" href="/web/css/[^"]+">\n', "", html)
     html = re.sub(r'<script src="/web/[^"]+"></script>\n', "", html)
-    head = ('<link rel="stylesheet" href="/web/css/ext.css">\n<link rel="stylesheet" href="/ext/viewer.css">\n<link rel="stylesheet" href="/ext/dock.css">\n'
+    head = ('<link rel="stylesheet" href="/web/css/ext.css">\n<link rel="stylesheet" href="/ext/viewer.css">\n'
             '<script src="/ext/boot.js"></script>\n<script src="/web/js/common/prepaint.js"></script>\n</head>')
     html = html.replace("</head>", head, 1)
-    tail = "".join(f'<script src="{s}"></script>\n' for s in ("/web/vendor/katex/katex.min.js", "/web/js/ext.js", "/ext/viewer.js", "/ext/dock.js"))
+    tail = "".join(f'<script src="{s}"></script>\n' for s in ("/web/vendor/katex/katex.min.js", "/web/js/ext.js", "/ext/viewer.js"))
     html = html.replace("</body>", tail + "</body>", 1)
     if "</body>" not in html:
         html = html.rstrip() + "\n" + tail
     return i18n.inject(html, lang), _bundle(js), "\n".join(f"/* {c} */\n" + (WEB / c).read_text(encoding="utf-8").rstrip() for c in css)
+
+
+def frame_page(lang: str) -> tuple[str, str, str]:
+    """外殼 frame.html：從 web/shell.html 改——分頁列、總覽、快速開啟是程式才要的，換成擴充功能自己的小外殼。"""
+    html = (WEB / "shell.html").read_text(encoding="utf-8")
+    skip = ("js/shell.js", "js/palette.js", "js/overview.js", "js/shell-fx.js", "js/common/prepaint.js")
+    js = [s for s in _scripts(html) if s not in skip]
+    at = js.index("js/dock-ai.js")
+    css = re.findall(r'<link rel="stylesheet" href="/web/(css/[^"]+)">', html)
+    html = re.sub(r'<link rel="stylesheet" href="/web/css/[^"]+">\n', "", html)
+    html = re.sub(r'<script src="/web/[^"]+"></script>\n', "", html)
+    html = html.replace('<div id="boot" aria-hidden="true"><i class="foli-mark hero"></i></div>\n', "").replace('<div id="tabs" role="tablist"></div>\n', "")
+    html = html.replace("</head>", '<link rel="stylesheet" href="/web/css/ext-frame.css">\n<link rel="stylesheet" href="/ext/shell.css">\n<script src="/web/js/common/prepaint.js"></script>\n</head>', 1)
+    html = html.replace("</body>", '<script src="/web/js/ext-frame.js"></script>\n<script src="/ext/shell.js"></script>\n</body>', 1)
+    code = _bundle(js[:at]) + "\n/* ext/page/webview.js */\n" + (EXT / "page/webview.js").read_text(encoding="utf-8") + "\n;" + _bundle(js[at:])
+    return i18n.inject(html, lang), code, "\n".join(f"/* {c} */\n" + (WEB / c).read_text(encoding="utf-8").rstrip() for c in css)
 
 
 def manifest() -> dict:
@@ -71,7 +87,8 @@ def build(dest: Path, lang: str | None = None) -> Path:
         for f in ONE:
             shutil.copy2(WEB / f, tmp / "web" / f)
         html, js, css = reader_page(lang)
-        for rel, text in {"reader.html": html, "web/js/ext.js": js, "web/css/ext.css": css, "web/js/common/prepaint.js": (WEB / "js/common/prepaint.js").read_text(encoding="utf-8")}.items():
+        fhtml, fjs, fcss = frame_page(lang)
+        for rel, text in {"frame.html": fhtml, "web/js/ext-frame.js": fjs, "web/css/ext-frame.css": fcss, "reader.html": html, "web/js/ext.js": js, "web/css/ext.css": css, "web/js/common/prepaint.js": (WEB / "js/common/prepaint.js").read_text(encoding="utf-8")}.items():
             p = tmp / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding="utf-8")
@@ -81,13 +98,16 @@ def build(dest: Path, lang: str | None = None) -> Path:
         shutil.copytree(EXT / "page", tmp / "ext")
         shutil.copytree(EXT / "_locales", tmp / "_locales")
         shutil.copy2(EXT / "bg.js", tmp / "bg.js")
-        for f in ("site.js", "site.css", "guest.js"):
-            shutil.copy2(EXT / f, tmp / f)
+        shutil.copy2(EXT / "guest.js", tmp / "guest.js")
+        # 放進網頁的那一支不能用模組：把認網址的那幾個函式直接接在前面，包在一起不外漏
+        sites = re.sub(r"^export (?=function|const)", "", (EXT / "lib/sites.js").read_text(encoding="utf-8"), flags=re.M)
+        (tmp / "site.js").write_text("(function () {\n" + sites + "\n" + (EXT / "site.js").read_text(encoding="utf-8") + "\n})();\n", encoding="utf-8")
         (tmp / "dock-guest.js").write_text((WEB / "js/dock-guest.js").read_text(encoding="utf-8"), encoding="utf-8")
+        shutil.copy2(tmp / "dock-guest.js", tmp / "web/js/dock-guest.js")  # dock-ai.js 會去拿（網站裡的那一份由 manifest 放）
         for f in ("shelf.html", "popup.html", "away.html"):  # 書架、彈出面板、「這一頁在程式裡」：一樣要有文字的翻譯
             (tmp / f).write_text(i18n.inject((EXT / f).read_text(encoding="utf-8"), lang), encoding="utf-8")
-        (tmp / "web/js/kit.js").write_text(_bundle(["js/common/i18n.js", "js/common/util.js", "js/common/motion.js", "js/common/icons-extra.js"]), encoding="utf-8")
-        (tmp / "web/css/kit.css").write_text("\n".join((WEB / c).read_text(encoding="utf-8") for c in ("css/fonts.css", "css/base.css", "css/themes.css", "css/flux.css", "css/looks.css")), encoding="utf-8")
+        (tmp / "web/js/kit.js").write_text(_bundle(["js/common/i18n.js", "js/common/util.js", "js/common/tips.js", "js/common/motion.js", "js/common/fx.js", "js/common/art.js", "js/common/flux.js", "js/common/icons-extra.js", "js/common/confirm.js"]), encoding="utf-8")
+        (tmp / "web/css/kit.css").write_text("\n".join((WEB / c).read_text(encoding="utf-8") for c in ("css/fonts.css", "css/base.css", "css/craft.css", "css/foli.css", "css/fx.css", "css/themes.css", "css/flux.css", "css/looks.css")), encoding="utf-8")
         (tmp / "manifest.json").write_text(json.dumps(manifest(), ensure_ascii=False, indent=2), encoding="utf-8")
         _swap(tmp, dest)
     except BaseException:

@@ -74,7 +74,7 @@ function join(parts, n) { if (parts.length === 1) return parts[0]; const o = new
 /* ---------- 記錄 ---------- */
 async function touch(id, url, meta, bytes) {
   const old = (await db.get("docs", id)) || { id, urls: [], added: Date.now(), meta: {}, where: "" };
-  const d = Object.assign(old, { url, opened: Date.now(), size: bytes ? bytes.length : old.size });
+  const d = Object.assign(old, { url, size: bytes ? bytes.length : old.size });  // opened 等真的打開才記（api.js 的 state）：只是滑過連結先抓好的不算看過
   if (url && !d.urls.includes(url)) d.urls = [url, ...d.urls].slice(0, 6);
   d.meta = Object.assign({}, meta && clean(meta), d.meta);
   await db.put("docs", id, d);
@@ -174,6 +174,7 @@ export async function saveReader(id, r) {
   cache.set(id, r);
   await db.put("readers", id, r);
   const live = Object.values(r.notes || {}).filter((n) => !n.deleted);
+  if (live.length !== ((await db.get("docs", id)) || {}).notes) share();
   await update(id, (d) => { d.notes = live.length; d.page = (r.progress || {}).page || d.page || 1; d.ratio = (r.progress || {}).ratio || d.ratio || 0; d.opened = Date.now(); });
 }
 
@@ -234,7 +235,7 @@ export function give(id) {
 }
 /* 貼進筆記的圖也要過去：名字由程式那邊定，筆記裡的網址跟著換 */
 async function sendClips(id) {
-  const names = (await db.keys("clips")).filter((k) => String(k).startsWith(id + "/"));
+  const names = (await db.keys("clips")).filter((k) => String(k).startsWith(id + "/clips/"));
   if (!names.length) return;
   const map = {};
   for (const k of names) {
@@ -291,8 +292,33 @@ export async function library() {
   if (!known.at) { const s = await chrome.storage.local.get("known"); if (s.known) known.data = s.known; }
   return known.data;
 }
+/* 最近看的清單送給程式（主頁「在瀏覽器看過的」）。小圖一份只送一次 */
+let sharing = 0;
+export function share() { clearTimeout(sharing); sharing = setTimeout(() => shareNow().catch(() => {}), 2500); }
+async function shareNow() {
+  if (!(await link.hello())) return;
+  const list = (await recent()).slice(0, 40), sent = new Set((await chrome.storage.local.get("sentThumbs")).sentThumbs || []);
+  for (const d of list) {
+    if (sent.has(d.id)) continue;
+    const b = await db.get("clips", d.id + "/cover");
+    if (!b) continue;
+    const u = new Uint8Array(await b.arrayBuffer());
+    let s = "";
+    for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+    d.thumb = btoa(s);
+    sent.add(d.id);
+  }
+  await link.json("/api/web/recent", { items: list });
+  await chrome.storage.local.set({ sentThumbs: [...sent].slice(-200) });
+}
+/* 在程式那邊按「＋」加進去的、別的地方也匯入了同一份的：這裡畫的線、寫的筆記補過去 */
+export async function catchUp() {
+  known.at = 0;
+  const lib = new Set((await library()).ids);
+  for (const d of await db.all("docs")) if (lib.has(d.id) && d.where !== "library") { const w = await whereIs(d.id); if (w.where === "library") { seen.delete(d.id); await align(d.id, w.versions).catch(() => {}); say({ foli: "where", id: d.id, where: "library" }); } }
+}
 export async function recent() {
-  return (await db.all("docs")).sort((a, b) => (b.opened || 0) - (a.opened || 0)).map((d) => ({ id: d.id, title: (d.meta || {}).title_en || "", authors: (d.meta || {}).authors || "", year: (d.meta || {}).year || "", venue: (d.meta || {}).venue || "", url: d.url, opened: d.opened, page: d.page || 1, pages: d.pages || 0, ratio: d.ratio || 0, notes: d.notes || 0, where: d.where || "", pending: !!d.pending, w: d.w || 612, h: d.h || 792 }));
+  return (await db.all("docs")).filter((d) => d.opened).sort((a, b) => (b.opened || 0) - (a.opened || 0)).map((d) => ({ id: d.id, title: (d.meta || {}).title_en || "", authors: (d.meta || {}).authors || "", year: (d.meta || {}).year || "", venue: (d.meta || {}).venue || "", url: d.url, opened: d.opened, page: d.page || 1, pages: d.pages || 0, ratio: d.ratio || 0, notes: d.notes || 0, where: d.where || "", pending: !!d.pending, w: d.w || 612, h: d.h || 792 }));
 }
 export async function forget(id) {
   const d = await db.get("docs", id);

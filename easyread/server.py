@@ -568,7 +568,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/web/"):  # 瀏覽器擴充功能（webext.py）
             return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
-            return self._json(200, activity.home(lib))
+            return self._json(200, {**activity.home(lib), "web": webext.recent(lib)})
         if path == "/api/cards":  # 整個文獻庫的複習卡：每份幾張、幾張到期（cards.py）
             return self._json(200, cards.overview(lib))
         if path == "/api/cards/queue":  # 現在要複習的卡（到期的），ids=只看那幾份
@@ -740,6 +740,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, webext.known(lib))
         if act == "list":  # 主頁：網頁上看過、還沒加進來的
             return self._json(200, {"items": webext.listing(lib)})
+        if act == "thumb":
+            return self._file(webext.thumb(q.get("id", "")), cache=True)
         if act == "status":  # 設定 → 瀏覽器
             return self._json(200, webext.status())
         return self._json(404, {"error": "not found"})
@@ -753,6 +755,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, webext.add(app, q.get("id", ""), {"tags": _tags(q.get("tags", "")), "name": q.get("name", ""), "meta": webext.header_meta(self.headers.get("X-Foli-Meta"))}, self._body()))
             body = json.loads(self._body() or b"{}")
             return self._json(200, webext.add(app, str(body.get("id") or ""), body))
+        if act == "recent":  # 擴充功能送來的：在瀏覽器裡最近看的
+            return self._json(200, {"n": webext.recent_save(json.loads(self._body() or b"{}").get("items"))})
+        if act == "take":  # 主頁「在瀏覽器看過的」按＋
+            return self._json(200, webext.take(app, str(json.loads(self._body() or b"{}").get("id") or "")))
+        if act == "show":
+            return self._json(200, {"ok": webext.show(str(json.loads(self._body() or b"{}").get("what") or ""))})
         if act == "forget":
             body = json.loads(self._body() or b"{}")
             return self._json(200, {"ok": webext.forget(str(body.get("id") or ""))})
