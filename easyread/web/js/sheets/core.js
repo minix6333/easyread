@@ -141,12 +141,15 @@
       this.shown = this.s.text;
       fixImgs(this.body); this.head(); this.times(); this.stale = true;
     }
-    /* 別處改了這一張，而這裡正開著編輯、沒有還沒存的字：換上新的 */
+    /* 別處改了這一張，而這裡正開著編輯、沒有還沒存的字：換上新的。編輯器重開一次——游標在裡面時它的 setValue 會先等著，
+       等到的是人又打了字，那時就變成拿舊的內容加上新打的字去蓋掉別人的 */
     take() {
       if (!this.live || !this.ed || mine(this.s) || this.shown === this.s.text) return false;
-      this.shown = this.s.text; this.ed.setValue(this.s.text);
-      this.at = new Map(); this.full().forEach((r, i) => this.at.set(r.dataset.id, (this.s.times || [])[i] || ""));
-      this.head(); this.times(); this.stale = true; if (this.onsize) this.onsize();
+      const on = this.el.contains(document.activeElement);
+      this.hold = true;  // 收掉舊的編輯器時它會把手上的字交出來：那是舊的，不要
+      try { this.live = false; this.edit({ quiet: true }); } finally { this.hold = false; }
+      if (on) this.ed.focus("end");
+      this.stale = true; if (this.onsize) this.onsize();
       return true;
     }
     refresh() { if (!this.live && this.shown !== this.s.text) this.show(); else { this.head(); this.times(); } }
@@ -163,7 +166,7 @@
       this.ed = PR.blockEditor(box, {
         value: s.text, compact: true, strip: false, immediate: true, noAi: true, placeholder: t("輸入內容…"),
         upload: async (file) => { const r = await fetch("/api/sheets/clip", { method: "POST", headers: { "Content-Type": file.type || "image/png", "X-Token": PR.token || "" }, body: file }), d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); return d.src; },
-        onChange: (md) => { if (md === s.text) return; s.text = md; this.shown = md; this.stamp(); store.touch(s); this.stale = true; if (this.onsize) this.onsize(); },
+        onChange: (md) => { if (this.hold || md === s.text) return; s.text = md; this.shown = md; this.stamp(); store.touch(s); this.stale = true; if (this.onsize) this.onsize(); },
       });
       this.shown = s.text;
       this.at = new Map(); this.full().forEach((r, i) => { if ((s.times || [])[i]) this.at.set(r.dataset.id, s.times[i]); else this.at.set(r.dataset.id, ""); });
