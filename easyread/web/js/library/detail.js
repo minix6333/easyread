@@ -215,6 +215,7 @@
       { label: PR.t("打开所在文件夹"), icon: "folder", fn: () => PR.api("/api/p/" + id + "/reveal", { method: "POST", body: {} }).catch((e) => PR.toast(PR.esc(e.message))) },
       ...(i.cover_custom ? [{ label: PR.t("還原預設封面"), icon: "image", fn: async () => { await PR.api("/api/p/" + id + "/item", { method: "POST", body: { cover: null } }).catch((e) => PR.toast(PR.esc(e.message))); L.load(); } }] : []),  // 自己框過封面的才有（閱讀頁框選 →「設為封面」）
       { label: PR.t("論文分析"), icon: "xray", fn: () => PR.openXray({ doc: id, title: PR.titles(i).main, tab: "see" }) },
+      { label: PR.t("講稿"), icon: "talk", fn: () => PR.navigate("/read/" + id + "#talk") },
       ...(PR.openStars && !/^(slides|notes)$/.test(i.kind || "") ? [{ label: PR.t("引用關係"), icon: "graph", fn: () => PR.openStars({ doc: id, title: PR.titles(i).main }) }] : []),
       { label: PR.t("建立測驗"), icon: "todo", fn: () => PR.openExam({ docs: [id], title: PR.titles(i).short }) },
       { label: PR.t("全部重新翻译"), icon: "redo", fn: () => retranslateAll(i) },

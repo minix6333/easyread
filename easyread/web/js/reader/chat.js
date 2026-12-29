@@ -176,6 +176,7 @@
   PR.chatModel = {
     load: () => load(),
     id: () => st.model || st.def || "",
+    list: () => st.models,  // 講稿的設定畫面要列出來選
     label: () => (st.models.length ? modelOf(st.model).label || "" : ""),
     web: () => PR.web.body(st.models.length ? modelOf(st.model || st.def) : null),  // 這一問帶不帶「可以上網查」
     set(id) {

@@ -383,6 +383,7 @@ def merge_paper(src: Path, dst: Path) -> None:
     _merge_list(src / "chat.json", dst / "chat.json", "threads")
     _merge_list(src / "discussion.json", dst / "discussion.json", "entries")
     _merge_list(src / "cards.json", dst / "cards.json", "cards")  # 複習卡（cards.py）
+    _merge_list(src / "talk.json", dst / "talk.json", "talks")  # 講稿（talk.py）
     if (src / "lexicon.json").is_file() and not (dst / "lexicon.json").exists():  # 術語與符號表（lexicon.py）：整份，沒有才補
         shutil.copy2(src / "lexicon.json", dst / "lexicon.json")
     for name in ("guide.json", "skim.json", "map.json", "gist.json"):  # AI 的導讀、重點句、心智圖（insight.py）：一樣，沒有才補

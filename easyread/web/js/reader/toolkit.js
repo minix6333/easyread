@@ -9,6 +9,7 @@
   /* id, 圖示, 名字, 做什麼, 開著嗎, 有沒有, 大磚 */
   const TOOLS = () => [
     ["xray", "xray", PR.t("論文分析"), () => PR.xrayHere(), null, () => PR.xrayHere && server(), 1],
+    ["talk", "talk", PR.t("講稿"), () => PR.openTalk(), null, () => PR.openTalk && PR.canTalk && PR.canTalk()],
     ["present", "play", PR.t("放映"), () => PR.present(), null, () => PR.present],
     ["wall", "wall", PR.t("頁面總覽"), () => PR.wall(), null, () => PR.wall, 1],
     ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
@@ -39,7 +40,7 @@
   let box = null, at = -1;
   const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : id === "related" ? PR.keyOf("en") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
   /* 分成四排：理解、標註、閱讀方式、輸出。磚上只有圖示，名稱和快捷鍵寫在最下面那一行（滑到哪個寫哪個） */
-  const GROUPS = [["xray", "related", "stars", "guide", "mind", "tour", "skim", "gist"], ["ink", "write", "circle", "region", "clip", "star", "recall"], ["present", "wall", "gallery", "loupe", "ruler", "roll", "zen"], ["speak", "record", "quiz", "deck", "export"]];
+  const GROUPS = [["xray", "related", "stars", "guide", "mind", "tour", "skim", "gist"], ["ink", "write", "circle", "region", "clip", "star", "recall"], ["present", "wall", "gallery", "loupe", "ruler", "roll", "zen"], ["talk", "deck", "quiz", "speak", "record", "export"]];
   function tiles() {
     const all = new Map(TOOLS().map((x) => [x[0], x])); let i = 0;
     return GROUPS.map((g) => { const has = g.filter((id) => all.has(id)); return has.length ? '<div class="tk-g">' + has.map((id) => { const [, icon, name, , onNow] = all.get(id); return '<button class="tk-t' + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" aria-label="' + PR.esc(name) + '" style="--i:' + i++ + '">' + PR.icon(icon) + "</button>"; }).join("") + "</div>" : ""; }).join("");

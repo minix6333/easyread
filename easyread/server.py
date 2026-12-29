@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, xray, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -692,6 +692,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, lexicon.load(ws))
             if action == "xray":  # 透視：它在做什麼、有沒有人做過、整個領域（xray.py）
                 return self._json(200, xray.view(lib, ws))
+            if action == "talk":  # 講稿（talk.py）
+                return self._json(200, talk.view(ws))
             if action == "memo":  # 這一篇還記得多少（memo.py）
                 return self._json(200, memo.view(ws))
             if action == "stars":  # 文獻星圖：這一篇引用了誰、誰引用它（starmap.py）
@@ -1062,6 +1064,8 @@ class Handler(BaseHTTPRequestHandler):
                 return xray.handle(self, lib, ws, parts[5], body)
             if action == "related":  # 文獻庫裡和這一頁（或選起來的字）相關的段落（atlas.py）
                 return self._json(200, {"items": atlas.passages(lib, ws, int(body.get("page") or 0), str(body.get("text") or "")[:4000])})
+            if action == "talk":  # 講稿：存、刪；請 AI 寫、校對、改、討論、模擬提問（talk.py）
+                return talk.handle(self, ws, parts[5] if len(parts) > 5 else "", body)
             if action == "slides":  # 產生報告用的簡報：存成一份筆記（slides.py）
                 return slides.handle(self, lib, ws, body)
             if action == "memo":  # 憑記憶講一遍，對照五個重點
