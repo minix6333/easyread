@@ -6,6 +6,8 @@ links(root) → {"v": 1, "sig": …, "pages": {"<頁>": [連結, …]}, "refs": 
 - 外部網址：{"r": […], "u": "https://…"}
 - 沒有內部連結的 PDF（投影片、講義、比較舊的論文）：從文字層找「Figure 3」「Table 2」「圖 3」這種字樣，
   連到同一份文件裡以它開頭的題注那一行：{"r": […], "to": 頁, "y": y, "m": "figure 3"}
+- toc：目錄 [{"t": 標題, "l": 第幾層, "p": 頁, "y": y}]。PDF 自己帶的書籤；沒有就從文字認「1 Introduction」「2.1 …」這種章節；
+  投影片用每一頁最上面最大的那行字。沒有譯文、沒有段落的 PDF，左邊的目錄就是這一份。
 - refs：參考文獻那一節的標題在哪一頁、哪個高度；appx：後面接著的附錄從哪裡開始。預覽用這兩個分辨「跳到參考文獻」還是「跳到附錄裡的圖」。
 座標和文字層（extract/page-NNN.chars.json）一樣：按頁寬高歸一化、左上角原點，照 CropBox 和頁面旋轉換算過。
 結果存在 extract/links.json（可重算，同步模式下在本機快取，不進雲端硬碟）；source.pdf 換了（大小、修改時間）就重算。
@@ -22,7 +24,7 @@ from pathlib import Path
 from . import paths, pdfwork
 from .log import log
 
-VERSION = 2
+VERSION = 3
 MAX_PER_PAGE = 600  # 一頁最多記幾個連結（有的 PDF 每個字都是連結，記太多沒有意義）
 
 _guard = threading.Lock()
@@ -93,7 +95,7 @@ def _read(path: Path) -> dict | None:
 
 def compute(pdf: Path, extract_dir: Path | None = None) -> dict:
     pages: dict[str, list] = {}
-    internal = 0
+    internal, toc, wide = 0, [], False
     try:
         with pdfwork.open_pdf(pdf) as doc:
             geo: dict[int, tuple] = {}
@@ -110,6 +112,9 @@ def compute(pdf: Path, extract_dir: Path | None = None) -> dict:
                 if found:
                     pages[str(i + 1)] = found[:MAX_PER_PAGE]
                     internal += sum(1 for x in found if "to" in x)
+            toc = _bookmarks(doc, geometry)
+            shapes = [doc.get_page_size(i) for i in range(len(doc))]
+            wide = sum(1 for w, h in shapes if w > h * 1.15) > len(shapes) * .6
     except Exception:  # noqa: BLE001  壞掉的 PDF：沒有連結就是了，預覽退回用文字找
         log.exception("讀不了 PDF 的連結 %s", pdf)
     lines = _all_lines(extract_dir) if extract_dir else {}
@@ -117,7 +122,7 @@ def compute(pdf: Path, extract_dir: Path | None = None) -> dict:
         for n, found in _mentions(lines).items():
             pages.setdefault(str(n), []).extend(found[:MAX_PER_PAGE])
     refs = _refs_start(lines)
-    return {"pages": pages, "refs": refs, "appx": _appendix_start(lines, refs)}
+    return {"pages": pages, "refs": refs, "appx": _appendix_start(lines, refs), "toc": toc or (_slide_titles(lines) if wide else _sections(lines, refs))}
 
 
 def _point(x: float, y: float, bounds, rotation: int) -> tuple[float, float] | None:
@@ -177,6 +182,95 @@ def _page_links(doc, page, index: int, geometry) -> list[dict]:
                     entry["x"] = p[0]
         found.append(entry)
     return found
+
+
+def _bookmarks(doc, geometry) -> list[dict]:
+    """PDF 自己帶的目錄（書籤）。"""
+    out: list[dict] = []
+    try:
+        for b in doc.get_toc(max_depth=4):
+            title, dest = re.sub(r"\s+", " ", b.get_title() or "").strip(), b.get_dest()
+            to = dest.get_index() if dest else None
+            if not title or to is None or not 0 <= to < len(doc) or len(out) >= 800:
+                continue
+            row = {"t": title[:200], "l": b.level + 1, "p": to + 1, "y": None}
+            spot = _dest_spot(dest.raw)
+            if spot and spot[1] is not None:
+                tb, tr = geometry(to)
+                p = _point(tb[0] if spot[0] is None else spot[0], spot[1], tb, tr)
+                if p:
+                    row["y"] = p[1]
+            out.append(row)
+    except Exception:  # noqa: BLE001  壞掉的書籤：當作沒有
+        log.exception("讀不了 PDF 的書籤")
+    return out
+
+
+_NUMBERED = re.compile(r"^\s*(\d{1,2}(?:\.\d{1,2}){0,2})\.?\s+([A-Z][^\n]{2,80})$")
+_ROMAN = re.compile(r"^\s*([IVX]{1,5})\.\s+([A-Z][A-Za-z\s,&:-]{3,60})$")
+_LETTER = re.compile(r"^\s*([A-H])(?:\.(\d{1,2}))?\.?\s+([A-Z][^\n]{2,80})$")
+_PLAIN = re.compile(r"^\s*(abstract|introduction|related works?|background|conclusions?|discussion|references|acknowledge?ments?|appendix)\s*$", re.I)
+_VAL = {"I": 1, "V": 5, "X": 10}
+
+
+def _roman(s: str) -> int:
+    return sum(-_VAL[c] if i + 1 < len(s) and _VAL[s[i + 1]] > _VAL[c] else _VAL[c] for i, c in enumerate(s))
+
+
+def _sections(lines: dict[int, list[dict]], refs: dict | None) -> list[dict]:
+    """沒有書籤：從文字認章節。編號要接得上前一個（1、2、3；2 後面的 2.1、2.2），才不會把「2 GPUs with …」當成一節。"""
+    body = sorted(ln["b"][3] - ln["b"][1] for n in lines for ln in lines[n] if len(ln["t"]) > 40)
+    if not body:
+        return []
+    med, out, top, sub, sub2, rom, app, asub = body[len(body) // 2], [], 0, 0, 0, 0, 0, 0
+    for n in sorted(lines):
+        for ln in lines[n]:
+            t, h = ln["t"].strip(), ln["b"][3] - ln["b"][1]
+            if len(t) > 90 or h < med * .82:
+                continue
+            row, late = None, bool(refs) and (n > refs["page"] or n == refs["page"] and ln["b"][1] > refs["y"])
+            m = _NUMBERED.match(t)
+            if m and not late and not t.endswith((".", ",", ";")):
+                k = [int(x) for x in m.group(1).split(".")]
+                if len(k) == 1 and k[0] == top + 1 and h >= med * 1.05:
+                    top, sub, sub2 = k[0], 0, 0
+                    row = (1, t)
+                elif len(k) == 2 and k[0] == top and k[1] == sub + 1:
+                    sub, sub2 = k[1], 0
+                    row = (2, t)
+                elif len(k) == 3 and k[0] == top and k[1] == sub and k[2] == sub2 + 1:
+                    sub2 = k[2]
+                    row = (3, t)
+            if not row and not late and (m := _ROMAN.match(t)) and _roman(m.group(1)) == rom + 1:
+                rom += 1
+                row = (1, t)
+            if not row and late and h >= med * 1.05 and (m := _LETTER.match(t)):
+                i = ord(m.group(1)) - 64
+                if not m.group(2) and i == app + 1:
+                    app, asub = i, 0
+                    row = (1, t)
+                elif m.group(2) and i == app and int(m.group(2)) == asub + 1:
+                    asub += 1
+                    row = (2, t)
+            if not row and _PLAIN.match(t) and h >= med * 1.02:
+                row = (1, t)
+            if row and not any(o["t"] == row[1] for o in out):
+                out.append({"t": re.sub(r"\s+", " ", row[1])[:200], "l": row[0], "p": n, "y": round(ln["b"][1], 4)})
+    return out if len(out) >= 3 else []
+
+
+def _slide_titles(lines: dict[int, list[dict]]) -> list[dict]:
+    """投影片：每一頁上面四成裡最大的那行字；連續幾頁同一個標題只列第一頁。"""
+    out: list[dict] = []
+    for n in sorted(lines):
+        top = [ln for ln in lines[n] if ln["b"][1] < .42 and 2 < len(ln["t"].strip()) <= 120 and re.search(r"[^\W\d_]", ln["t"])]
+        if not top:
+            continue
+        best = max(top, key=lambda ln: (round(ln["b"][3] - ln["b"][1], 3), -ln["b"][1]))
+        t = re.sub(r"\s+", " ", best["t"]).strip()
+        if not out or out[-1]["t"] != t:
+            out.append({"t": t, "l": 1, "p": n, "y": None})
+    return out if len(out) >= 3 else []
 
 
 def _dest_spot(dest) -> tuple[float | None, float | None] | None:

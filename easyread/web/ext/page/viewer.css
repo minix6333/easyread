@@ -1,0 +1,50 @@
+/* 擴充功能的閱讀頁：多出來的（加入 FOLI、標誌選單、載入、出錯、AI 沒連上），和收起來用不到的。
+   顏色、圓角、玻璃都用程式共用的變數，換風格時跟著換。 */
+/* 收起來：譯文／文章、術語、最近、說明、複習卡 */
+.is-web :is([data-act="layout"], .bar-group > [data-act="pages"], .view-seg, .job-state, .drawer-tabs [data-tab="terms"], .drawer-tabs [data-tab="recent"], .drawer-tabs [data-tab="about"], .save-state) { display: none !important; }
+.is-web .xt-mark { display: block; width: 19px; height: 19px; background: currentColor; -webkit-mask: url(/web/logo-glyph.svg) center / contain no-repeat; mask: url(/web/logo-glyph.svg) center / contain no-repeat; }
+.is-web .xt-mark.lg { width: 34px; height: 34px; }
+/* 加入 FOLI */
+.topbar > .xt-add { height: var(--ctl-h); padding: 0 14px 0 11px; gap: 7px; flex: none; border-radius: var(--r-ctl); font-size: 13px; font-weight: 600; color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .34), 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px -10px var(--accent); transition: background .25s, color .25s, box-shadow .25s, scale .12s; }
+.topbar > .xt-add:hover { filter: brightness(1.07); }
+.topbar > .xt-add:active { scale: .97; }
+.xt-add .xt-ic { display: grid; place-items: center; width: 17px; height: 17px; }
+.xt-add .xt-ic svg { width: 16px; height: 16px; }
+.topbar > .xt-add:is(.library, .pending, .busy) { color: var(--ink); background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi), var(--lo); }
+.xt-add.library .xt-ic { color: var(--good, #4cc38a); }
+.xt-add.library .xt-ic svg { animation: xt-pop .5s cubic-bezier(.34, 1.7, .5, 1); }
+@keyframes xt-pop { 0% { scale: .2; opacity: 0; } }
+.xt-add .spin, .xt-need .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 26%, transparent); border-top-color: currentColor; animation: xt-spin .7s linear infinite; }
+@keyframes xt-spin { to { rotate: 1turn; } }
+@media (max-width: 900px) { .xt-add .xt-tx { display: none; } .topbar > .xt-add { padding: 0 11px; } }
+/* 載入 */
+#xtload { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; opacity: 0; transition: opacity .24s; pointer-events: none; }
+#xtload.open { opacity: 1; }
+.xl { position: relative; display: grid; justify-items: center; gap: 6px; padding-top: 104px; text-align: center; }
+.xl-r { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 84px; height: 84px; rotate: -90deg; }
+.xl-r circle { fill: none; stroke: var(--fill-2, rgba(128, 128, 128, .2)); stroke-width: 3; }
+.xl-r .v { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 3 200; transition: stroke-dasharray .3s; }
+#xtload.any .xl-r { animation: xt-spin 1s linear infinite; }
+.xl > .xt-mark { position: absolute; top: 28px; left: 50%; translate: -50% 0; width: 28px; height: 28px; color: var(--ink); }
+.xl b { font: 600 15px/1.4 var(--ui); color: var(--ink); }
+.xl small { font: 12.5px/1.4 var(--mono, var(--ui)); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* 開不了 */
+.xt-fail { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; }
+.xf { width: min(420px, 100%); padding: 34px 30px 26px; border-radius: 26px; text-align: center; background: var(--sheet); box-shadow: inset 0 0 0 .5px var(--rule-2), 0 30px 80px -30px rgba(0, 0, 0, .5); }
+.xf-ic { display: inline-grid; place-items: center; width: 58px; height: 58px; margin-bottom: 14px; border-radius: 18px; color: var(--ink-2); background: var(--fill-2); }
+.xf-ic svg { width: 26px; height: 26px; }
+.xf h2 { margin: 0 0 6px; font: 650 18px/1.4 var(--ui); color: var(--ink); }
+.xf h2 em { font: 500 13px var(--mono, var(--ui)); color: var(--ink-3); }
+.xf p { margin: 0 0 20px; font: 13.5px/1.6 var(--ui); color: var(--ink-2); }
+.xf-a { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.xf-pw { display: flex; gap: 8px; margin: 0 0 16px; }
+.xf-pw .input { flex: 1; }
+.xf-pw.no { animation: xt-no .4s; }
+@keyframes xt-no { 20%, 60% { translate: -7px; } 40%, 80% { translate: 7px; } }
+.xt-failed .topbar > :not(#xtHome), .xt-failed .pv-ai, .xt-failed #pageview, .xt-failed .drawer { visibility: hidden; }
+/* AI 沒連上 */
+.xt-need { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 30px; text-align: center; background: color-mix(in srgb, var(--panel, var(--sheet)) 90%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.xt-need .xt-mark { margin-bottom: 6px; color: var(--accent); }
+.xt-need h3 { margin: 0; font: 650 17px/1.4 var(--ui); color: var(--ink); }
+.xt-need p { max-width: 260px; margin: 0 0 10px; font: 13.5px/1.6 var(--ui); color: var(--ink-2); }
+.xt-need .btn { min-width: 190px; justify-content: center; gap: 7px; }

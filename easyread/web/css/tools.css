@@ -471,3 +471,10 @@ body.recall #paper mark.hl:not(.q) { color: transparent !important; background: 
 .ik.tape { fill: var(--uc); pointer-events: all; cursor: pointer; transition: opacity .22s; } body.recall .ik.tape.open { opacity: .14; }
 /* 編輯列放不下就換行：第一排是筆記／提問和顏色，分類自己一排（八個色點不能擠在一起） */
 .card .kinds:has(> .nt-row) { flex-wrap: wrap; row-gap: 5px; } .kinds > .nt-row { order: 2; } .kinds:has(> .dots) > .nt-row { flex-basis: 100%; }
+/* 沒有段落的 PDF：目錄是書籤、認出來的章節或投影片標題（panels.js 的 pdfTocHtml），右邊是頁碼 */
+.toc.pdf a .pg { flex: none; margin-left: auto; padding-left: 10px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.toc.pdf a .cnt + .pg { margin-left: 0; }
+.toc.pdf a .cnt { margin-left: auto; }
+.toc.pdf a.l1 { font-weight: 550; } .toc.pdf a.l2 { padding-left: 22px; } .toc.pdf a.l3 { padding-left: 36px; font-size: 12.5px; color: var(--ink-2); }
+.toc-none { display: grid; justify-items: center; gap: 10px; padding: 46px 16px; text-align: center; color: var(--ink-3); }
+.toc-none svg.art { width: 120px; } .toc-none p { margin: 0; font-size: 13px; }

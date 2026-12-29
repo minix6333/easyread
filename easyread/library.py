@@ -35,10 +35,23 @@ class Library:
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
+    guests: Path | None = None  # 瀏覽器擴充功能交過來、還沒加入文獻庫的文件放這裡（webext.py）；/api/p/<id>/… 一樣找得到
+
     def ws(self, pid: str) -> Workspace | None:
+        return self.own(pid) or self.guest(pid)
+
+    def own(self, pid: str) -> Workspace | None:
+        """真的在文獻庫裡的。"""
+        return self._at(self.root, pid)
+
+    def guest(self, pid: str) -> Workspace | None:
+        return self._at(self.guests, pid) if self.guests else None
+
+    @staticmethod
+    def _at(root: Path, pid: str) -> Workspace | None:
         if not re.fullmatch(r"[A-Za-z0-9_\-]{4,64}", pid or ""):
             return None
-        p = self.root / pid
+        p = root / pid
         return Workspace(p) if (p / "paper.json").exists() else None
 
     def all(self) -> list[Workspace]:
@@ -122,7 +135,7 @@ class Library:
             raise
 
     def trash(self, pid: str) -> Path:
-        ws = self.ws(pid)
+        ws = self.own(pid)
         if not ws:
             raise KeyError(pid)
         dest = self.root / ".trash" / f"{pid}-{datetime.now():%Y%m%d%H%M%S}"
@@ -140,7 +153,7 @@ class Library:
         return dest
 
     def find_by_sha(self, digest: str) -> Workspace | None:
-        return self.ws(digest[:12])
+        return self.own(digest[:12])
 
 
 def _year(date: str) -> str:

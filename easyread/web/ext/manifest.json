@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "FOLI",
+  "description": "__MSG_desc__",
+  "version": "2.1.0",
+  "default_locale": "zh_TW",
+  "minimum_chrome_version": "128",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "FOLI", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "bg.js", "type": "module" },
+  "permissions": ["storage", "unlimitedStorage", "declarativeNetRequestWithHostAccess", "contextMenus", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["site.js"], "run_at": "document_idle" },
+    { "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*", "https://gemini.google.com/*", "https://aistudio.google.com/*", "https://notebooklm.google.com/*", "https://www.perplexity.ai/*", "https://copilot.microsoft.com/*", "https://chat.deepseek.com/*", "https://grok.com/*", "https://poe.com/*", "https://chat.mistral.ai/*", "https://www.kimi.com/*", "https://chat.qwen.ai/*"],
+      "js": ["dock-guest.js", "guest.js"], "run_at": "document_idle", "all_frames": true }
+  ],
+  "web_accessible_resources": [{ "resources": ["open", "read/*", "icons/*", "site.css"], "matches": ["<all_urls>"] }],
+  "omnibox": { "keyword": "foli" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+F" } } },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+  "incognito": "spanning"
+}

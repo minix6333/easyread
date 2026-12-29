@@ -13,6 +13,7 @@
   let data = null, loading = null, lib = null;
   const load = () => loading || (loading = PR.api("/api/p/" + PR.pid + "/links").then((d) => (data = d || { pages: {} }), () => (data = { pages: {} })));
   PR.pdfLinks = () => load();
+  PR.pdfToc = () => (data ? data.toc || [] : null);  // 還沒讀到是 null
   PR.on("text-layer", () => { if (!loading && PR.store.mode === "server") load(); });  // 第一頁的文字層鋪好時順便取（一份很小的 JSON），第一次指到就有
   const libItems = () => lib || (lib = PR.api("/api/library").then((d) => d.items || [], () => []));
 

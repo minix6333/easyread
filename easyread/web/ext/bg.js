@@ -1,0 +1,128 @@
+/* 擴充功能的背景：一台放在瀏覽器裡的小 FOLI（回答閱讀頁要的東西，lib/api.js），加上和網頁、分頁、選單打交道的部分。 */
+import * as api from "./lib/api.js";
+import * as docs from "./lib/docs.js";
+import * as link from "./lib/link.js";
+import * as nav from "./lib/nav.js";
+import * as sites from "./lib/sites.js";
+import * as db from "./lib/db.js";
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+const CSP = "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'";
+const page = async (name) => new Response(await (await fetch(chrome.runtime.getURL(name))).text(), { headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": CSP, "Cache-Control": "no-store" } });
+
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (u.origin !== self.location.origin) return;
+  const p = u.pathname;
+  if (p.startsWith("/api/") || p.startsWith("/p/") || p === "/webimg" || p.startsWith("/backdrop")) return e.respondWith(api.handle(e.request, u));
+  if (p === "/open") return e.respondWith(enter(u));
+  if (p.startsWith("/read/")) return e.respondWith(page("reader.html"));
+  if (p.startsWith("/note/") || p === "/library") return e.respondWith(page("away.html"));  // 程式裡才有的頁面：帶去那邊
+  if (p === "/") return e.respondWith(page("shelf.html"));
+});
+/* 從網頁點過來的：網址接在問號後面，原樣（不編碼）。先開始抓 PDF，再把畫面換成閱讀頁——兩件事同時進行 */
+async function enter(u) {
+  const url = sites.pdfUrl(u.href.slice(u.href.indexOf("?") + 1).replace(/^u=/, "").replace(/^(https?)%3A/i, (m, s) => s + ":")), clean = url.replace(/#.*$/, "");
+  if (!/^https?:\/\//.test(clean)) return page("shelf.html");
+  const key = await docs.keyOf(clean), kv = await db.get("kv", "url:" + key);
+  docs.start(key, clean);
+  return Response.redirect(self.location.origin + "/read/" + ((kv && kv.id && (await db.hasPdf(kv.id)) && kv.id) || key) + u.hash, 302);
+}
+
+/* ---------- 閱讀頁叫的：要動到分頁、視窗的 ---------- */
+Object.assign(api.acts, {
+  async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await nav.native(b.tab || tab.id, url); },
+  async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); } return nav.settings(); },
+  async skip(b) { const s = await nav.settings(), h = b.host; await chrome.storage.local.set({ skip: b.on ? [...new Set([...s.skip, h])] : s.skip.filter((x) => x !== h) }); await nav.apply(); return nav.settings(); },
+  async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）
+    const w = await chrome.windows.getCurrent(), W = Math.round(Math.min(560, Math.max(420, w.width * 0.36)));
+    if (w.state === "maximized" || w.state === "fullscreen") await chrome.windows.update(w.id, { state: "normal" });
+    await chrome.windows.update(w.id, { width: w.width - W });
+    const x = await chrome.windows.create({ type: "popup", url: b.url, left: w.left + w.width - W, top: w.top, width: W, height: w.height });
+    return { id: x.id };
+  },
+});
+
+/* ---------- 網頁那邊（site.js）、彈出面板叫的 ---------- */
+chrome.runtime.onMessage.addListener((m, from, reply) => {
+  (async () => {
+    if (m.foli === "hint") { if (m.meta) docs.hints.set(sites.same(m.url), Object.assign({}, docs.hints.get(sites.same(m.url)), m.meta)); return {}; }
+    if (m.foli === "prefetch") {  // 滑鼠停在 PDF 連結上：先抓，點下去就開
+      const url = sites.pdfUrl(m.url), key = await docs.keyOf(url);
+      if (m.meta) docs.hints.set(sites.same(url), m.meta);
+      const c = navigator.connection;
+      if (!(c && (c.saveData || /2g/.test(c.effectiveType || "")))) docs.start(key, url);
+      return {};
+    }
+    if (m.foli === "known") return known(m.urls);
+    if (m.foli === "open") { const url = chrome.runtime.getURL("open") + "?" + sites.pdfUrl(m.url); if (m.here && from.tab) await chrome.tabs.update(from.tab.id, { url }); else await chrome.tabs.create({ url, index: from.tab ? from.tab.index + 1 : undefined, openerTabId: from.tab && from.tab.id }); return {}; }
+    if (m.foli === "add") {
+      const url = sites.pdfUrl(m.url), key = await docs.keyOf(url);
+      if (m.meta) docs.hints.set(sites.same(url), m.meta);
+      const id = await docs.start(key, url, { retry: true }).done, r = await docs.add(id, { tags: m.tags });
+      return { id, pending: !!r.pending, where: r.where || "", fresh: r.new };
+    }
+    if (m.foli === "settings") return nav.settings();
+    return {};
+  })().then(reply, (e) => reply({ error: String(e.message || e), code: e.code || "" }));
+  return true;
+});
+/* 這些連結哪些已經在文獻庫、哪些在瀏覽器裡看過 */
+async function known(urls) {
+  const lib = await docs.library(), mine = await docs.recent(), out = {}, byUrl = new Map(mine.map((d) => [sites.same(d.url), d]));
+  for (const u of urls.slice(0, 200)) {
+    const ax = sites.arxivId(u).replace(/v\d+$/, ""), m = byUrl.get(sites.same(sites.pdfUrl(u))), id = (ax && lib.arxiv[ax]) || lib.urls[u] || (m && m.where === "library" && m.id);
+    if (id) out[u] = { where: "library", id };
+    else if (m) out[u] = { where: m.pending ? "pending" : "seen", id: m.id, notes: m.notes, ratio: m.ratio };
+  }
+  return out;
+}
+
+/* ---------- 右鍵選單、網址列、定時 ---------- */
+const T = (k, ...a) => chrome.i18n.getMessage(k, a) || k;
+chrome.runtime.onInstalled.addListener(async (d) => {
+  await nav.apply();
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({ id: "open", title: T("menuOpen"), contexts: ["link"] });
+  chrome.contextMenus.create({ id: "add", title: T("menuAdd"), contexts: ["link"] });
+  chrome.contextMenus.create({ id: "here", title: T("menuHere"), contexts: ["page"], documentUrlPatterns: ["*://*.arxiv.org/*", "*://openreview.net/*", "*://*/*.pdf*"] });
+  chrome.contextMenus.create({ id: "shelf", title: T("menuShelf"), contexts: ["action"] });
+  if (d.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("/") + "?hello=1" });
+});
+chrome.contextMenus.onClicked.addListener(async (i, tab) => {
+  const go = (u) => chrome.tabs.create({ url: chrome.runtime.getURL("open") + "?" + sites.pdfUrl(u), index: tab ? tab.index + 1 : undefined });
+  if (i.menuItemId === "open") go(i.linkUrl);
+  else if (i.menuItemId === "here") go(i.pageUrl);
+  else if (i.menuItemId === "shelf") chrome.tabs.create({ url: chrome.runtime.getURL("/") });
+  else if (i.menuItemId === "add") {
+    await badge("…");
+    try { const url = sites.pdfUrl(i.linkUrl), id = await docs.start(await docs.keyOf(url), url, { retry: true }).done, r = await docs.add(id); await badge(r.pending ? "⏳" : "✓", 2500); } catch (e) { await badge("!", 4000); }
+  }
+});
+async function badge(text, ms) { await chrome.action.setBadgeBackgroundColor({ color: "#6d6cf6" }); await chrome.action.setBadgeText({ text }); if (ms) setTimeout(() => chrome.action.setBadgeText({ text: "" }), ms); }
+
+const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+chrome.omnibox.onInputChanged.addListener(async (q, give) => {
+  const s = q.trim().toLowerCase(), mine = (await docs.recent()).filter((d) => (d.title + " " + d.authors).toLowerCase().includes(s)).slice(0, 5).map((d) => ({ content: "read:" + d.id, description: esc(d.title || d.url) + " <dim>" + esc([d.authors.split(",")[0], d.year].filter(Boolean).join(" · ")) + "</dim>" }));
+  const lib = s.length > 1 && (await link.hello()) ? ((await link.json("/api/library").catch(() => ({ items: [] }))).items || []).filter((d) => [d.title_en, d.title_zh, d.authors].join(" ").toLowerCase().includes(s) && !mine.some((m) => m.content.endsWith(d.id))).slice(0, 5).map((d) => ({ content: "app:" + d.id, description: "FOLI · " + esc(d.title_en || d.title_zh) })) : [];
+  give(mine.concat(lib));
+});
+chrome.omnibox.onInputEntered.addListener(async (q) => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), go = (url) => chrome.tabs.update(tab.id, { url });
+  if (q.startsWith("read:")) return go(chrome.runtime.getURL("read/" + q.slice(5)));
+  if (q.startsWith("app:")) return go("easyread://open?id=" + q.slice(4));
+  if (/^https?:\/\//.test(q) || /^\d{4}\.\d{4,5}/.test(q)) return go(chrome.runtime.getURL("open") + "?" + (/^http/.test(q) ? q : "https://arxiv.org/pdf/" + q));
+  go(chrome.runtime.getURL("/") + "?q=" + encodeURIComponent(q));
+});
+
+chrome.alarms.create("tick", { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener(async () => {
+  const a = await link.hello(true);
+  if (!a) return;
+  await docs.flush();
+  // 程式更新過、把資料夾裡的擴充功能也換新了：沒有開著的閱讀頁時自己重新載入（重新載入會關掉那些分頁）
+  if (a.ext && a.ext !== chrome.runtime.getManifest().version && !(await chrome.tabs.query({ url: chrome.runtime.getURL("*") })).length) chrome.runtime.reload();
+});
+link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().catch(() => {}); });
+nav.embeds().catch(() => {});

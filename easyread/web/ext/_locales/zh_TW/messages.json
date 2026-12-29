@@ -1,0 +1,7 @@
+{
+  "desc": { "message": "網頁上點開論文就能畫線、寫筆記、問 AI，喜歡的一鍵加進 FOLI，重點一起帶過去。" },
+  "menuOpen": { "message": "用 FOLI 打開這份 PDF" },
+  "menuAdd": { "message": "加進 FOLI 文獻庫" },
+  "menuHere": { "message": "用 FOLI 讀這一篇" },
+  "menuShelf": { "message": "網頁上看過的論文" }
+}

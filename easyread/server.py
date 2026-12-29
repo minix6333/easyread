@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -107,6 +107,8 @@ def _prefetch_pages(root, rel: str, w: int) -> None:
 class App:
     def __init__(self, cfg: dict):
         self.lib = Library(config.library_dir(cfg))
+        self.lib.guests = webext.folder()
+        self.web_added: dict = {}  # 剛從瀏覽器加進來的那一份（文獻庫頁面看到就說一聲）
         self.jobs = Jobs(self.lib)
         self.token = os.urandom(12).hex()
         self.location = library_api.LibraryLocation(self)
@@ -561,7 +563,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"items": lib.list(), "token": app.token, "jobs": app.jobs.small_status(),
                                     "library_status": app.location.status, "other_device": app.location.marker.other_device(),
                                     "engine": cfg.get("engine"), "engine_label": cli_models.engine_label(cfg), "auto_translate": bool(cfg.get("auto_translate")),
-                                    "first_run": config.is_first_run(), "version": VERSION, "trash": len(trash.items(lib.root))})
+                                    "first_run": config.is_first_run(), "version": VERSION, "trash": len(trash.items(lib.root)),
+                                    "web": app.web_added})
+        if path.startswith("/api/web/"):  # 瀏覽器擴充功能（webext.py）
+            return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
             return self._json(200, activity.home(lib))
         if path == "/api/cards":  # 整個文獻庫的複習卡：每份幾張、幾張到期（cards.py）
@@ -723,6 +728,41 @@ class Handler(BaseHTTPRequestHandler):
             log.exception("请求出错 %s", self.path)
             self._json(500, {"error": f"{type(e).__name__}: {e}"})
 
+    # ---------- 瀏覽器擴充功能 ----------
+    def _web_get(self, path: str, q: dict):
+        app, lib, act = self.app, self.app.lib, path[len("/api/web/"):]
+        if act == "hello":  # 擴充功能問好：版本、權杖、分類、AI 能不能用
+            webext.note_seen(q.get("v", ""), q.get("b", ""))
+            return self._json(200, webext.hello(app))
+        if act == "doc":
+            return self._json(200, webext.where(lib, q.get("id", "")))
+        if act == "known":
+            return self._json(200, webext.known(lib))
+        if act == "list":  # 主頁：網頁上看過、還沒加進來的
+            return self._json(200, {"items": webext.listing(lib)})
+        if act == "status":  # 設定 → 瀏覽器
+            return self._json(200, webext.status())
+        return self._json(404, {"error": "not found"})
+
+    def _web_post(self, path: str, q: dict):
+        app, lib, act = self.app, self.app.lib, path[len("/api/web/"):]
+        if act == "open":  # 請求體是 PDF：放進暫存，AI 才讀得到
+            return self._json(200, webext.open_guest(lib, self._body(), q.get("name", "paper.pdf"), webext.header_meta(self.headers.get("X-Foli-Meta"))))
+        if act == "add":  # 加入文獻庫：請求體是 PDF（還沒交過來的話，其他的放在標頭），或是 JSON
+            if (self.headers.get("Content-Type") or "").startswith("application/pdf"):
+                return self._json(200, webext.add(app, q.get("id", ""), {"tags": _tags(q.get("tags", "")), "name": q.get("name", ""), "meta": webext.header_meta(self.headers.get("X-Foli-Meta"))}, self._body()))
+            body = json.loads(self._body() or b"{}")
+            return self._json(200, webext.add(app, str(body.get("id") or ""), body))
+        if act == "forget":
+            body = json.loads(self._body() or b"{}")
+            return self._json(200, {"ok": webext.forget(str(body.get("id") or ""))})
+        if act == "build":  # 把擴充功能放到這台（設定裡按「準備好」）
+            self._body()
+            webext.build()
+            return self._json(200, webext.status())
+        self._body()
+        return self._json(404, {"error": "not found"})
+
     def _presence(self):
         """页面开着就一直连着这条 WebSocket；断开就是页面关了（见 presence.py）。"""
         host = self.headers.get("Host") or ""
@@ -826,6 +866,8 @@ class Handler(BaseHTTPRequestHandler):
             if app.presence:
                 app.presence.keep()
             return self._json(200, {"ok": True})
+        if path.startswith("/api/web/"):  # 瀏覽器擴充功能（webext.py）
+            return self._web_post(path, q)
         if path == "/api/import":  # 请求体就是 PDF 文件
             data = self._body()
             ws, fresh = lib.create_from_pdf(data, q.get("name", "paper.pdf"))

@@ -291,7 +291,14 @@
   PR.navMark = function () {
     if (!navShown()) return;
     const box = PR.$(".drawer-body");
-    if (tab === "toc") {
+    if (tab === "toc" && plainPdf()) {
+      const cur = pdfTocNow();
+      PR.$$("a[data-pt]", box).forEach((a) => {
+        const on = +a.dataset.pt === cur;
+        if (on && !a.classList.contains("on") && !box.matches(":hover")) a.scrollIntoView({ block: "nearest" });
+        a.classList.toggle("on", on);
+      });
+    } else if (tab === "toc") {
       const cur = headingNow();
       PR.$$("a[data-go]", box).forEach((a) => {
         const on = a.dataset.go === cur;
@@ -346,7 +353,35 @@
     }
     return counts;
   }
+  /* 沒有譯文、沒有段落的 PDF：目錄是 PDF 自己的書籤、認出來的章節、或每張投影片的標題（peek.py 的 toc） */
+  const plainPdf = () => !(PR.headings || []).length && !!PR.pdfToc;
+  function pdfTocNow() {
+    const toc = PR.pdfToc() || [], sc = PR.$(".pv-scroll"), page = PR.pdfPage ? PR.pdfPage() : 1, e = (PR.pageNodes ? PR.pageNodes() : [])[page - 1];
+    let frac = 0.5, cur = -1;
+    if (sc && e) { const r = e.node.getBoundingClientRect(), box = sc.getBoundingClientRect(); frac = (box.top + sc.clientHeight * 0.4 - r.top) / Math.max(1, r.height); }
+    toc.forEach((x, i) => { if (x.p < page || (x.p === page && (x.y == null || x.y <= frac))) cur = i; });
+    return cur;
+  }
+  function pdfTocHtml() {
+    const toc = PR.pdfToc();
+    if (!toc) { PR.pdfLinks().then(() => { if (tab === "toc") PR.renderDrawer(); }); return '<nav class="toc"></nav>'; }
+    if (!toc.length) return '<div class="toc-none">' + (PR.hasArt && PR.hasArt("pages") ? PR.art("pages") : "") + "<p>" + PR.t("這份 PDF 沒有目錄") + '</p><button class="btn sm" data-tab-go="pages">' + PR.t("看頁面") + "</button></div>";
+    const cur = pdfTocNow(), counts = {}, at = (n) => { let k = -1; toc.forEach((x, i) => { if (x.p < n.page || (x.p === n.page && (x.y == null || x.y <= (n.rects ? n.rects[0][1] : n.region ? n.region[1] : n.at ? n.at[1] : 0) + 0.01))) k = i; }); return k; };
+    for (const n of PR.myNotes ? PR.myNotes() : []) if (n.page) { const k = at(n); if (k >= 0) counts[k] = (counts[k] || 0) + 1; }
+    return '<nav class="toc pdf">' + toc.map((x, i) => '<a href="#page=' + x.p + '" data-pt="' + i + '" class="l' + Math.min(3, x.l) + (i === cur ? " on" : "") + '"><span class="t">' + PR.esc(x.t) + "</span>" + (counts[i] ? '<span class="cnt">' + counts[i] + "</span>" : "") + '<span class="pg">' + x.p + "</span></a>").join("") + "</nav>";
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("[data-pt]"), g = e.target.closest && e.target.closest("[data-tab-go]");
+    if (g) { tab = g.dataset.tabGo; PR.ls.set("easyread-nav-tab", tab); return PR.renderDrawer(); }
+    if (!a) return;
+    e.preventDefault();
+    const x = (PR.pdfToc() || [])[+a.dataset.pt];
+    if (!x) return;
+    if (PR.rememberPdfSpot) PR.rememberPdfSpot();
+    PR.pdfGoto(x.p, x.y == null ? undefined : x.y);
+  });
   function tocHtml() {
+    if (plainPdf()) return pdfTocHtml();
     const counts = countByHeading();
     const cur = headingNow();
     let html = '<nav class="toc">', app = false;

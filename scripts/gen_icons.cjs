@@ -11,7 +11,7 @@ const OUT = path.join(__dirname, "../easyread/web/js/common/icons-extra.js");
 
 const UI = {
   grip: "grip-vertical", h1: "heading-1", h2: "heading-2", h3: "heading-3", bullets: "list", numbers: "list-ordered", todo: "list-todo",
-  toggle: "chevrons-up-down", caret: "play", callout: "message-square-quote", table: "table", codeblock: "square-code", formula: "square-function", divider: "minus", minus: "minus",
+  toggle: "chevrons-up-down", caret: "play", callout: "message-square-quote", table: "table", codeblock: "square-code", formula: "square-function", divider: "minus", minus: "minus", browser: "app-window", wifioff: "wifi-off",
   flow: "workflow", up: "arrow-up", down: "arrow-down", top: "arrow-up-to-line", bottom: "arrow-down-to-line", cut: "scissors", duplicate: "copy-plus",
   newdoc: "file-plus-2", indent: "indent-increase", outdent: "indent-decrease", pilcrow: "pilcrow", highlighter: "highlighter", outline: "list-tree",
   exportfile: "file-down", movefolder: "folder-input", palette: "palette", rename: "text-cursor-input", wand: "wand-sparkles", smile: "smile",

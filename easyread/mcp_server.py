@@ -70,7 +70,9 @@ class Fail(Exception):
 
 
 def _lib() -> Library:
-    return Library(config.library_dir())
+    lib = Library(config.library_dir())
+    lib.guests = webext.folder()  # 在瀏覽器裡看、還沒加進文獻庫的那一份也讀得到
+    return lib
 
 
 def _page_jpeg(ws: Workspace, n: int) -> str | None:

@@ -134,6 +134,8 @@
       if (!r.ok) { const err = new Error(r.status === 404 ? PR.t("文献库里没有这篇论文") : PR.t("读取数据失败：{status}", { status: r.status })); err.status = r.status; throw err; }
       const d = await r.json();
       PR.token = d.token;
+      if (PR.xt && d.id && d.id !== PR.pid) { PR.pid = d.id; history.replaceState(null, "", "/read/" + d.id + location.search + location.hash); }  // 瀏覽器裡：先用網址的代號開，抓完才知道是哪一份
+      if (PR.xt) PR.xt.where = d.where || "";
       Object.assign(S, { paper: d.paper, discussion: d.discussion, layout: d.layout || {}, item: d.item || {}, job: d.job || {}, versions: d.versions, engine: d.engine });
       serverReader = d.reader || {};
     }
