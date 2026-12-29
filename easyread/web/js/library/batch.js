@@ -199,7 +199,7 @@
   }, true);
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, textarea, select, [contenteditable]") || PR.$(".dialog-backdrop.open, .popover.confirm, #ctxmenu.open")) return;
+    if ((e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) || PR.$(".dialog-backdrop.open, .popover.confirm, #ctxmenu.open")) return;
     if ((e.key || "").toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && L.filtered().length) {
       e.preventDefault(); e.stopPropagation();
       return L.startPick(L.filtered().map((i) => i.id));

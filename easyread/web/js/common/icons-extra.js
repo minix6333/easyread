@@ -17,6 +17,7 @@
     "codeblock": '<path d="m10 9-3 3 3 3"/><path d="m14 15 3-3-3-3"/><rect x="3" y="3" width="18" height="18" rx="2"/>',
     "formula": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3"/><path d="M9 11.2h5.7"/>',
     "divider": '<path d="M5 12h14"/>',
+    "minus": '<path d="M5 12h14"/>',
     "flow": '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
     "up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     "down": '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',

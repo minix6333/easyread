@@ -14,7 +14,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("easyread:theme", () => true);
   const win = new BrowserWindow({ width: 1470, height: 857, show: false, useContentSize: true, webPreferences: { backgroundThrottling: false, partition: "looks-" + Date.now(), preload: path.join(__dirname, "shots-preload.cjs") } });
   const wc = win.webContents, js = (c) => wc.executeJavaScript(c), errors = [];
-  wc.on("console-message", (e) => { if ((e.level === "error" || e.level === 3) && !/presence|WebSocket|ResizeObserver loop/.test(e.message || "")) errors.push("[" + step + "] " + (e.message || "").slice(0, 200)); });
+  wc.on("console-message", (e) => { if ((e.level === "error" || e.level === 3) && !/presence|WebSocket|ResizeObserver loop/.test(e.message || "")) errors.push("[" + step + "] " + (e.message || "").slice(0, 200) + " @ " + String(e.sourceId || "").replace(/^https?:\/\/[^/]+/, "") + ":" + e.lineNumber); });
   const frame = (re) => wc.mainFrame.framesInSubtree.find((f) => re.test(f.url)), F = (re, c) => frame(re).executeJavaScript(c);
   const until = async (fn, what) => { for (let i = 0; i < 260; i++) { if (await Promise.resolve().then(fn).catch(() => false)) return; await sleep(60); } throw new Error("等不到：" + what); };
   const L = /\/library/, D = new RegExp("/read/" + doc), N = new RegExp("/note/" + note), all = (expr) => Promise.all([js(expr), F(L, expr), F(D, expr), F(N, expr)]);
@@ -23,7 +23,7 @@ app.whenReady().then(async () => {
   await sleep(1200);  // 全新的瀏覽器資料夾：伺服器存的偏好晚一步才併進來，太早改會被蓋掉
   const was = await js('JSON.stringify(PR.sharedPrefs())');
   await js(`PR.shell.open("/read/${doc}","");1`); await until(() => F(D, "!!(window.PR&&PR.pageNodes&&PR.pageNodes().length)"), "論文");
-  await js(`PR.shell.open("/note/${note}","");1`); await until(() => F(N, "document.body.classList.contains('note-ready')"), "筆記");
+  await js(`PR.shell.open("/note/${note}","");1`); await until(() => F(N, "document.body&&document.body.classList.contains('note-ready')"), "筆記");
   await js('PR.setLook("pair",false);PR.setLook("skinL",null);PR.setLook("skinD",null);PR.setLook("looks",[]);PR.setTheme("dark");1'); await sleep(700);
   const click = async (sel, ms) => { await js(`document.querySelector(${JSON.stringify(sel)}).click();1`); await sleep(ms || 700); };
   const D5 = "JSON.stringify((({skin,flux,surface,corner,tex,type}) => [skin,flux,surface||'glass',corner||'squircle',tex||'none',type||'tech'])(document.documentElement.dataset))";

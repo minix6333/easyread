@@ -153,7 +153,11 @@
     if (/^>/.test(q)) { q = q.slice(1).trim(); if (tab === "all") return only("act", q); }
     return tab === "all" ? all(q) : only(tab, q);
   }
-  const tabRow = (x) => ({ title: x.title, icon: ic(x.kind === "library" ? "folder" : x.kind === "note" ? "notebook" : "book"), hint: t("已開啟"), doc: x.doc && [x.kind === "note" ? "note" : "paper", x.doc], run: (beside) => (beside && x.doc ? S.open(x.url, x.title, true) : S.show(x.id)) });
+  /* 分頁上寫的可能是短名（PSP），認得它的卻是完整標題、作者：找的時候三樣都比；短名的那一列後面補上完整標題 */
+  const tabDoc = (x) => (x.doc && (data.papers.find((p) => p.id === x.doc) || data.notes.find((n) => n.id === x.doc))) || null;
+  const tabFull = (x) => { const d = tabDoc(x), full = d ? (x.kind === "note" ? noteTitle(d) : paperTitle(d)) : ""; return full && full !== x.title ? full : ""; };
+  const tabScore = (q) => (x) => { const d = tabDoc(x); return Math.max(PR.paletteRank(q, x.title, ""), d ? (x.kind === "note" ? noteScore(q)(d) : paperScore(q)(d)) : -1); };
+  const tabRow = (x) => ({ title: x.title, sub: tabFull(x), icon: ic(x.kind === "library" ? "folder" : x.kind === "note" ? "notebook" : "book"), hint: t("已開啟"), doc: x.doc && [x.kind === "note" ? "note" : "paper", x.doc], run: (beside) => (beside && x.doc ? S.open(x.url, x.title, true) : S.show(x.id)) });
   const paperRow = (open) => (p) => ({ title: paperTitle(p), sub: [String(p.authors || "").split(/[,;，、]/).slice(0, 2).join(", "), p.year].filter(Boolean).join(" · "), icon: ic(p.kind === "slides" ? "page" : "book"), doc: ["paper", p.id],
     hint: open.has(p.id) ? t("已開啟") : "", url: "/read/" + p.id, run: (beside) => S.open("/read/" + p.id, p.short_zh || paperTitle(p), beside) });
   const noteRow = (open) => (n) => ({ title: noteTitle(n), sub: n.folder || "", icon: noteIcon(n), doc: ["note", n.id], hint: open.has(n.id) ? t("已開啟") : "", url: "/note/" + n.id, run: (beside) => S.open("/note/" + n.id, noteTitle(n), beside) });
@@ -181,7 +185,7 @@
     }
     sec(t("算式"), calcAct(q));
     sec(t("這一份"), pageAct(q));
-    sec(t("分頁"), top(tabs.filter((x) => !x.on && x.kind !== "library"), (x) => PR.paletteRank(q, x.title, ""), tabRow));
+    sec(t("分頁"), top(tabs.filter((x) => !x.on && x.kind !== "library"), tabScore(q), tabRow));
     sec(t("文件"), top(data.papers.filter((p) => !tabs.some((x) => !x.on && x.doc === p.id)), paperScore(q), paperRow(open)));
     sec(t("筆記"), top(data.notes.filter((n) => !tabs.some((x) => !x.on && x.doc === n.id)), noteScore(q), noteRow(open)));
     sec(t("這一份"), top(hereActs(), actScore(q), (a) => a, 5));

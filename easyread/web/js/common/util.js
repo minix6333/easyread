@@ -452,7 +452,10 @@ window.PR = window.PR || {};
   /* 標誌：一張文件加一道勾（單色線條，顏色由 CSS 的 .mark / .hero 給，預設是強調色） */
   /* FOLI 的標誌：三塊鉻金屬拼成的 F（scripts/build_logo.cjs 算出來的圖；淺色是黑鉻、深色是亮銀，css/foli.css 的 .foli-mark）。cls："hero"（大）、"hero sm" */
   PR.logo = (cls) => '<i class="foli-mark ' + (cls || "") + '" aria-hidden="true"></i>';
-  PR.icon = (name, cls) => '<svg class="i i-' + name + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || "") + "</svg>";
+  /* 沒有這個圖示：按鈕會是空白的，很難發現。說一聲（每個名字一次），檢查腳本看到主控台的錯誤就會停下來 */
+  const said = new Set();
+  const lost = (name) => { if (name && !P[name] && !said.has(name)) { said.add(name); console.error("no such icon: " + name); } };
+  PR.icon = (name, cls) => (lost(name), '<svg class="i i-' + name + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || "") + "</svg>");
   PR.addIcons = (more) => Object.assign(P, more);  // icons-extra.js（從 Lucide 產生的那一批）掛進同一張表
   PR.hasIcon = (name) => !!P[name];
   PR.icons = { menu: PR.icon("menu"), edit: PR.icon("edit", "sm"), note: PR.icon("note", "sm") };

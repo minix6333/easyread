@@ -207,6 +207,18 @@
     const holder = (x, y) => { for (let i = els.length - 1; i >= 0; i--) { const e = els[i]; if (/^(rect|oval|diamond|note|text|img)$/.test(e.t)) { const b = B.box(e); if (x >= b.x - 8 && x <= b.x + b.w + 8 && y >= b.y - 8 && y <= b.y + b.h + 8) return e; } } return null; };
     const glue = (e, on) => { E.querySelectorAll(".glue").forEach((g) => g.classList.remove("glue")); if (on && e) { const g = E.querySelector('[data-id="' + e.id + '"]'); if (g) g.classList.add("glue"); } };
 
+    /* 範本那一排是給人點的；想直接下筆、從它上面開始拖的話就讓開，從按下去的地方接著畫 */
+    const tplRow = box.querySelector(".bd-tpl");
+    tplRow.addEventListener("pointerdown", (ev) => {
+      if (ev.button) return;
+      const move = (e) => {
+        if (Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < 5) return;
+        off(); tplRow.hidden = true;
+        svg.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: ev.pointerId, pointerType: ev.pointerType, clientX: ev.clientX, clientY: ev.clientY, button: 0, buttons: 1, pressure: ev.pressure }));
+      };
+      const off = () => { window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", off, true); };
+      window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", off, true);
+    });
     svg.addEventListener("pointerdown", (ev) => {
       if (field) { field.end(); if (tool === "text") return; }
       if (ev.button === 2) return;
