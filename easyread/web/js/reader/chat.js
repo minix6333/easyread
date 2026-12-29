@@ -369,14 +369,12 @@
     }
     const counts = markCounts();
     const colors = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
-    const sug = [PR.t("用淺顯的文字說明這段內容。"), PR.t("說明這個公式各項的意義與推導過程。"), PR.t("評估這裡的結論與前提。")];
-    if (colors.length) sug.unshift(PR.t("整理{color}畫線內容之間的關聯。", { color: colorName(colors[0]) }), PR.t("依據我的畫線內容整理全文主軸"));
-    const ICONS = ["bulb", "question", "list", "sparkle", "book"];
-    const overview = PR.canChat() ? '<button data-c="overview" class="ov"><span class="ic">' + PR.icon("book", "sm") + '</span><span class="tx">' + PR.esc(PR.t("課前預習：各部分主題、重要觀念、先備知識與數學")) + "</span></button>" +
+    const sug = [[PR.t("淺顯說明"), PR.t("用淺顯的文字說明這段內容。"), "bulb"], [PR.t("公式說明"), PR.t("說明這個公式各項的意義與推導過程。"), "formula"], [PR.t("結論評估"), PR.t("評估這裡的結論與前提。"), "scope"]];
+    if (colors.length) sug.unshift([PR.t("畫線關聯"), PR.t("整理{color}畫線內容之間的關聯。", { color: colorName(colors[0]) }), "highlighter"], [PR.t("全文主軸"), PR.t("依據我的畫線內容整理全文主軸"), "outline"]);
+    const overview = PR.canChat() ? '<button data-c="overview" title="' + PR.esc(PR.t("課前預習：各部分主題、重要觀念、先備知識與數學")) + '"><span class="ic">' + PR.icon("guide", "sm") + '</span><span class="tx">' + PR.t("課前預習") + "</span></button>" +
       // 考我：AI 一題一題出、讀者答完批改（chat.py 的 MODES.quiz）
-      '<button data-c="quiz"><span class="ic">' + PR.icon("l-brain", "sm") + '</span><span class="tx">' + PR.esc(PR.t("測驗模式：逐題作答並批改")) + "</span></button>" : "";
-    return '<div class="ch-empty"><h3>' + PR.t("理解、質疑、延伸這份文件") + "</h3>" +
-      '<div class="chips">' + overview + sug.map((q, i) => '<button data-c="suggest"><span class="ic">' + PR.icon(ICONS[i % ICONS.length], "sm") + '</span><span class="tx">' + PR.esc(q) + "</span></button>").join("") + "</div></div>";
+      '<button data-c="quiz" title="' + PR.esc(PR.t("測驗模式：逐題作答並批改")) + '"><span class="ic">' + PR.icon("todo", "sm") + '</span><span class="tx">' + PR.t("測驗模式") + "</span></button>" : "";
+    return '<div class="ch-empty orbs"><i class="orb big"></i><div class="chips">' + overview + sug.map(([l, q, ic]) => '<button data-c="suggest" data-q="' + PR.esc(q) + '" title="' + PR.esc(q) + '"><span class="ic">' + PR.icon(ic, "sm") + '</span><span class="tx">' + l + "</span></button>").join("") + "</div></div>";
   }
   function composerHtml() {
     if (!PR.canChat()) {
@@ -632,7 +630,7 @@
     if (c === "manage") { st.menuOpen = false; render(); return PR.openSettings("chat"); }
     if (c === "send") return send(PR.$("#chatInput").value);
     if (c === "stop" && st.streaming) return st.streaming.ctrl.abort();
-    if (c === "suggest") return send(b.textContent);
+    if (c === "suggest") return send(b.dataset.q || b.textContent);
     if (c === "quiz") { if (st.streaming) return; return send(PR.t("測驗模式：逐題作答並批改"), null, null, { mode: "quiz" }); }
     if (c === "overview") { if (st.streaming) return; return send(PR.t("整理各部分的主題、重要觀念、先備知識與數學。"), null, null, { mode: "overview" }); }
     if (c === "unref") { st.refs.splice(+b.dataset.i, 1); return render(); }

@@ -26,13 +26,13 @@
     if (action === "empty" && !(await PR.confirm({ title: t("清空垃圾桶"), body: t("{n} 項會被徹底刪除，不能復原。", { n: items.length }), ok: t("清空"), danger: true, at }))) return;
     busy = true;
     const els = action === "empty" ? PR.$$(".tb-c") : names.map((n) => PR.$$(".tb-c").find((x) => x.dataset.name === n)).filter(Boolean);
-    els.forEach((x) => x.classList.add("bye"));
+    const gone = action !== "restore" && PR.crumple ? PR.crumple(els) : null; if (!gone) els.forEach((x) => { const to = PR.$('#side [data-view="' + (one && one.kind === "note" ? "notes" : "all") + '"]'); if (PR.flyTo && to && els.length < 9) PR.flyTo(x, to); x.classList.add("bye"); });
     let locked = 0, err = "";
     try {
       if (action === "empty") { const r = await PR.api("/api/trash", { method: "POST", body: { action: "empty" } }); locked = (r && r.busy) || 0; items = []; }
       else for (const name of names) { try { const r = await PR.api("/api/trash", { method: "POST", body: { action, name } }); locked += (r && r.busy) || 0; items = items.filter((x) => x.name !== name); pick.delete(name); } catch (e) { err = e.message; } }
     } catch (e) { err = e.message; }
-    busy = false;
+    if (gone) await gone; busy = false;
     if (err) PR.toast(esc(err)); else if (action === "restore") PR.toast(many ? t("已還原 {n} 項", { n: names.length }) : t("已恢复"), many || !one ? null : { label: t("打開"), fn: () => PR.navigate((one.kind === "note" ? "/note/" : "/read/") + one.id) }, 4000);
     else if (locked) PR.toast(t("已刪除。{n} 個檔案仍被其他程式使用，將於釋放後清除", { n: locked }), null, 5200);
     setTimeout(() => { if (L.view === "trash") L.render(); L.load(); }, 200);

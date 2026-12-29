@@ -171,4 +171,20 @@
     b.appendChild(w);
     setTimeout(() => w.remove(), 620);
   }, { passive: true });
+
+  /* 揉成一團丟掉（永久刪除用）：卡片的外框一路縮成皺皺的紙球，再掉下去。els：一個或好幾個元素，做完回傳 */
+  PR.crumple = function (els) {
+    const list = Array.from(els.length === undefined ? [els] : els).filter((e) => e && e.isConnected).slice(0, 24); if (!list.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    const N = 18, seed = (n) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
+    return Promise.all(list.map((el, i) => {
+      const r = el.getBoundingClientRect(), R = 27, w = r.width, h = r.height, edge = [], ball = [];
+      for (let k = 0; k < N; k++) { const a = (k / N) * Math.PI * 2 - Math.PI * 0.75, c = Math.cos(a), d = Math.sin(a), m = Math.min(w / 2 / Math.abs(c || 1e-6), h / 2 / Math.abs(d || 1e-6)); edge.push([w / 2 + c * m, h / 2 + d * m]); const q = R * (0.82 + seed(k + i * 31) * 0.3); ball.push([w / 2 + c * q, h / 2 + d * q]); }
+      const poly = (p) => "polygon(" + p.map(([x, y]) => x.toFixed(1) + "px " + y.toFixed(1) + "px").join(",") + ")", mid = edge.map(([x, y], k) => [x + (ball[k][0] - x) * (0.45 + seed(k * 3 + i) * 0.3), y + (ball[k][1] - y) * (0.4 + seed(k * 5 + i) * 0.3)]);
+      const facets = Array.from({ length: 13 }, (_, k) => { const a = seed(k + i * 7) * 6.28, b = a + 0.7 + seed(k * 2) * 0.9, g = Math.round(168 + seed(k * 9 + i) * 80); return '<polygon points="' + [w / 2 + (seed(k * 4) - 0.5) * 18, h / 2 + (seed(k * 6) - 0.5) * 18, w / 2 + Math.cos(a) * 34, h / 2 + Math.sin(a) * 34, w / 2 + Math.cos(b) * 34, h / 2 + Math.sin(b) * 34].map((v) => v.toFixed(1)).join(" ") + '" fill="rgb(' + g + "," + g + "," + (g - 5) + ')"/>'; }).join("");
+      const o = PR.el("div", { "aria-hidden": "true", style: "position:fixed;z-index:900;pointer-events:none;left:" + r.left + "px;top:" + r.top + "px;width:" + w + "px;height:" + h + "px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.36))" }, '<div style="position:absolute;inset:0;background:#f4f3ee"><svg width="' + w + '" height="' + h + '" style="position:absolute;inset:0">' + facets + "</svg></div>"); document.body.append(o); el.style.visibility = "hidden";
+      const p = o.firstChild, T = 460, D = i * 46, fall = innerHeight - r.top - h / 2 + 60, dx = (seed(i + 3) - 0.5) * 160;
+      p.animate([{ clipPath: poly(edge) }, { clipPath: poly(mid), offset: 0.5 }, { clipPath: poly(ball) }], { duration: T, delay: D, easing: "cubic-bezier(.4,.1,.3,1)", fill: "both" }); p.firstChild.animate([{ opacity: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }], { duration: T, delay: D, fill: "both" });
+      return o.animate([{ transform: "none", easing: "cubic-bezier(.3,.7,.4,1)" }, { transform: "translate(" + dx * 0.25 + "px,-34px) rotate(" + (dx > 0 ? 70 : -70) + "deg)", offset: 0.46, easing: "cubic-bezier(.5,0,.9,.5)" }, { transform: "translate(" + dx + "px," + fall + "px) rotate(" + (dx > 0 ? 330 : -330) + "deg)" }], { duration: T + 520, delay: D, fill: "both" }).finished.catch(() => {}).then(() => o.remove());
+    }));
+  };
 })(window.PR);

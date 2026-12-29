@@ -15,6 +15,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import library
 from .i18n import tr
 from .log import log
 from .store import read_json
@@ -54,7 +55,7 @@ def items(root: Path) -> list[dict]:
                         "icon": note.get("icon") or "", "color": note.get("color") or "", "deleted": deleted})
             continue
         meta = (read_json(p / "paper.json", {}) or {}).get("meta", {})
-        out.append({"name": p.name, "id": m.group(2), "kind": "paper", "title_zh": meta.get("title_zh", ""), "title_en": meta.get("title_en", ""),
+        out.append({"name": p.name, "id": m.group(2), "kind": "paper", "title_zh": meta.get("title_zh", ""), "title_en": library.nice_title(meta.get("title_en", ""), meta.get("source", "")),
                     "authors": meta.get("authors", ""), "deleted": deleted})
     return sorted(out, key=lambda x: x["deleted"], reverse=True)
 

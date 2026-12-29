@@ -10,7 +10,7 @@ import threading
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import insight, paths, radar, search
+from . import insight, library, paths, radar, search
 from .store import read_json
 
 _WORD = re.compile(r"[a-z][a-z\-]{2,}|[\u3400-\u9fff]{2,}")  # i18n-ok 字元範圍
@@ -65,8 +65,8 @@ def _all(lib) -> list[tuple]:
     """[(ws, 標題, 摘要, 分類, 每頁的詞, 整份的詞)]：沒有抽取文字的只看標題和摘要。"""
     out = []
     for ws in lib.all():
-        m = (ws.load("paper") or {}).get("meta") or {}
-        t, a = str(m.get("title_en") or m.get("title_zh") or ""), str(m.get("abstract_en") or m.get("abstract_zh") or "")
+        m = {**((ws.load("paper") or {}).get("meta") or {}), **{k: v for k, v in ((ws.load("item") or {}).get("meta_override") or {}).items() if v}}
+        t, a = library.nice_title(str(m.get("title_en") or m.get("title_zh") or ""), str(m.get("source") or "")), str(m.get("abstract_en") or m.get("abstract_zh") or "")
         per, whole = _bag(Path(ws.root))
         c = Counter(whole)
         for w in words(t):

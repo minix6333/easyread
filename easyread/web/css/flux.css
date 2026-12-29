@@ -159,6 +159,7 @@ html[data-flux] #paper, html[data-flux] .note-page .note-main { box-shadow: 0 0 
 /* 開著的對話框、總覽：同一片玻璃 */
 html[data-flux] .dialog { background: color-mix(in srgb, var(--sk-canvas) 84%, transparent); }
 html[data-flux] .dialog-backdrop.open { background: rgba(var(--vc), .40); -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35); }  /* 只糊這一層，對話框自己透過去就是糊好的 */
+html[data-flux][data-theme="dark"] .dialog-backdrop.open { background: rgba(8, 9, 12, .5); -webkit-backdrop-filter: blur(22px) saturate(1.2) brightness(.5); backdrop-filter: blur(22px) saturate(1.2) brightness(.5); }  /* 底下是白色的頁面時，光靠一層半透明的黑壓不住，邊緣會透出一圈白 */
 html[data-flux] #ov { background: rgba(var(--vc), .80); }
 /* 設定裡的預覽卡：流體那幾張直接露出底圖 */
 .sk-scope[data-skin^="flux-"].sk-prev { background: var(--sk-bd); }
