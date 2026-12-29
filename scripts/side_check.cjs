@@ -23,7 +23,7 @@ app.whenReady().then(async () => {
 
   step = "tiles";
   const near = "(()=>{const on=document.querySelector('#side .side-in .srow.on'),b=document.querySelector('.sd-blob'),r=on&&on.getBoundingClientRect(),q=b.getBoundingClientRect();return on?[on.dataset.view||on.dataset.cat,Math.round(q.left-r.left),Math.round(q.top-r.top),Math.round(q.width-r.width),Math.round(q.height-r.height),b.classList.contains('on')]:null})()";
-  const d0 = await js("({n:document.querySelectorAll('#side .srow.nav').length,over:document.querySelector('#side').scrollWidth-document.querySelector('#side').clientWidth})"); check("六格圖示磚，沒有橫的捲動", d0.n === 6 && d0.over <= 0, d0);
+  const d0 = await js("({n:document.querySelectorAll('#side .srow.nav').length,over:document.querySelector('#side').scrollWidth-document.querySelector('#side').clientWidth})"); check("九格圖示磚，沒有橫的捲動", d0.n === 9 && d0.over <= 0, d0);
   let n0 = await js(near); check("選取塊就在「今天」上面", n0 && n0[0] === "today" && n0.slice(1, 5).every((v) => Math.abs(v) <= 1) && n0[5], n0);
   await js("window.__keep=document.querySelector('.crate');window.__seen=[];(function f(){const q=document.querySelector('.sd-blob').getBoundingClientRect();__seen.push([Math.round(q.top),Math.round(q.height),Math.round(q.width)]);if(__seen.length<70)requestAnimationFrame(f)})();1");
   await click('#side .nav[data-view="stats"]'); await sleep(1100); n0 = await js(near); const seen = await js("__seen"), tall = Math.max(...seen.map((x) => x[2])), rest = n0 && (await js("document.querySelector('#side .nav').offsetWidth"));

@@ -74,8 +74,9 @@
     const by = [i.authors && i.authors.split(/[,;，、]/).slice(0, 3).join(", ") + (i.authors.split(/[,;，、]/).length > 3 ? PR.t(" 等") : ""), i.venue || i.arxiv, i.year].filter(Boolean).join(" · ");
     box.innerHTML = '<div class="detail-head"><span>' + PR.t("论文详情") + '</span><button class="detail-close" data-d="close" title="' + PR.t("收起（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="detail-inner">' +
-      cover + titleFields(i) + (by ? '<p class="dt-by">' + PR.esc(by) + "</p>" : "") +
+      cover + titleFields(i) + ((L.ones || {})[i.id] ? '<button type="button" class="dt-one" data-d="xray">' + PR.esc(L.ones[i.id]) + "</button>" : "") + (by ? '<p class="dt-by">' + PR.esc(by) + "</p>" : "") +
       '<div class="dt-acts"><a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
+      '<button class="btn icon line" data-d="xray" title="' + PR.t("透視：在做什麼、新不新、整個領域") + '">' + PR.icon("xray", "sm") + "</button>" +
       '<a class="btn icon line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener" title="' + PR.t("打开原 PDF") + '">' + PR.icon("pdf", "sm") + "</a>" +
       '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("quote", "sm") + "</button>" +
       '<button class="btn icon line' + (i.starred ? " starred" : "") + '" data-d="star" title="' + PR.t("星标（S）") + '">' + PR.icon("star", "sm") + "</button>" +
@@ -166,6 +167,7 @@
     else if (act === "read") L.openReader(i.id);
     else if (act === "model-settings") PR.openSettings("chat");
     else if (act === "abs") { PR.$("#abs").classList.toggle("open"); d.textContent = PR.$("#abs").classList.contains("open") ? PR.t("收起") : PR.t("展开全文"); }
+    else if (act === "xray") PR.openXray({ doc: i.id, title: PR.titles(i).main, tab: "see" });
     else if (act === "cite") PR.menu(d, [
       { label: PR.t("GB/T 7714 · 中文论文、学位论文"), icon: "copy", fn: () => copy(PR.cite(i, "gb"), PR.t(" GB/T 7714 引用")) },
       { label: PR.t("APA · 英文论文常用"), icon: "copy", fn: () => copy(PR.cite(i, "apa"), PR.t(" APA 引用")) },
@@ -212,6 +214,8 @@
       { label: PR.t("导出离线 HTML（可发给别人）"), icon: "download", fn: () => { PR.toast(PR.t("正在打包…")); location.href = "/api/p/" + id + "/export"; } },
       { label: PR.t("打开所在文件夹"), icon: "folder", fn: () => PR.api("/api/p/" + id + "/reveal", { method: "POST", body: {} }).catch((e) => PR.toast(PR.esc(e.message))) },
       ...(i.cover_custom ? [{ label: PR.t("封面改回自動的"), icon: "image", fn: async () => { await PR.api("/api/p/" + id + "/item", { method: "POST", body: { cover: null } }).catch((e) => PR.toast(PR.esc(e.message))); L.load(); } }] : []),  // 自己框過封面的才有（閱讀頁框選 →「設為封面」）
+      { label: PR.t("透視"), icon: "xray", fn: () => PR.openXray({ doc: id, title: PR.titles(i).main, tab: "see" }) },
+      ...(PR.openStars && !/^(slides|notes)$/.test(i.kind || "") ? [{ label: PR.t("文獻星圖"), icon: "graph", fn: () => PR.openStars({ doc: id, title: PR.titles(i).main }) }] : []),
       { label: PR.t("出一份考卷"), icon: "todo", fn: () => PR.openExam({ docs: [id], title: PR.titles(i).short }) },
       { label: PR.t("全部重新翻译"), icon: "redo", fn: () => retranslateAll(i) },
       { label: PR.t("翻译记录"), icon: "log", fn: async () => { const r = await PR.api("/api/p/" + id + "/log"); PR.showText(PR.t("翻译记录"), r.text); } },

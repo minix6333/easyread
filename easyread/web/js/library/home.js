@@ -13,8 +13,8 @@
   const mins = (s) => (s >= 3600 ? (s / 3600).toFixed(s >= 36000 ? 0 : 1).replace(/\.0$/, "") + " " + t("小時") : Math.round(s / 60) + " " + t("分鐘"));
 
   /* ---------- 版面 ---------- */
-  const ORDER = ["cont", "goal", "todo", "review", "quote", "notes", "web", "heat", "week", "cats", "added"], WIDTH = { web: 12, cont: 8, goal: 4, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
-  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的"), web: t("在瀏覽器看過的") });
+  const ORDER = ["cont", "goal", "fade", "todo", "review", "quote", "notes", "web", "heat", "week", "cats", "added"], WIDTH = { web: 12, cont: 8, goal: 4, fade: 12, todo: 5, review: 3, quote: 4, notes: 12, heat: 8, week: 4, cats: 12, added: 6 };
+  const NAME = () => ({ cont: t("繼續讀"), goal: t("今天的目標"), todo: t("要做的"), review: t("複習"), fade: t("快忘了"), notes: t("筆記"), quote: t("以前畫過的"), heat: t("這半年"), week: t("這兩週"), cats: t("分類"), added: t("剛加進來的"), web: t("在瀏覽器看過的") });
   const conf = () => { const c = L.side.home || {}; return { order: (c.order || []).filter((k) => ORDER.includes(k)).concat(ORDER.filter((k) => !(c.order || []).includes(k))), hide: c.hide || ["added"], w: Object.assign({}, WIDTH, c.w || {}) }; };
   const saveConf = (c) => { L.side.home = c; PR.ls.set("easyread-lib-side", L.side); PR.savePrefs("library", { home: c }); };
 
@@ -23,7 +23,7 @@
   const WK = PR.lang === "en" ? "MTWTFSS" : "一二三四五六日";  // i18n-ok 星期的第一個字
   const HUES = ["blue", "purple", "teal", "orange", "pink", "green", "red", "yellow"];
   L.hueOf = function (i) { for (const c of i.tags || []) { const s = (L.catStyle[c] || {}).color; if (s) return s; } let h = 0; for (const ch of i.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
-  L.coverHtml = (i, cls) => '<div class="cv ' + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
+  L.coverHtml = (i, cls) => '<div' + (L.memos && L.memos[i.id] ? ' style="--mv:' + PR.memoVivid(PR.memoLeft(L.memos[i.id].S, L.memos[i.id].last)).toFixed(2) + '"' : "") + ' class="cv ' + (L.memos && L.memos[i.id] ? "memo " : "") + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
   const page = (i) => Math.max(1, Math.round((i.progress || 0) * (i.pages || 1)));
   function wCont() {
     const list = L.items.filter((i) => i.last_opened && i.status !== "done" && (i.progress || 0) < 0.985).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 5);
@@ -65,6 +65,13 @@
     const b = PR.bannerAttrs ? PR.bannerAttrs(n.banner, (s) => "/n/" + n.id + "/" + s) : null, td = n.todo || [0, 0];
     return '<a class="nt1" href="/note/' + n.id + '" data-note="' + n.id + '" draggable="true"' + (n.color ? ' data-c="' + esc(n.color) + '"' : "") + ">" + (b ? '<div class="nt1-b ' + b.cls + '"' + (b.style ? ' style="' + b.style + '"' : "") + "></div>" : n.cover ? '<div class="nt1-b img" style="background-image:url(&quot;/n/' + n.id + "/" + esc(n.cover) + '&quot;)"></div>' : "") + '<b>' + PR.tintIcon(n.icon, n.color, "notes") + "<span>" + esc(n.title || t("未命名筆記")) + "</span></b><p>" + esc(n.preview || "") + "</p><small>" + esc(PR.relTime(n.updated)) + (n.pages > 1 ? "<i>" + ic("pages") + n.pages + "</i>" : "") + (td[1] ? "<i>" + ic("check2") + td[0] + "/" + td[1] + "</i>" : "") + "</small></a>";
   };
+  /* 快忘了：回想過、現在記得不到八成多的，最淡的排前面；都還記得牢的話，問一問讀完還沒講過的 */
+  function wFade() {
+    const m = L.memos || {}, due = Object.entries(m).map(([id, x]) => [byId(id), PR.memoLeft(x.S, x.last)]).filter(([i, r]) => i && r < (L.memoDue || 0.84)).sort((a, b) => a[1] - b[1]), fresh = L.items.filter((i) => !m[i.id] && (i.kind || "paper") === "paper" && (i.status === "done" || (i.progress || 0) > 0.7)).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened)));
+    const list = due.concat(fresh.map((i) => [i, null])).slice(0, 6);
+    if (!list.length) return none("l-brain", t("讀完的論文，過幾天會來問你還記得什麼"));
+    return '<div class="fdw">' + list.map(([i, r]) => '<button type="button" data-fade="' + i.id + '">' + L.coverHtml(i, "sm") + "<b>" + esc(PR.titles(i).short) + "</b><span>" + (r == null ? t("讀完了，講一遍看看") : t("還記得 {n}%", { n: Math.round(r * 100) })) + "</span></button>").join("") + "</div>";
+  }
   let qi = 0;
   function wQuote() {
     const q = (H && H.quotes) || [], x = q.length ? q[qi % q.length] : null, p = x && byId(x.paper);
@@ -103,7 +110,7 @@
     if (!list.length) return '<div class="hm-0 row">' + PR.art("inbox", "sm") + "<span>" + t("裝了瀏覽器擴充功能，在網頁上看過的論文會出現在這裡") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("裝起來") + "</button></div>";
     return '<div class="hx">' + list.map((d) => '<div class="hx-c" data-web="' + esc(d.id) + '"><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="hx-i">' + (d.thumb ? '<img alt="" loading="lazy" src="/api/web/thumb?id=' + esc(d.id) + '">' : "") + "</span><b>" + esc(d.title || d.url) + "</b><small>" + [esc(String(d.authors || "").split(",")[0]), esc(d.year || "")].filter(Boolean).join(" · ") + "</small></a>" + (d.notes ? '<em>' + ic("note") + d.notes + "</em>" : "") + '<button type="button" data-h="webadd" title="' + t("加進文獻庫") + '">' + ic("folderplus") + "</button></div>").join("") + "</div>";
   }
-  const W = { web: wWeb, cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
+  const W = { web: wWeb, cont: wCont, goal: wGoal, fade: wFade, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };
 
   /* ---------- 畫 ---------- */
   L.renderHome = function (el) {
@@ -236,4 +243,8 @@
   let tip = null;
   box.addEventListener("pointermove", (e) => { const x = e.target.closest && e.target.closest("[data-tip]"); if (!x) { if (tip) { tip.remove(); tip = null; } return; } if (!tip) { tip = PR.el("div", { class: "hm-tip" }); document.body.append(tip); } if (tip.textContent !== x.dataset.tip) tip.textContent = x.dataset.tip; const r = x.getBoundingClientRect(); tip.style.transform = "translate(" + Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px," + (r.top - 32) + "px)"; });
   box.addEventListener("pointerleave", () => { if (tip) { tip.remove(); tip = null; } });
+  /* 每一篇還記得多少、那一句話（memo.py）：封面照它褪色 */
+  L.loadMemos = () => PR.api("/api/memos").then((d) => { const k = JSON.stringify(d); if (k === L._memos) return; L._memos = k; L.memos = d.items; L.ones = d.ones || {}; L.memoDue = d.due; L.render(); }, () => {});
+  setTimeout(L.loadMemos, 500); addEventListener("focus", () => L.loadMemos());
+  document.addEventListener("click", (e) => { const f = e.target.closest && e.target.closest("[data-fade], [data-exam]"); if (!f) return; if (f.dataset.exam !== undefined) { const l = L.items.filter((x) => x.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4); return PR.openExam({ docs: l.map((x) => x.id), title: t("最近讀的") }); } const x = byId(f.dataset.fade); if (x) PR.openXray({ doc: x.id, title: PR.titles(x).main, tab: "memo" }); });
 })(window.PR);

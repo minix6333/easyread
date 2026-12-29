@@ -8,7 +8,8 @@
   const pdf = () => PR.pdfMain && PR.pdfMain();
   /* id, 圖示, 名字, 做什麼, 開著嗎, 有沒有, 大磚 */
   const TOOLS = () => [
-    ["present", "present", PR.t("放映"), () => PR.present(), null, () => PR.present, 1],
+    ["xray", "xray", PR.t("透視"), () => PR.xrayHere(), null, () => PR.xrayHere && server(), 1],
+    ["present", "present", PR.t("放映"), () => PR.present(), null, () => PR.present],
     ["wall", "wall", PR.t("頁面牆"), () => PR.wall(), null, () => PR.wall, 1],
     ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
     ["ink", "pen", PR.t("畫筆"), () => PR.toggleInk(), () => PR.inkMode && PR.inkMode(), () => PR.toggleInk && pdf(), 1],
@@ -29,6 +30,7 @@
     ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
     ["recall", "eye", PR.t("背誦"), () => PR.toggleRecall(), () => PR.recallOn && PR.recallOn(), () => PR.toggleRecall],
     ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
+    ["stars", "graph", PR.t("文獻星圖"), () => PR.openStars({ doc: PR.pid, title: PR.titles(PR.state.paper.meta || {}).main }), null, () => PR.openStars && server() && !/^(slides|notes)$/.test((PR.state.paper.meta || {}).kind || "")],
     ["quiz", "todo", PR.t("考卷"), () => PR.openExam({ docs: [PR.pid], title: PR.titles ? PR.titles(PR.state.paper.meta || {}).short : "" }), null, () => PR.openExam && PR.canChat && PR.canChat() && PR.feature("chat")],
     ["export", "exportfile", PR.t("帶走"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
   ].filter((t) => t[5]());

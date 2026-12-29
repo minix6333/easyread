@@ -35,6 +35,8 @@
 <link rel="stylesheet" href="/web/css/flux.css">
 <link rel="stylesheet" href="/web/css/looks.css">
 <link rel="stylesheet" href="/web/css/exam.css">
+<link rel="stylesheet" href="/web/css/stars.css">
+<link rel="stylesheet" href="/web/css/xray.css">
 <link rel="stylesheet" href="/web/css/accent.css">
 <script src="/web/js/common/prepaint.js"></script>
 </head>
@@ -50,6 +52,7 @@
     <button class="save-state" data-act="about" title="保存状态"><i></i><span>…</span></button>
   </div>
   <button class="where" id="where" aria-haspopup="menu" aria-expanded="false"></button>
+  <div id="story" hidden></div>
   <span class="grow"></span>
   <button class="job-state" id="jobState" data-act="job" hidden></button>
   <div class="seg view-seg" role="group" aria-label="正文显示">
@@ -65,6 +68,7 @@
     <button class="btn icon" data-act="notes" title="笔记面板（M）"></button>
     <button class="btn icon" data-act="chat" title="边读边问 AI（A）"></button>
     <button class="btn icon" data-act="settings" title="字号、版心、字体（=、- 调字号）"></button>
+    <button class="btn icon" data-act="xray" title="透視：在做什麼、新不新、整個領域（'）" hidden></button>
     <button class="btn icon" data-act="tools" title="工具盤：放映、頁面牆、朗讀、閱讀尺…（X）"></button>
   </div>
   <button class="btn icon" data-act="insp" title="右側面板"></button>
@@ -210,6 +214,11 @@
 <script src="/web/js/reader/tour.js"></script>
 <script src="/web/js/reader/pageclips.js"></script>
 <script src="/web/js/common/exam.js"></script>
+<script src="/web/js/common/stars.js"></script>
+<script src="/web/js/common/xray.js"></script>
+<script src="/web/js/common/metro.js"></script>
+<script src="/web/js/common/memo.js"></script>
+<script src="/web/js/reader/story.js"></script>
 <script src="/web/js/reader/pins.js"></script>
 <script src="/web/js/reader/peek.js"></script>
 <script src="/web/js/reader/pdffind.js"></script>

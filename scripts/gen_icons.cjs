@@ -36,7 +36,7 @@ const UI = {
   swap: "transfer-horizontal", cards: "posts-carousel-horizontal", chart: "chart-2", stackbar: "chart", hbar: "lucide:chart-bar", linechart: "graph-new", areachart: "chart-area", pie: "pie-chart-2", scatter: "chart-scatter",
   sortv: "sort-vertical", shuffle: "shuffle", progress: "speedometer-max", draw: "paint-brush", pages: "documents-minimalistic", pagebreak: "separator-horizontal", graph: "share-circle", target: "target", typewriter: "keyboard", lock: "lock-keyhole-minimalistic", unlock: "lock-keyhole-minimalistic-unlocked", eyeoff: "eye-closed",
   word: "file-type", sheet: "sheet", html: "file-code", share: "export", diamond: "lucide:diamond", oval: "ellipse", front: "layer-arrow-up", backz: "layer-arrow-down", gridlines: "grid-3x3", diff: "git-diff", camera: "camera", foldall: "chevrons-down-up", unfoldall: "chevrons-up-down",
-  template: "widget-4", tagi: "tag", at: "mention-circle", percent: "percent", archive: "archive-minimalistic", fit: "maximize-square-minimalistic", dots9: "grip", linkbox: "square-share-line", listplus: "list-plus", merge: "git-merge", footer: "panel-bottom", spline: "lucide:spline", connector: "routing-2",
+  template: "widget-4", tagi: "tag", at: "mention-circle", percent: "percent", archive: "archive-minimalistic", fit: "maximize-square-minimalistic", dots9: "grip", linkbox: "square-share-line", listplus: "list-plus", merge: "git-merge", footer: "panel-bottom", spline: "lucide:spline", connector: "routing-2", radar: "radar-2", metro: "routing-3", xray: "scanner", idea: "lightbulb-bolt", dna2: "dna",
   contrast: "contrast", droplets: "waterdrops", blend: "blend", sparkle1: "star-shine", caseaa: "lucide:case-sensitive", ruler: "ruler", waves: "lucide:waves",
 };
 /* 自己畫的（兩套裡都沒有的）：[線條, 實心] */

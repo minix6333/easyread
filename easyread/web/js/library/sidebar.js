@@ -1,5 +1,5 @@
 /* 文献库左侧栏（互動的部分——會流動的選取塊、翻封面的架子、攤開資料夾、收成一條——在 library/side-liquid.js，樣子在 css/side.css）：
-   - 最上面六格圖示磚：今天、文件、筆記、要做的、複習、統計。
+   - 最上面九格圖示磚：今天、文件、筆記；要做的、記事、複習；雷達、考卷、統計。
    - 置顶：单篇论文和分类都能置顶，放最上面。
    - 分类：“全部”固定；在读 / 未读 / 已读 / 星标是内置分类，可以隐藏；自己建的分类可以改名、删除。
      点“＋”新建；右键或“⋯”打开菜单；把论文拖到分类上就放进去（拖到在读 / 未读 / 已读是改状态，拖到星标是加星标）。一篇论文可以在好几个分类里（存在论文的 tags 里）。
@@ -169,8 +169,9 @@
     const fold = PR.ls.get("foli-side-fold2", { notes: true }) || {};  // 收著哪幾段
     const sec = (k, label, body, add) => '<h3 class="' + (fold[k] ? "shut" : "") + '"><button type="button" class="h-t" data-fold="' + k + '">' + label + PR.icon("chevron", "sm") + "</button>" + (add || "") + "</h3>" + (fold[k] ? "" : '<div class="sgroup g-' + k + '"' + (k === "cats" ? " data-drop-zone" : k === "notes" ? " data-notes-zone" : "") + ">" + body + "</div>");
     const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav" data-view="' + k + '" title="' + label + '">' + PR.icon(icon) + '<span class="t">' + label + "</span>" + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
+    const go = (k, icon, label) => '<button type="button" class="srow nav" data-go="' + k + '" title="' + label + '">' + PR.icon(icon) + '<span class="t">' + label + "</span></button>";
     const now = new Date(), today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"), td = L.allTodos ? L.allTodos() : [], late = td.filter((x) => x.due && x.due <= today).length;
-    let h = '<div class="sgroup side-nav">' + nav("today", "home", PR.t("今天")) + nav("all", "pages", PR.t("文件"), L.items.length) + nav("notes", "notes", PR.t("筆記"), (L.notes || []).length) + nav("todos", "todo", PR.t("要做的"), late || td.length, late ? "due" : "") + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("stats", "chart", PR.t("統計")) + "</div>";
+    let h = '<div class="sgroup side-nav">' + nav("today", "home", PR.t("今天")) + nav("all", "pages", PR.t("文件"), L.items.length) + nav("notes", "notes", PR.t("筆記"), (L.notes || []).length) + nav("todos", "checks", PR.t("要做的"), late || td.length, late ? "due" : "") + go("sheets", "sheets", PR.t("記事")) + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("radar", "radar", PR.t("雷達")) + go("exam", "todo", PR.t("考卷")) + nav("stats", "chart", PR.t("統計")) + "</div>";
     if (pinned) h += sec("pin", PR.t("置顶"), pinned);
     const smart = L.side.smart || [];
     h += sec("cats", PR.t("分类"), BUILTIN.filter(([k]) => k !== "all" && !L.side.hidden.includes(k) && !isPinned("v:" + k)).map((v) => viewRow(v)).join("") +
@@ -246,6 +247,8 @@
     if (fd) { const f = PR.ls.get("foli-side-fold2", { notes: true }) || {}; f[fd.dataset.fold] = !f[fd.dataset.fold]; PR.ls.set("foli-side-fold2", f); PR.renderSide(); if (L.sideUnfold && !f[fd.dataset.fold]) L.sideUnfold(fd.dataset.fold); return; }
     if (row && e.target.closest("[data-fan]") && L.fan && L.fan(row)) return;
     if (!row) return;
+    if (row.dataset.go === "sheets") return PR.openSheets && PR.openSheets();
+    if (row.dataset.go === "exam") return PR.openExam(L.tag ? { docs: L.inCat(L.tag).map((i) => i.id), title: L.tag } : { docs: L.items.filter((i) => i.last_opened).sort(byOpened).slice(0, 4).map((i) => i.id), title: PR.t("最近讀的") });
     if (row.dataset.smart) return L.goSmart(row.dataset.smart);
     if (row.dataset.view) { if (L.smart) { L.smart = null; L.V.f = {}; } L.goView(row.dataset.view); }
     else if (row.dataset.cat) { if (L.smart) L.V.f = {}; L.goCat(row.dataset.cat); }

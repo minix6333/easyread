@@ -28,7 +28,7 @@
       pagePrev: () => PR.pageStep(-1), pageNext: () => PR.pageStep(1),
       layout: () => PR.setLayout && PR.setLayout(PR.pdfMain && PR.pdfMain() ? "article" : "pdf"),
       region: () => PR.toggleRegion && PR.toggleRegion(),
-      circle: () => PR.toggleCircle && PR.toggleCircle(), tour: () => PR.toggleTour && PR.toggleTour(), clip: () => PR.clipPage && PR.clipPage(), clipback: () => PR.clipBack && PR.clipBack(),
+      xray: () => PR.xrayHere && PR.xrayHere(), circle: () => PR.toggleCircle && PR.toggleCircle(), tour: () => PR.toggleTour && PR.toggleTour(), clip: () => PR.clipPage && PR.clipPage(), clipback: () => PR.clipBack && PR.clipBack(),
       write: () => PR.toggleTextMode && PR.toggleTextMode(),
       toolkit: () => PR.toggleToolkit && PR.toggleToolkit(), present: () => PR.present && PR.present(), wall: () => PR.wall && PR.wall(),
       guide: () => PR.openGuide && PR.openGuide(), skim: () => PR.toggleSkim && PR.toggleSkim(), mind: () => PR.openMind && PR.openMind(),

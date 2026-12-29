@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, note_export, notehelp, notes, open_link, quick, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, starmap, supp, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -578,6 +578,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
             return self._json(200, {**activity.home(lib), "web": webext.recent(lib), "sheet_todos": sheets.todos(lib.root)})
+        if path == "/api/memos":  # 每一篇還記得多少（封面褪色、「快忘了」）
+            return self._json(200, memo.overview(lib))
+        if path == "/api/ideas":  # 查過的點子（xray.py）
+            return self._json(200, {"items": [{**x, "got": xray.mark(lib, x.get("got") or {})} for x in xray.ideas(lib.root)]})
+        if path == "/api/radar":  # 新論文雷達（radar.py）
+            return self._json(200, radar.view(lib, fresh=parse_qs(url.query).get("fresh") == ["1"]))
+        if path == "/api/stars":  # 文獻星圖：以某一篇（OpenAlex 代號）為中心（starmap.py）
+            return self._json(200, starmap.stars(lib, work=(parse_qs(url.query).get("work") or [""])[0]))
         if path == "/api/exams":  # 考卷（exam.py）
             return self._json(200, {"items": exam.listing(lib.root)})
         if path.startswith("/api/exams/"):
@@ -665,6 +673,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"cards": cards.items(ws)})
             if action == "lexicon":  # 術語與符號表（lexicon.py）
                 return self._json(200, lexicon.load(ws))
+            if action == "xray":  # 透視：它在做什麼、有沒有人做過、整個領域（xray.py）
+                return self._json(200, xray.view(lib, ws))
+            if action == "memo":  # 這一篇還記得多少（memo.py）
+                return self._json(200, memo.view(ws))
+            if action == "stars":  # 文獻星圖：這一篇引用了誰、誰引用它（starmap.py）
+                return self._json(200, starmap.stars(lib, ws, fresh=parse_qs(url.query).get("fresh") == ["1"]))
             if action == "tours":  # 帶看過的頁（closeup.py）
                 return self._json(200, closeup.tours(ws))
             if action == "insight":  # AI 做的逐頁導讀、重點句、心智圖（insight.py）：有什麼就回什麼
@@ -856,6 +870,10 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self._body() or b"{}")
             activity.ping(lib.root, body.get("sec") or 0, str(body.get("doc") or ""), body.get("words") or 0, str(body.get("day") or ""))
             return self._json(200, {"ok": True})
+        if path == "/api/ideas":  # 自己的點子：有沒有人做過
+            return xray.idea(self, lib, json.loads(self._body() or b"{}"))
+        if path == "/api/radar" or path == "/api/radar/say":
+            return radar.handle_post(self, lib, path[11:].strip("/"), json.loads(self._body() or b"{}"))
         if path == "/api/exams" or path.startswith("/api/exams/"):
             return exam.handle_post(self, lib, path.split("/")[3:], json.loads(self._body() or b"{}"))
         if path.startswith("/api/sheets"):  # 快速記事（sheets.py）
@@ -1023,6 +1041,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"threads": chat_store.threads(ws)})
             if action == "audio":  # 錄音：記時間點、收好、改名、刪掉
                 return self._json(200, audio.change(ws, body))
+            if action == "xray" and len(parts) > 5:  # 請 AI 透視這一篇（see／new／field）
+                return xray.handle(self, lib, ws, parts[5], body)
+            if action == "memo":  # 憑記憶講一遍，對照五個重點
+                return memo.handle(self, lib, ws, body)
             if action == "closeup" and len(parts) > 5:  # 圈起來的一塊：抄公式和表格、拆公式；這一頁帶著看（closeup.py）
                 return closeup.handle(self, ws, parts[5], body)
             if action == "insight" and len(parts) > 5:  # 請 AI 做導讀／重點句／心智圖：一段一段送回來

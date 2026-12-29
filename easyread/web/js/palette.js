@@ -113,6 +113,8 @@
     { title: t("全部文件"), icon: "folder", words: "library all papers 文獻庫", run: () => inLib((P, L) => L.goView("all")), quiet: true },  // i18n-ok
     { title: t("全部筆記"), icon: "notebook", words: "notes all", run: () => inLib((P, L) => L.goView("notes")), quiet: true },
     { title: t("要做的"), icon: "todo", words: "todo task 待辦 期限", run: () => inLib((P, L) => L.goView("todos")), quiet: true },  // i18n-ok
+    { title: t("點子檢查：有沒有人做過"), icon: "idea", words: "idea novelty prior art 點子 新不新 有人做過", run: () => inLib((P) => P.openIdea()) },  // i18n-ok
+    { title: t("新論文雷達"), icon: "radar", words: "radar arxiv new papers 新論文 訂閱", run: () => inLib((P, L) => L.goView("radar")) },  // i18n-ok
     { title: t("考卷"), icon: "todo", words: "exam quiz test 考試 小考 出題", run: () => inLib((P, L) => P.openExam({ docs: L.tag ? L.items.filter((i) => (i.tags || []).includes(L.tag)).map((i) => i.id) : L.items.filter((i) => i.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4).map((i) => i.id), title: L.tag || t("最近讀的") })) },  // i18n-ok
     { title: t("統計"), icon: "chart", words: "stats statistics 熱圖 時間", run: () => inLib((P, L) => L.goView("stats")), quiet: true },  // i18n-ok
     { title: t("回收站"), icon: "trash", words: "trash bin deleted 垃圾桶 刪掉 還原", run: () => inLib((P, L) => L.openTrash()), quiet: true },  // i18n-ok
