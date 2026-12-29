@@ -106,6 +106,25 @@ class ClaudeLiveTest(unittest.TestCase):
         self.assertEqual(engines.image_mode({"engine": "claude"}), "claude")
         self.assertIn("Read", chat._images_hint(["clips/x.png"], "claude"))
 
+    def test_a_question_right_after_opening_waits_for_the_one_being_started(self):
+        proc, calls, asked = LiveProc([]), [], threading.Event()
+        self.addCleanup(asked.set)
+
+        def quiet():
+            asked.wait(10)
+            yield from ()
+        proc.stdout = quiet()
+
+        def slow(args, cwd):  # 啟動要一點時間，使用者馬上就問了
+            time.sleep(0.15)
+            calls.append(args)
+            return proc
+        c = {"model": "sonnet"}
+        with mock.patch.object(engines, "claude_path", lambda c: "claude"), mock.patch.object(engines, "_popen", slow):
+            claude_live.warm(c, Path(self.tmp.name))
+            s = claude_live.acquire(c, Path(self.tmp.name), "Read", None, "t9", 0)
+        self.assertEqual((len(calls), s.proc, s.bound, s.busy), (1, proc, "t9", True))
+
     def test_warm_starts_a_process_that_the_next_question_takes(self):
         proc, asked = LiveProc([]), threading.Event()
 

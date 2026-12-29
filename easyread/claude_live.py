@@ -265,8 +265,9 @@ def _ensure_reaper():
         threading.Thread(target=_reaper, daemon=True).start()
 
 
-def _spawn(c: dict, cwd: Path, tools, system_prompt, read_dirs=None) -> Session:
+def _spawn(c: dict, cwd: Path, tools, system_prompt, read_dirs=None, bound=None, busy=False) -> Session:
     s = Session(c, cwd, tools, system_prompt, read_dirs)
+    s.bound, s.busy = bound, busy  # 放進清單之前就佔住：同時問兩題的時候，另一題才不會拿到同一個行程
     with _lock:
         if len(_sessions) >= MAX_SESSIONS:  # 太多了：先關最久沒用、沒在忙的
             idle = sorted((x for x in _sessions if not x.busy), key=lambda x: x.last_used)
@@ -306,24 +307,25 @@ def acquire(c: dict, cwd: Path, tools: str | None = "Read", system_prompt: str |
     """拿一個行程來問：thread 給了就先找綁著這個對話、而且輪數對得上的（追問）；沒有就拿預熱好的，再沒有就現開一個。
     上網的開關換了（工具不一樣）就不是同一種行程，綁著的那個不能接著用。"""
     key = key_of(c, cwd, tools, system_prompt, read_dirs)
-    with _lock:
-        if thread:
-            for s in list(_sessions):
-                if s.bound == thread:
-                    if s.key == key and s.alive() and not s.busy and (expect_turns is None or s.turns == expect_turns):
-                        s.busy = True
-                        return s
-                    _sessions.remove(s)  # 換了模型、對話記錄對不上、或行程死了：這個不能接著用
-                    s.close()
-        fresh = next((s for s in _sessions if s.key == key and s.turns == 0 and not s.busy and s.alive()), None)
-        if fresh:
-            fresh.busy = True
-            fresh.bound = thread
-            return fresh
-    s = _spawn(c, cwd, tools, system_prompt, read_dirs)
-    s.busy = True
-    s.bound = thread
-    return s
+    for waited in range(60):
+        with _lock:
+            if thread and not waited:
+                for s in list(_sessions):
+                    if s.bound == thread:
+                        if s.key == key and s.alive() and not s.busy and (expect_turns is None or s.turns == expect_turns):
+                            s.busy = True
+                            return s
+                        _sessions.remove(s)  # 換了模型、對話記錄對不上、或行程死了：這個不能接著用
+                        s.close()
+            fresh = next((s for s in _sessions if s.key == key and s.turns == 0 and not s.busy and s.alive()), None)
+            if fresh:
+                fresh.busy = True
+                fresh.bound = thread
+                return fresh
+            if key not in _spawning:
+                break
+        time.sleep(0.02)  # 正在預先啟動同一種（一打開面板就問的時候）：等它幾十毫秒，不另外再開一個
+    return _spawn(c, cwd, tools, system_prompt, read_dirs, bound=thread, busy=True)
 
 
 def release(s: Session, keep: bool) -> None:
