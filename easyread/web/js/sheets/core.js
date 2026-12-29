@@ -17,10 +17,13 @@
   const me = uid();
   const tell = (m) => { if (chan) chan.postMessage(Object.assign({ from: me }, m)); if (window.parent !== window) window.parent.postMessage({ easyread: true, type: "sheets-changed" }, location.origin); };
   const emit = (ev, d) => store.subs.forEach((f) => f(ev, d));
+  /* 這裡還有沒存的字、或正在選字（注音還沒選好）：別處送來的先不收，連「改到哪一版」也不收。
+     收了的話，存的時候會以為自己看過那一版，直接把別人剛寫的蓋掉；不收，伺服器看得出兩邊都改過，會留兩份 */
+  const mine = (s) => !!(s._dirty || s._saving || s._ime);
   if (chan) chan.addEventListener("message", (e) => {
     const m = e.data || {};
     if (m.from === me) return;
-    if (m.kind === "sheet" && m.sheet) { const old = store.all.get(m.sheet.id); store.all.set(m.sheet.id, Object.assign(old || {}, m.sheet)); emit("sheet", m.sheet.id); }
+    if (m.kind === "sheet" && m.sheet) { const old = store.all.get(m.sheet.id); if (old && mine(old)) return; store.all.set(m.sheet.id, Object.assign(old || {}, m.sheet)); emit("sheet", m.sheet.id); }
     if (m.kind === "gone") { store.all.delete(m.id); emit("gone", m.id); }
   });
   store.on = (f) => { store.subs.add(f); return () => store.subs.delete(f); };
@@ -33,7 +36,7 @@
     for (const s of d.items || []) {
       seen.add(s.id);
       const old = store.all.get(s.id);
-      if (old && (old._dirty || old._saving)) continue;  // 正在寫的：等它存完
+      if (old && mine(old)) { if (old._ime) store.version = ""; continue; }  // 正在寫的：等它存完（選字中的下次整份再對一次）
       if (old) { const ch = old.text !== s.text || old.style !== s.style || old.size !== s.size || old.clock !== s.clock || !old.archived !== !s.archived || !old.deleted !== !s.deleted; for (const k of ["archived", "deleted"]) if (!s[k]) delete old[k]; Object.assign(old, s); if (ch) emit("sheet", s.id); }
       else { store.all.set(s.id, s); emit("sheet", s.id); }
     }
@@ -44,10 +47,12 @@
   };
   const clean = (s) => { const o = {}; for (const k in s) if (k[0] !== "_") o[k] = s[k]; return o; };
   const timers = new Map();
+  /* 還沒存好的先記在本機，一張一筆（以前只有一個位子：連著改兩張、第一張還沒送出去就斷線，第一張的就沒了） */
+  const DR = "foli-sheet-drafts", drafts = () => PR.ls.get(DR, null) || {}, drop1 = (id) => { const d = drafts(); if (d[id]) { delete d[id]; PR.ls.set(DR, d); } };
   /* 內容改了：先記在本機（當掉也在），停一下就送 */
   store.touch = function (s) {
     s._dirty = true;
-    PR.ls.set("foli-sheet-draft", { id: s.id, text: s.text, times: s.times, at: Date.now(), s: clean(s) });
+    PR.ls.set(DR, Object.assign(drafts(), { [s.id]: { id: s.id, text: s.text, times: s.times, at: Date.now(), s: clean(s) } }));
     clearTimeout(timers.get(s.id));
     timers.set(s.id, setTimeout(() => store.save(s), 340));
   };
@@ -62,7 +67,7 @@
       try {
         const r = await api("", { sheet: body, base: s._new ? undefined : s.updated || "" });
         s.updated = r.sheet.updated; s.created = r.sheet.created; delete s._new;
-        if (s.text === text && (PR.ls.get("foli-sheet-draft", {}) || {}).id === s.id) PR.ls.set("foli-sheet-draft", null);
+        if (s.text === text) drop1(s.id);
         tell({ kind: "sheet", sheet: clean(s) });
         if (r.other) { store.all.set(r.other.id, r.other); emit("sheet", r.other.id); PR.toast(t("另一台裝置也有變更，已保留兩份")); }
       } catch (e) { s._dirty = true; setTimeout(() => store.save(s), 3000); emit("offline", s.id); }
@@ -85,15 +90,16 @@
   store.list = (f) => [...store.all.values()].filter(f || ((s) => !s.archived && !s.deleted)).sort((a, b) => String(b.updated || b.created).localeCompare(String(a.updated || a.created)));
   /* 上次寫到一半就當掉、斷電：草稿比存好的新就放回去 */
   store.rescue = function () {
-    const d = PR.ls.get("foli-sheet-draft", null);
-    if (!d || !d.id || !String(d.text || "").trim()) return null;
-    PR.ls.set("foli-sheet-draft", null);
-    const s = store.all.get(d.id);
-    if (s && s.text === d.text) return null;
-    if (s && Date.parse(s.updated || 0) > d.at) return null;
-    const x = s || store.create(Object.assign({}, d.s, { id: d.id }));
-    x.text = d.text; x.times = d.times || []; store.touch(x);
-    return x;
+    let last = null;
+    for (const d of Object.values(drafts()).sort((a, b) => a.at - b.at)) {
+      drop1(d.id);
+      if (!d.id || !String(d.text || "").trim()) continue;
+      const s = store.all.get(d.id);
+      if (s && (s.text === d.text || Date.parse(s.updated || 0) > d.at)) continue;
+      const x = s || store.create(Object.assign({}, d.s, { id: d.id }));
+      x.text = d.text; x.times = d.times || []; store.touch(x); last = x;
+    }
+    return last;
   };
   window.addEventListener("pagehide", () => { for (const s of store.all.values()) if (s._dirty && s.text.trim()) { try { fetch("/api/sheets", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", "X-Token": PR.token || "" }, body: JSON.stringify({ sheet: clean(s), base: s._new ? undefined : s.updated || "" }) }); } catch (e) { /* 草稿還在本機 */ } } });
 
@@ -113,6 +119,7 @@
       this.restyle(); this.show();
       new MutationObserver(() => fixImgs(this.body)).observe(this.body, { childList: true, subtree: true });
       this.body.addEventListener("load", () => { this.stale = true; if (this.onsize) this.onsize(); }, true);
+      this.body.addEventListener("compositionstart", () => { this.s._ime = true; }); this.body.addEventListener("compositionend", () => { setTimeout(() => { this.s._ime = false; }, 60); });
     }
     get look() { return P.look(this.s.style, dark()); }
     get base() { return this.s.style === "receipt" ? [300, 440] : SIZE[this.s.size] || SIZE[""]; }
@@ -133,6 +140,14 @@
       this.ed = PR.blockEditor(box, { value: this.s.text, readonly: true, compact: true, strip: false });
       this.shown = this.s.text;
       fixImgs(this.body); this.head(); this.times(); this.stale = true;
+    }
+    /* 別處改了這一張，而這裡正開著編輯、沒有還沒存的字：換上新的 */
+    take() {
+      if (!this.live || !this.ed || mine(this.s) || this.shown === this.s.text) return false;
+      this.shown = this.s.text; this.ed.setValue(this.s.text);
+      this.at = new Map(); this.full().forEach((r, i) => this.at.set(r.dataset.id, (this.s.times || [])[i] || ""));
+      this.head(); this.times(); this.stale = true; if (this.onsize) this.onsize();
+      return true;
     }
     refresh() { if (!this.live && this.shown !== this.s.text) this.show(); else { this.head(); this.times(); } }
     head() { this.el.querySelector("time").textContent = when(this.s); this.el.classList.toggle("clock", !!this.s.clock || (this.s.times || []).some(Boolean)); }

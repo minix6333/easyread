@@ -27,12 +27,13 @@
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
   const hm = (s) => (s >= 3600 ? [(s / 3600).toFixed(s >= 36000 ? 0 : 1).replace(/\.0$/, ""), t("小時")] : [String(Math.round(s / 60)), t("分鐘")]);
   const pic = (i, w) => (i.cover || i.thumb || "").replace(/page-001\.webp.*/, "page-001.webp?w=" + (w || 300) + "&v=2").replace(/["'()\\]/g, encodeURIComponent);
-  let T = null, loading = false, sigs = "";
-  async function load() { if (loading) return; loading = true; try { T = (await PR.api("/api/timeline")).days; } catch (e) { T = {}; } loading = false; if (L.view === "stats") L.render(); }
+  let T = null, loading = false, at = 0, sigs = "";
+  /* 打開這一面就看一次有沒有新的（最多一分鐘一次）；先顯示手上的，真的變了才重畫 */
+  async function load() { if (loading) return; loading = true; at = Date.now(); let d; try { d = (await PR.api("/api/timeline")).days; } catch (e) { d = T || {}; } loading = false; const same = T && JSON.stringify(T) === JSON.stringify(d); T = d; if (!same && L.view === "stats") L.render(); }
 
   const num = (icon, v, u, l) => '<div><b data-count="' + v + '">' + v + (u ? "<small>" + u + "</small>" : "") + "</b><span>" + ic(icon) + l + "</span></div>";
   function shelf() {
-    if (!T) { load(); return '<div class="tml sk-load"></div>'; }
+    if (!T || Date.now() - at > 60000) load(); if (!T) { return '<div class="tml sk-load"></div>'; }
     const A = PR.timelineLayout(Object.fromEntries(Object.entries(T).map(([d, r]) => [d, r.filter((x) => L.byId(x[0]))])), today()); if (!A.cols.length) return '<div class="tml none">' + PR.art("clock") + "<p>" + t("尚無閱讀紀錄") + "</p></div>";
     const H = 196, top = Math.max(...A.cols.map((c) => c.sum), 60), pts = A.cols.map((c) => [c.x + c.w / 2, 172 - Math.sqrt(c.sum / top) * 158]), line = PR.waveLine(pts, 176);
     return '<div class="tml" tabindex="-1"><div class="tml-in" style="width:' + A.w + 'px"><svg class="tml-v" width="' + A.w + '" height="' + H + '" aria-hidden="true"><defs><linearGradient id="tml-g" x1="0" x2="1"><stop offset="0" stop-color="var(--acc-a)"/><stop offset=".55" stop-color="var(--acc-b)"/><stop offset="1" stop-color="var(--acc-c)"/></linearGradient><linearGradient id="tml-f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="tml-m"><rect width="100%" height="176" fill="url(#tml-f)"/></mask></defs><path d="' + line + 'Z" fill="url(#tml-g)" mask="url(#tml-m)"/><path class="ln" pathLength="1" d="' + line + '" fill="none" stroke="url(#tml-g)" stroke-width="2.2"/></svg>' +
@@ -72,5 +73,4 @@
     if (L.view !== "stats" || !e.target.closest) return; const b = e.target.closest("[data-tl]"), p = e.target.closest("[data-pl]"), s = e.target.closest(".tml"); if (s && s._dragged) { e.preventDefault(); e.stopPropagation(); return; }
     if (b) { e.preventDefault(); e.stopPropagation(); L.openReader(b.dataset.tl); } else if (p) { L.view = "all"; L.tag = null; L.V.f = { status: [p.dataset.pl] }; L.render(); L.listIn && L.listIn(); }
   }, true);
-  PR.on && PR.on("docs-changed", () => { T = null; });
 })(window.PR);

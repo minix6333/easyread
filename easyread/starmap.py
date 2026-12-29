@@ -79,7 +79,8 @@ def find(meta: dict) -> dict | None:
     """這份文件是 OpenAlex 裡的哪一篇：先用 arXiv 編號、DOI，再用標題（要幾乎一樣才算）。"""
     more = FIELDS + ",referenced_works,related_works"
     ax = sources.ARXIV_RE.search(str(meta.get("arxiv") or ""))
-    keys = ([f"doi:10.48550/arxiv.{re.sub(r'v\\d+$', '', ax.group(1))}"] if ax else []) + ([f"doi:{meta['doi']}"] if meta.get("doi") else [])
+    num = re.sub(r"v\d+$", "", ax.group(1)) if ax else ""  # 2401.12345v2 → 2401.12345：資料庫只認沒有版本的
+    keys = ([f"doi:10.48550/arxiv.{num}"] if num else []) + ([f"doi:{meta['doi']}"] if meta.get("doi") else [])
     for k in keys:
         try:
             w = _get(f"{OA}/{urllib.parse.quote(k, safe=':/.')}?select={more}")

@@ -16,7 +16,6 @@ import re
 import shutil
 import threading
 import time
-from datetime import datetime
 from pathlib import Path
 
 from . import VERSION, chat_store, config, derive, langs
@@ -28,7 +27,10 @@ from .store import Workspace, now_iso, read_json, snapshot_ops, write_json_atomi
 EXT_ID = "dcfpahpmmhmmnbcfohndnadcddfmlbmb"
 ORIGIN = f"chrome-extension://{EXT_ID}"
 KEEP_DAYS = 45  # 暫存的多久沒看就清掉
-CARRY = ("guide.json", "skim.json", "map.json", "gist.json", "lexicon.json", "cards.json")  # 和 AI 做的這些一起搬
+# 搬進文獻庫時不照抄的：這幾個另外合併、或文獻庫那一份自己會做。其他的（導讀、重點、論文分析、記憶複習寫的字、上傳的補充資料……）全部帶走：
+# 以前是列出要帶的，後來多了新功能就漏掉，而暫存那份加完就刪，等於把人寫的字丟了
+OWN_FILES = {"paper.json", "item.json", "reader.json", "discussion.json", "chat.json", "job.json", "layout.json", "source.pdf"}
+OWN_DIRS = {"pages", "extract", "history", "sync", "figures"}
 META = ("title_en", "authors", "abstract_en", "year", "date", "venue", "arxiv", "doi", "url", "source_url", "kind")
 _lock = threading.Lock()
 
@@ -155,7 +157,15 @@ def _light(ws: Workspace, kind: str = "") -> None:
     ws.update("job", lambda j: j.update(state="done", type="prepare", message="", updated=now_iso()))
 
 
+_adding = threading.Lock()
+
+
 def add(app, pid: str, body: dict, data: bytes | None = None) -> dict:
+    with _adding:  # 同一篇同時按兩次、兩個分頁一起加：排隊，後面那個看得到前面加好的
+        return _add(app, pid, body, data)
+
+
+def _add(app, pid: str, body: dict, data: bytes | None = None) -> dict:
     """加入文獻庫。data 是 PDF（沒交過來過的話要有）；body：tags、meta、kind、reader（網頁上的筆記，和 reader.json 一樣的樣子）、name。"""
     lib: Library = app.lib
     if app.location.status != "idle":
@@ -217,15 +227,14 @@ def _carry(guest: Workspace, ws: Workspace) -> None:
             ids = {e.get("id") for e in mine}
             mine.extend(e for e in entries if e.get("id") not in ids)
         ws.update("discussion", merge_d)
-    for name in CARRY:
-        if (guest.root / name).is_file() and not (ws.root / name).exists():
-            shutil.copy2(guest.root / name, ws.root / name)
-    src = guest.root / "clips"
-    if src.is_dir():
-        (ws.root / "clips").mkdir(exist_ok=True)
-        for f in src.iterdir():
-            if f.is_file() and not (ws.root / "clips" / f.name).exists():
-                shutil.copy2(f, ws.root / "clips" / f.name)
+    for f in sorted(guest.root.rglob("*")):
+        rel = f.relative_to(guest.root)
+        if not f.is_file() or rel.parts[0] in OWN_FILES or rel.parts[0] in OWN_DIRS or f.name.startswith(".") or f.suffix in (".lock", ".tmp"):
+            continue
+        to = ws.root / rel
+        if not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, to)
 
 
 # ---------- 瀏覽器裡最近看的（主頁「在瀏覽器看過的」） ----------
@@ -321,15 +330,15 @@ def forget(pid: str) -> bool:
 
 def sweep(days: int = KEEP_DAYS) -> int:
     """太久沒看的暫存清掉（開程式時一次）。"""
-    root, n, now = folder(), 0, datetime.now().astimezone()
+    root, n = folder(), 0
     for d in root.iterdir() if root.is_dir() else []:
         if not re.fullmatch(r"[0-9a-f]{12}", d.name):
             continue
-        at = str((read_json(d / "item.json") or {}).get("last_opened") or "")
+        # 照資料夾裡最後動過的那個檔案算。last_opened 只有第一次用 AI 時寫，之後天天在問的也會被當成很久沒看
         try:
-            old = (now - datetime.fromisoformat(at)).days
-        except ValueError:
-            old = (time.time() - d.stat().st_mtime) / 86400
+            old = (time.time() - max((f.stat().st_mtime for f in d.rglob("*") if f.is_file()), default=d.stat().st_mtime)) / 86400
+        except OSError:
+            continue
         if old > days:
             n += forget(d.name)
     return n
@@ -357,7 +366,9 @@ seen: dict = {}  # 擴充功能上次來問好：{at, version, browser}（只在
 
 
 def note_seen(version: str, browser: str) -> None:
-    seen.update(at=time.time(), version=version[:20], browser=browser[:40])
+    """只收看得懂的：這條路不用權杖，任何網站都打得到，它寫什麼這裡就記什麼的話，設定頁會把別人的內容畫出來。"""
+    if browser in ("Chrome", "Edge") and re.fullmatch(r"[\d.]{1,20}", version or ""):
+        seen.update(at=time.time(), version=version, browser=browser)
 
 
 def refresh_if_installed() -> None:

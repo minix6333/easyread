@@ -87,14 +87,16 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
     const m = parseMeta([...metas].map((x) => x.outerHTML).join(""), location.href), url = arxivId(location.href) || /openreview\.net\/forum/.test(location.href) ? pdfUrl(location.href) : m.pdf;
     return url && url !== location.href ? { url, meta: m } : null;
   }
-  let big = null;
+  let big = null, moved = null, moveT = 0;
   async function page() {
     const h = here();
+    if (big && (!h || big._url !== h.url)) { big.remove(); big = null; }  // 不重新載入就換頁的網站：按鈕要跟著換成現在這一篇
     if (!h || big || (sessionStorage.getItem("foli-off") || "") === location.pathname) return;
     mount();
     say({ foli: "hint", url: h.url, meta: h.meta });
     const st = (await known([h.url]))[h.url];
-    big = document.createElement("div");
+    if (big || !here() || here().url !== h.url) return;  // 查的時候又換頁了
+    big = document.createElement("div"); big._url = h.url;
     big.className = "p";
     big.innerHTML = '<button class="r" data-a="read">' + MARK + (st && st.ratio > 0.02 ? T("繼續閱讀", "Continue reading") : T("以 FOLI 開啟", "Read in FOLI")) + "</button>" + addBtn(st) + '<button class="x" data-a="x" title="' + T("收合", "Hide") + '">' + ic("x") + "</button>";
     big.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.a === "x") { sessionStorage.setItem("foli-off", location.pathname); big.remove(); big = null; return; } act(b, h.url, h.meta); });
@@ -123,10 +125,12 @@ button:hover{background:rgba(255,255,255,.13)}button:active{scale:.96}
   function begin() {
     document.addEventListener("pointerover", over, { passive: true });
     page(); paintDots();
+    if (window.navigation && !moved) { moved = () => { clearTimeout(moveT); moveT = setTimeout(page, 900); }; navigation.addEventListener("currententrychange", moved); }  // 等新的內容和標題寫好
     if (!watch && LISTS.test(location.hostname)) { watch = new MutationObserver((ms) => { if (!ms.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !n.matches("foli-dot, foli-chip")))) return; clearTimeout(dotT); dotT = setTimeout(() => { page(); paintDots(); }, 800); }); watch.observe(document.body, { childList: true, subtree: true }); }
   }
   function end() {
     document.removeEventListener("pointerover", over);
+    if (moved) { navigation.removeEventListener("currententrychange", moved); moved = null; }
     if (big) { big.remove(); big = null; }
     hide(0);
     document.querySelectorAll("foli-dot").forEach((d) => d.remove());

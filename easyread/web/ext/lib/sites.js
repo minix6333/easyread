@@ -97,7 +97,8 @@ export function parseMeta(html, base) {
 export function fileName(url, meta) {
   const id = arxivId(url);
   if (id) return id.replace("/", "_") + ".pdf";
-  const u = parse(url), last = u ? decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "") : "";
+  const u = parse(url); let last = u ? u.pathname.split("/").filter(Boolean).pop() || "" : "";
+  try { last = decodeURIComponent(last); } catch (e) { last = ""; }  // 不是 UTF-8 的檔名（有些學校的網站用 Big5）：解不開就用標題
   if (/\.pdf$/i.test(last) && last.length < 120) return last;
   return ((meta && meta.title_en) || last || "paper").replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 80) + ".pdf";
 }

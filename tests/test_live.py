@@ -107,7 +107,13 @@ class ClaudeLiveTest(unittest.TestCase):
         self.assertIn("Read", chat._images_hint(["clips/x.png"], "claude"))
 
     def test_warm_starts_a_process_that_the_next_question_takes(self):
-        proc = LiveProc(result_lines("答"))
+        proc, asked = LiveProc([]), threading.Event()
+
+        def quiet():  # 真的行程沒有人問就不會說話；一開起來就吐答案的話，電腦忙的時候會被當成已經用過
+            asked.wait(10)
+            yield from ()
+        proc.stdout = quiet()
+        self.addCleanup(asked.set)
         calls = []
         c = {"model": "sonnet"}
         with mock.patch.object(engines, "claude_path", lambda c: "claude"), mock.patch.object(engines, "_popen", fake_popen([proc], calls)):

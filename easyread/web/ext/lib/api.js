@@ -82,11 +82,11 @@ async function doc(req, name, rest, u) {
     return json({ data: {}, version: "0" });
   }
   if (act === "ops") {
-    const b = await body(req), r = await docs.reader(id);
+    const b = await body(req), r = await docs.reader(id), before = "r" + (r.rev || 0);  // before、after：閱讀頁靠它知道中間有沒有別的來源也改過（FOLI 那邊剛送來的），有的話會再讀一次
     docs.applyOps(r, b.ops || []);
     await docs.saveReader(id, r);
     docs.push(id, b.ops || []).catch(() => {});
-    return json({ applied: (b.ops || []).length, rev: r.rev, versions: { reader: "r" + r.rev } });
+    return json({ applied: (b.ops || []).length, rev: r.rev, before, after: "r" + r.rev, versions: { reader: "r" + r.rev } });
   }
   if (act === "links") return json(pdf.links(await docs.open(id)));
   if (act === "pagetexts") { const d = await docs.open(id); return json({ pages: d.pages.map((p) => pdf.text(d, p.n).slice(0, 8000)) }); }
@@ -153,6 +153,7 @@ async function clip(req, id) {
     }
     const blob = await pdf.region(await docs.open(id), +b.page, rect), src = "clips/c-p" + b.page + "-" + hex(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())).slice(0, 10) + ".png";
     await db.put("clips", id + "/" + src, blob);
+    await docs.later(id);
     return json({ src });
   }
   const raw = await req.arrayBuffer(), v = new Uint8Array(raw, 0, Math.min(16, raw.byteLength)), is = (s, k) => [...s].every((c, i) => v[(k || 0) + i] === c.charCodeAt(0));
@@ -161,7 +162,7 @@ async function clip(req, id) {
   const mime = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", webm: "audio/webm" }[type], src = "clips/u-" + hex(await crypto.subtle.digest("SHA-256", raw)).slice(0, 16) + "." + type;
   await db.put("clips", id + "/" + src, new Blob([raw], { type: mime }));
   const rec = await docs.record(id);
-  if (on && rec && rec.where) await link.call("/api/p/" + id + "/clip", { method: "POST", headers: { "Content-Type": mime }, body: raw }).catch(() => {});
+  if (rec && rec.where) { const r = on ? await link.call("/api/p/" + id + "/clip", { method: "POST", headers: { "Content-Type": mime }, body: raw }).catch(() => null) : null; if (!r || !r.ok) await docs.later(id); }  // 沒送到：連上時補
   return json({ src });
 }
 
@@ -201,7 +202,7 @@ async function own(req, act, u) {
   const b = req.method === "POST" ? await body(req) : Object.fromEntries(u.searchParams);
   if (act === "info") {
     const id = await docs.resolve(b.key), rec = await docs.record(id), w = await docs.whereIs(id, !!b.force), a = link.app();
-    return json({ id, url: rec.url, landing: sites.landing(rec.url) || (rec.meta || {}).url || "", meta: rec.meta, where: w.where, tags: w.tags || rec.wantTags || [], pending: !!rec.pending, on: w.on, app: a && { version: a.version, tags: a.tags, docs: a.docs, ready: a.ready }, notes: rec.notes || 0 });
+    return json({ id, url: rec.url, urls: rec.urls || [rec.url], newer: !!rec.newer && rec.newer !== id, landing: sites.landing(rec.url) || (rec.meta || {}).url || "", meta: rec.meta, where: w.where, tags: w.tags || rec.wantTags || [], pending: !!rec.pending, on: w.on, app: a && { version: a.version, tags: a.tags, docs: a.docs, ready: a.ready }, notes: rec.notes || 0 });
   }
   if (act === "add") return json(await docs.add(await docs.resolve(b.key || b.id), b));
   if (act === "text") return new Response(texts.get(b.k) || "", { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
@@ -210,7 +211,8 @@ async function own(req, act, u) {
   if (act === "retry") { const kv = await db.get("kv", "url:" + b.key); if (kv) docs.start(b.key, kv.url, { retry: true }); return json({ ok: !!kv }); }
   if (act === "password") { const id = await docs.resolve(b.key); await docs.update(id, (x) => { x.password = String(b.password || ""); }); pdf.close(id); try { await docs.open(id); return json({ ok: true }); } catch (e) { return json({ ok: false, code: e.code }); } }
   if (act === "recent") return json({ items: await docs.recent() });
-  if (act === "forget") { await docs.forget(b.id); return json({ ok: true }); }
+  if (act === "forget") { await docs.forget(b.id); last.delete(b.id); extra.delete(b.id); return json({ ok: true }); }
+  if (act === "switch") return json({ id: await docs.switchTo(b.id) });
   if (act === "cancel") { await docs.update(await docs.resolve(b.key || b.id), (x) => { x.pending = false; delete x.wantTags; }); return json({ ok: true }); }
   if (act === "flush") return json({ added: await docs.flush() });
   if (acts[act]) return json((await acts[act](b)) || { ok: true });

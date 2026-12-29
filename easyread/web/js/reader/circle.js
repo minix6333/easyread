@@ -244,7 +244,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && (D || on || C)) { e.preventDefault(); e.stopImmediatePropagation(); if (D) { cancelAnimationFrame(D.raf); D.cv.remove(); D = null; body.classList.remove("circling"); } else if (C && C.card) back(); else if (C) close(); PR.toggleCircle(false); return; }
-    if (C && e.key === "Enter" && !e.isComposing && C.bar.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); const q = e.target.value.trim(); ask(q || PR.t("說明這個區域的內容與重點。")); }
+    if (C && e.key === "Enter" && !e.isComposing && C.bar.contains(e.target) && e.target.matches("input, textarea")) { e.preventDefault(); e.stopImmediatePropagation(); const q = e.target.value.trim(); ask(q || PR.t("說明這個區域的內容與重點。")); }
   }, true);
   document.addEventListener("mousedown", (e) => { if (C && e.target.closest && !e.target.closest(".cc-bar, .cc-card, .cc-box, #ctxmenu, .menu, #toast, #tip")) close(); }, true);
   /* 按住 ⌥ 的時候游標先變成筆（放大鏡見 loupe.js） */

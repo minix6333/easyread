@@ -25,7 +25,7 @@
   }
   const ago = (ms) => { const m = (Date.now() - ms) / 60000; return m < 1 ? t("剛剛") : m < 60 ? t("{n} 分鐘前", { n: Math.round(m) }) : m < 1440 ? t("{n} 小時前", { n: Math.round(m / 60) }) : t("{n} 天前", { n: Math.round(m / 1440) }); };
   const ring = (r) => '<svg class="rg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><circle class="v" cx="10" cy="10" r="7.5" pathLength="100" style="stroke-dasharray:' + Math.round(r * 100) + ' 200"/></svg>';
-  const where = (d) => (d.where === "library" ? '<span class="wh lib" title="' + t("在文獻庫") + '">' + ic("check2") + "</span>" : d.pending ? '<span class="wh" title="' + t("FOLI 開啟後加入") + '">' + ic("clock") + "</span>" : '<button class="wh add" data-add="' + d.id + '" title="' + t("加入文獻庫") + '">' + ic("folderplus") + "</button>");
+  const where = (d) => (d.where === "library" ? '<span class="wh lib" title="' + t("在文獻庫") + '">' + ic("check2") + "</span>" : d.pending ? '<span class="wh' + (d.failed ? " bad" : "") + '" title="' + (d.failed ? t("加入失敗：{msg}", { msg: esc(d.failed) }) : t("FOLI 開啟後加入")) + '">' + ic("clock") + "</span>" : '<button class="wh add" data-add="' + d.id + '" title="' + t("加入文獻庫") + '">' + ic("folderplus") + "</button>");
   const name = (d) => esc(d.title || (() => { try { return decodeURIComponent(new URL(d.url).pathname.split("/").pop()); } catch (e) { return d.url; } })());
 
   async function add(id, btn) {

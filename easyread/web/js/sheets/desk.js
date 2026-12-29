@@ -96,10 +96,11 @@
   /* ---------- 每張紙該在哪裡 ---------- */
   function fit(sh) { const s = Math.min(1.12, (W - 150) / sh.w, (H - 128) / sh.h); return Math.max(0.5, s); }
   function layout() {
-    const rest = [...S.values()].filter((q) => q !== act && !q.busy).sort((a, b) => String(b.s.updated || b.s.created).localeCompare(String(a.s.updated || a.s.created))), n = rest.length;
+    // 位子照建立的先後，不照最近改過：改一張、換一張寫的時候，其他的都留在原地。正在寫的那張也算一個位子（拿起來了，空著）
+    const all = [...S.values()].filter((q) => !q.busy).sort((a, b) => String(b.s.created).localeCompare(String(a.s.created)) || (a.id < b.id ? -1 : 1)), rest = all.filter((q) => q !== act), n = all.length;
     const top = 26, bottom = 92, w = W - 60, h = H - top - bottom, k = Math.max(0.3, Math.min(0.66, Math.sqrt((w * h * (act ? 0.5 : 0.62)) / Math.max(3, n) / (420 * 540)))), cols = Math.max(1, Math.round(Math.sqrt((n * w) / h * (540 / 420)))), rows = Math.max(1, Math.ceil(n / cols));
-    rest.forEach((q, i) => {
-      const hs = X.hash(q.id), j = ((hs % 97) / 97 - 0.5), j2 = (((hs >> 8) % 89) / 89 - 0.5), r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, c = i % cols;
+    rest.forEach((q) => {
+      const i = all.indexOf(q), hs = X.hash(q.id), j = ((hs % 97) / 97 - 0.5), j2 = (((hs >> 8) % 89) / 89 - 0.5), r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, c = i % cols;
       let x = 30 + (w / inRow) * (c + 0.5), y = top + (h / rows) * (r + 0.5), rot = 0;
       const s = Math.min(k * Math.min(1, 540 / q.h) * (q.w < 300 ? 1.12 : 1), (h / rows) / q.h * (tidy ? 0.92 : 1.12));
       if (!tidy) {
@@ -485,7 +486,7 @@
     const q = id && S.get(id);
     if (ev === "sheet") {
       const s = store.all.get(id); if (!s) return;
-      if (q) { if (q === act || q.busy) return; if (s.archived || s.deleted) { if (on) { toGL(); q.busy = true; go(q, { a: 0, s: q.b.v.s * 0.8 }); fly(); setTimeout(() => { q.busy = false; rid(q); run(); }, 320); } else rid(q); return; } q.restyle(); q.refresh(); q.measure(q.minH * 1.35); if (on && q.b) { q.stale = true; if (mode === "dom") settle(); } }
+      if (q) { if (q === act) { q.take(); return; } if (q.busy) return; if (s.archived || s.deleted) { if (on) { toGL(); q.busy = true; go(q, { a: 0, s: q.b.v.s * 0.8 }); fly(); setTimeout(() => { q.busy = false; rid(q); run(); }, 320); } else rid(q); return; } q.restyle(); q.refresh(); q.measure(q.minH * 1.35); if (on && q.b) { q.stale = true; if (mode === "dom") settle(); } }
       else if (on && !leaving && !s.archived && !s.deleted && !s._new) { const n = add(s, { x: W / 2, y: -200, s: 0.5, z: 80 }); toGL(); layout(); send(n, { push: 0.7 }); fly(); }
       if (on) paintBar();
     } else if (ev === "gone" && q && q !== act) { if (on) toGL(); rid(q); if (on) run(); }

@@ -47,7 +47,7 @@ export async function open(id, bytes, password) {
   }
   const d = { id, ptr, doc, n, pages, used: Date.now(), size: data.length };
   docs.set(id, d);
-  for (const old of [...docs.values()].sort((a, b) => a.used - b.used).slice(0, Math.max(0, docs.size - KEEP))) if (old !== d) close(old.id);
+  for (const old of [...docs.values()].sort((a, b) => a.used - b.used).slice(0, Math.max(0, docs.size - KEEP))) if (old !== d && Date.now() - old.used > 20000) close(old.id);  // 剛用過的不關：可能還有一頁正在畫
   return d;
 }
 export function close(id) {
@@ -59,7 +59,10 @@ export function close(id) {
   for (const k of [...shots.keys()]) if (k.startsWith(id + "/")) { bytes -= shots.get(k).size; shots.delete(k); }
 }
 
+/* 已經關掉的不能再碰（那塊記憶體還給引擎了） */
+function live(d) { if (docs.get(d.id) !== d) throw new PdfError("closed"); d.used = Date.now(); }
 function withPage(d, n, fn) {
+  live(d);
   const page = core.FPDF_LoadPage(d.doc, n - 1);
   if (!page) throw new PdfError("page");
   try { return fn(page); } finally { core.FPDF_ClosePage(page); }
@@ -194,7 +197,7 @@ function utf16(fn, limit) {  // 回傳 UTF-16LE 字串的那些函式：先問�
   mem.free(p);
   return s.trim();
 }
-export const info = (d, key) => utf16((p, n) => core.FPDF_GetMetaText(d.doc, key, p, n));
+export const info = (d, key) => (live(d), utf16)((p, n) => core.FPDF_GetMetaText(d.doc, key, p, n));
 
 /* ---------- 連結、目錄（同 peek.py：指到引用、圖號就地預覽用） ---------- */
 function spotOf(dest) {  // 跳到那一頁的哪裡：[x 或 null, y 或 null]
@@ -257,6 +260,7 @@ function pageLinks(d, n) {
   });
 }
 export function links(d) {
+  live(d);
   if (d.links) return d.links;
   const pages = {};
   let inner = 0;
@@ -270,6 +274,7 @@ export function links(d) {
 }
 /* PDF 自己帶的目錄（書籤）：[{ t: 標題, l: 第幾層, p: 頁, y }] */
 export function toc(d) {
+  live(d);
   const out = [];
   const walk = (parent, l) => {
     for (let b = core.FPDFBookmark_GetFirstChild(d.doc, parent), k = 0; b && k < 400 && out.length < 800; b = core.FPDFBookmark_GetNextSibling(d.doc, b), k++) {

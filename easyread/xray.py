@@ -125,7 +125,14 @@ def _source(ws: Workspace, budget: int) -> str:
     return (("之前讀完整份寫的筆記：\n" + brief + "\n\n") if brief else "") + "內文（按頁）：\n" + full  # i18n-ok 提示詞
 
 
+def _readable(ws: Workspace) -> None:
+    """掃描的、只有圖的文件抽不到字：先講清楚。不擋的話 AI 只看得到標題，會照標題編一整份出來，還存起來。"""
+    if sum(len(t) for t in docmap.page_texts(ws)) < 400:
+        raise ValueError(tr("無法擷取這份文件的文字"))
+
+
 def see(lib, ws: Workspace, body: dict, cancel, send) -> dict:
+    _readable(ws)
     meta, _code, fix, say = _ctx(ws)
     ecfg, m = aistream.engine(body.get("model"), "medium")
     send({"model": chat_models.label(m), "step": "read"})
@@ -239,14 +246,24 @@ def _slim(n: dict) -> dict:
     return {**{k: v for k, v in n.items() if k != "lib"}, "abs": (n.get("abs") or "")[:900]}
 
 
-def _compare(what: str, claims_from: str, before: str, me: str, extra: list[dict], ecfg, m, cwd, fix, say, lang, cancel, send) -> dict:
+def _itself(meta: dict, center: dict):
+    """資料庫裡的這一篇自己。只看代號不夠：預印本和正式版各有一筆、OpenAlex 忙線改查 arXiv 時代號也不同，
+    那樣會把論文自己當成「更早就有人做過」的證據。代號、arXiv 編號、標題有一個相同就是它。"""
+    num = lambda s: re.sub(r"v\d+$", "", str(s or "")).lower()  # noqa: E731
+    ax = sources.ARXIV_RE.search(str(meta.get("arxiv") or ""))
+    nums = {x for x in (num(ax.group(1)) if ax else "", num(center.get("arxiv"))) if x}
+    names = {n for n in (starmap.norm(t) for t in (meta.get("title_en"), meta.get("title_zh"), center.get("t"))) if len(n) > 11}
+    return lambda n: n.get("id") == center.get("id") or num(n.get("arxiv")) in nums or num(str(n.get("id"))[1:]) in nums or starmap.norm(n.get("t")) in names
+
+
+def _compare(what: str, claims_from: str, before: str, me, extra: list[dict], ecfg, m, cwd, fix, say, lang, cancel, send) -> dict:
     send({"model": chat_models.label(m), "step": "claims"})
     claims = parse_claims(aistream.ask(ecfg, say(CLAIMS.format(what=what, lang=lang) + claims_from), cwd, cancel, say(SYSTEM)), fix)
     send({"step": "search", "claims": [c["c"] for c in claims], "q": [q for c in claims for q in c["q"]]})
     hits = search([q for c in claims for q in c["q"]], before)
-    nodes, seen = [], {me}
+    nodes, seen = [], set()
     for n in hits[:34] + sorted(extra, key=lambda x: -x["c"])[:14]:
-        if n["id"] not in seen and n.get("abs"):
+        if n["id"] not in seen and n.get("abs") and not (me and me(n)):
             seen.add(n["id"])
             nodes.append(n)
     if not nodes:
@@ -258,6 +275,7 @@ def _compare(what: str, claims_from: str, before: str, me: str, extra: list[dict
 
 
 def new(lib, ws: Workspace, body: dict, cancel, send) -> dict:
+    _readable(ws)
     meta, _code, fix, say = _ctx(ws)
     lang = langs.reply_lang(meta)
     ecfg, m = aistream.engine(body.get("model"), "medium")
@@ -273,7 +291,7 @@ def new(lib, ws: Workspace, body: dict, cancel, send) -> dict:
         date = f"20{ax.group(1)[:2]}-{ax.group(1)[2:4]}-28"
     what = f"{kinds.noun(kinds.of(meta))}《{meta.get('title_en') or meta.get('title_zh') or ''}》的內容"  # i18n-ok 提示詞
     src = "\n\n".join(filter(None, [preread.text(ws, 5000), docmap.full_text(ws, 16000)]))
-    return _compare(what, src, date, (around.get("center") or {}).get("id") or "", around.get("refs") or [], ecfg, m, ws.root, fix, say, lang, cancel, send)
+    return _compare(what, src, date, _itself(meta, around.get("center") or {}), around.get("refs") or [], ecfg, m, ws.root, fix, say, lang, cancel, send)
 
 
 # ---------- 整個領域 ----------
@@ -371,7 +389,7 @@ def ideas(root: Path) -> list[dict]:
 
 
 def _ideas(root: Path, change) -> list[dict]:
-    with dir_lock(paths.lock_dir(Path(root))):
+    with dir_lock(paths.lib_lock(root)):
         items = change(ideas(root))[:60]
         write_json_atomic(Path(root) / "_ideas.json", {"items": items})
     return items
@@ -387,7 +405,7 @@ def idea(handler, lib, body: dict) -> None:
     def work(cancel, send):
         meta, _code, fix, say = _ctx(None)
         ecfg, m = aistream.engine(body.get("model"), "medium")
-        got = _compare("一個還沒做的研究點子", "點子：\n" + text, "", "", [], ecfg, m, lib.root, fix, say, langs.reply_lang(meta), cancel, send)  # i18n-ok 提示詞
+        got = _compare("一個還沒做的研究點子", "點子：\n" + text, "", None, [], ecfg, m, lib.root, fix, say, langs.reply_lang(meta), cancel, send)  # i18n-ok 提示詞
         if cancel.is_set():
             return
         it = {"id": uuid.uuid4().hex[:10], "text": text, "at": now_iso(), "got": got}

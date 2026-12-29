@@ -167,13 +167,26 @@
     root.querySelectorAll("[data-glass]").forEach((el) => apply(el, el.dataset.glass, null, defer));
   }
 
+  /* 已經拿掉的元素：濾鏡和登記一起收掉。搜尋列、面板每開一次就多一份，頁面開著好幾天會越積越多。
+     等一下再收：有些只是暫時拿下來、馬上放回去（放回去時 scan 會再上一次） */
+  let pruneT = 0;
+  function prune() {
+    pruneT = 0;
+    for (const el of Array.from(all)) {
+      if (el.isConnected) continue;
+      const g = live.get(el);
+      if (g) g.destroy();
+      live.delete(el); waiting.delete(el); all.delete(el); unfrost(el);
+      el.classList.remove("lg", "lg-frost", "lg-flat");
+    }
+  }
   function boot() {
     scan(document.body, true);  // 頁面一開就在的那些（頂欄、工具列）：先上毛玻璃，折射閒下來再補，不擋第一個畫面
     // 後來畫出來的：整批看一次就好（innerHTML 一次會進來很多節點）
     let queue = [], timer = 0;
     const flush = () => { timer = 0; const q = queue; queue = []; q.forEach(scan); };
     new MutationObserver((muts) => {
-      for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) queue.push(n);
+      for (const m of muts) { for (const n of m.addedNodes) if (n.nodeType === 1) queue.push(n); if (!pruneT && m.removedNodes.length) pruneT = setTimeout(prune, 2500); }
       if (queue.length && !timer) timer = setTimeout(flush, 16);
     }).observe(document.body, { childList: true, subtree: true });
     // 開合（opacity 0→1）時尺寸沒變、map 還在；主題換了也不用重算。視窗大小變了由模組自己的 ResizeObserver 處理。

@@ -204,13 +204,16 @@ def nice_title(title: str, filename: str = "") -> str:
 def _page_title(path: Path) -> str:
     """第一頁最大的那行字：投影片、講義的標題多半就是它。"""
     try:
-        import pypdfium2 as pdfium
-        doc = pdfium.PdfDocument(str(path))
-        tp = doc[0].get_textpage()
-        n = min(tp.count_chars(), 1500)
-        text, runs = tp.get_text_range(0, n), []
-        for i, ch in enumerate(text[:n]):
-            size = round(pdfium.raw.FPDFText_GetFontSize(tp.raw, i) * 2) / 2
+        from pypdfium2 import raw
+
+        from . import pdfwork
+        with pdfwork.open_pdf(path) as doc:  # 一定要經過這裡：PDFium 不能好幾條執行緒一起用（旁邊正在畫頁面時會整個程式當掉）
+            tp = doc[0].get_textpage()
+            n = min(tp.count_chars(), 1500)
+            text = tp.get_text_range(0, n)
+            sizes = [round(raw.FPDFText_GetFontSize(tp.raw, i) * 2) / 2 for i in range(len(text[:n]))]
+        runs = []
+        for size, ch in zip(sizes, text):
             if ch.isspace():
                 if runs:
                     runs[-1][1] += " "
@@ -219,7 +222,6 @@ def _page_title(path: Path) -> str:
                 runs[-1][1] += ch
             else:
                 runs.append([size, ch])
-        doc.close()
     except Exception:  # noqa: BLE001 —— 加密的、壞的：用檔名
         return ""
     good = [(s, " ".join(t.split())) for s, t in runs if sum(c.isalpha() for c in t) >= 4]

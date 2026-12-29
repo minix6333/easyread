@@ -42,7 +42,7 @@
     if (!q || id !== q.id) return;
     const s = store.all.get(id);
     if (ev === "gone" || (s && s.deleted)) { act("close"); return; }
-    if (ev === "sheet" && s && q.ed && q.ed.getValue() !== s.text && !s._dirty) { q.ed.setValue(s.text); q.shown = s.text; }
+    if (ev === "sheet" && s) q.take();
     dress();
   });
   addEventListener("resize", () => paint());

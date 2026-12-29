@@ -131,6 +131,20 @@ def lock_dir(paper_root: Path) -> Path:
     return out
 
 
+def lib_lock(lib_root: Path) -> Path:
+    """整個文獻庫共用的檔案（論文主題、測驗、研究想法）的寫入鎖放哪裡，理由和 lock_dir 一樣。
+    不能拿文獻庫的根目錄去問 lock_dir：那個看的是「上一層是不是同步資料夾」，會在雲端硬碟的最外層留下一個標記檔。"""
+    root = Path(lib_root)
+    if not is_synced(root):
+        return root
+    out = config.CACHE_DIR / "_library"
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return root
+    return out
+
+
 def device() -> dict:
     """{"id", "name"}：第一次產生，之後都一樣（HOME/device.json）。"""
     global _device

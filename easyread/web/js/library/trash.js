@@ -9,9 +9,10 @@
   const nameOf = (x) => (x.kind === "note" ? x.title || t("未命名筆記") : PR.titles(x).main || x.name);
   const ago = (iso) => { const d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d < 1 ? t("今天") : d < 2 ? t("昨天") : d < 60 ? t("{n} 天前", { n: d }) : new Date(iso).toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW"); };
   async function load() { try { items = (await PR.api("/api/trash")).items; } catch (e) { items = items || []; PR.toast(esc(e.message)); } for (const k of Array.from(pick)) if (!items.some((x) => x.name === k)) pick.delete(k); if (L.view === "trash") L.render(); }
+  const found = () => items.filter((x) => !q || (nameOf(x) + " " + (x.authors || "")).toLowerCase().includes(q.toLowerCase()));  // 搜尋到的
   function render(el) {
     if (!items) { load(); el.innerHTML = PR.skel("row", 8); el._h = ""; return; }
-    const list = items.filter((x) => !q || (nameOf(x) + " " + (x.authors || "")).toLowerCase().includes(q.toLowerCase())), n = pick.size;
+    const list = found(), n = pick.size;
     const h = '<div class="tb"><header><label class="tb-q">' + ic("search") + '<input spellcheck="false" placeholder="' + t("搜尋垃圾桶") + '" value="' + esc(q) + '"></label><span class="grow"></span>' + (n ? '<button type="button" data-tr="restore-many" class="ok">' + ic("restore") + t("還原（{n}）", { n }) + '</button><button type="button" data-tr="purge-many" class="bad">' + ic("trash") + t("永久刪除（{n}）", { n }) + '</button><button type="button" data-tr="none" title="' + t("取消選取") + '">' + ic("x") + "</button>" : items.length ? '<button type="button" data-tr="all">' + ic("checks") + t("全選") + '</button><button type="button" data-tr="empty" class="bad">' + ic("trash") + t("清空") + "</button>" : "") + "</header>" +
       (list.length ? '<div class="tb-g">' + list.map((x) => '<div class="tb-c' + (pick.has(x.name) ? " on" : "") + '" data-name="' + esc(x.name) + '"' + (x.color ? ' data-c="' + esc(x.color) + '"' : "") + '><button type="button" class="tb-k" data-tr="pick">' + ic("check") + "</button><span class=\"tb-i\">" + (x.kind === "note" ? PR.tintIcon(x.icon, x.color, "notes") : PR.icon("pdf")) + "</span><div><b>" + esc(nameOf(x)) + "</b><small>" + esc([x.kind === "note" ? t("筆記") : (x.authors || "").split(",")[0] || t("文件"), ago(x.deleted)].join(" · ")) + '</small></div><span class="tb-a"><button type="button" data-tr="restore" title="' + t("還原") + '">' + ic("restore") + '</button><button type="button" data-tr="purge" title="' + t("永久刪除") + '">' + ic("trash") + "</button></span></div>").join("") + "</div>" : '<div class="empty-state">' + PR.art(q ? "search" : "trash") + '<div class="big">' + (q ? t("沒有找到") : t("垃圾桶是空的")) + "</div></div>") + "</div>";
     if (el._h === h && el.firstChild) return;
@@ -46,7 +47,8 @@
     const b = e.target.closest("[data-tr]"), c = e.target.closest(".tb-c"); if (!b && !c) return;
     e.stopPropagation(); const k = b ? b.dataset.tr : "pick", name = c && c.dataset.name;
     if (k === "pick") { if (pick.has(name)) pick.delete(name); else pick.add(name); return L.render(); }
-    if (k === "all") { items.forEach((x) => pick.add(x.name)); return L.render(); } if (k === "none") { pick.clear(); return L.render(); }
+    if (k === "all") { found().forEach((x) => pick.add(x.name));  // 只選看得到的：搜尋時全選，不會連沒列出來的一起刪掉
+      return L.render(); } if (k === "none") { pick.clear(); return L.render(); }
     if (k === "empty") return act("empty", [], b); if (k === "restore-many") return act("restore", Array.from(pick), b); if (k === "purge-many") return act("purge", Array.from(pick), b);
     act(k, [name], b);
   }, true);

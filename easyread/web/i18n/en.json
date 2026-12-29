@@ -3243,5 +3243,9 @@
  "尚未設定": "Not set up",
  "拖曳 PDF、貼上 arXiv 連結，或按 ⌘V": "Drop a PDF, paste an arXiv link, or press ⌘V",
  "開始閱讀": "Start reading",
- "匯入論文": "Import papers"
+ "匯入論文": "Import papers",
+ "無法加入，已移至稍後閱讀：{msg}": "Could not add it, moved to Read later: {msg}",
+ "網站上的檔案已更新": "The file on the website has been updated",
+ "開啟新版": "Open the new version",
+ "內容過長，無法儲存": "The content is too long to save"
 }

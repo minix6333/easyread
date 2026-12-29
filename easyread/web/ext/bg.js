@@ -35,7 +35,7 @@ Object.assign(api.acts, {
   /* 擴充功能自己的分頁要改用瀏覽器原本的：把這個分頁帶去那份 PDF 的網址，跟 inplace.js 說這一次不要換 */
   async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await goPdf(tab.id, url, "native"); return { ok: !!url }; },
   async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); if (b.set.embed) await nav.embeds(); } return nav.settings(); },
-  clean: async () => { let n = 0; for (const d of await db.all("docs")) if (!d.pending && d.url && (await db.hasPdf(d.id))) { await db.dropPdf(d.id); n++; } return { n }; },  // PDF 檔清掉（打開時照網址再抓），筆記留著
+  clean: async () => { let n = 0; for (const d of await db.all("docs")) if (!db.mustKeep(d) && d.url && (await db.hasPdf(d.id))) { await db.dropPdf(d.id); n++; } return { n }; },  // PDF 檔清掉（打開時照網址再抓），筆記留著。有筆記又還沒進文獻庫的不清：檔案沒了就看不到那些筆記
   async skip(b) { const s = await nav.settings(), h = b.host; await chrome.storage.local.set({ skip: b.on ? [...new Set([...s.skip, h])] : s.skip.filter((x) => x !== h) }); await nav.apply(); return nav.settings(); },
   embed: (b) => nav.allowEmbed(b.host),
   async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）；記著是哪一頁開的，那個視窗裡的 guest.js 才連得回來
@@ -66,6 +66,8 @@ chrome.runtime.onMessage.addListener((m, from, reply) => {
       return {};
     }
     if (m.foli === "known") return known(m.urls);
+    if (m.foli === "form") return { form: !!(from.tab && forms.has(from.tab.id)) };
+    if (m.foli === "try") return docs.start(await docs.keyOf(m.url), m.url, { retry: true }).done.then(() => ({ ok: true }), () => ({ ok: false }));
     if (m.foli === "about") {  // 彈出面板：這一頁是不是論文、看過沒
       const x = new RegExp("^" + self.location.origin + "/read/([^/?#]+)").exec(m.url);
       if (x) { const id = await docs.resolve(x[1]).catch(() => ""), d = id && (await docs.record(id)); return d ? { paper: true, inside: true, url: d.url, title: (d.meta || {}).title_en, state: { where: d.pending ? "pending" : d.where, ratio: d.ratio } } : {}; }
@@ -97,6 +99,9 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (d) => {
   const s = await nav.settings(); if (!s.auto || s.skip.includes(new URL(d.url).hostname.replace(/^www\./, ""))) return;
   const url = d.url.replace(/#.*$/, ""); docs.start(await docs.keyOf(url), url);
 });
+/* 用表單送出才產生的 PDF（報表、收據、有些期刊的下載鈕）：重抓一次不一定還是它，要先試抓，是 PDF 才換成 FOLI */
+const forms = new Map();
+chrome.webNavigation.onCommitted.addListener((d) => { if (d.frameId !== 0) return; if (d.transitionType === "form_submit") forms.set(d.tabId, d.url); else forms.delete(d.tabId); });
 /* 這些連結哪些已經在文獻庫、哪些在瀏覽器裡看過 */
 async function known(urls) {
   const lib = await docs.library(), mine = await docs.recent(), out = {}, byUrl = new Map(mine.map((d) => [sites.same(d.url), d]));
@@ -151,10 +156,11 @@ chrome.alarms.onAlarm.addListener(async () => {
   if (!a) return;
   await docs.flush();
   await docs.catchUp().catch(() => {});
+  await docs.settle().catch(() => {});
   // 程式更新過、把資料夾裡的擴充功能也換新了：沒有開著的閱讀頁時自己重新載入（重新載入會關掉那些分頁）
-  if (a.ext && a.ext !== chrome.runtime.getManifest().version && !(await chrome.tabs.query({ url: chrome.runtime.getURL("*") })).length) chrome.runtime.reload();
+  if (a.ext && a.ext !== chrome.runtime.getManifest().version && !(await self.clients.matchAll({ type: "window", includeUncontrolled: true })).length) chrome.runtime.reload();  // 用 clients 看：閱讀頁多半在 PDF 自己的分頁裡，查分頁的網址看不到
 });
-link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().then(() => docs.catchUp()).then(() => docs.share()).catch(() => {}); });
+link.onChange((on) => { docs.say({ foli: "app", on: !!on }); if (on) docs.flush().then(() => docs.catchUp()).then(() => docs.settle()).then(() => docs.share()).catch(() => {}); });
 nav.embeds().catch(() => {});
 /* 外部 AI 的側邊欄：快捷鍵 Alt+Shift+A 開關（面板自己說它開著沒，page/side.js） */
 const side = new BroadcastChannel("foli-side"), opened = new Set();

@@ -68,9 +68,20 @@ def get(root: Path, eid: str) -> dict:
 
 def _write(root: Path, d: dict) -> dict:
     folder(root).mkdir(parents=True, exist_ok=True)
-    with dir_lock(paths.lock_dir(Path(root))):
+    with dir_lock(paths.lib_lock(root)):
         write_json_atomic(_path(root, d["id"]), d)
     return d
+
+
+def _change(root: Path, eid: str, fn) -> dict:
+    """讀、改、寫在同一把鎖裡：邊寫邊存和提交同時到時，晚寫的那個不會拿舊的內容蓋掉剛改好的分數。fn 回 None 就是不用寫。"""
+    with dir_lock(paths.lib_lock(root)):
+        d = get(root, eid)
+        new = fn(d)
+        if new is None:
+            return d
+        write_json_atomic(_path(root, new["id"]), new)
+    return new
 
 
 def listing(root: Path) -> list[dict]:
@@ -89,7 +100,10 @@ def delete(root: Path, eid: str) -> dict:
 
 def answer(root: Path, eid: str, body: dict) -> dict:
     """存作答（邊寫邊存）。交過卷的要先「再考一次」才能改。"""
-    d = get(root, eid)
+    return _change(root, eid, lambda d: _answered(d, body))
+
+
+def _answered(d: dict, body: dict) -> dict | None:
     if body.get("again"):  # 再考一次：全部重寫，或只留錯的
         if body["again"] == "wrong" and d.get("result"):
             bad = [q for i, q in enumerate(d["items"]) if (d["result"].get(str(i)) or {}).get("s", 0) < 1]
@@ -97,15 +111,15 @@ def answer(root: Path, eid: str, body: dict) -> dict:
                 d = {**d, "id": _new(), "created": now_iso(), "items": bad, "title": _again(d.get("title") or "")}
         for k in ("answers", "result", "score", "graded", "secs"):
             d.pop(k, None)
-        return _write(root, d)
-    if d.get("graded"):
         return d
+    if d.get("graded"):
+        return None
     got = body.get("answers")
     if isinstance(got, dict):
         d["answers"] = {str(k): v for k, v in got.items() if str(k).isdigit() and int(k) < len(d["items"]) and isinstance(v, (int, bool, str, list))}
     if isinstance(body.get("secs"), (int, float)):
         d["secs"] = int(max(0, min(86400, body["secs"])))
-    return _write(root, d)
+    return d
 
 
 def _again(title: str) -> str:
@@ -174,7 +188,8 @@ def parse(text: str, docs: list[tuple[str, str, int]], fix) -> tuple[str, list[d
             if not _s(a, 1200):
                 continue
             q.update(a=fix(_s(a, 1200)), pts=[fix(_s(p, 80)) for p in r.get("pts") or [] if _s(p, 80)][:5])
-        did, pages = by.get(str(r.get("d") or "").strip().upper()[:1], (docs[0][1], docs[0][2])) if docs else ("", 0)
+        tag = re.search(r"(?<![A-Z])[A-Z](?![A-Z])", str(r.get("d") or "").upper())  # 有時會寫成「資料 B」「(B)」
+        did, pages = by.get(tag.group(0) if tag else "", (docs[0][1], docs[0][2])) if docs else ("", 0)
         q["d"] = did
         if isinstance(r.get("p"), int) and 1 <= r["p"] <= pages:
             q["p"] = r["p"]
@@ -188,6 +203,9 @@ def make(lib, body: dict, cancel, send) -> None:
     spaces = [w for w in (lib.ws(i) for i in ids) if w]
     if not spaces:
         raise ValueError(tr("找不到這份文件"))
+    spaces = [w for w in spaces if sum(len(t) for t in docmap.page_texts(w)) >= 200]  # 掃描的抽不到字：只給標題的話，AI 會自己編題目
+    if not spaces:
+        raise ValueError(tr("無法擷取這份文件的文字"))
     meta = (spaces[0].load("paper") or {}).get("meta") or {}
     code = langs.reply_code(meta)
     fix = tw.to_tw if tw.is_tw(code) else (lambda s: s)
@@ -266,8 +284,8 @@ def grade(lib, eid: str, body: dict, cancel, send) -> None:
         if len(got) < len(shorts):
             raise ValueError(tr("簡答題批改未完成，請重新提交"))
         result.update({str(i): v for i, v in got.items()})
-    d.update(result=result, graded=now_iso(), score=round(sum(v["s"] for v in result.values()) / max(1, len(d["items"])) * 100))
-    send({"done": True, "data": _write(root, d)})
+    score = round(sum(v["s"] for v in result.values()) / max(1, len(d["items"])) * 100)
+    send({"done": True, "data": _change(root, eid, lambda cur: {**cur, "answers": ans, "result": result, "graded": now_iso(), "score": score})})
 
 
 def handle_post(handler, lib, parts: list[str], body: dict) -> None:

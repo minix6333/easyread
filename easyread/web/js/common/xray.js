@@ -25,8 +25,9 @@
     if (el || (PR.store && PR.store.mode === "static")) return;
     S = { doc: o.doc, title: o.title || "", tab: o.tab || PR.ls.get("foli-xray-tab", "see"), d: {}, run: {}, idea: false };
     shell(TABS.map(([k, i, l]) => '<button type="button" data-xt="' + k + '" title="' + l + '" aria-label="' + l + '">' + PR.icon(i) + "</button>").join(""));
-    try { const [d, m] = await Promise.all([PR.api("/api/p/" + S.doc + "/xray"), PR.api("/api/p/" + S.doc + "/memo"), PR.mathReady ? PR.mathReady() : 0]); if (!el) return; S.d = d; S.memo = m; } catch (e) { if (el) PR.toast(esc(e.message)); }
-    if (el) go(S.tab, true);
+    const mine = S;  // 還沒讀回來就關掉、換一篇打開：上一篇的結果不要放進這一篇
+    try { const [d, m] = await Promise.all([PR.api("/api/p/" + S.doc + "/xray"), PR.api("/api/p/" + S.doc + "/memo"), PR.mathReady ? PR.mathReady() : 0]); if (S !== mine) return; S.d = d; S.memo = m; } catch (e) { if (S !== mine) return; PR.toast(esc(e.message)); }
+    go(S.tab, true);
   };
   function shell(tabs) {
     el = PR.el("div", { id: "xray", class: "xr", role: "dialog", "aria-modal": "true", "aria-label": t("論文分析") }, '<header class="xr-h"><b>' + esc(S.title) + '</b><nav class="xr-t"><i></i>' + tabs + '</nav><span class="grow"></span><button type="button" data-xr="redo" title="' + t("重新分析") + '" hidden>' + PR.icon("redo") + '</button><button type="button" class="x" data-xr="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button></header><div class="xr-s"><div class="xr-p"></div></div>');
@@ -59,7 +60,7 @@
   /* ---------- 看懂 ---------- */
   const page = (p) => (p ? '<button type="button" class="pg" data-xp="' + p + '">p.' + p + "</button>" : "");
   function see(d, fresh) {
-    const num = (n) => (Number.isInteger(n) ? n : +n.toFixed(2));
+    const num = (n) => +(+n).toPrecision(6);  // 照原來的位數：0.912 → 0.914 四捨五入成兩位就看不出差別了
     pane().innerHTML = '<section class="xv"><h1>' + PR.md(d.one) + "</h1>" + "</section>" +
       '<section class="xf"><div class="xf-h"><div class="seg xf-s"><button type="button" data-xw="old">' + t("既有方法") + '</button><button type="button" data-xw="now" class="on">' + t("本篇方法") + '</button></div><p class="xf-w"></p></div><div class="xf-b"></div></section>' +
       '<section class="xk"><div class="xk-k"><b>' + t("關鍵原因") + "</b><p>" + PR.md(d.key) + "</p></div>" + (d.got.length ? '<div class="xk-g">' + d.got.map((g) => { const hi = Math.max(Math.abs(g.from), Math.abs(g.to)) || 1, good = g.up ? g.to >= g.from : g.to <= g.from; return '<div class="xg-r"><span>' + esc(g.t) + page(g.p) + '</span><div class="xg-t"><i class="a" style="--w:' + (Math.abs(g.from) / hi * 100).toFixed(1) + '%"></i><i class="b' + (good ? "" : " no") + '" style="--w:' + (Math.abs(g.to) / hi * 100).toFixed(1) + '%"></i></div><b><small>' + num(g.from) + "</small>" + PR.icon("next", "sm") + num(g.to) + "<small>" + esc(g.unit || "") + "</small></b></div>"; }).join("") + "</div>" : "") + (d.cost.length ? '<div class="xk-c"><b>' + t("限制") + "</b><ul>" + d.cost.map((c) => "<li>" + PR.md(c) + "</li>").join("") + "</ul></div>" : "") + "</section>" +

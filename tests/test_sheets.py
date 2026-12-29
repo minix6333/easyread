@@ -105,5 +105,24 @@ class Sheets(unittest.TestCase):
         self.assertEqual(len({a, b, sheets.version(self.root)}), 3)
 
 
+    def test_one_unreadable_file_does_not_hide_the_rest(self):
+        """雲端硬碟還沒下載好、寫到一半的一張：只跳過那一張，存新的時候也不把它蓋掉。"""
+        self.new("aaaa1111bbbb", "- [ ] 好的那張")
+        self.new("cccc2222dddd", "會壞掉的")
+        bad = sheets.folder(self.root) / "cccc2222dddd.json"
+        bad.write_text('{"text": "寫到一', encoding="utf-8")
+        self.assertEqual([s["id"] for s in sheets.listing(self.root)], ["aaaa1111bbbb"])
+        self.assertEqual(len(sheets.todos(self.root)), 1)
+        sheets.save(self.root, {"id": "cccc2222dddd", "text": "重新寫的"})
+        self.assertEqual(sheets.get(self.root, "cccc2222dddd")["text"], "重新寫的")
+        self.assertEqual(len(list(sheets.folder(self.root).glob("cccc2222dddd.broken-*.json"))), 1)
+
+    def test_long_text_is_kept_or_refused_never_cut(self):
+        self.new("aaaa1111bbbb", "字" * 100_000)
+        self.assertEqual(len(sheets.get(self.root, "aaaa1111bbbb")["text"]), 100_000)
+        with self.assertRaises(ValueError):
+            sheets.save(self.root, {"id": "aaaa1111bbbb", "text": "字" * (sheets.MAX_TEXT + 1)})
+
+
 if __name__ == "__main__":
     unittest.main()

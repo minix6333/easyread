@@ -12,17 +12,19 @@ from __future__ import annotations
 import re
 import shutil
 import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from . import clips, notes
 from .i18n import tr
+from .log import log
 from .store import now_iso, read_json, write_json_atomic
 
 DIR = "_sheets"
 KEEP_DAYS = 30
-MAX_TEXT = 60_000
+MAX_TEXT = 400_000
 STYLES = ("", "plain", "ruled", "grid", "dots", "legal", "kraft", "slate", "blueprint", "foil", "vellum", "receipt")
 _ID = re.compile(r"[a-z0-9]{8,20}")
 _TIME = re.compile(r"\d{1,2}:\d\d")
@@ -72,8 +74,17 @@ def _clean(s: dict) -> dict:
     return out
 
 
+def _read(p: Path):
+    """一張壞掉、讀不到（雲端硬碟還沒下載好、寫到一半）只跳過那一張，不要讓整疊、搜尋、主頁都打不開。"""
+    try:
+        return read_json(p)
+    except (ValueError, OSError) as e:
+        log.warning("快速記事：讀不了 %s（%s）", p.name, e)  # i18n-ok 記錄
+        return None
+
+
 def _load(p: Path) -> dict | None:
-    d = read_json(p)
+    d = _read(p)
     if not isinstance(d, dict):
         return None
     d["id"] = p.stem
@@ -86,7 +97,9 @@ def _adopt_conflicts(base: Path) -> None:
         m = re.match(r"([a-z0-9]{8,20})[^a-z0-9].*$", p.stem)
         if not m or _ID.fullmatch(p.stem):
             continue
-        d, own = read_json(p), base / f"{m.group(1)}.json"
+        d, own = _read(p), base / f"{m.group(1)}.json"
+        if d is None:
+            continue
         if isinstance(d, dict):
             now = _load(own) if own.exists() else None
             if str(d.get("text") or "").strip() and (not now or now["text"] != str(d.get("text") or "")):
@@ -144,11 +157,15 @@ def get(root: Path, sid: str) -> dict | None:
 def save(root: Path, s: dict, base: str | None = None) -> dict:
     """存一張（沒有就新的）。base：前端手上那一份的 updated；和現在的不一樣，而且內容也不同，代表別處先改過了——
     那一份另外變成一張新的（回傳的 other），這一張照前端的存。"""
+    if len(str(s.get("text") or "")) > MAX_TEXT:  # 不能默默切掉後面
+        raise ValueError(tr("內容過長，無法儲存"))
     s = _clean(s)
     p = _path(root, s["id"])
     with _lock:
         p.parent.mkdir(parents=True, exist_ok=True)
         old, other = _load(p) if p.exists() else None, None
+        if p.exists() and old is None:  # 原本那份讀不了：先留著再寫，之後還救得回來
+            p.replace(p.with_name(f"{p.stem}.broken-{int(time.time())}.json"))
         if old and base is not None and old["updated"] != base and old["text"].strip() and old["text"] != s["text"]:
             other = _clean({**old, "id": uuid4().hex[:12], "r": max(-40, min(40, old["r"] + 7)), "x": min(1, max(0, old["x"]) + .04), "y": min(1, max(0, old["y"]) + .04)})
             write_json_atomic(folder(root) / f"{other['id']}.json", other)

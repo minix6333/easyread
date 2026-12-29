@@ -168,7 +168,7 @@
   document.addEventListener("input", (e) => { const a = el && e.target.dataset && e.target.dataset.xa; if (a == null || !el.contains(e.target)) return; PR.autosize(e.target); set(+a, e.target.value); bar(); });
   document.addEventListener("focusin", (e) => { const a = el && S.d && e.target.dataset && e.target.dataset.xa; if (a != null && a !== undefined && +a !== S.at) { S.at = +a; el.querySelectorAll(".xq").forEach((x) => x.classList.toggle("at", +x.dataset.q === +a)); bar(); } });
   document.addEventListener("keydown", (e) => {
-    if (!el || document.querySelector(".confirm")) return;
+    if (!el || document.querySelector(".confirm") || e.isComposing || e.keyCode === 229) return;  // 注音還在選字：Enter 是選字，不是送出
     const ta = e.target.matches && e.target.matches("textarea, input");
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (ta) e.target.blur(); else close(); return; }
     if (!S.d && e.key === "Enter" && ta) { e.preventDefault(); make(); return; }

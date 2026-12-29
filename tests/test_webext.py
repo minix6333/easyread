@@ -1,8 +1,10 @@
 """瀏覽器擴充功能和程式之間（webext.py、extbuild.py）。  python -m unittest tests.test_webext"""
 import base64
 import json
+import os
 import re
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
@@ -121,7 +123,8 @@ class WebExt(unittest.TestCase):
     def test_old_guests_are_swept_and_other_folders_left_alone(self):
         self.guest()
         webext.recent_save([{"id": self.pid, "url": "https://x.org/a.pdf"}])
-        write_json_atomic(webext.folder() / self.pid / "item.json", {"last_opened": "2026-01-01T00:00:00+08:00"})
+        for f in (webext.folder() / self.pid).rglob("*"):  # 看的是最後動過檔案的時間，不是第一次用 AI 的時間
+            os.utime(f, (time.time() - 60 * 86400,) * 2)
         self.assertEqual(webext.sweep(), 1)
         self.assertFalse((webext.folder() / self.pid).exists())
         self.assertTrue((webext.folder() / "recent.json").exists() and (webext.folder() / "thumbs").is_dir())
@@ -209,6 +212,60 @@ class Updating(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in dest.rglob("*") if p.is_file()), ["b.js", "manifest.json"])
             self.assertEqual(dest.stat().st_ino, ino)  # Chrome 記的是這個資料夾
             self.assertEqual(read_json(dest / "manifest.json"), {"v": 2})
+
+
+class AfterReview(unittest.TestCase):
+    """審查找到的：加入文獻庫時少帶東西、天天在用的被清掉、別的網站寫得進設定頁。"""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.home = mock.patch.object(config, "HOME", self.tmp / "home")
+        self.home.start()
+        self.lib = Library(self.tmp / "lib")
+        self.lib.guests = webext.folder()
+        self.app = types.SimpleNamespace(lib=self.lib, location=types.SimpleNamespace(status="idle"), jobs=mock.Mock(), web_added={})
+        self.data = pdf_bytes(self.tmp)
+        self.pid = sha256_bytes(self.data)[:12]
+
+    def tearDown(self):
+        self.home.stop()
+
+    def test_everything_made_for_it_comes_along(self):
+        webext.open_guest(self.lib, self.data, "a.pdf", {})
+        g = webext.folder() / self.pid
+        for name in ("xray.json", "memo.json", "tour.json", "guide.json", "something-new.json"):
+            write_json_atomic(g / name, {"from": "guest"})
+        (g / "supp").mkdir()
+        (g / "supp" / "appendix.pdf").write_bytes(b"%PDF-x")
+        (g / "clips").mkdir(exist_ok=True)
+        (g / "clips" / "u-1.png").write_bytes(b"png")
+        webext.add(self.app, self.pid, {})
+        own = self.lib.own(self.pid).root
+        for rel in ("xray.json", "memo.json", "tour.json", "guide.json", "something-new.json", "supp/appendix.pdf", "clips/u-1.png"):
+            self.assertTrue((own / rel).is_file(), rel)
+        self.assertFalse(g.exists())
+
+    def test_recently_used_is_not_swept(self):
+        webext.open_guest(self.lib, self.data, "a.pdf", {})
+        g = webext.folder() / self.pid
+        old = time.time() - 60 * 86400
+        for f in g.rglob("*"):
+            os.utime(f, (old, old))
+        write_json_atomic(g / "item.json", {"last_opened": "2020-01-01T00:00:00+08:00"})
+        os.utime(g / "item.json", (old, old))
+        write_json_atomic(g / "chat.json", {"threads": []})  # 今天還在問
+        self.assertEqual(webext.sweep(), 0)
+        os.utime(g / "chat.json", (old, old))
+        self.assertEqual((webext.sweep(), g.exists()), (1, False))
+
+    def test_only_known_browsers_are_remembered(self):
+        webext.seen.clear()
+        webext.note_seen("2.1.0.18", "<img src=x onerror=alert(1)>")
+        webext.note_seen("<b>", "Chrome")
+        self.assertEqual(webext.seen, {})
+        webext.note_seen("2.1.0.18", "Edge")
+        self.assertEqual((webext.seen["browser"], webext.status()["browser"]), ("Edge", "Edge"))
+        webext.seen.clear()
 
 
 if __name__ == "__main__":

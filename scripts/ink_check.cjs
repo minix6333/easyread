@@ -35,7 +35,7 @@ app.whenReady().then(async () => {
   wc.debugger.attach("1.3"); await wc.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
   await wc.loadURL(base + "/read/" + doc).catch(() => {}); await until("window.PR&&PR.pageNodes&&PR.pageNodes().length&&PR.renderInk&&PR.myNotes", "文件"); await sleep(1800);  // 它會先回到上次讀的地方，等它停下來再翻頁
   for (let i = 0; i < 8; i++) { await js(`PR.openPage(${P},null,{instant:true});1`); await sleep(500); if ((await js("PR.pdfPage()")) === P) break; }
-  await sleep(500);
+  await js("PR.noteView()!=='flags'&&PR.setNoteView('flags');1"); await sleep(700);  // 看法可能停在卡片
   const had = new Set(await js("PR.myNotes().map(n=>n.id)"));
   const mine = async () => (await js("PR.myNotes().map(n=>({id:n.id,page:n.page,kind:n.kind,body:n.body||'',ink:PR.isInk(n),k:(n.ink||[]).map(s=>s.t+(s.k?':'+s.k:'')),box:(n.ui||{}).box||null}))")).filter((n) => !had.has(n.id));
   const inks = async () => (await mine()).filter((n) => n.ink), strokes = async () => (await inks()).flatMap((n) => n.k), one = async (id) => (await mine()).find((n) => n.id === id);

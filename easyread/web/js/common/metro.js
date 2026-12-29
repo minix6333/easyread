@@ -22,7 +22,7 @@
     for (let it = 0; it < 6; it++) { let ok = true; for (const ids of seq) for (let k = 1; k < ids.length; k++) { const a = st[ids[k - 1]], b = st[ids[k]], need = Math.abs(b.y - a.y) + (b.y === a.y ? 0 : 54), lack = need - (b.x - a.x); if (lack > 0) { ok = false; const from = b.x; for (const s of Object.values(st)) if (s.x >= from) s.x += lack; for (const y of ys) if (X[y] >= from) X[y] += lack; } } if (ok) break; }
     const max = Math.max(...Object.values(st).map((s) => s.x));
     const lines = seq.map((ids, i) => { const pts = ids.map((id) => [st[id].x, st[id].y]), r = row[i] * GAP; const a = pts[0], b = pts[pts.length - 1]; return { i, y: r, pts: [[Math.min(a[0] - 64, a[0]), r]].concat(a[1] !== r ? [[a[0] - 40, r]] : [], pts, [[b[0] + 58, b[1] === r ? r : r]]).filter((p, k, all) => !k || p[0] !== all[k - 1][0] || p[1] !== all[k - 1][1]) }; });
-    return { w: max, h: (f.lines.length - 1) * GAP, st: Object.values(st), lines, years: ys.map((y) => ({ y, x: X[y] })) };
+    return { w: max, h: (f.lines.length - 1) * GAP, st: Object.values(st), lines, years: ys.filter((y) => y > 0 && y < 9999).map((y) => ({ y, x: X[y] })) };  // 不知道年份的（0、9999）只用來排位置，不標
   };
   PR.metroPath = function (pts, r) {
     r = r || 16; const P = [pts[0]];

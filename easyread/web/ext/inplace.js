@@ -61,11 +61,17 @@
       b.append(box); chip = box;
     });
   }
-  chrome.storage.local.get(["auto", "skip", "chips", "once", "face"]).then((s) => {
+  const form = Promise.race([say({ foli: "form" }), new Promise((r) => setTimeout(r, 400))]).then((r) => !!(r && r.form));  // 這份是表單送出來的嗎
+  chrome.storage.local.get(["auto", "skip", "chips", "once", "face"]).then(async (s) => {
     const once = s.once && s.once.url === here() && Date.now() - s.once.at < 90000 ? s.once.how : "", mine = session() === here();
     if (once) chrome.storage.local.remove("once");
     const go = once === "foli" || (once !== "native" && !mine && s.auto !== false && !(s.skip || []).includes(host));
     if (once === "native") session(here());
+    if (go && once !== "foli" && (await form)) {  // 先看得到瀏覽器原本的；照網址抓得到同一份 PDF 才換
+      root.style.visibility = "";
+      const r = await say({ foli: "try", url: here() });
+      if (!r || !r.ok) { if (s.chips !== false) button(); return; }
+    }
     if (go) take(s.face); else if (s.chips !== false || mine) button();
     root.style.visibility = "";
   }, () => { root.style.visibility = ""; });

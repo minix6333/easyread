@@ -35,7 +35,7 @@
     if (el) return;
     el = PR.el("div", { id: "stars", role: "dialog", "aria-modal": "true", "aria-label": t("引用關係") }, '<canvas></canvas><div class="st-top"><button type="button" data-st="back" title="' + t("上一篇") + '" hidden>' + PR.icon("back") + '</button><b></b><span class="st-f"></span></div><button type="button" class="st-x" data-st="x" title="' + t("关闭") + '">' + PR.icon("x") + '</button><aside class="st-c"></aside><i class="orb busy st-w"></i><span class="st-tip"></span>');
     document.body.append(el); document.body.classList.add("stars-on");
-    S = { hist: [], off: new Set(), only: false, nodes: [], v: { x: 0, y: 0, k: 1 }, to: null, hot: null, pick: null, t0: 0, raf: 0, dust: [], doc: o.doc, seq: 0 };
+    S = { hist: [], off: new Set(), only: false, nodes: [], v: { x: 0, y: 0, k: 1 }, to: null, hot: null, pick: null, t0: 0, raf: 0, dust: [], doc: o.doc, seq: 0, shift: 0 };
     for (let i = 0; i < 260; i++) S.dust.push([Math.random(), Math.random(), 0.4 + Math.random() * 1.3, Math.random()]);
     size(); requestAnimationFrame(() => el && el.classList.add("on"));
     go("/api/p/" + o.doc + "/stars", o.title);
@@ -60,8 +60,10 @@
   function size() { const c = el.querySelector("canvas"), d = Math.min(2, devicePixelRatio || 1); S.W = el.clientWidth; S.H = el.clientHeight; c.width = S.W * d; c.height = S.H * d; S.g = c.getContext("2d"); S.g.setTransform(d, 0, 0, d, 0, 0); }
   const kick = () => { if (el && !S.raf) S.raf = requestAnimationFrame(draw); };
   const ease = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
+  const away = () => { try { return !!(window.frameElement && window.frameElement.classList.contains("hidden")); } catch (e) { return false; } };  // 這個分頁在背景
   function draw(now) {
     if (!el) return; S.raf = 0;
+    if (away()) { setTimeout(kick, 700); return; }  // 看不到就不畫
     const g = S.g, { W, H, v } = S, dark = document.documentElement.dataset.theme === "dark", C = { me: col("--acc-b"), ref: col("--acc-a"), cite: col("--acc-c"), near: dark ? "#9aa3b8" : "#8a91a3", lib: col("--accent"), ink: col("--ink") };
     if (S.to) { const f = still() ? 1 : 0.14; for (const k of ["x", "y", "k"]) v[k] += (S.to[k] - v[k]) * f; if (Math.abs(S.to.x - v.x) + Math.abs(S.to.y - v.y) < 0.3 && Math.abs(S.to.k - v.k) < 0.002) { Object.assign(v, S.to); S.to = null; } }
     g.clearRect(0, 0, W, H);

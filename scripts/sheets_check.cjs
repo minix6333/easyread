@@ -27,7 +27,7 @@ app.whenReady().then(async () => {
   const type = async (s) => { for (const c of s) { if (c.charCodeAt(0) < 128) wc.sendInputEvent({ type: "char", keyCode: c }); else await wc.insertText(c); await sleep(12); } await sleep(100); };
   /* 這張紙上看得到、沒被別張蓋住的一點 */
   const spot = (id) => D(`(()=>{const e=document.querySelector('.sh[data-id="${id}"]'),r=e.getBoundingClientRect();for(let j=1;j<12;j++)for(let i=1;i<12;i++){const x=r.left+r.width*i/12,y=r.top+r.height*j/12;if(x<8||y<8||x>innerWidth-8||y>innerHeight-90)continue;const h=document.elementFromPoint(x,y);if(h&&h.closest('.sh')===e&&!h.closest('.bk-mark'))return{x,y}}return null})()`);
-  const tap = async (id) => { const q = await spot(id); if (!q) return check("點得到 " + id, false); mouse("mouseMove", q.x, q.y); mouse("mouseDown", q.x, q.y); await sleep(20); mouse("mouseUp", q.x, q.y); await settled(); };
+  const tap = async (id) => { const q = await spot(id); if (!q) return check("點得到 " + id, false); mouse("mouseMove", q.x, q.y); mouse("mouseDown", q.x, q.y); await sleep(20); mouse("mouseUp", q.x, q.y); for (let i = 0; i < 40 && (await act()) !== id; i++) await sleep(50); await settled(); };  // 放開的那一下要等頁面收到，不然後面的按鈕會按在還沒換過去的時候
   const pos = (q) => D(`(()=>{const e=document.querySelector(${JSON.stringify(q)});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}})()`);
   const settled = () => until(D, "PR.desk.state().on&&PR.desk.state().mode==='dom'", "紙停下來"), list = async () => (await J("/api/sheets")).items, get = async (id) => (await list()).find((s) => s.id === id), CMD = process.platform === "darwin" ? ["meta"] : ["control"];
   const text = (id) => D(`(PR.sheets.store.all.get('${id}')||{}).text`), act = () => D("PR.desk.state().act"), closed = () => until(js, "!PR.sheets1.isOpen()", "收好");
@@ -42,6 +42,7 @@ app.whenReady().then(async () => {
   check("還沒做的待辦列在主頁", await F("(async()=>{for(let i=0;i<40;i++){if(/第一件/.test((document.querySelector('.w-todo')||{}).textContent||''))return true;await new Promise(r=>setTimeout(r,100))}return PR.lib.allTodos().some(t=>t.text==='第一件')})()"));
 
   step = "散開"; await F("document.querySelector('.stk').click();1"); await until(D, "window.PR&&PR.desk&&PR.desk.state().on", "打開"); await settled();
+  await until(D, `['${A}','${B}','${C}'].every(id=>document.querySelector('.sh[data-id="'+id+'"]'))`, "剛從伺服器加的那三張"); await settled();
   check("用顯示卡畫飛的紙", await D("PR.desk.state().gl")); check("每張都在桌上看得到", await D(`['${A}','${B}','${C}'].every(id=>{const r=document.querySelector('.sh[data-id="'+id+'"]').getBoundingClientRect();return r.right>40&&r.left<innerWidth-40&&r.bottom>40&&r.top<innerHeight-40})`));
   check("整個 App 淡出去", (await when(() => js("getComputedStyle(document.querySelector('#frames')).opacity"), (v) => +v < 0.02, 3000)) < 0.02); check("游標已經在紙裡", await D("!!document.activeElement.closest('.sh.on')"));
 

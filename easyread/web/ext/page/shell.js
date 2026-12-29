@@ -9,9 +9,13 @@
   fr.src = "/read/" + encodeURIComponent(key) + "?in=1" + location.hash;
   box.append(fr);
   const win = () => fr.contentWindow, inner = () => (win() && win().PR) || null, pid = () => (inner() && inner().pid) || key;
-  const up = (m) => { if (held) window.parent.postMessage(m, "*"); };  // 對外面那一頁（inplace.js 會看來源是不是擴充功能）
+  /* 對外面那一頁說話（inplace.js 會看來源是不是擴充功能）。標題只說給 PDF 自己那個網站聽：別的網站也能把這一頁嵌進去，
+     那樣它就能叫擴充功能帶著登入去開別處的 PDF，再把標題聽走 */
+  const host = held && location.ancestorOrigins ? location.ancestorOrigins[0] || "" : "";
+  let title = "", ours = false;
+  const up = (m) => { if (held && (ours || m.foli !== "title")) window.parent.postMessage(m, m.foli === "title" ? host : "*"); };
   up({ foli: "hello" });
-  let title = "";
+  if (held) fetch("/api/ext/info?key=" + encodeURIComponent(key)).then((r) => r.json()).then((d) => { ours = (d.urls || []).some((u) => { try { return new URL(u).origin === host; } catch (e) { return false; } }); if (ours && title) up({ foli: "title", title }); }).catch(() => {});
   const newTab = (url) => window.open(url, "_blank", "noopener");
   /* 連到別的地方：別的論文在新分頁用擴充功能開（文獻庫裡的也行，內容向程式要），筆記、文獻庫帶去程式 */
   function open(url) {

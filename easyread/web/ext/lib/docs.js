@@ -23,15 +23,15 @@ export async function keyOf(url) {
 /* 開始抓一個網址（已經在抓、抓過就用那一次）。滑過連結時就先叫一次，點下去的時候多半已經抓好了 */
 export function start(key, url, opts) {
   const had = jobs.get(key);
-  if (had && !(had.error && opts && opts.retry)) return had;
+  if (had && !(had.error && opts && opts.retry)) { if (had.id) db.get("kv", "url:" + key).then((kv) => kv && kv.id && fresher(key, url, kv)).catch(() => {}); return had; }
   const job = { key, url, got: 0, total: 0, id: "", error: null, at: Date.now() };
   job.done = (async () => {
     const kv = (await db.get("kv", "url:" + key)) || {};
-    if (kv.id && (await db.hasPdf(kv.id))) { job.id = kv.id; return job.id; }
-    const { bytes, meta } = await download(job, url);
+    if (kv.id && (await db.hasPdf(kv.id))) { job.id = kv.id; fresher(key, url, kv); return job.id; }
+    const { bytes, meta, mark } = await download(job, url);
     const id = (await sha("SHA-256", bytes)).slice(0, 12);
     await db.savePdf(id, bytes);
-    await db.put("kv", "url:" + key, { url, id });
+    await db.put("kv", "url:" + key, { url, id, mark, asked: Date.now() });
     await touch(id, url, meta, bytes);
     job.id = id;
     return id;
@@ -42,6 +42,35 @@ export function start(key, url, opts) {
   return job;
 }
 export const jobOf = (key) => jobs.get(key);
+/* 網站上的檔案有沒有換過，看這三樣（有哪個比哪個；都沒有就當作沒換） */
+const markOf = (r) => ({ tag: (r.headers.get("ETag") || "").replace(/^W\//, ""), mod: r.headers.get("Last-Modified") || "", len: r.headers.get("Content-Encoding") ? 0 : +r.headers.get("Content-Length") || 0 });
+export const sameMark = (a, b) => (a.tag && b.tag ? a.tag === b.tag : a.mod && b.mod ? a.mod === b.mod : a.len && b.len ? a.len === b.len : true);
+/* 改用新版：之後這個網址就開新的 */
+export async function switchTo(id) {
+  const rec = await db.get("docs", id), next = rec && rec.newer;
+  if (!next) return "";
+  for (const u of rec.urls || [rec.url]) { const k = await keyOf(u), kv = await db.get("kv", "url:" + k); if (kv) { await db.put("kv", "url:" + k, Object.assign({}, kv, { id: next })); jobs.delete(k); } }
+  return next;
+}
+/* 看過的網址先開手上那一份（馬上看得到），背後問網站有沒有換過檔案（arXiv 出新版、老師換了講義）。十分鐘內問過就不問。
+   真的換了就先抓好，跟開著的閱讀頁說一聲，要不要換由人決定；舊的那一份和上面的筆記都還在 */
+async function fresher(key, url, kv) {
+  if (Date.now() - (kv.asked || 0) < 600000) return;
+  try {
+    await db.put("kv", "url:" + key, Object.assign({}, kv, { asked: Date.now() }));
+    const r = await fetch(url, { method: "HEAD", credentials: "include", cache: "no-store", signal: AbortSignal.timeout(12000) });
+    if (!r.ok || !/pdf|octet-stream/i.test(r.headers.get("Content-Type") || "")) return;
+    const now = markOf(r), rec = await db.get("docs", kv.id), old = kv.mark || { len: (rec && rec.size) || 0 };
+    if (sameMark(old, now)) return void (await db.put("kv", "url:" + key, Object.assign({}, kv, { mark: now, asked: Date.now() })));
+    const got = await download({ key: "", got: 0, total: 0 }, url), id = (await sha("SHA-256", got.bytes)).slice(0, 12);
+    const noted = id !== kv.id && ((await db.get("docs", kv.id)) || {}).notes > 0;  // 舊的那一份畫過線、寫過筆記：這個網址還是開舊的，要換新版由人按，不然會以為筆記不見了
+    if (id !== kv.id) { await db.savePdf(id, got.bytes); await touch(id, url, got.meta, got.bytes); await update(kv.id, (d) => { d.newer = id; }); }
+    await db.put("kv", "url:" + key, { url, id: noted ? kv.id : id, mark: got.mark, asked: Date.now() });
+    if (id === kv.id) return;
+    if (!noted) jobs.delete(key);
+    say({ foli: "newer", id: kv.id });
+  } catch (e) { /* 問不到、要登入：照用手上的 */ }
+}
 class FetchError extends Error { constructor(code, msg, more) { super(msg || code); this.code = code; Object.assign(this, more || {}); } }
 async function download(job, url, hop) {
   let r;
@@ -66,7 +95,7 @@ async function download(job, url, hop) {
   const bytes = join(parts, n);
   if (!magic(bytes)) throw new FetchError("format");
   say({ foli: "progress", key: job.key, got: n, total: n });
-  return { bytes, meta: hints.get(sites.same(url)) || {} };
+  return { bytes, meta: hints.get(sites.same(url)) || {}, mark: markOf(r) };
 }
 const magic = (b) => { for (let i = 0; i < Math.min(b.length - 4, 1024); i++) if (b[i] === 37 && b[i + 1] === 80 && b[i + 2] === 68 && b[i + 3] === 70) return true; return false; };
 function join(parts, n) { if (parts.length === 1) return parts[0]; const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
@@ -84,7 +113,7 @@ async function touch(id, url, meta, bytes) {
 const FIELDS = ["title_en", "authors", "abstract_en", "year", "date", "venue", "arxiv", "doi", "url", "kind"];
 const clean = (m) => Object.fromEntries(FIELDS.filter((k) => m && m[k]).map((k) => [k, String(m[k]).replace(/\s+/g, " ").trim().slice(0, 6000)]));
 export const record = (id) => db.get("docs", id);
-export async function update(id, fn) { const d = await db.get("docs", id); if (!d) return null; fn(d); await db.put("docs", id, d); return d; }
+export const update = (id, fn) => db.change("docs", id, fn);
 
 /* 網址裡的那一段（u… 代號，或真的編號）→ 真的編號。還在抓就等 */
 export async function resolve(name) {
@@ -98,17 +127,25 @@ export async function resolve(name) {
 /* 打開（引擎那一份）。PDF 太久沒看被丟掉了：照網址再抓一次 */
 export async function open(id) {
   const rec = await db.get("docs", id);
-  return pdf.open(id, async () => {
-    let b = await db.loadPdf(id);
-    if (!b && rec && rec.url) {
-      const got = await download({ key: "", url: rec.url }, rec.url);
-      if ((await sha("SHA-256", got.bytes)).slice(0, 12) !== id) throw new FetchError("changed");  // 網站上換成新的一版了
-      b = got.bytes;
-      await db.savePdf(id, b);
-    }
-    if (!b) throw new FetchError("gone");
-    return b;
-  }, rec && rec.password);
+  return pdf.open(id, () => bytesOf(id), rec && rec.password);
+}
+/* PDF 本身。瀏覽器裡的丟掉了（太久沒看、清除過）：FOLI 那邊有就向它拿，沒有才照網址再抓一次 */
+async function bytesOf(id) {
+  let b = await db.loadPdf(id);
+  if (b) return b;
+  const rec = await db.get("docs", id), right = async (x) => (await sha("SHA-256", x)).slice(0, 12) === id;
+  if (await link.hello()) {
+    const w = await link.json("/api/web/doc?id=" + id).catch(() => null), r = w && w.where ? await link.call("/p/" + id + "/source.pdf").catch(() => null) : null;
+    if (r && r.ok) { const x = new Uint8Array(await r.arrayBuffer()); if (await right(x)) b = x; }
+  }
+  if (!b && rec && rec.url) {
+    const got = await download({ key: "", url: rec.url }, rec.url);
+    if (!(await right(got.bytes))) throw new FetchError("changed");  // 網站上換成新的一版了
+    b = got.bytes;
+  }
+  if (!b) throw new FetchError("gone");
+  await db.savePdf(id, b);
+  return b;
 }
 
 /* ---------- 標題、作者、摘要 ---------- */
@@ -164,7 +201,7 @@ export function asOps(r) {
   const ops = [];
   for (const n of Object.values((r || {}).notes || {})) ops.push(n.deleted ? { op: "note_del", id: n.id, at: n.updated } : { op: "note", note: n, at: n.updated });
   for (const [p, v] of Object.entries((r || {}).page_notes || {})) ops.push(Object.assign({ op: "page_note", page: +p, body: v.body || "", at: v.at }, v.star ? { star: true } : {}));
-  if (((r || {}).paper_note || {}).body) ops.push({ op: "paper_note", body: r.paper_note.body, at: r.paper_note.at });
+  if (((r || {}).paper_note || {}).at) ops.push({ op: "paper_note", body: r.paper_note.body || "", at: r.paper_note.at });  // 清空了也要送：不然那邊的舊內容會一直在
   if (((r || {}).progress || {}).at) ops.push(Object.assign({ op: "progress" }, r.progress));
   return ops;
 }
@@ -186,7 +223,7 @@ export async function whereIs(id, force) {
   if (!(await link.hello(force))) return { where: (rec && rec.where) || "", on: false };
   const w = await link.json("/api/web/doc?id=" + id).catch(() => null);
   if (!w) return { where: (rec && rec.where) || "", on: false };
-  if (rec && rec.where !== w.where) await update(id, (d) => { d.where = w.where; });
+  if (rec && rec.where !== w.where) await update(id, (d) => { d.where = w.where; if (!w.where) delete d.sent; });  // 那邊刪掉了：貼過去的圖也不在了，之後要重送
   return { where: w.where, on: true, versions: w.versions, tags: w.tags };
 }
 /* 把程式那邊比較新的筆記合進來；這邊有、那邊沒有的送過去。回有沒有變 */
@@ -205,11 +242,28 @@ export async function align(id, versions) {
 /* 送過去之後，程式那邊的版本變了。中間沒有別人寫過（寫之前就是我們看過的那一版）才算看過新的；不然忘掉，下次對齊會再整份看一次。
    （以前直接當作看過：在瀏覽器裡一捲動就送一次進度，程式那邊剛寫的筆記就這樣被跳過，一直不出現。） */
 function knew(id, r) { if (r && r.after && r.before === seen.get(id)) seen.set(id, r.after); else seen.delete(id); }
-/* 剛改的送過去；送不到就先記著，下次連上時 align 會補 */
+/* 剛改的送過去；送不到就記著（unsent），FOLI 一開就補（settle），不用等下次打開這份 PDF */
 export async function push(id, ops) {
   const rec = await db.get("docs", id);
-  if (!rec || !rec.where || !(await link.hello())) return;
-  try { knew(id, await link.json("/api/p/" + id + "/ops", { ops, client: "web" })); } catch (e) { seen.delete(id); }
+  if (!rec || !rec.where) return;
+  try {
+    if (!(await link.hello())) throw new link.Off();
+    knew(id, await link.json("/api/p/" + id + "/ops", { ops, client: "web" }));
+  } catch (e) { seen.delete(id); await later(id); }
+}
+export const later = (id) => update(id, (d) => { d.unsent = true; });
+/* FOLI 沒開的時候畫的線、寫的筆記、貼的圖：連上之後一份一份補過去 */
+export async function settle() {
+  let n = 0;
+  for (const d of (await db.all("docs")).filter((x) => x.unsent && x.where)) {
+    const w = await whereIs(d.id);
+    if (!w.on) break;
+    try {
+      if (w.where) { await sendClips(d.id); seen.delete(d.id); await align(d.id, w.versions); n++; }
+      await update(d.id, (x) => { delete x.unsent; });
+    } catch (e) { /* 下一輪再試 */ }
+  }
+  return n;
 }
 const b64 = (o) => { const s = new TextEncoder().encode(JSON.stringify(o)); let t = ""; for (const x of s) t += String.fromCharCode(x); return btoa(t); };
 const metaOf = (rec) => Object.assign({}, rec.meta, { source_url: rec.url });
@@ -222,7 +276,7 @@ export function give(id) {
     const w = await whereIs(id);
     if (!w.on) throw new link.Off();
     if (!w.where) {
-      const rec = await db.get("docs", id), bytes = await db.loadPdf(id);
+      const rec = await db.get("docs", id), bytes = await bytesOf(id);
       const r = await link.call("/api/web/open?name=" + encodeURIComponent(sites.fileName(rec.url, rec.meta)), { method: "POST", headers: { "Content-Type": "application/pdf", "X-Foli-Meta": b64(metaOf(rec)) }, body: bytes });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "HTTP " + r.status);
@@ -240,7 +294,7 @@ export function give(id) {
 }
 /* 貼進筆記的圖也要過去：名字由程式那邊定，筆記裡的網址跟著換 */
 async function sendClips(id) {
-  const names = (await db.keys("clips")).filter((k) => String(k).startsWith(id + "/clips/"));
+  const had = new Set(((await db.get("docs", id)) || {}).sent || []), names = (await db.keys("clips")).filter((k) => String(k).startsWith(id + "/clips/") && !String(k).startsWith(id + "/clips/x-") && !had.has(k.slice(id.length + 1)));  // x-：給外部 AI 看的，不是筆記裡的
   if (!names.length) return;
   const map = {};
   for (const k of names) {
@@ -254,6 +308,7 @@ async function sendClips(id) {
   for (const x of Object.values(r.page_notes || {})) if (x.body && swap(x.body) !== x.body) { x.body = swap(x.body); n++; }
   for (const [a, b] of Object.entries(map)) if (a !== b) await db.put("clips", id + "/" + b, await db.get("clips", id + "/" + a));
   if (n) { r.rev++; await saveReader(id, r); }
+  await update(id, (d) => { d.sent = [...new Set([...(d.sent || []), ...Object.keys(map), ...Object.values(map)])].slice(-600); });
 }
 
 /* 加入文獻庫。程式沒開：先記著，連上了自動加（bg.js 的鬧鐘、打開擴充功能時） */
@@ -268,26 +323,28 @@ export async function add(id, opts) {
   const now = await db.get("docs", id), w = await whereIs(id);
   let r;
   if (!w.where) {
-    const bytes = await db.loadPdf(id);
+    const bytes = await bytesOf(id);
     r = await (await link.call("/api/web/open?name=" + encodeURIComponent(sites.fileName(now.url, now.meta)), { method: "POST", headers: { "Content-Type": "application/pdf", "X-Foli-Meta": b64(metaOf(now)) }, body: bytes })).json();
     if (r.error) throw new Error(r.error);
     await update(id, (x) => { x.where = r.where; });
     await sendClips(id);
   }
   r = await link.json("/api/web/add", { id, tags, meta: metaOf(now), kind: now.kind || "", name: sites.fileName(now.url, now.meta), reader: await reader(id) });
-  await update(id, (d) => { d.where = r.where; d.pending = false; d.inLibrary = Date.now(); delete d.wantTags; });
+  await update(id, (d) => { d.where = r.where; d.pending = false; d.inLibrary = Date.now(); delete d.wantTags; delete d.failed; delete d.tries; delete d.tried; });
   seen.delete(id);
   await align(id, r.versions).catch(() => {});
   known.at = 0;
   say({ foli: "where", id, where: r.where, fresh: r.new, tags });
   return r;
 }
-/* 上次程式沒開、記著要加的 */
-export async function flush() {
-  const wait = (await db.all("docs")).filter((d) => d.pending);
+/* 上次程式沒開、記著要加的。加不成的留在佇列裡、記著原因（清單上看得到）：試過幾次之後改成半小時一次，不會自己放棄 */
+let flushing = null;
+export const flush = () => flushing || (flushing = flushNow().finally(() => { flushing = null; }));  // 連上的那一刻有好幾處會叫：同一批不要加兩次
+async function flushNow() {
+  const wait = (await db.all("docs")).filter((d) => d.pending && !((d.tries || 0) > 5 && Date.now() - (d.tried || 0) < 1800e3));
   if (!wait.length || !(await link.hello(true))) return 0;
   let n = 0;
-  for (const d of wait) { try { await add(d.id); n++; } catch (e) { await update(d.id, (x) => { x.tries = (x.tries || 0) + 1; if (x.tries > 5) x.pending = false; }); } }
+  for (const d of wait) { try { const r = await add(d.id); if (!r.pending) n++; } catch (e) { await update(d.id, (x) => { x.tries = (x.tries || 0) + 1; x.tried = Date.now(); x.failed = String(e.message || e).slice(0, 200); }); } }
   return n;
 }
 /* 文獻庫裡有哪些（網頁上的連結旁邊標出來）：一分鐘問一次 */
@@ -323,10 +380,13 @@ export async function catchUp() {
   for (const d of await db.all("docs")) if (lib.has(d.id) && d.where !== "library") { const w = await whereIs(d.id); if (w.where === "library") { seen.delete(d.id); await align(d.id, w.versions).catch(() => {}); say({ foli: "where", id: d.id, where: "library" }); } }
 }
 export async function recent() {
-  return (await db.all("docs")).filter((d) => d.opened).sort((a, b) => (b.opened || 0) - (a.opened || 0)).map((d) => ({ id: d.id, title: (d.meta || {}).title_en || "", authors: (d.meta || {}).authors || "", year: (d.meta || {}).year || "", venue: (d.meta || {}).venue || "", url: d.url, opened: d.opened, page: d.page || 1, pages: d.pages || 0, ratio: d.ratio || 0, notes: d.notes || 0, where: d.where || "", pending: !!d.pending, w: d.w || 612, h: d.h || 792 }));
+  return (await db.all("docs")).filter((d) => d.opened).sort((a, b) => (b.opened || 0) - (a.opened || 0)).map((d) => ({ id: d.id, title: (d.meta || {}).title_en || "", authors: (d.meta || {}).authors || "", year: (d.meta || {}).year || "", venue: (d.meta || {}).venue || "", url: d.url, opened: d.opened, page: d.page || 1, pages: d.pages || 0, ratio: d.ratio || 0, notes: d.notes || 0, where: d.where || "", failed: (d.pending && d.failed) || "", pending: !!d.pending, w: d.w || 612, h: d.h || 792 }));
 }
 export async function forget(id) {
   const d = await db.get("docs", id);
+  if (d && d.where === "guest" && (await link.hello())) await link.json("/api/web/forget", { id }).catch(() => {});  // FOLI 那邊為了 AI 暫存的那一份也不要了：留著的話，再打開時刪掉的筆記又回來
+  for (const [k, j] of jobs) if (j.id === id) jobs.delete(k);  // 還記著「抓好了」的話，再打開同一個網址會找不到檔案
+  seen.delete(id);
   await db.del("docs", id); await db.del("readers", id); await db.dropPdf(id);
   for (const k of await db.keys("clips")) if (String(k).startsWith(id + "/")) await db.del("clips", k);
   cache.delete(id); pdf.close(id);

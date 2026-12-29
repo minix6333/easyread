@@ -45,7 +45,7 @@ def load(root: Path) -> dict:
 
 
 def _save(root: Path, change) -> dict:
-    with dir_lock(paths.lock_dir(Path(root))):
+    with dir_lock(paths.lib_lock(root)):
         d = load(root)
         change(d)
         if len(d["gone"]) > KEEP_GONE:
@@ -196,11 +196,15 @@ def view(lib, fresh: bool = False) -> dict:
 def change(lib, body: dict) -> dict:
     op, now = body.get("op"), int(time.time())
     pid = str(body.get("id") or (body.get("item") or {}).get("id") or "")
-    if op != "topics" and not sources.ARXIV_RE.fullmatch(pid):
+    if op not in ("topics", "topic") and not sources.ARXIV_RE.fullmatch(pid):
         raise ValueError(tr("找不到這篇論文"))
 
     def do(d):
-        if op == "topics":
+        if op == "topic":  # 加一個、拿掉一個。還沒自己選過主題時，畫面上用的是建議的那幾個（using）：從那裡開始改
+            one = re.sub(r"\s+", " ", str(body.get("topic") or "")).strip()[:60]
+            have = d["topics"] or [x for x in body.get("using") or [] if isinstance(x, str) and x.strip()]
+            d["topics"] = [x for x in have if x != one][:12] if body.get("off") else list(dict.fromkeys([*have, one]))[:12] if one else have[:12]
+        elif op == "topics":
             if isinstance(body.get("topics"), list):
                 d["topics"] = list(dict.fromkeys(re.sub(r"\s+", " ", x).strip()[:60] for x in body["topics"] if isinstance(x, str) and x.strip()))[:12]
             if isinstance(body.get("cats"), list):

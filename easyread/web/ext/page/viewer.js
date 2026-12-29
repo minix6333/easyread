@@ -76,6 +76,7 @@
     add.title = map[2];
     add.innerHTML = '<i class="xt-ic">' + (map[0] === "spin" ? '<i class="spin"></i>' : ic(map[0])) + '</i><span class="xt-tx">' + map[1] + "</span>";
   }
+  let told = false;
   async function refresh(force) {
     const r = await api("info", { key: key(), force: !!force }).catch(() => null);
     if (!r || r.error) return;
@@ -83,6 +84,10 @@
     X.where = r.where;
     state(r.where === "library" ? "library" : r.pending ? "pending" : "");
     gate(r.on);
+    if (r.newer && !told) {  // 網站上換過檔案了：舊的那一份和上面的筆記都還在，要不要換由人決定
+      told = true;
+      PR.toast(t("網站上的檔案已更新"), { label: t("開啟新版"), fn: async () => { const d = await api("switch", { id: r.id }); if (d.id) window.parent.location.href = "/read/" + d.id; } }, 12000);
+    }
   }
   X.refresh = refresh;
 
@@ -193,6 +198,7 @@
     if (m.id && m.id !== PR.pid) return;
     if (m.foli === "meta") return title(m.meta);
     if (m.foli === "remote") return PR.poll && PR.poll();
+    if (m.foli === "newer") return refresh();
     if (m.foli === "where") { const was = info && info.pending; return refresh().then(() => { if (was && info && info.where === "library") { if (PR.burst) PR.burst(add); PR.toast(t("已加入文獻庫（含筆記）"), { label: t("在 FOLI 開啟"), fn: () => openApp(key()) }, 6000); } }); }  // 先記著的那一份，FOLI 打開後加進去了
     if (m.foli === "app") { gate(m.on); if (m.on) refresh(true); }
   };

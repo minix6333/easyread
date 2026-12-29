@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import aijson, aistream, chat, clips, closeup, docmap, gallery, notes
+from . import aijson, aistream, chat, clips, closeup, docmap, gallery, notes, pdfwork
 from .i18n import tr
 from .log import log
 from .store import Workspace
@@ -109,9 +109,10 @@ def make(lib, ws: Workspace, body: dict, cancel, send) -> None:
     fill, fix = closeup._fill(ws, 1), closeup._fix(ws)
     send({"step": "read", "model": m.get("label") or m.get("model") or ""})
     figs = [dict(g) for g in gallery.items(ws) if len(g.get("rect") or []) == 4][:22]
+    ratio = _ratio(ws) if figs else 1.35
     for g in figs:
         x0, y0, x1, y1 = g["rect"]
-        g["aspect"] = (x1 - x0) / max(.01, (y1 - y0) * _ratio(ws))
+        g["aspect"] = (x1 - x0) / max(.01, (y1 - y0) * ratio)
     text = MAKE.format(n=n if n in SIZES else 12, **{k: fill[k] for k in ("noun", "title", "lang")})
     if figs:
         text += "\n可使用的圖表：\n" + "\n".join(f"{chr(65 + i)}：第 {g['page']} 頁，{(g.get('label') or '')} {(g.get('title') or '')[:150]}" for i, g in enumerate(figs)) + "\n"  # i18n-ok 提示詞
@@ -153,10 +154,8 @@ def make(lib, ws: Workspace, body: dict, cancel, send) -> None:
 def _ratio(ws: Workspace) -> float:
     """頁面的高／寬：圖的框是照頁寬、頁高各自算的，要乘回去才知道橫的還是直的。"""
     try:
-        import pypdfium2 as pdfium
-        doc = pdfium.PdfDocument(str(Path(ws.root) / "source.pdf"))
-        w, h = doc[0].get_size()
-        doc.close()
+        with pdfwork.open_pdf(Path(ws.root) / "source.pdf") as doc:  # 一定要經過這裡：PDFium 不能好幾條執行緒一起用，會整個程式當掉
+            w, h = doc[0].get_size()
         return h / max(1, w)
     except Exception:  # noqa: BLE001
         return 1.35

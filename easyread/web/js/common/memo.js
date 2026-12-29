@@ -8,18 +8,20 @@
   if (!PR.$ || !document.body) return;
   const t = PR.t, esc = PR.esc, still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let X = null;  // {box, S, ctrl, t0}
-  PR.memoLeave = () => { if (X && X.ctrl) X.ctrl.abort(); X = null; };
+  /* 寫到一半去看別的分頁、關掉面板：留著，回來接著寫 */
+  const keep = (doc, text) => PR.ls.set("foli-recall", text ? { doc, text } : null), kept = (doc) => { const d = PR.ls.get("foli-recall", null); return d && d.doc === doc ? d.text : ""; };
+  PR.memoLeave = () => { if (!X) return; if (X.ctrl) X.ctrl.abort(); const ta = X.box.querySelector(".mc-m textarea"); if (ta && ta.value.trim()) keep(X.S.doc, ta.value); X = null; };
   const cover = (S) => "/p/" + S.doc + "/cover.webp", ring = (r) => '<svg class="mr" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" style="stroke-dasharray:' + Math.round(r * 100) + ' 200"/></svg>';
   PR.memoPane = async function (box, S) {
     X = { box, S, ctrl: null }; if (!S.memo) { try { S.memo = await PR.api("/api/p/" + S.doc + "/memo"); } catch (e) { PR.toast(esc(e.message)); return; } if (!X || X.S !== S) return; }
     const m = S.memo, r = m.last ? PR.memoLeft(m.S, m.last) : 0, v = m.last ? PR.memoVivid(r) : 0;
     box.innerHTML = '<section class="xm2"><div class="mc-l"><div class="mc-c" style="--v:' + v.toFixed(2) + '"><img src="' + cover(S) + '" alt=""><i></i></div>' + (m.last ? '<div class="mc-r">' + ring(r) + "<b>" + Math.round(r * 100) + "<small>%</small></b></div><p>" + t("上次複習：{when}", { when: esc(PR.relTime(m.last)) }) + "</p>" : "<p>" + t("尚未複習") + "</p>") + (m.log && m.log.length > 1 ? '<div class="mc-h" title="' + t("複習紀錄") + '">' + m.log.map((x) => '<i style="--s:' + x.s + '"></i>').join("") + "</div>" : "") + '</div><div class="mc-m"><h2>' + t("寫下記得的重點") + '</h2><textarea spellcheck="false" maxlength="4000" placeholder="' + t("問題、方法、結果、限制") + '"></textarea><footer><span class="grow"></span><button type="button" class="btn accent" data-mm="go">' + PR.icon("l-brain", "sm") + t("比對") + "</button></footer></div></section>";
-    const ta = box.querySelector("textarea"); ta.focus({ preventScroll: true });
+    const ta = box.querySelector("textarea"); ta.value = kept(S.doc); ta.focus({ preventScroll: true });
   };
   async function go() {
     const { box, S } = X, ta = box.querySelector("textarea"), text = ta.value.trim(), mine = X; if (text.length < 4) return PR.toast(t("請先輸入內容"));
     X.ctrl = new AbortController(); const b = box.querySelector('[data-mm="go"]'); b.disabled = true; b.innerHTML = '<i class="orb busy"></i>' + t("比對中"); ta.readOnly = true;
-    try { const d = await PR.aiJob("/api/p/" + S.doc + "/memo", { text }, { signal: X.ctrl.signal, on: (e) => { if (X === mine && e.step === "read") b.lastChild.textContent = t("分析論文中"); } }); if (X !== mine) return; S.memo = d; done(d, text); PR.emit && PR.emit("memo", { doc: S.doc, d }); if (PR.lib && PR.lib.loadMemos) PR.lib.loadMemos(); }
+    try { const d = await PR.aiJob("/api/p/" + S.doc + "/memo", { text }, { signal: X.ctrl.signal, on: (e) => { if (X === mine && e.step === "read") b.lastChild.textContent = t("分析論文中"); } }); if (X !== mine) return; S.memo = d; keep(S.doc, ""); done(d, text); PR.emit && PR.emit("memo", { doc: S.doc, d }); if (PR.lib && PR.lib.loadMemos) PR.lib.loadMemos(); }
     catch (e) { if (X !== mine || e.name === "AbortError") return; b.disabled = false; b.innerHTML = PR.icon("l-brain", "sm") + t("比對"); ta.readOnly = false; PR.toast(esc(e.message)); }
   }
   /* 對完：五塊一塊一塊翻過來，封面的顏色跟著回來 */
