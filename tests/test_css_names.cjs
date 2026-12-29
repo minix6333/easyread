@@ -2,7 +2,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 
 const DIR = path.join(__dirname, "..", "easyread", "web", "css");
-const NEW = ["atlas.css", "stats.css", "closeup.css", "exam.css", "stars.css", "radar.css", "xray.css", "sheets.css", "side.css"];
+const NEW = ["atlas.css", "stats.css", "notebook.css", "closeup.css", "exam.css", "stars.css", "radar.css", "xray.css", "sheets.css", "side.css"];
 const EXT = path.join(__dirname, "..", "easyread", "web", "ext", "page");
 const SHARED = new Set(["bar-side", "lib", "side-grip", "srow", "list"]);  // 本來就是在改同一個元件的
 

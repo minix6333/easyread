@@ -6,12 +6,19 @@
   const pad = (n) => String(n).padStart(2, "0"), dkey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const set = (el, h) => { if (el._h !== h || !el.firstChild) { el._h = h; el.innerHTML = h; } };
 
-  /* ---------- 要做的 ---------- */
+  /* ---------- 待辦 ----------
+     有期限的是一排票根（左邊是日期，完成時從齒孔撕開）；沒有期限的照來源分成一張一張紙，勾掉時一筆劃過去。第一張是空白的，直接打字新增。 */
+  const PEN = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 8" preserveAspectRatio="none"><path d="M1 5C30 2 52 6.500 84 4.200S140 2.400 199 4.600" fill="none" stroke="#2b3550" stroke-width="1.700" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>');
+  const line = (x) => '<button type="button" class="td-c" data-h="tick" title="' + t("已完成") + '">' + ic("check") + '</button><a href="' + esc(x.url) + '"' + (x.paper ? ' data-paper="' + x.paper + '"' : "") + (x.sheet ? ' data-sheet="' + x.sheet + '"' : "") + "><b>" + esc(x.text.replace(/\*\*|==|`/g, "")) + "</b>";
   function todos(el) {
-    if (!L.homeData()) L.loadHome();
-    const all = L.allTodos(), now = dkey(new Date()), wk = dkey(new Date(Date.now() + 6 * 864e5)), gs = [[t("已逾期"), "late", all.filter((x) => x.due && x.due < now)], [t("今天"), "now", all.filter((x) => x.due === now)], [t("這一週"), "", all.filter((x) => x.due > now && x.due <= wk)], [t("之後"), "", all.filter((x) => x.due > wk)], [t("沒有期限"), "", all.filter((x) => !x.due)]].filter((g) => g[2].length);
-    set(el, '<div class="tp">' + (gs.length ? gs.map((g) => '<section class="' + g[1] + '"><h3>' + g[0] + "<em>" + g[2].length + '</em></h3><div class="tds">' + g[2].map(L.todoRow).join("") + "</div></section>").join("") : '<div class="empty-state">' + PR.art("cup") + '<div class="big">' + t("沒有待辦事項") + '</div><div class="es-hint">' + t("沒有待辦事項") + "</div></div>") + "</div>");
+    if (!L.homeData()) L.loadHome(); el.style.setProperty("--pen", 'url("' + PEN + '")');
+    const all = L.allTodos(), now = dkey(new Date()), soon = dkey(new Date(Date.now() + 2 * 864e5)), due = all.filter((x) => x.due), by = new Map(), wd = (d) => new Date(d + "T00:00").toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { weekday: "short" });
+    all.filter((x) => !x.due).forEach((x) => { const k = x.note || x.paper || x.sheet; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    const tick = due.map((x, i) => '<div class="td tkt' + (x.due < now ? " late" : x.due === now ? " now" : x.due <= soon ? " soon" : "") + '" data-k="' + esc(x.k) + '" style="--r:' + ((i * 7) % 5 - 2) * 0.35 + 'deg"><span class="tkt-d"><b>' + +x.due.slice(8) + "</b><small>" + t("{n} 月", { n: +x.due.slice(5, 7) }) + " " + esc(wd(x.due)) + "</small></span>" + line(x) + "<small>" + esc(x.from) + "</small></a></div>").join("");
+    const sheets = Array.from(by.values()).map((g, i) => { const x = g[0], ico = x.note ? PR.tintIcon(x.icon, x.color, "notes") : ic(x.paper ? "book" : "sheets"); return '<article class="tdp-s" style="--r:' + ((i * 11) % 7 - 3) * 0.22 + 'deg"><header>' + ico + "<span>" + esc(x.from.replace(/ · p\.\d+$/, "")) + "</span><em>" + g.length + "</em></header>" + g.map((y) => '<div class="td" data-k="' + esc(y.k) + '">' + line(y) + "</a></div>").join("") + "</article>"; }).join("");
+    set(el, '<div class="tdp">' + (tick ? '<div class="tdp-t">' + tick + "</div>" : "") + '<div class="tdp-m"><article class="tdp-s new"><form class="tdp-q">' + ic("plus") + '<input spellcheck="false" autocomplete="off" maxlength="200" placeholder="' + t("新增待辦") + '"></form></article>' + sheets + "</div></div>");
   }
+  $("#list").addEventListener("submit", async (e) => { const f = e.target.closest(".tdp-q"); if (!f) return; e.preventDefault(); const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return; inp.value = ""; try { await L.capture("[] " + v); const i = $(".tdp-q input"); if (i) i.focus(); } catch (err) { inp.value = v; PR.toast(esc(err.message)); } });
 
   /* ---------- 統計 ---------- */
   const hm = (s) => (s >= 3600 ? [(s / 3600).toFixed(s >= 36000 ? 0 : 1).replace(/\.0$/, ""), t("小時")] : [String(Math.round(s / 60)), t("分鐘")]);
@@ -53,7 +60,7 @@
   L.noteTagsHtml = function () {
     const m = new Map(); for (const n of L.notes) for (const x of n.tags || []) { const k = x.toLowerCase(); m.set(k, [(m.get(k) || [x, 0])[0], (m.get(k) || [x, 0])[1] + 1]); }
     if (L.noteTag && !m.has(L.noteTag)) L.noteTag = "";
-    return '<div class="nf">' + (m.size ? Array.from(m.entries()).sort((a, b) => b[1][1] - a[1][1]).slice(0, 18).map(([k, v]) => '<button type="button" data-ntag="' + esc(k) + '" class="' + (L.noteTag === k ? "on" : "") + '">#' + esc(v[0]) + "<em>" + v[1] + "</em></button>").join("") : "") + '<span class="grow"></span><button type="button" data-ngraph>' + ic("graph") + t("關聯圖") + "</button></div>";
+    return '<div class="nf">' + (m.size ? Array.from(m.entries()).sort((a, b) => b[1][1] - a[1][1]).slice(0, 18).map(([k, v]) => '<button type="button" data-ntag="' + esc(k) + '" class="' + (L.noteTag === k ? "on" : "") + '">#' + esc(v[0]) + "<em>" + v[1] + "</em></button>").join("") : "") + '<span class="grow"></span><button type="button" data-ngraph title="' + t("關聯圖") + '" aria-label="' + t("關聯圖") + '">' + ic("graph") + "</button></div>";
   };
   box.addEventListener("click", (e) => { const b = e.target.closest("[data-ntag]"), g = e.target.closest("[data-ngraph]"); if (g) { e.stopPropagation(); return PR.openGraph({}); } if (b) { e.stopPropagation(); L.noteTag = L.noteTag === b.dataset.ntag ? "" : b.dataset.ntag; L.render(); } });
 })(window.PR);

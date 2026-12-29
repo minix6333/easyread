@@ -167,25 +167,15 @@ body.presenting { overflow: hidden; }
 .wall.leaving .wl-p:not(.at), .wall.leaving .wl-hd { opacity: 0; transition: opacity .2s; }
 
 /* ============ 四、工具盤 ============ */
-#toolkit { position: fixed; z-index: 420; width: 372px; padding: 12px; border-radius: 26px; background: var(--pop-bg); -webkit-backdrop-filter: saturate(170%) blur(34px); backdrop-filter: saturate(170%) blur(34px); box-shadow: var(--hi), var(--pop-shadow, 0 30px 70px -20px rgba(0, 0, 0, .7)), 0 0 0 .5px var(--line); opacity: 0; transform: scale(.86) translateY(-10px); filter: blur(6px); transition: opacity .18s, transform .34s cubic-bezier(.22, 1.25, .36, 1), filter .22s; }
-#toolkit.open { opacity: 1; transform: none; filter: none; }
-.tk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tk-t { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; height: 78px; border-radius: 18px; color: var(--ink-2); background: var(--ctl-bg, var(--row-hover)); box-shadow: inset 0 0 0 .5px var(--line), var(--hi); font: 500 12px var(--ui); overflow: hidden; transition: background .16s, color .16s, box-shadow .16s, transform .2s var(--out); }
-#toolkit.open .tk-t { animation: tk-in .4s calc(var(--i) * 14ms) cubic-bezier(.22, 1.2, .36, 1) backwards; }
+#toolkit { position: fixed; z-index: 420; width: max-content; padding: 13px 13px 12px; border-radius: 26px; background: var(--pop-bg); -webkit-backdrop-filter: saturate(170%) blur(34px); backdrop-filter: saturate(170%) blur(34px); box-shadow: var(--hi), var(--pop-shadow, 0 30px 70px -20px rgba(0, 0, 0, .7)), 0 0 0 .5px var(--line); opacity: 0; transform: scale(.9) translateY(-8px); transition: opacity .16s, transform .34s var(--spring, cubic-bezier(.22, 1.2, .36, 1)); }
+#toolkit.open { opacity: 1; transform: none; }
+.tk-grid { display: grid; gap: 7px; } .tk-g { display: flex; gap: 3px; padding-bottom: 7px; } .tk-g + .tk-g { padding-top: 7px; border-top: 1px solid var(--rule); } .tk-g:last-child { padding-bottom: 0; }
+.tk-t { --k: 1; --up: 0px; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--ink-2); transition: background .15s, color .15s; } .tk-t svg.i { width: 23px; height: 23px; transform: translateY(var(--up)) scale(var(--k)); transition: transform .16s ease-out; }
+#toolkit.open .tk-t { animation: tk-in .42s calc(var(--i) * 11ms) cubic-bezier(.22, 1.3, .36, 1) backwards; }
 @keyframes tk-in { from { opacity: 0; transform: scale(.7) translateY(-12px); } }
-.tk-t.big { grid-column: span 2; flex-direction: row; justify-content: flex-start; gap: 12px; height: 62px; padding: 0 14px; font-size: 14px; }
-.tk-t .ic { display: grid; place-items: center; width: 26px; height: 26px; }
-.tk-t.big .ic { width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.tk-t svg.i { width: 21px; height: 21px; }
-.tk-t kbd { position: absolute; right: 8px; top: 7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px; display: grid; place-items: center; font: 600 10px var(--mono); color: var(--ink-3); background: color-mix(in srgb, var(--ink) 8%, transparent); border: 0; box-shadow: none; opacity: .0; transition: opacity .14s; }
-.tk-t.big kbd { top: 50%; right: 12px; translate: 0 -50%; }
-#toolkit:hover .tk-t kbd, .tk-t.at kbd { opacity: 1; }
-.tk-t:hover, .tk-t.at { color: var(--ink); background: var(--ctl-hover, var(--row-on)); }
-.tk-t.at { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.tk-t:active { transform: scale(.95); }
-.tk-t.on { color: var(--metal-ink); background: var(--metal); box-shadow: var(--metal-edge); }
-.tk-t.on kbd { color: var(--metal-ink); }
-.tk-t.on .ic { background: transparent; }
+.tk-t:hover, .tk-t.at { color: var(--ink); background: var(--ctl-hover, var(--row-on)); } .tk-t.at { box-shadow: inset 0 0 0 1.5px var(--accent); } .tk-t:active svg.i { transform: scale(.86); }
+.tk-t.on { color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); --ic: currentColor; --ic-h: currentColor; }
+.tk-n { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 26px; margin: 8px 6px 0; font: 620 13.5px var(--ui); color: var(--ink); } .tk-n kbd { min-width: 20px; height: 20px; padding: 0 6px; border: 0; border-radius: 6px; display: grid; place-items: center; font: 620 11px var(--mono); color: var(--ink-2); background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: none; }
 .tk-sl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .tk-s { min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 16px; color: var(--ink-3); background: var(--ctl-bg, var(--row-hover)); box-shadow: inset 0 0 0 .5px var(--line), var(--hi); }
 .tk-s input.look-range { flex: 1; min-width: 0; width: 0; }

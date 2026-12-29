@@ -43,6 +43,7 @@
       offset: rect && rect.top >= bounds.top && rect.bottom <= bounds.bottom ? rect.top - bounds.top : null,
     });
   }
+  L.readerUrl = (id) => readerUrl(id);
   L.openReader = (id) => { PR.navigate ? PR.navigate(readerUrl(id)) : (location.href = readerUrl(id)); };  // 在外殼裡：開成分頁（frame-bridge.js）
   function prepareReaderLink(e) {
     const link = e.target.closest("a[href]");

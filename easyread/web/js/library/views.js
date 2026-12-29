@@ -135,21 +135,6 @@
       if (v.dataset.v === "cat") return PR.menu(v, L.catMenuItems(id), { align: "left" });
     }
   }, true);
-  /* 封面上左右移動：翻頁看 */
-  let sc = null;
-  box.addEventListener("pointermove", (e) => {
-    const cv = e.target.closest && e.target.closest(".gc .cv"), id = cv && cv.closest(".row").dataset.id, it = id && L.byId(id);
-    if (sc && (!it || sc.id !== id)) { const s = sc; sc = null; clearTimeout(s.t); if (s.img) s.img.src = s.src; if (s.bar) s.bar.remove(); s.cv.classList.remove("scrub"); }
-    if (!it || !it.thumb || (it.pages || 0) < 2 || it.cover_custom || e.buttons) return;
-    const r = cv.getBoundingClientRect(), n = Math.min(it.pages, Math.floor((e.clientX - r.left) / r.width * it.pages) + 1);
-    if (!sc) { const img = cv.querySelector("img"); if (!img) return; sc = { id, cv, img, src: img.src, n: 0, x: e.clientX }; return; }
-    if (!sc.on) { if (Math.abs(e.clientX - sc.x) < 9) return; sc.on = true; cv.classList.add("scrub"); sc.bar = PR.el("span", { class: "cv-n" }); cv.append(sc.bar); }
-    if (n === sc.n) return;
-    sc.n = n; sc.bar.textContent = n + " / " + it.pages; sc.bar.style.setProperty("--p", n / it.pages * 100 + "%");
-    const s = sc, url = "/p/" + id + "/pages/page-" + String(n).padStart(3, "0") + ".webp?w=500&v=2"; clearTimeout(s.t);
-    s.t = setTimeout(() => { const im = new Image(); im.src = url; im.decode().then(() => { if (sc === s && s.n === n) s.img.src = url; }).catch(() => {}); }, 40);
-  });
-  box.addEventListener("pointerleave", () => { if (!sc) return; const s = sc; sc = null; clearTimeout(s.t); if (s.img) s.img.src = s.src; if (s.bar) s.bar.remove(); s.cv.classList.remove("scrub"); });
   /* 看板：拖到別欄就改狀態、類型、分類 */
   let dragId = null;
   box.addEventListener("dragstart", (e) => { const r = e.target.closest && e.target.closest(".lb .row"); dragId = r ? r.dataset.id : null; if (r) setTimeout(() => r.classList.add("moving"), 0); });

@@ -170,15 +170,15 @@
   };
 
   /* ---------- 主畫面的筆記卡片 ---------- */
+  /* 一份筆記是一本筆記本：封面照筆記的顏色（沒選就照編號分一個），頁數多的比較厚；滑過去封面翻開，看得到第一頁寫什麼 */
+  const COVERS = [["#2f4a7c", "#16243f"], ["#2f6b62", "#143430"], ["#7a3346", "#3a141f"], ["#5b4a86", "#29203f"], ["#8a5a2f", "#432813"], ["#3d4450", "#1b1f26"], ["#2b6a86", "#123240"], ["#6d6240", "#322c1a"]];
   function cardHtml(n) {
-    // 有封面（筆記頁頂上那一張）：卡片最上面一條就是它；沒有的話，第一張貼進去的圖當縮圖
-    const b = PR.bannerAttrs ? PR.bannerAttrs(n.banner, (src) => "/n/" + n.id + "/" + src) : null;
-    const band = b ? '<div class="nc-banner ' + b.cls + '"' + (b.style ? ' style="' + b.style + '"' : "") + "></div>" : "";
-    const cover = !b && n.cover ? '<div class="nc-cover" style="background-image:url(&quot;/n/' + PR.esc(n.id) + "/" + PR.esc(n.cover) + '&quot;)"></div>' : "";
-    return '<a class="ncard' + (cover ? " has-cover" : "") + (b ? " has-banner" : "") + '" href="/note/' + PR.esc(n.id) + '" data-note="' + PR.esc(n.id) + '" draggable="true"' + (n.color ? ' data-c="' + PR.esc(n.color) + '"' : "") + ">" +
-      '<div class="nc-page">' + band + '<div class="nc-t">' + PR.tintIcon(n.icon, n.color, has("notes") ? "notes" : "notebook", "nc-ic") + "<span>" + PR.esc(titleOf(n)) + "</span></div>" + cover +
-      (n.preview ? '<div class="nc-pv">' + PR.esc(n.preview) + "</div>" : cover ? "" : '<div class="nc-pv empty">' + PR.t("空白的筆記") + "</div>") + "</div>" +
-      '<div class="nc-foot">' + (n.star ? '<span class="st">' + PR.icon("star", "sm") + "</span>" : "") + '<span class="nc-time" title="' + PR.esc(n.updated || "") + '">' + PR.esc(PR.relTime(n.updated)) + "</span>" +
+    const b = PR.bannerAttrs ? PR.bannerAttrs(n.banner, (src) => "/n/" + n.id + "/" + src) : null; let h = 0; for (const ch of n.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const c = COVERS[h % COVERS.length];
+    const pic = b ? '<div class="nc-banner ' + b.cls + '"' + (b.style ? ' style="' + b.style + '"' : "") + "></div>" : n.cover ? '<div class="nc-cover" style="background-image:url(&quot;/n/' + PR.esc(n.id) + "/" + PR.esc(n.cover) + '&quot;)"></div>' : "";
+    const thick = Math.max(1, Math.min(7, Math.round((n.pages || 1) * 0.7 + (n.chars || 0) / 900)));
+    return '<a class="ncard nbk' + (pic ? " pic" : "") + '" href="/note/' + PR.esc(n.id) + '" data-note="' + PR.esc(n.id) + '" draggable="true"' + (n.color ? ' data-c="' + PR.esc(n.color) + '"' : "") + ' style="--n0:' + c[0] + ";--n1:" + c[1] + ";--th:" + thick + '"><div class="nbk-b"><i class="nbk-e"></i><div class="nbk-p"><p>' + PR.esc(n.preview || PR.t("空白的筆記")) + "</p></div>" +
+      '<div class="nbk-c">' + pic + '<div class="nc-t"><span>' + PR.esc(titleOf(n)) + "</span></div>" + PR.icon(n.icon && PR.hasIcon("l-" + n.icon) ? "l-" + n.icon : has("notes") ? "notes" : "notebook") + (n.star ? '<span class="st">' + PR.icon("star", "sm") + "</span>" : "") + "</div></div>" +
+      '<div class="nc-foot"><span class="nc-time" title="' + PR.esc(n.updated || "") + '">' + PR.esc(PR.relTime(n.updated)) + "</span>" +
       (n.pages > 1 ? '<span class="nc-i" title="' + PR.t("{n} 頁", { n: n.pages }) + '">' + PR.icon("pages", "sm") + n.pages + "</span>" : "") + ((n.todo || [0, 0])[1] ? '<span class="nc-i">' + PR.icon("check2", "sm") + n.todo[0] + "/" + n.todo[1] + "</span>" : "") +
       (n.folder && L.tag !== n.folder ? '<span class="chip cat">' + L.catIcon(n.folder) + PR.esc(n.folder) + "</span>" : "") + '<span class="grow"></span>' + more + "</div></a>";
   }

@@ -9,7 +9,7 @@
   /* id, 圖示, 名字, 做什麼, 開著嗎, 有沒有, 大磚 */
   const TOOLS = () => [
     ["xray", "xray", PR.t("論文分析"), () => PR.xrayHere(), null, () => PR.xrayHere && server(), 1],
-    ["present", "present", PR.t("放映"), () => PR.present(), null, () => PR.present],
+    ["present", "play", PR.t("放映"), () => PR.present(), null, () => PR.present],
     ["wall", "wall", PR.t("頁面總覽"), () => PR.wall(), null, () => PR.wall, 1],
     ["guide", "guide", PR.t("AI 導讀"), () => PR.openGuide(), () => PR.side === "guide", () => PR.openGuide && server(), 1],
     ["ink", "pen", PR.t("畫筆"), () => PR.toggleInk(), () => PR.inkMode && PR.inkMode(), () => PR.toggleInk && pdf(), 1],
@@ -28,7 +28,7 @@
     ["roll", "down", PR.t("自動捲動"), () => PR.toggleRoll(), () => PR.rollOn && PR.rollOn(), () => PR.toggleRoll],
     ["zen", "expand", PR.t("專注模式"), () => PR.toggleZen(), () => PR.zenOn && PR.zenOn(), () => PR.toggleZen],
     ["write", "textT", PR.t("文字"), () => PR.toggleTextMode(), () => PR.textMode && PR.textMode(), () => PR.toggleTextMode && pdf()],
-    ["region", "region", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
+    ["region", "crop", PR.t("框選"), () => PR.toggleRegion(), () => PR.regionMode && PR.regionMode(), () => PR.toggleRegion && pdf()],
     ["recall", "eye", PR.t("背誦"), () => PR.toggleRecall(), () => PR.recallOn && PR.recallOn(), () => PR.toggleRecall],
     ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
     ["stars", "graph", PR.t("引用關係"), () => PR.openStars({ doc: PR.pid, title: PR.titles(PR.state.paper.meta || {}).main }), null, () => PR.openStars && server() && !/^(slides|notes)$/.test((PR.state.paper.meta || {}).kind || "")],
@@ -38,15 +38,19 @@
   ].filter((t) => t[5]());
   let box = null, at = -1;
   const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : id === "related" ? PR.keyOf("en") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
+  /* 分成四排：理解、標註、閱讀方式、輸出。磚上只有圖示，名稱和快捷鍵寫在最下面那一行（滑到哪個寫哪個） */
+  const GROUPS = [["xray", "related", "stars", "guide", "mind", "tour", "skim", "gist"], ["ink", "write", "circle", "region", "clip", "star", "recall"], ["present", "wall", "gallery", "loupe", "ruler", "roll", "zen"], ["speak", "record", "quiz", "deck", "export"]];
   function tiles() {
-    return TOOLS().map(([id, icon, name, , onNow, , big], i) => '<button class="tk-t' + (big ? " big" : "") + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" style="--i:' + i + '"><span class="ic">' + PR.icon(icon) + "</span><span class=\"nm\">" + name + "</span>" + key(id) + "</button>").join("");
+    const all = new Map(TOOLS().map((x) => [x[0], x])); let i = 0;
+    return GROUPS.map((g) => { const has = g.filter((id) => all.has(id)); return has.length ? '<div class="tk-g">' + has.map((id) => { const [, icon, name, , onNow] = all.get(id); return '<button class="tk-t' + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" aria-label="' + PR.esc(name) + '" style="--i:' + i++ + '">' + PR.icon(icon) + "</button>"; }).join("") + "</div>" : ""; }).join("");
   }
+  const say = (id) => { const f = box && box.querySelector(".tk-n"), x = id && TOOLS().find((q) => q[0] === id); if (f) f.innerHTML = x ? "<b>" + x[2] + "</b>" + key(id) : ""; };
   function slider(k, icon, title, v, min) {
     return '<label class="tk-s" title="' + PR.esc(title) + '">' + PR.icon(icon, "sm") + '<input type="range" class="look-range" data-tks="' + k + '" min="' + min + '" max="100" value="' + v + '" style="--p:' + Math.round((v - min) / (100 - min) * 100) + '%"></label>';
   }
   function draw() {
     const L = PR.pageLight ? PR.pageLight() : null;
-    box.innerHTML = '<div class="tk-grid">' + tiles() + "</div>" + (L && pdf() ? '<div class="tk-sl">' + slider("light", "l-sun", PR.t("頁面亮度"), L.light, 35) + slider("warm", "l-flame", PR.t("頁面色溫"), L.warm, 0) + "</div>" : "");
+    box.innerHTML = '<div class="tk-grid">' + tiles() + '</div><div class="tk-n"></div>' + (L && pdf() ? '<div class="tk-sl">' + slider("light", "l-sun", PR.t("頁面亮度"), L.light, 35) + slider("warm", "l-flame", PR.t("頁面色溫"), L.warm, 0) + "</div>" : "");
   }
   PR.toolkitOpen = () => !!box;
   PR.toggleToolkit = function (on) {
@@ -66,6 +70,10 @@
     box.style.transformOrigin = r.left + r.width / 2 - x + "px -14px";
     requestAnimationFrame(() => box && box.classList.add("open"));
   };
+  /* 游標附近的隆起來；離開就平回去 */
+  let raf = 0, mp = null;
+  const swell = () => { raf = 0; if (!box) return; const still = matchMedia("(prefers-reduced-motion: reduce)").matches; box.querySelectorAll(".tk-t").forEach((b) => { const x = b.offsetLeft + b.offsetWidth / 2, y = b.offsetTop + b.offsetHeight / 2, k = mp && !still ? Math.exp(-((x - mp[0]) ** 2 + (y - mp[1]) ** 2) / 2600) : 0; b.style.setProperty("--k", (1 + k * 0.34).toFixed(3)); b.style.setProperty("--up", (-k * 5).toFixed(1) + "px"); }); };
+  document.addEventListener("pointermove", (e) => { if (!box) return; const g = e.target.closest && e.target.closest(".tk-grid"), t = g && e.target.closest(".tk-t"), was = mp; if (g && box.contains(g)) { const r = box.getBoundingClientRect(); mp = [e.clientX - r.left, e.clientY - r.top]; say(t && t.dataset.tk); } else { mp = null; if (was) say(""); } if ((mp || was) && !raf) raf = requestAnimationFrame(swell); }, { passive: true });
   const btn = PR.$('[data-act="tools"]');
   if (btn) btn.innerHTML = PR.icon("tools");
   function run(id, el) {
@@ -103,7 +111,7 @@
         const r = all[at].getBoundingClientRect(), cx = r.left + r.width / 2, rows = all.map((b, i) => [b.getBoundingClientRect(), i]).filter(([q]) => (d > 0 ? q.top > r.bottom - 4 : q.bottom < r.top + 4));
         if (rows.length) at = rows.sort((p, q) => Math.abs(p[0].top - r.top) - Math.abs(q[0].top - r.top) || Math.abs(p[0].left + p[0].width / 2 - cx) - Math.abs(q[0].left + q[0].width / 2 - cx))[0][1];
       }
-      all.forEach((b, i) => b.classList.toggle("at", i === at)); all[at].focus({ preventScroll: true });
+      all.forEach((b, i) => b.classList.toggle("at", i === at)); all[at].focus({ preventScroll: true }); say(all[at].dataset.tk);
     }
     else if (e.key === "Enter" && at >= 0) run(all[at].dataset.tk, all[at]);
     else { if (PR.keyAction(e.key.toLowerCase()) && e.key.toLowerCase() !== (PR.keymap.toolkit || "")) PR.toggleToolkit(false); return; }
