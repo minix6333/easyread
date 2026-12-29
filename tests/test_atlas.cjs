@@ -18,3 +18,17 @@ test("同樣的資料排出來一樣；沒有連結、只有一份、空的都�
   assert.equal(Object.keys(PR.atlasLayout(["a"], [], []).at).length, 1); assert.equal(Object.keys(PR.atlasLayout([], [], []).at).length, 0);
   assert.equal(Object.keys(PR.atlasLayout(["a", "b"], [["a", "x", 1]], [{ ids: ["a", "x"] }]).at).length, 2);
 });
+
+test("名稱：大的一群先擺上面；小的碰到就換位置，都不行就先不顯示", () => {
+  const g = (id, n, x, top, o) => Object.assign({ id, n, x, top, bottom: top + 120, half: 70, w: 90, h: 24 }, o || {});
+  const out = PR.atlasTitles([g("a", 5, 100, 100), g("b", 9, 110, 100)], []);
+  assert.deepEqual(Array.from(out.b), [0, 0]); assert.ok(out.a && (out.a[0] !== 0 || out.a[1] !== 0));  // 大的在原位，小的讓開
+  const rect = (q, d) => { const cx = q.x + d[0], cy = q.top - 15 + d[1]; return [cx - 45, cy - 12, cx + 45, cy + 12]; }, A = rect(g("a", 5, 100, 100), out.a), B = rect(g("b", 9, 110, 100), out.b);
+  assert.ok(A[2] <= B[0] || A[0] >= B[2] || A[3] <= B[1] || A[1] >= B[3]);
+  const wall = []; for (let x = -100; x < 400; x += 20) for (let y = 0; y < 400; y += 20) wall.push([x, y, x + 18, y + 18]);
+  assert.equal(PR.atlasTitles([g("c", 3, 100, 100)], wall).c, null);  // 整片都是封面：不要蓋上去
+});
+test("名稱：上面有封面就換到下面", () => {
+  const out = PR.atlasTitles([{ id: "a", n: 2, x: 100, top: 100, bottom: 200, half: 45, w: 90, h: 24 }], [[60, 70, 140, 98]]);
+  assert.equal(out.a[0], 0); assert.ok(out.a[1] > 100);
+});

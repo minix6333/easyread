@@ -13,7 +13,7 @@ from . import covers, paths
 from . import sources
 from .i18n import tr
 from .log import log
-from .store import SCHEMA, Workspace, empty_discussion, empty_reader, now_iso, read_json, write_json_atomic
+from .store import SCHEMA, Workspace, empty_discussion, empty_reader, now_iso, file_version, read_json, write_json_atomic
 
 
 
@@ -34,6 +34,7 @@ class Library:
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self._seen: dict[Path, tuple] = {}  # 列表摘要：資料夾 → (檔案版本, 上次的摘要)
 
     guests: Path | None = None  # 瀏覽器擴充功能交過來、還沒加入文獻庫的文件放這裡（webext.py）；/api/p/<id>/… 一樣找得到
 
@@ -59,14 +60,27 @@ class Library:
 
     # ---------- 列表摘要 ----------
     def summary(self, ws: Workspace) -> dict:
+        """列表上的一筆。四個檔案都沒動過就用上次讀的（三百份文件要讀一千多個檔案，在雲端硬碟上更慢）；工作狀態和封面每次都重看。
+        剛寫過的（三秒內）不留：有些檔案系統的時間不夠細，同一刻改兩次、大小又一樣時會看不出來。"""
+        files = (ws.paper_path, ws.item_path, ws.reader_path, ws.discussion_path)
+        stamp, seen = tuple(file_version(p) for p in files), self._seen
+        hit = seen.get(ws.root)
+        if not hit or hit[0] != stamp:
+            hit = (stamp, *self._summary(ws))
+            if all(time.time() - int(v.split("-")[0], 16) / 1e9 > 3 for v in stamp if v != "0"):
+                seen[ws.root] = hit
+            else:
+                seen.pop(ws.root, None)
+        base, cover = hit[1], hit[2]
+        return {**base, "tags": list(base["tags"]), "meta_override": dict(base["meta_override"]), **self._live(ws, cover)}
+
+    def _summary(self, ws: Workspace) -> tuple[dict, dict | None]:
         paper = ws.load("paper") or {}
         meta = dict(paper.get("meta", {}))
         item = ws.load("item") or {}
         meta.update({k: v for k, v in (item.get("meta_override") or {}).items() if v or k == "doi"})
         reader = ws.load("reader") or {}
         disc = ws.load("discussion") or {}
-        from . import jobs as _jobs  # 延後 import：jobs 也 import 這個模組
-        job = _jobs.view(ws.load("job")) or {}
         tr = paper.get("translation", {})
         notes = [n for n in reader.get("notes", {}).values() if not n.get("deleted")]
         replied = {e.get("reply_to") for e in disc.get("entries", []) if e.get("reply_to")}
@@ -89,11 +103,18 @@ class Library:
             "open_questions": len([n for n in notes if n.get("kind") == "question" and n["id"] not in replied]),
             "discussions": len(disc.get("entries", [])),
             "has_paper_note": bool((reader.get("paper_note") or {}).get("body")),
+        }, covers.clean(item.get("cover"))
+
+    def _live(self, ws: Workspace, cover) -> dict:
+        """工作狀態和封面的圖：不在那四個檔案裡，每次都看。cover：自己挑的封面（covers.clean 過的）。"""
+        from . import jobs as _jobs  # 延後 import：jobs 也 import 這個模組
+        job = _jobs.view(ws.load("job")) or {}
+        return {
             "job": {k: job.get(k) for k in ("type", "state", "message", "done", "total", "updated", "error", "failed", "scope", "read", "model", "target", "pages", "cap_check", "page_cap", "usage", "usage_total")} if job else None,
             # 這台的快取還沒有第一頁的圖（另一台匯入的論文）也給網址：伺服器收到請求時從 PDF 做出來（derive.py）
             # 卡片上的封面（covers.py 裁好的橫圖）；c 是版本，封面換了網址就變。清單那種小縮圖還是用整頁（thumb）
-            "cover": f"/p/{ws.id}/cover.webp?c={covers.stamp(ws.root, covers.clean(item.get('cover')))}" if (ws.root / "source.pdf").exists() or (paths.derived(ws.root, "pages") / "page-001.webp").exists() else "",
-            "cover_custom": bool(covers.clean(item.get("cover"))),
+            "cover": f"/p/{ws.id}/cover.webp?c={covers.stamp(ws.root, cover)}" if (ws.root / "source.pdf").exists() or (paths.derived(ws.root, "pages") / "page-001.webp").exists() else "",
+            "cover_custom": bool(cover),
             "thumb": f"/p/{ws.id}/pages/page-001.webp?v=2" if (paths.derived(ws.root, "pages") / "page-001.webp").exists() or (ws.root / "source.pdf").exists() else "",
         }
 

@@ -3,13 +3,14 @@
 .am { position: relative; flex: none; height: calc(100vh - var(--am-top, 92px)); min-height: 380px; overflow: hidden; outline: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
 .am.drag { cursor: grabbing; }
 .am > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.am-w { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.am-w { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; } .am.moving .am-w { will-change: transform; }
 .am-n { position: absolute; width: 0; height: 0; color: inherit; text-decoration: none; outline: 0; cursor: default; transition: opacity .22s; }
 .am-n i { position: absolute; left: -28px; top: -38px; width: 56px; height: 74px; rotate: var(--r); border-radius: 4px; background: #fff center top / cover; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), 0 1px 1px rgba(0, 0, 0, .12), 0 9px 16px -7px rgba(0, 0, 0, .55); transition: scale .34s var(--spring, cubic-bezier(.3, 1.4, .5, 1)), rotate .34s var(--spring, ease-out), box-shadow .25s; }
 .am-n.w i { left: -38px; top: -22px; width: 76px; height: 45px; }
 .am-n i u { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 4px 4px; overflow: hidden; background: rgba(0, 0, 0, .14); }
 .am-n i u::after { content: ""; position: absolute; inset: 0; transform-origin: 0 50%; scale: var(--p) 1; background: var(--accent-fill, var(--accent)); }
-.am-n b { position: absolute; left: -54px; top: 41px; width: 108px; font: 560 11px/1.32 var(--ui); text-align: center; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; transition: opacity .2s; }
+.am-n b { position: absolute; left: 0; top: 41px; translate: -50% 0; transform-origin: 50% 0; max-width: 112px; padding: 0 6px; border-radius: 7px; overflow: hidden; font: 560 11px/16px var(--ui); text-align: center; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); background: color-mix(in srgb, var(--sk-canvas, var(--sheet)) 66%, transparent); transition: opacity .2s; }
+.am.near .am-n b { max-width: 190px; padding: 1px 8px; border-radius: 9px; }
 .am-n.w b { top: 28px; }
 .am.far .am-n b { opacity: 0; }
 .am-n:hover i, .am-n.held i, .am-n:focus-visible i { scale: 1.22; rotate: 0deg; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), 0 18px 28px -10px rgba(0, 0, 0, .7); }
@@ -17,9 +18,9 @@
 .am-n.on i { box-shadow: 0 0 0 2.5px var(--accent), 0 12px 22px -8px rgba(0, 0, 0, .6); }
 .am.lit .am-n:not(.lit) { opacity: .22; } .am.lit .am-n.lit i { scale: 1.1; rotate: 0deg; } .am.lit .am-n.lit:hover i, .am.lit .am-n.held i { scale: 1.26; } .am.lit .am-n.lit b { opacity: 1; }
 .am-n.off { opacity: .12 !important; pointer-events: none; }
-.am-g { position: absolute; translate: -50% -50%; padding: 5px 12px; border: 0; border-radius: 12px; background: none; font: 720 21px/1.2 var(--ui); letter-spacing: -.018em; white-space: nowrap; color: oklch(.46 .13 var(--h)); cursor: default; transition: opacity .22s, background .15s; }
-[data-theme="dark"] .am-g { color: oklch(.86 .09 var(--h)); }
-.am-g:hover { background: oklch(.62 .15 var(--h) / .16); } .am.far .am-g { scale: calc(.74 / var(--k, 1)); } .am.lit .am-g { opacity: .3; }
+.am-g { position: absolute; translate: -50% -118px; padding: 2px 11px 3px; border: 0; border-radius: 12px; font: 720 21px/1.25 var(--ui); letter-spacing: -.018em; white-space: nowrap; color: oklch(.42 .13 var(--h)); background: color-mix(in srgb, var(--sk-canvas, var(--sheet)) 72%, transparent); cursor: default; transition: opacity .22s, translate .3s var(--ease-out, ease-out); z-index: 2; }
+[data-theme="dark"] .am-g { color: oklch(.88 .085 var(--h)); }
+.am-g:hover { background: color-mix(in oklch, oklch(.62 .15 var(--h)) 26%, var(--sk-canvas, var(--sheet))); } .am-g.hid { opacity: 0; pointer-events: none; } .am.lit .am-g { opacity: .3; } .am.lit .am-g.hid { opacity: 0; }
 .am.drag .am-w2 { display: none; }
 .am-w2 { position: absolute; translate: -50% -50%; scale: calc(1 / max(.9, var(--k, 1))); padding: 0 6px; border-radius: 6px; font: 600 9.5px/1.6 var(--ui); white-space: nowrap; color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); pointer-events: none; animation: am-in .24s ease-out; }
 @keyframes am-in { from { opacity: 0; scale: .8; } }

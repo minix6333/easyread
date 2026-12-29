@@ -1,20 +1,20 @@
 // 開發用：字看不看得清楚。底下那片流體有亮有暗、還會動，用眼睛看一張截圖不算數——這支照每個場景、深淺兩色、流動到不同時刻，
 // 把畫面上的字先藏起來拍一張，量每一段字「背後」實際的亮度，和字的顏色算對比（WCAG 的算法）。
 // 主要的字要 4.5 以上，次要、淡的小字要 3 以上。分幾頁看：文獻庫（側欄、卡片、詳細資訊）、閱讀頁（文章＋右側筆記、問 AI）、筆記頁、分頁列。
-//   node_modules/.bin/electron scripts/contrast_check.cjs [--base http://localhost:8765] [--only metal,silk] [--themes dark,light] [--surface glass|clear|solid|line] <有譯文的論文 id> <筆記 id>
+//   node_modules/.bin/electron scripts/contrast_check.cjs [--base http://localhost:8765] [--only metal,silk] [--themes dark,light] [--surface glass|clear|solid|line] [--views 待辦,統計] <有譯文的論文 id> <筆記 id>
 // 會動到開發用的偏好（主題），跑完改回來。每個組合印一行最差的，結束碼 0＝全過。
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-const base = opt("--base", "http://localhost:8765"), ALL = ["metal", "silk", "spectrum", "aurora", "dots", "ember", "reed", "pearl", "ink", "threads", "caustic", "dawn", "rays", "contour"], surface = opt("--surface", "glass"), only = opt("--only", ALL.join(",")).split(","), themes = opt("--themes", "dark,light").split(",");
-const [doc, note] = argv.filter((a, i) => !a.startsWith("--") && !["--base", "--only", "--themes", "--surface"].includes(argv[i - 1]));
+const base = opt("--base", "http://localhost:8765"), ALL = ["metal", "silk", "spectrum", "aurora", "dots", "ember", "reed", "pearl", "ink", "threads", "caustic", "dawn", "rays", "contour"], surface = opt("--surface", "glass"), only = opt("--only", ALL.join(",")).split(","), themes = opt("--themes", "dark,light").split(","), pick2 = opt("--views", "").split(",").filter(Boolean);
+const [doc, note] = argv.filter((a, i) => !a.startsWith("--") && !["--base", "--only", "--themes", "--surface", "--views"].includes(argv[i - 1]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let step = "start";
 process.on("unhandledRejection", (e) => { console.log("FAILED at " + step + " — " + String((e && e.stack) || e).slice(0, 500)); app.exit(2); });
 setTimeout(() => { console.log("TIMEOUT at " + step); app.exit(3); }, 170000);  // 場景多就分幾個 --only 一起跑
 // 頁面裡：列出看得到的字（在哪、什麼顏色、多大），之後把字藏起來
-const LIST = `(() => { const cv = document.createElement("canvas"); cv.width = cv.height = 1; const cx = cv.getContext("2d", { willReadFrequently: true }), memo = {}; const conv = (c) => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = Array.from(cx.getImageData(0, 0, 1, 1).data)); const out = [], seen = new Set(), W = innerWidth, H = innerHeight; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+const LIST = `(() => { const cv = document.createElement("canvas"); cv.width = cv.height = 1; const cx = cv.getContext("2d", { willReadFrequently: true }), memo = {}; const conv = (c) => memo[c] || (cx.clearRect(0, 0, 1, 1), cx.fillStyle = c, cx.fillRect(0, 0, 1, 1), memo[c] = Array.from(cx.getImageData(0, 0, 1, 1).data)); const out = [], seen = new Set(), W = innerWidth, H = innerHeight; const w = document.createTreeWalker(document.querySelector(window.__ccRoot || 'body') || document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n && out.length < 420; n = w.nextNode()) { if (!n.data.trim()) continue; const e = n.parentElement; if (!e || seen.has(e) || e.closest("script,style,svg,.pv-page,.katex,.pv-text,[aria-hidden=true],.sk-prev,.hl,mark")) continue; seen.add(e);
     const g = document.createRange(); g.selectNodeContents(n); const r0 = g.getBoundingClientRect(), r = { left: r0.left, right: r0.right, top: r0.top, bottom: r0.bottom }; for (let x = e; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x); if (o.overflowX === "visible" && o.overflowY === "visible" && o.maskImage === "none") continue; const q = x.getBoundingClientRect(), m = o.maskImage !== "none" ? 26 : 0; r.left = Math.max(r.left, q.left); r.right = Math.min(r.right, q.right - m); r.top = Math.max(r.top, q.top); r.bottom = Math.min(r.bottom, q.bottom); } r.width = r.right - r.left; r.height = r.bottom - r.top; if (r.width < 6 || r.height < 6 || r.right < 4 || r.left > W - 4 || r.bottom < 4 || r.top > H - 4) continue;
     const c = getComputedStyle(e); if (c.visibility === "hidden" || +c.opacity < .05) continue; let op = 1; for (let x = e; x && x !== document.body; x = x.parentElement) op *= +getComputedStyle(x).opacity; if (op < .3) continue;
@@ -48,15 +48,22 @@ app.whenReady().then(async () => {
     ["閱讀＋筆記欄", () => show(doc), D, async (f) => f.executeJavaScript("window.scrollTo(0,900);PR.toggleNotesPanel(true,'notes');1")],
     ["閱讀＋問 AI", () => show(doc), D, async (f) => f.executeJavaScript("PR.toggleChat(true);1")],
     ["筆記頁", () => show(note), N, async () => 1],
-  ];
+    ["筆記本", () => show("library"), /\/library/, async (f) => f.executeJavaScript("PR.lib.setInsp(false,{instant:true});PR.lib.goView('notes');1")],
+    ["待辦", () => show("library"), /\/library/, async (f) => f.executeJavaScript("PR.lib.goView('todos');1")],
+    ["統計", () => show("library"), /\/library/, async (f) => { await f.executeJavaScript("PR.lib.goView('stats');1"); await sleep(600); }],
+    ["文獻地圖", () => show("library"), /\/library/, async (f) => { await f.executeJavaScript("PR.lib.goView('all');PR.lib.setLayout('map');1"); await sleep(900); return f; }],
+    ["垃圾桶", () => show("library"), /\/library/, async (f) => f.executeJavaScript("PR.lib.setLayout('grid');PR.lib.openTrash();1")],
+    ["工具面板", () => show(doc), D, async (f) => { await f.executeJavaScript("PR.closeXray&&PR.closeXray();PR.toggleInspector(false);PR.toggleToolkit(true);1"); await sleep(300); }, "#toolkit"],
+    ...[["see", "概覽"], ["new", "比對"], ["field", "脈絡"]].map(([k, name]) => ["論文分析 " + name, () => show(doc), D, async (f) => { await f.executeJavaScript(`PR.toggleToolkit(false);PR.closeXray();new Promise(r=>setTimeout(()=>{PR.openXray({doc:PR.pid,tab:'${k}'});r(1)},340))`); await sleep(900); }, "#xray"]),
+  ].filter((v) => !pick2.length || pick2.some((x) => v[0].includes(x)));
   let bad = 0;
   for (const theme of themes) for (const scene of only) {
     step = theme + " " + scene;
     await js(`(()=>{const p=JSON.parse(localStorage.getItem("easyread-prefs")||"{}");Object.assign(p,{lookV:1,skin:"flux-${scene}",theme:"${theme}",accent:"violet",backdrop:"auto",surface:"${surface}"});localStorage.setItem("easyread-prefs",JSON.stringify(p));PR.syncLook();for(const f of document.querySelectorAll("iframe")){try{f.contentWindow.PR.syncLook()}catch(e){}}return 1})()`);
     await sleep(260);
     const worst = [];
-    for (const [name, go, re, prep] of VIEWS) {
-      await go(); const f = frame(re); await prep(f); await sleep(430);
+    for (const [name, go, re, prep, root] of VIEWS) {
+      await go(); const f = frame(re); await prep(f); await sleep(430); await f.executeJavaScript('window.__ccRoot=' + JSON.stringify(root || '') + ';1');  // 蓋在上面的面板只量它自己的字
       const off = await js(`(()=>{const f=[...document.querySelectorAll("#frames iframe:not(.hidden)")][0].getBoundingClientRect();return [f.left,f.top]})()`);
       const texts = (await f.executeJavaScript(LIST)).map((x) => ({ ...x, x: x.x + off[0], y: x.y + off[1] })).concat(await js(LIST));
       await f.executeJavaScript(HIDE); await js(HIDE); await sleep(90);

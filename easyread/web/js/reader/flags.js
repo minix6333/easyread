@@ -125,6 +125,7 @@
         col.innerHTML = sheet + mine.map(flagHtml).join("");
       }
       col.classList.toggle("mini", fit.mode === "mini");
+      const left = fit.in && side === "r" ? -fit.in + "px" : ""; if (col.style.left !== left) col.style.left = left;
       jobs.push({ col, mine, H, wantY });
     }
   }
@@ -144,7 +145,9 @@
     if (!on || !pdf) PR.$$("#pageview .pv-flags").forEach((c) => c.remove());
     if (!on || pdf) PR.$$("#stage > .art-flags").forEach((c) => c.remove());
     if (!on) { pins(); return; }
-    fit = PR.flagFit(measure());
+    const room = measure();
+    fit = PR.flagFit(room);
+    fit.in = pdf || fit.mode !== "mini" ? 0 : Math.max(9, Math.ceil(fit.w - room - 6));  // 視窗很窄、紙貼到邊：小標籤往紙裡收，不要撐出左右捲動
     if (pdf) {
       const by = {};
       for (const n of PR.myNotes()) if (n.side === "pdf" && n.page && (n.rects || n.region || n.at) && has(n) && !isText(n) && !isPin(n)) (by[n.page] = by[n.page] || []).push(n);

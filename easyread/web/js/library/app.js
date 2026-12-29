@@ -61,6 +61,7 @@
   };
 
   let loadSeq = 0, loadDone = 0;
+  L.loaded = () => loadDone > 0;
   L.load = async function () {
     if (L.loadNotes) L.loadNotes();  // 獨立筆記的清單、分類的圖示顏色（library/notes.js）
     const seq = ++loadSeq, d = await PR.api("/api/library");
@@ -235,15 +236,17 @@
   });
   L.welcomeHtml = () => emptyHtml();
   function emptyHtml() {
+    if (!L.loaded()) return PR.skel ? PR.skel("card", 8) : "";  // 清單還沒讀回來：不要先閃一下「匯入第一份文件」
     if (L.items.length) return emptyState(L.q.trim() ? "search" : "folder", PR.t("没有符合条件的论文"), PR.t("請調整關鍵字或篩選條件。"));
     const ok = L.engineReady;
-    return '<div class="welcome">' + PR.logo("hero") + "<h2>" + PR.t("把英文论文，读成舒服的中文") + "</h2>" +
+    return '<div class="welcome">' + PR.logo("hero") + "<h2>" + PR.t("匯入第一份文件") + "</h2>" +
       '<p class="sub">' + PR.t("匯入 PDF 並於背景逐頁翻譯，可對照原文、畫線、新增筆記與提問。") + "</p>" +
       '<ol class="steps">' +
-      '<li class="' + (ok ? "done" : "") + '"><b>' + PR.t("选一个翻译引擎") + "</b><span>" + (ok === undefined ? '<span class="spin"></span> ' + PR.t("正在检测本机…") : ok ? PR.t("已就绪：{name}", { name: PR.esc(L.engineLabel) }) : PR.t("当前引擎还不能用，{hint}", { hint: L.engineHint || PR.t("去设置里选一个") })) + '</span><button class="btn sm ' + (ok ? "line" : "accent") + '" onclick="PR.openSettings()">' + (ok ? PR.t("更換") : PR.t("去设置")) + "</button></li>" +
-      "<li><b>" + PR.t("导入论文") + "</b><span>" + PR.t("拖进 PDF、粘贴 arXiv 链接，或者直接在这个页面按 Ctrl+V") + "</span>" +
+      '<li class="' + (ok ? "done" : "") + '"><b>' + PR.t("選擇翻譯模型") + "</b><span>" + (ok === undefined ? '<span class="spin"></span> ' + PR.t("檢查中") : ok ? PR.t("已就绪：{name}", { name: PR.esc(L.engineLabel) }) : PR.t("尚未設定") + (L.engineHint ? " · " + L.engineHint : "")) + "</span>" +
+      '<button class="btn sm" onclick="PR.openSettings()">' + PR.t("設定") + "</button></li>" +
+      "<li><b>" + PR.t("匯入論文") + "</b><span>" + PR.kbd(PR.t("拖曳 PDF、貼上 arXiv 連結，或按 ⌘V")) + "</span>" +
       '<button class="btn sm accent" onclick="PR.openImport()">' + PR.icon("plus", "sm") + PR.t("导入") + "</button></li>" +
-      '<li><b>' + PR.t("开始读") + "</b><span>" + PR.t("點選段落顯示操作列，選取文字可畫線、新增筆記與提問；快捷鍵：<kbd>?</kbd>") + "</span></li></ol>" +
+      '<li><b>' + PR.t("開始閱讀") + "</b><span>" + PR.t("點選段落顯示操作列，選取文字可畫線、新增筆記與提問；快捷鍵：<kbd>?</kbd>") + "</span></li></ol>" +
       '<p class="try">' + PR.t("範例論文") + ' <button class="linkish" onclick="PR.importRef(&quot;1706.03762&quot;)">Attention Is All You Need</button></p></div>';
   }
 

@@ -9,13 +9,15 @@
   const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   const plain = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\*\*|==|~~|`/g, "");
   L.sheets = [];
-  L.loadSheets = async function () {
+  let asking = null;
+  L.loadSheets = (again) => (again && asking ? asking.then(() => L.loadSheets()) : asking || (asking = readSheets().finally(() => { asking = null; })));  // 剛打開時好幾處同時來問：同一次就好。again：剛改過，要改完之後的
+  async function readSheets() {
     const d = await PR.api("/api/sheets" + (version ? "?v=" + encodeURIComponent(version) : "")).catch(() => null);
     if (!d || d.same) return;
     version = d.version; L.sheets = d.items || [];
     list = L.sheets.filter((s) => !s.archived && !s.deleted);
     draw();
-  };
+  }
   /* 疊起來的角度：最上面那張幾乎是正的，下面的一張一張歪出來 */
   const lean = (i, id) => (i ? (i % 2 ? 1 : -1) * (3 + i * 2.1) + (hash(id) % 5) - 2 : -2.4);
   const spot = (i, n) => (hot ? { x: (i - (n - 1) / 2) * -30, y: Math.abs(i - (n - 1) / 2) * 3 - 6, r: (i - (n - 1) / 2) * -8 } : { x: i * -2.4, y: i * 1.6, r: null });
@@ -56,7 +58,7 @@
       return [...el.children].sort((a, b) => a._i - b._i).map((c) => { const r = c.getBoundingClientRect(); return { id: c.dataset.id, x: r.left + r.width / 2, y: r.top + r.height / 2, r: c._r, s: (420 * K * (hot ? 1.07 : 1)) / 420 }; });
     },
     state(s) {
-      if (s === "changed") { L.loadSheets(); if (L.loadHome) L.loadHome(true); return; }
+      if (s === "changed") { L.loadSheets(true); if (L.loadHome) L.loadHome(true); return; }
       away = s === "out"; if (el) el.classList.toggle("away", away);
       if (!away) { hot = false; L.loadSheets().then(() => el && pose()); if (L.loadHome) L.loadHome(true); }
     },
@@ -73,7 +75,7 @@
     const base = (L.sheets.find((x) => x.id === s.id) || {}).updated;
     if (from && el) flyText(from, text);
     await PR.api("/api/sheets", { method: "POST", body: { sheet: s, base } });
-    await L.loadSheets();
+    await L.loadSheets(true);
     if (el && el.firstElementChild) el.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 340, easing: "cubic-bezier(.3,1.5,.5,1)" });
     return s;
   };

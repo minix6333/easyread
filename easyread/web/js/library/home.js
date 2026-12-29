@@ -27,7 +27,7 @@
   const page = (i) => Math.max(1, Math.round((i.progress || 0) * (i.pages || 1)));
   function wCont() {
     const list = L.items.filter((i) => i.last_opened && i.status !== "done" && (i.progress || 0) < 0.985).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 5);
-    if (!list.length) return L.items.length ? none("book", t("沒有閱讀中的文件")) : none("plus", t("拖曳 PDF 以開始"));
+    if (!list.length) return !L.loaded() ? PR.skel("row", 1) : L.items.length ? none("book", t("沒有閱讀中的文件")) : none("plus", t("拖曳 PDF 以開始"));
     const [a, ...rest] = list, left = Math.max(0, (a.pages || 0) - page(a));
     return '<div class="hc"><a class="hc-a" href="/read/' + a.id + '" data-paper="' + a.id + '">' + L.coverHtml(a, "big") + '<div class="hc-t"><em>' + esc(PR.kindName ? PR.kindName(a.kind || "paper") : "") + (a.tags && a.tags[0] ? " · " + esc(a.tags[0]) : "") + "</em><b>" + esc(PR.titles(a).main) + "</b><small>" + esc([a.authors && a.authors.split(",").slice(0, 2).join(","), a.year].filter(Boolean).join(" · ")) + '</small><div class="hc-p"><i style="width:' + Math.max(2, Math.round(a.progress * 100)) + '%"></i></div><span>' + (a.pages ? page(a) + " / " + a.pages + (left ? " · " + t("剩餘 {n} 頁", { n: left }) : "") : "") + "<time>" + esc(PR.relTime(a.last_opened)) + "</time></span></div></a>" +
       (rest.length ? '<div class="hc-r">' + rest.map((i) => '<a href="/read/' + i.id + '" data-paper="' + i.id + '">' + L.coverHtml(i, "sm") + "<div><b>" + esc(short(i)) + '</b><span><i class="mini"><i style="width:' + Math.max(3, Math.round(i.progress * 100)) + '%"></i></i>' + Math.round(i.progress * 100) + "%</span></div></a>").join("") + "</div>" : "") + "</div>";
@@ -114,7 +114,7 @@
 
   /* ---------- 畫 ---------- */
   L.renderHome = function (el) {
-    if (!L.items.length && !L.notes.length) { const h = L.welcomeHtml(); if (el._w !== h || !el.querySelector(".welcome")) { el._w = h; el.innerHTML = h; } return; }  // 還什麼都沒有：歡迎畫面
+    if (L.loaded() && !L.items.length && !L.notes.length) { const h = L.welcomeHtml(); if (el._w !== h || !el.querySelector(".welcome")) { el._w = h; el.innerHTML = h; } return; }  // 還什麼都沒有：歡迎畫面
     if (el.querySelector(":scope > .welcome")) el.innerHTML = "";
     if (!el.querySelector(".hm")) {
       const d = new Date();
@@ -148,7 +148,7 @@
   async function load(force) {
     if (!force && Date.now() - loading < 4000) return;
     loading = Date.now();
-    const [a, b] = await Promise.all([PR.api("/api/home").catch(() => null), PR.api("/api/cards").catch(() => null)]);
+    const [a, b] = await Promise.all([PR.api("/api/home").catch(() => null), L.loadCards(force)]);
     if (a) H = a; if (b) cards = b;
     gone.clear();
     if (L.view === "today") L.render();
@@ -244,7 +244,14 @@
   box.addEventListener("pointermove", (e) => { const x = e.target.closest && e.target.closest("[data-tip]"); if (!x) { if (tip) { tip.remove(); tip = null; } return; } if (!tip) { tip = PR.el("div", { class: "hm-tip" }); document.body.append(tip); } if (tip.textContent !== x.dataset.tip) tip.textContent = x.dataset.tip; const r = x.getBoundingClientRect(); tip.style.transform = "translate(" + Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px," + (r.top - 32) + "px)"; });
   box.addEventListener("pointerleave", () => { if (tip) { tip.remove(); tip = null; } });
   /* 每一篇還記得多少、那一句話（memo.py）：封面照它褪色 */
-  L.loadMemos = () => PR.api("/api/memos").then((d) => { const k = JSON.stringify(d); if (k === L._memos) return; L._memos = k; L.memos = d.items; L.ones = d.ones || {}; L.memoDue = d.due; L.render(); }, () => {});
-  setTimeout(L.loadMemos, 500); addEventListener("focus", () => L.loadMemos());
+  let memoAt = 0;
+  L.loadMemos = async (soon) => {  // soon：剛問過（一秒半內）就不再問
+    if (soon && Date.now() - memoAt < 1500) return;
+    memoAt = Date.now();
+    const d = await PR.api("/api/memos").catch(() => null), k = JSON.stringify(d);
+    if (!d || k === L._memos) return;
+    L._memos = k; L.memos = d.items; L.ones = d.ones || {}; L.memoDue = d.due; L.render();
+  };
+  setTimeout(() => L.loadMemos(true), 500); addEventListener("focus", () => L.loadMemos(true));
   document.addEventListener("click", (e) => { const f = e.target.closest && e.target.closest("[data-fade], [data-exam]"); if (!f) return; if (f.dataset.exam !== undefined) { const l = L.items.filter((x) => x.last_opened).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 4); return PR.openExam({ docs: l.map((x) => x.id), title: t("最近閱讀") }); } const x = byId(f.dataset.fade); if (x) PR.openXray({ doc: x.id, title: PR.titles(x).main, tab: "memo" }); });
 })(window.PR);

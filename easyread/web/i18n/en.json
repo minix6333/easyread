@@ -3236,5 +3236,12 @@
  "測驗模式": "Quiz",
  "畫線關聯": "Highlights",
  "結論評估": "Evaluate",
- "課前預習": "Preview"
+ "課前預習": "Preview",
+ "匯入第一份文件": "Import your first document",
+ "選擇翻譯模型": "Choose a translation model",
+ "檢查中": "Checking",
+ "尚未設定": "Not set up",
+ "拖曳 PDF、貼上 arXiv 連結，或按 ⌘V": "Drop a PDF, paste an arXiv link, or press ⌘V",
+ "開始閱讀": "Start reading",
+ "匯入論文": "Import papers"
 }
