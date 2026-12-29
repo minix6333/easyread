@@ -361,15 +361,11 @@ class Builder:
 
 
 def fit(t: dict) -> None:
-    """秒數照實際的字數分：模型報的秒數常常和寫出來的長度對不上，練習時的計時要準。總和不超過要的時間。"""
-    en, size = t["lang"] == "en", []
+    """秒數照實際寫出來的長度算：模型報的秒數常常和字數對不上，練習時的計時要準（和前端 talk-core.js 的 talkPartSec 同一個算法）。"""
     for p in t["parts"]:
-        s = " ".join([x["t"] for x in p["lines"]] + ([p["next"]["t"]] if p.get("next") else []))
-        size.append(max(1.0, len(plain(s).split()) / 1.75 if en else speak_len(plain(s)) / 2.9))
-    total = sum(size)
-    k = min(1.0, t["min"] * 60 / total) if total else 1.0
-    for p, x in zip(t["parts"], size):
-        p["sec"] = max(5, int(round(x * k / 5) * 5))
+        s = [plain(x["t"]) for x in p["lines"]] + ([plain(p["next"]["t"])] if p.get("next") else [])
+        x = sum(len(y.split()) / 1.75 if t["lang"] == "en" else speak_len(y) / 2.9 for y in s)
+        p["sec"] = max(5, int(x / 5 + .5) * 5)
 
 
 def speak_len(s: str) -> float:

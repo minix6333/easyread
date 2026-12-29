@@ -67,6 +67,8 @@
     return voices().filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => rank(a) - rank(b));
   }
   PR.voiceFor = (lang) => voiceOf(lang);
+  PR.voicesOf = (lang) => options(lang);
+  PR.setVoice = (lang, uri) => { st[lang] = uri; save(); };
   const voiceOf = (lang) => { const o = options(lang); return o.find((v) => v.voiceURI === st[lang]) || o[0] || null; };
 
   /* ---------- 亮哪一句 ---------- */

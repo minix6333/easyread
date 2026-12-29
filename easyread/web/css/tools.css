@@ -88,6 +88,7 @@ body.ink-mode #toast { bottom: 186px; }  /* 工具列（含展開的那一排）
 .ps:not(.busy).t-none { cursor: none; }
 .ps-stage { position: absolute; inset: 0; }
 .ps-page { position: absolute; background: #fff; border-radius: 3px; overflow: hidden; will-change: transform; }
+.ps-say { margin-bottom: 20px; } .ps-say h4 { margin: 0 0 10px; font: 620 13px var(--ui); color: rgba(255, 255, 255, .5); } .ps-say p { margin: 0 0 12px; font: 480 17px/1.7 var(--ui); } .ps-say small { display: block; margin: -8px 0 14px; font: 450 13.5px/1.6 var(--ui); color: rgba(255, 255, 255, .55); }
 .ps-page.zoomed { transition: transform .12s linear; }
 .ps-page > img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; user-select: none; }
 :root[data-theme="dark"] body:not(.night-none):not(.night-dim) .ps-page > img { filter: var(--night-filter, none); }

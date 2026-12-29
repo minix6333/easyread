@@ -151,10 +151,13 @@
   }
   const warnHtml = (w) => '<div class="tlk-w">' + w.map((x, i) => '<p><i></i><span>' + (x.to ? "<s>" + esc(x.was) + "</s><b>" + esc(x.to) + "</b>" : "") + "<em>" + esc(x.why === "long" ? t("這一句有 {n} 個字，建議拆成兩句", { n: x.n }) : t(x.why)) + "</em></span>" + (x.to ? '<button type="button" data-tw="' + i + '" title="' + t("套用") + '">' + ic("check2") + "</button>" : "") + '<button type="button" data-twx="' + i + '" title="' + t("忽略") + '">' + ic("x") + "</button></p>").join("") + "</div>";
   /* 圖：第一次提到它的那一句旁邊，一路跟到下一張圖 */
-  function figs(p) {
+  const spans = (p) => {  // 每張圖從第幾列到第幾列（結尾要寫實際的列數：列是自動長出來的，寫 -1 會算錯）
     const out = [];
     p.lines.forEach((x, i) => { if (x.fig && !(out.length && out[out.length - 1].key === x.fig.p + x.fig.r.join())) out.push({ key: x.fig.p + x.fig.r.join(), f: x.fig, at: i + 1 }); });
-    return out.map((o, i) => '<figure class="tlk-f" data-tp="' + o.f.p + '" data-rect="' + o.f.r.join() + '" style="grid-row:' + o.at + " / " + (out[i + 1] ? out[i + 1].at : -1) + '">' + figImg(o.f, 700) + "<figcaption>" + esc(o.f.l || "p." + o.f.p) + "</figcaption></figure>").join("");
+    return out.map((o, i) => Object.assign(o, { row: o.at + " / " + (out[i + 1] ? out[i + 1].at : p.lines.length + 1) }));
+  };
+  function figs(p) {
+    return spans(p).map((o) => '<figure class="tlk-f" data-tp="' + o.f.p + '" data-rect="' + o.f.r.join() + '" style="grid-row:' + o.row + '">' + figImg(o.f, 700) + "<figcaption>" + esc(o.f.l || "p." + o.f.p) + "</figcaption></figure>").join("");
   }
   function figImg(f, w) {
     const m = (((PR.state.paper || {}).meta || {}).pages || [])[f.p - 1] || { w: 612, h: 792 }, [a, b, c, d] = f.r;
@@ -318,7 +321,7 @@
     if (ev.line) {
       const p = m.parts.find((x) => x.id === ev.in); if (!p) return;
       p.lines.push(ev.line); const ls = q('[data-p="' + p.id + '"] .tlk-ls');
-      if (ls) { const f = ls.querySelectorAll(".tlk-f").length, last = add_(lineHtml(ev.line), (n) => ls.append(n), "ink"); if (last && ev.line.fig) { ls.classList.add("two"); ls.querySelectorAll(".tlk-f").forEach((x) => x.remove()); ls.insertAdjacentHTML("beforeend", figs(p)); const nf = ls.querySelectorAll(".tlk-f"); if (nf.length > f) nf[nf.length - 1].classList.add("fall"); } }
+      if (ls) { const f = ls.querySelectorAll(".tlk-f").length, last = add_(lineHtml(ev.line), (n) => ls.append(n), "ink"); const all_ = spans(p); if (last && all_.length > f) { ls.classList.add("two"); const h = document.createElement("div"); h.innerHTML = figs(p); const nf = h.lastElementChild; nf.classList.add("fall"); ls.append(nf); } ls.querySelectorAll(".tlk-f").forEach((x, i) => { if (all_[i]) x.style.gridRow = all_[i].row; }); }
       p.sec = PR.talkPartSec(p, m.lang === "en"); rail();
     }
     if (ev.next) { const p = m.parts.find((x) => x.id === ev.in); if (p) { p.next = ev.next; const s = q('[data-p="' + p.id + '"]'); if (s) add_(nextHtml(p), (n) => s.append(n), "ink"); } }
@@ -335,7 +338,7 @@
       const d = await PR.aiJob(url + "/check", { id: x.id, model: model() }, { signal: c.signal });
       if (S !== mine) return;
       const chat = x.chat, quiz = x.quiz; Object.assign(x, d, { chat, quiz }); delete S.jobs.check;
-      if (cur() === x) { S.hist = []; if (S.mode === "script") { script(); rail(); if (d.fixes.length) shine(d.fixes.map((f) => f.id).slice(0, 1)); } if (!auto || (d.fixes.length && S.side)) { S.side = "fix"; keep({ side: "fix" }); } side(); }
+      if (cur() === x) { S.hist = []; if (S.mode === "script") { script(); rail(); if (d.fixes.length && !auto) shine(d.fixes.map((f) => f.id).slice(0, 1)); } if (!auto || (d.fixes.length && S.side)) { S.side = "fix"; keep({ side: "fix" }); } side(); }
       if (!d.fixes.length) PR.toast(t("校對完成，沒有需要修改的句子")); else if (!S.side || S.side !== "fix") PR.toast(t("校對完成，已修改 {n} 句", { n: d.fixes.length }), { label: t("查看"), fn: () => { S.side = "fix"; side(); head(); } }, 6000);
     } catch (e) { if (S === mine && e.name !== "AbortError") PR.toast(t("無法完成校對：{msg}", { msg: esc(e.message) })); } finally { delete mine.jobs.check; if (S === mine) head(); }
   }
@@ -391,7 +394,12 @@
   function more(at) {
     const x = cur();
     PR.menu(at, [{ label: t("存成筆記"), icon: "notepen", fn: () => toNote(at) }, { label: t("複製講稿"), icon: "copy", fn: async () => { leave(); await navigator.clipboard.writeText(PR.talkMd(x, { zh: S.zh }).replace(/^#+ /gm, "")); PR.toast(t("已複製"), null, 1500); } },
-      "-", { head: t("朗讀速度") }].concat([0.8, 0.92, 1, 1.15].map((r) => ({ label: r + "×", checked: rate() === r, fn: () => keep({ rate: r }) })), ["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush(); use(null); } }, { label: t("刪除這份講稿"), icon: "trash", danger: true, fn: () => drop(x) }]));
+      { label: t("朗讀語音"), icon: "volume", fn: () => voices(at) }, "-", { head: t("朗讀速度") }].concat([0.8, 0.92, 1, 1.15].map((r) => ({ label: r + "×", checked: rate() === r, fn: () => keep({ rate: r }) })), ["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush(); use(null); } }, { label: t("刪除這份講稿"), icon: "trash", danger: true, fn: () => drop(x) }]));
+  }
+  function voices(at) {  // 系統裡有的聲音；換了馬上念一句聽聽看
+    const l = en() ? "en" : "zh", now = PR.voiceFor && PR.voiceFor(l), list = PR.voicesOf ? PR.voicesOf(l).slice(0, 12) : [];
+    if (!list.length) return PR.toast(t("這台電腦沒有可用的語音"));
+    PR.menu(at, list.map((v) => ({ label: v.name.replace(/\s*\(.*?\)\s*$/, ""), hint: v.lang, checked: v === now, fn: () => { PR.setVoice(l, v.voiceURI); sayList([{ t: cur().parts[0].lines[0].t, en: en() }]); } })));
   }
   function pick(at) {
     PR.menu(at, S.list.map((x) => ({ label: name(x), icon: x.lang === "en" ? "l-languages" : "talk", checked: x === cur(), hint: new Date(x.created).toLocaleDateString(PR.lang === "en" ? "en" : "zh-TW", { month: "numeric", day: "numeric" }), fn: () => { leave(); flush().then(() => use(x)); } })).concat(["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush(); use(null); } }]));

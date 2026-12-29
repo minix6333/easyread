@@ -141,9 +141,18 @@
     box.className = "ps open t-" + (ink ? "ink" : tool) + (notesOn ? " with-notes" : "") + (black ? " black" : "") + (box.classList.contains("busy") ? " busy" : "");
     if (notesOn) paintNotes();
   }
+  /* 講稿（talk.py）：講到這一頁的那幾句。上次用的那一份優先，沒有就最新的 */
+  let talk = null;
+  async function loadTalk() {
+    if (talk || !PR.canTalk || !PR.canTalk()) return; talk = [];
+    try { const l = (await PR.api("/api/p/" + PR.pid + "/talk")).talks || [], last = ((PR.ls.get("foli-talk", null) || {}).last || {})[PR.pid], t = l.find((x) => x.id === last) || l[l.length - 1]; if (t) talk = t.parts.flatMap((p) => p.lines.map((x) => ({ p: x.page, t: x.t, z: x.z, h: p.t }))); } catch (e) { talk = null; }
+    if (box && notesOn && talk && talk.length) paintNotes();
+  }
+  const say = (t) => PR.esc(String(t || "").replace(/\*\*/g, "").replace(/\s\/(?=\s|$)/g, ""));
   function paintNotes() {
-    const own = (((S.reader || {}).page_notes || {})[n] || {}).body || "", list = PR.myNotes().filter((x) => x.page === n && (x.body || "").trim());
-    const html = (own.trim() ? '<div class="ps-own">' + PR.mdBlocks(own) + "</div>" : "") + list.map((x) => '<div class="ps-note c-' + (x.color || "yellow") + '">' + PR.mdBlocks(x.body) + "</div>").join("");
+    loadTalk();
+    const own = (((S.reader || {}).page_notes || {})[n] || {}).body || "", list = PR.myNotes().filter((x) => x.page === n && (x.body || "").trim()), lines = (talk || []).filter((x) => x.p === n);
+    const html = (lines.length ? '<div class="ps-say">' + lines.map((x, i) => (i && lines[i - 1].h === x.h ? "" : "<h4>" + PR.esc(x.h) + "</h4>") + "<p>" + say(x.t) + "</p>" + (x.z ? "<small>" + PR.esc(x.z) + "</small>" : "")).join("") + "</div>" : "") + (own.trim() ? '<div class="ps-own">' + PR.mdBlocks(own) + "</div>" : "") + list.map((x) => '<div class="ps-note c-' + (x.color || "yellow") + '">' + PR.mdBlocks(x.body) + "</div>").join("");
     const el = box.querySelector(".ps-notes");
     if (el.dataset.sig === n + html) return;
     el.dataset.sig = n + html;
@@ -188,7 +197,7 @@
     PR.toggleInk && PR.toggleInk(false);
     PR.$$(".ps-page", b).forEach((el) => PR.inkUnmount && PR.inkUnmount(el));
     settle(); if (fx) { fx.end(); fx = null; } sheets.forEach((v) => v && v.close()); sheets.clear();
-    box = stage = laser = null; trail = [];
+    box = stage = laser = null; trail = []; talk = null;
     clearInterval(timer); clearTimeout(idleT);
     document.body.classList.remove("presenting");
     b.classList.remove("open");
