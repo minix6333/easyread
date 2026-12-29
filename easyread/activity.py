@@ -196,3 +196,30 @@ def home(lib, days: int = 189, today: date | None = None) -> dict:
             "streak": run, "best": best, "active": len(active), "total_sec": sum(v["sec"] for v in log.values()),
             "top": sorted(([k, s] for k, s in top.items()), key=lambda x: -x[1])[:8], "todos": todos[:120], "quotes": old[:12], "today": today.isoformat(),
             "first": min(log) if log else "", "now": datetime.now().astimezone().isoformat()}
+
+
+def timeline(lib, days: int = 200, today: date | None = None) -> dict:
+    """統計頁的閱讀時間軸：每一天讀了哪幾份、各幾秒、寫了幾則。開始記時間以前的日子，用那天寫的筆記和加入的日期補。"""
+    since = ((today or date.today()) - timedelta(days=days)).isoformat()
+    out: dict[str, dict[str, list[int]]] = {}
+
+    def put(day: str, pid: str, sec: int, acts: int):
+        if day and day >= since:
+            row = out.setdefault(day, {}).setdefault(pid, [0, 0])
+            row[0] += sec
+            row[1] += acts
+    have = set()
+    for ws in lib.all():
+        have.add(ws.id)
+        for d, n in _marks(ws)["days"].items():
+            put(d, ws.id, 0, n)
+        item = ws.load("item") or {}
+        for k in ("added", "last_opened"):
+            day = str(item.get(k) or "")[:10]
+            if day and ws.id not in out.get(day, {}):
+                put(day, ws.id, 0, 0)
+    for d, v in _merged(lib.root).items():
+        for k, s in v["p"].items():
+            if k in have and s >= 20:
+                put(d, k, s, 0)
+    return {"days": {d: sorted(([k, *v] for k, v in rows.items()), key=lambda x: (-x[1], -x[2], x[0]))[:12] for d, rows in sorted(out.items())}}

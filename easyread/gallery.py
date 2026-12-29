@@ -144,7 +144,7 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
     out, used = [], set()
     for i, ln in enumerate(lines):
         m = CAPTION.match(ln["t"])
-        if not m or _TALK.match(ln["t"][m.end():]) and not re.search(r"[:.|：]\s*$", m[0]):  # 內文剛好在這裡換行：「Table 1 illustrates …」
+        if not m or _TALK.match(ln["t"][m.end():]) and not re.search(r"[:.|：]\s*$", m[0]):  # i18n-ok 標點；內文剛好在這裡換行：「Table 1 illustrates …」
             continue
         kind = "table" if (m[2] or m[4] or "").lower() in ("table", "表") else "figure"  # i18n-ok 規則、標點
         label = (f"{'Figure' if (m[2] or '').lower() == 'fig' else m[2].title()} {m[3]}" if m[2] else f"{m[4]} {m[5]}")

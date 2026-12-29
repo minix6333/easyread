@@ -578,6 +578,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._web_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
         if path == "/api/home":  # 主頁「今天」：每天讀多久、連續幾天、文件上的待辦、抽一句（activity.py）
             return self._json(200, {**activity.home(lib), "web": webext.recent(lib), "sheet_todos": sheets.todos(lib.root)})
+        if path == "/api/timeline":  # 統計頁：每天讀了哪幾份（activity.py）
+            return self._json(200, activity.timeline(lib))
         if path == "/api/atlas":  # 文獻地圖：文獻庫裡誰和誰相關、分成幾群（atlas.py）
             return self._json(200, atlas.atlas(lib))
         if path == "/api/memos":  # 每一篇還記得多少（封面褪色、「快忘了」）

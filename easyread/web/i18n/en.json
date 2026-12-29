@@ -3227,5 +3227,6 @@
  "無法產生簡報：{msg}": "Could not create slides: {msg}",
  "產生大綱": "Writing outline",
  "產生簡報": "Create slides",
- "講稿（N）": "Speaker notes (N)"
+ "講稿（N）": "Speaker notes (N)",
+ "閱讀時間軸": "Reading timeline"
 }
