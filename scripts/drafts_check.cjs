@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
   check("正在畫的時候，這一格不會被收掉", (await js("PR.canSleep()")) === false);
   step = "second window"; const w2 = mk(); await note(w2.webContents); check("另一格開著同一份：正在畫的不會被當成上次留下的", (await js("document.querySelectorAll('#noteEd img').length", w2.webContents)) === 0 && !boards(await body()).length); w2.destroy();
   step = "close while drawing"; await note(); await saved(); let b = boards(await body()); check("畫一半就關：再打開，白板放回筆記裡了", b.length === 1, await body());
-  check("有說一聲", await js("/放回筆記|back in your note/.test((document.querySelector('#toast')||{}).textContent||'')"));
+  check("有說一聲", await js("/已還原未儲存|[Rr]estored/.test((document.querySelector('#toast')||{}).textContent||'')"));
   await note(); await saved(); check("草稿清掉了：再開一次不會又多一張", boards(await body()).length === 1, await body());
 
   step = "existing board"; const src1 = /\((clips[^)]+)\)/.exec(b[0])[1], n1 = await count(src1);

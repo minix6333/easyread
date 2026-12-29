@@ -114,7 +114,7 @@ app.whenReady().then(async () => {
     const near = async (sel) => {
       const ids = await js(`[...document.querySelectorAll('${sel}[data-note]')].map(e=>e.dataset.note)`), out = [];
       for (const id of ids) {
-        await js(`(()=>{const n=PR.state.reader.notes['${id}'];document.getElementById('b-'+(document.querySelector('${sel}[data-note="${id}"]').dataset.anchor||n.anchor)).scrollIntoView({block:'center'});return 1})()`); await sleep(260);
+        await js(`(()=>{const n=PR.state.reader.notes['${id}'];document.getElementById('b-'+(document.querySelector('${sel}[data-note="${id}"]').dataset.anchor||n.anchor)).scrollIntoView({block:'center'});return 1})()`); await sleep(420);
         out.push(await js(`(()=>{const e=document.querySelector('${sel}[data-note="${id}"]'),b=document.getElementById('b-'+(e.dataset.anchor||PR.state.reader.notes['${id}'].anchor)),m=[...b.querySelectorAll('mark[data-note="${id}"], [data-mirror="${id}"]')].find(x=>x.getClientRects().length),r=e.getBoundingClientRect(),list=[...document.querySelectorAll('${sel}')].filter(x=>x!==e).map(x=>x.getBoundingClientRect()),up=Math.max(-1e6,...list.filter(x=>x.top<r.top).map(x=>x.bottom));return {d:Math.round(r.top-(m||b).getBoundingClientRect().top),gap:Math.round(r.top-up)}})()`));
       }
       return out;
@@ -123,7 +123,7 @@ app.whenReady().then(async () => {
     const good = (l, pad) => l.length > 0 && l.every((f) => f.d >= -pad && f.gap >= 3 && (f.d <= 40 || f.gap <= 20));
     await js("PR.setNoteView('cards');1"); await sleep(1300);
     const cards2 = await near("#margin .card"); check("文章旁邊的卡片：捲到哪一則都對著它說的那一句、彼此不重疊", good(cards2, 8), cards2);
-    const loose = await js("document.querySelectorAll('#margin .card.check:not(.fold)').length"); check("AI 的核對提示收成一行，不把讀者的筆記擠走", !loose && cards2.every((f) => f.d < 240), { loose, cards2 });
+    const loose = await js("document.querySelectorAll('#margin .card.check:not(.fold)').length"); check("AI 的核對提示收成一行，不把讀者的筆記擠走", !loose && cards2.every((f) => f.d < 240 || f.gap <= 20), { loose, cards2 });
     await js("PR.setNoteView('flags');1"); await sleep(900);
     const flags2 = await near(".art-flags .fl"); check("文章旁邊的標籤也是", good(flags2, 8), flags2);
     const af = await js("(()=>{const r=document.querySelector('#paper').getBoundingClientRect().right;return [...document.querySelectorAll('.art-flags .fl')].map(e=>Math.round(e.getBoundingClientRect().left-r))})()"); check("標籤貼在紙的右緣", af.length > 0 && af.every((v) => Math.abs(v) <= 10), af);

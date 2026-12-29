@@ -358,6 +358,7 @@
       ta.setSelectionRange(ta.value.length, ta.value.length);
       const r = ta.getBoundingClientRect();
       if (r.bottom > innerHeight - 40 || r.top < 70) ta.scrollIntoView({ block: "center", behavior: "smooth" });
+      else { const c = ta.closest(".card").getBoundingClientRect(), over = Math.min(c.bottom - (innerHeight - 28), c.top - 80); if (over > 0) window.scrollBy({ top: over, behavior: "smooth" }); }  // 顏色和分類那一排也要看得到
     }
   };
 

@@ -32,7 +32,7 @@
       if (action === "empty") { const r = await PR.api("/api/trash", { method: "POST", body: { action: "empty" } }); locked = (r && r.busy) || 0; items = []; }
       else for (const name of names) { try { const r = await PR.api("/api/trash", { method: "POST", body: { action, name } }); locked += (r && r.busy) || 0; items = items.filter((x) => x.name !== name); pick.delete(name); } catch (e) { err = e.message; } }
     } catch (e) { err = e.message; }
-    if (gone) await gone; busy = false;
+    if (gone) await Promise.race([gone, new Promise((r) => setTimeout(r, 430))]); busy = false;  // 揉成團就可以重畫清單了，往下掉的那一段自己演完
     if (err) PR.toast(esc(err)); else if (action === "restore") PR.toast(many ? t("已還原 {n} 項", { n: names.length }) : t("已恢复"), many || !one ? null : { label: t("打開"), fn: () => PR.navigate((one.kind === "note" ? "/note/" : "/read/") + one.id) }, 4000);
     else if (locked) PR.toast(t("已刪除。{n} 個檔案仍被其他程式使用，將於釋放後清除", { n: locked }), null, 5200);
     setTimeout(() => { if (L.view === "trash") L.render(); L.load(); }, 200);

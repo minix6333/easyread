@@ -149,7 +149,7 @@
       (pdf && canAsk ? btn("translate", "en", PR.t("翻譯") + key("T")) : "") +
       (pendingSel.side ? "" : btn("en", "en", PR.t("看这段英文"))) +
       btn("copy", "copy", PR.t("复制")) +
-      (pdf && PR.openFind && pendingSel.quote.length < 80 && !/\n/.test(pendingSel.quote) ? btn("find", "search", PR.t("在文件中搜尋") + key("⌘F")) : "") +
+      (PR.openFind && pendingSel.quote.length < 80 && !/\n/.test(pendingSel.quote) ? btn("find", "search", PR.t("在文件中搜尋") + key("⌘F")) : "") +
       (PR.lexMatch && PR.lexMatch(pendingSel.quote) ? btn("term", "type", PR.t("術語說明")) : "") +
       (PR.store.mode === "server" && PR.excerptMenu ? btn("excerpt", "notebook", PR.t("加入筆記") + key("E")) : "") +
       (canAsk && PR.chatOpen && PR.chatOpen() ? btn("chat", "quote", PR.t("引用到对话")) : "") +

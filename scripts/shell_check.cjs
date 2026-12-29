@@ -84,14 +84,15 @@ app.whenReady().then(async () => {
   await sleep(200);
   const term = "rollout";  // 只在那篇論文的內文裡有的詞（別的文件也有的話，排第一的可能是別份——likelihood 就是這樣失效的）
   await type(term);
-  await sleep(900);
+  for (let i = 0; i < 30 && !(await wc.executeJavaScript("!!document.querySelector('#palette .pal-row.hit')")); i++) await sleep(150);  // 剛開起來的第一次要先讀索引
   const s4 = await shell();
   const hit = await wc.executeJavaScript("(() => { const r = document.querySelector('#palette .pal-row.hit'); return r ? { i: +r.dataset.i, where: (r.querySelector('.pal-t i') || {}).textContent || '', mark: (r.querySelector('mark') || {}).textContent || '', title: r.querySelector('.pal-t').firstChild.textContent } : null; })()");
   check("打內文裡才有的詞（" + term + "）：多一段「內文」，列出哪一份、第幾頁、前後文，詞有標出來", !!hit && /\d/.test(hit.where) && hit.mark.toLowerCase() === term, { hit, secs: s4.secs });
   if (hit) {
     for (let i = 0; i < hit.i; i++) await key("Down");
     await key("Return");
-    await sleep(1600);
+    for (let i = 0; i < 45; i++) { await sleep(150); let n = 0; for (const r of frames().filter((x) => /\/read\//.test(x.url))) n += await r.executeJavaScript("document.querySelectorAll('.pv-hit').length").catch(() => 0); if (n) break; }
+    await sleep(500);
     const page = +(hit.where.match(/\d+/) || [0])[0];
     const f = frames().find((x) => /\/read\//.test(x.url) && x.url.includes(ids.find((id) => x.url.includes(id))) && true && x);
     const where = [];

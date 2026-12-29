@@ -29,10 +29,10 @@ app.whenReady().then(async () => {
   const frames = () => wc.mainFrame.framesInSubtree.filter((f) => f !== wc.mainFrame);
   const frameOf = (re) => frames().find((f) => re.test(f.url));
   const waitFrame = async (re, cond, what) => {
-    for (let i = 0; i < 100; i++) { const f = frameOf(re); if (f && (await f.executeJavaScript("!!(" + cond + ")").catch(() => false))) return f; await sleep(100); }
+    for (let i = 0; i < 100; i++) { const f = frameOf(re); if (f && (await f.executeJavaScript("Promise.resolve(" + cond + ").then((x) => !!x)").catch(() => false))) return f; await sleep(100); }
     throw new Error("waited too long for " + what);
   };
-  const waitFor = async (frame, cond, what) => { for (let i = 0; i < 80; i++) { if (await frame.executeJavaScript("!!(" + cond + ")").catch(() => false)) return; await sleep(100); } throw new Error("waited too long for " + what); };
+  const waitFor = async (frame, cond, what) => { for (let i = 0; i < 80; i++) { if (await frame.executeJavaScript("Promise.resolve(" + cond + ").then((x) => !!x)").catch(() => false)) return; await sleep(100); } throw new Error("waited too long for " + what); };
   let bad = 0;
   const check = (name, ok, detail) => { if (!ok) bad++; console.log((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  → " + JSON.stringify(detail))); };
 
@@ -72,7 +72,8 @@ app.whenReady().then(async () => {
   step = "edit meta";
   await note.executeJavaScript('const t = document.querySelector("#noteTitle"); t.value = "流程檢查的筆記"; t.dispatchEvent(new Event("input", { bubbles: true })); PR.noteEd.insert("# 第一節\\n\\n內文一段。"); PR.note.patch({ icon: "atom", color: "blue", star: true, folder: ' + JSON.stringify(folder) + " }); 1");
   await waitFor(lib, 'PR.lib.notes.some((n) => n.id === "' + id + '" && n.title === "流程檢查的筆記" && n.icon === "atom" && n.star)', "the library to pick up the changes");
-  const row = await lib.executeJavaScript('(() => { const r = document.querySelector(\'#side .srow.note[data-note="' + id + '"]\'); const c = document.querySelector(\'#side .srow[data-cat="' + folder + '"]\'); return { row: !!r, text: r && r.textContent.trim(), star: !!(r && r.querySelector(".st")), tint: r && r.querySelector(".ti") && r.querySelector(".ti").dataset.c, cat: !!c, count: c && c.querySelector(".n").textContent }; })()');
+  await lib.executeJavaScript('(() => { const b = document.querySelector("#side h3.shut [data-fold=notes]"); if (b && !document.querySelector("#side .srow.note")) b.click(); return 1; })()'); await sleep(300);
+  const row = await lib.executeJavaScript('(() => { const r = document.querySelector(\'#side .srow.note[data-note="' + id + '"]\'); const c = document.querySelector(\'#side .srow[data-cat="' + folder + '"]\'); return { row: !!r, text: r && r.textContent.trim(), star: !!(r && r.querySelector(".st")), tint: r && r.querySelector(".sd-i") && r.querySelector(".sd-i").dataset.c, cat: !!c, count: c && c.querySelector(".n").textContent }; })()');
   check("在筆記頁改標題、圖示、收藏、分類：文獻庫的側欄馬上跟上（新的分類也出現）", row.row && row.text.includes("流程檢查的筆記") && row.star && row.tint === "blue" && row.cat && row.count === "1", row);
   const head = await note.executeJavaScript('({ icon: !!document.querySelector("#noteIcon.set .ti[data-c=blue]"), star: document.querySelector("#starBtn").classList.contains("on"), chip: (document.querySelector("#noteMeta .note-chip") || {}).textContent, saved: document.querySelector("#noteState").dataset.s })');
   check("筆記頁自己：標題旁的圖示、收藏的星、分類的小標籤、存檔的燈", head.icon && head.star && head.chip === folder && head.saved === "saved", head);
@@ -90,14 +91,19 @@ app.whenReady().then(async () => {
 
   step = "delete from note page";
   await note.executeJavaScript('(async () => { document.querySelector("#noteMore").click(); await new Promise((r) => setTimeout(r, 150)); const b = Array.from(document.querySelectorAll("#ctxmenu button.mi")).find((x) => x.classList.contains("danger")); b.click(); return 1; })()').catch(() => 0);
-  await sleep(900);
-  const after = await wc.executeJavaScript("({ tabs: document.querySelectorAll('#tabs .tab').length, noteFrames: Array.from(document.querySelectorAll('iframe')).filter((f) => /\\/note\\//.test(f.src)).length })");
-  const toast = await lib.executeJavaScript('(() => { const t = document.querySelector("#toast"); return { open: t.classList.contains("show") || t.classList.contains("open") || !!t.textContent, text: t.textContent, gone: !PR.lib.notes.some((n) => n.id === "' + id + '"), trash: PR.lib.trashCount }; })()');
+  const t0 = Date.now(); let after, toast;
+  for (let i = 0; i < 40; i++) {
+    await sleep(100);
+    after = await wc.executeJavaScript("({ tabs: document.querySelectorAll('#tabs .tab').length, noteFrames: Array.from(document.querySelectorAll('iframe')).filter((f) => /\\/note\\//.test(f.src)).length })");
+    toast = await lib.executeJavaScript('(() => { const t = document.querySelector("#toast"); return { open: t.classList.contains("show") || t.classList.contains("open") || !!t.textContent, text: t.textContent, gone: !PR.lib.notes.some((n) => n.id === "' + id + '"), trash: PR.lib.trashCount }; })()');
+    if (!after.noteFrames && toast.gone && /復原|Undo/.test(toast.text)) break;
+  }
+  console.log("      刪掉到出現「復原」：" + (Date.now() - t0) + " 毫秒");
   check("在筆記頁刪除：那個分頁關掉、回到文獻庫、清單裡沒有了、出「復原」", after.noteFrames === 0 && toast.gone && /復原|Undo/.test(toast.text), { after, toast });
 
   step = "undo";
   await lib.executeJavaScript('(() => { const b = document.querySelector("#toast button"); if (b) b.click(); return !!b; })()');
-  await waitFor(lib, 'PR.lib.notes.some((n) => n.id === "' + id + '")', "the note to come back").catch(() => {});
+  await waitFor(lib, '(async () => PR.lib.notes.some((n) => n.id === "' + id + '") && (await fetch("/api/notes/' + id + '")).ok)()', "the note to come back").catch(() => {});
   const back = await lib.executeJavaScript('PR.api("/api/notes/' + id + '").then((n) => ({ title: n.title, folder: n.folder, body: n.body.slice(0, 20) })).catch((e) => ({ error: e.message }))');
   check("按「復原」：筆記回來了，內容和分類都在", back.title === "流程檢查的筆記" && back.folder === folder && /第一節/.test(back.body || ""), back);
 
@@ -105,7 +111,7 @@ app.whenReady().then(async () => {
   const menu = await lib.executeJavaScript('(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); PR.lib.view = "notes"; PR.lib.tag = null; PR.lib.render(); await w(100); const card = document.querySelector(\'#list .ncard[data-note="' + id + '"]\'); const more = card && card.querySelector("[data-more]"); if (!more) return { card: !!card }; more.click(); await w(150); const labels = Array.from(document.querySelectorAll("#ctxmenu button.mi")).map((b) => b.textContent.trim()); PR.closeMenu(); return { card: true, cards: document.querySelectorAll("#list .ncard[data-note]").length, labels }; })()');
   check("「全部筆記」的卡片：有這份筆記，「⋯」選單裡有改名、圖示、收藏、移到分類、複製、刪除", menu.card && menu.labels && menu.labels.length >= 7, menu);
   // 在外殼裡點「⋯」只能開選單，不能順便把那份筆記開成分頁（連結的點擊是外殼攔的，比列上自己的處理早）
-  const side = await lib.executeJavaScript('(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const row = document.querySelector(\'#side .srow.note[data-note="' + id + '"]\'); const more = row && row.querySelector("[data-more]"); if (!more) return { row: !!row }; more.click(); await w(200); const open = !!document.querySelector("#ctxmenu.open"); PR.closeMenu(); return { row: true, open }; })()');
+  const side = await lib.executeJavaScript('(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); { const b = document.querySelector("#side h3.shut [data-fold=notes]"); if (b && !document.querySelector("#side .srow.note")) { b.click(); await w(300); } } const row = document.querySelector(\'#side .srow.note[data-note="' + id + '"]\'); const more = row && row.querySelector("[data-more]"); if (!more) return { row: !!row }; more.click(); await w(200); const open = !!document.querySelector("#ctxmenu.open"); PR.closeMenu(); return { row: true, open }; })()');
   await sleep(500);
   const opened = await wc.executeJavaScript("Array.from(document.querySelectorAll('iframe')).filter((f) => /\\/note\\//.test(f.src)).length");
   check("在外殼裡點筆記列的「⋯」：開的是選單，沒有順便把筆記開成分頁", side.row && side.open && opened === 0, { side, opened });
@@ -119,7 +125,7 @@ app.whenReady().then(async () => {
   created.splice(created.indexOf(copy.id), 1);
 
   // ---------- 刪掉的文件，分頁要跟著關（2.1.0-tw.7 沒做：分頁列上留著打不開的分頁，那一格還每四秒重試存檔） ----------
-  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab')).map((t) => t.ariaLabel), urls: (s.tabs || []).map((t) => t.url), frames: Array.from(document.querySelectorAll('#frames iframe')).map((f) => f.getAttribute('src')), shown: Array.from(document.querySelectorAll('#frames iframe:not(.hidden)')).length, toast: (document.querySelector('#toast.open') || {}).textContent || '' }; })()");
+  const shell = () => wc.executeJavaScript("(() => { const s = JSON.parse(localStorage.getItem('easyread-shell') || '{}'); return { tabs: Array.from(document.querySelectorAll('#tabs .tab:not(.out)')).map((t) => t.ariaLabel), urls: (s.tabs || []).map((t) => t.url), frames: Array.from(document.querySelectorAll('#frames iframe')).map((f) => f.getAttribute('src')), shown: Array.from(document.querySelectorAll('#frames iframe:not(.hidden)')).length, toast: (document.querySelector('#toast.open') || {}).textContent || '' }; })()");
   const has = (list, x) => list.some((u) => String(u).includes(x));
   step = "delete an open note from the library";
   await lib.executeJavaScript('PR.navigate("/note/' + id + '"); 1');
@@ -156,15 +162,14 @@ app.whenReady().then(async () => {
 
   step = "missing doc opened later";
   await wc.executeJavaScript('window.easyreadOpen("/note/dddddddddddd"); 1');
-  await sleep(1500);
-  const miss = await shell();
-  check("開一份已經不存在的筆記：那個分頁自己收掉，說一聲", !has(miss.urls, "dddddddddddd") && !has(miss.frames, "dddddddddddd") && /不在文獻庫|no longer/.test(miss.toast), miss);
+  let miss = await shell(); for (let i = 0; i < 40 && (has(miss.urls, "dddddddddddd") || !miss.toast); i++) { await sleep(150); miss = await shell(); }
+  check("開一份已經不存在的筆記：那個分頁自己收掉，說一聲", !has(miss.urls, "dddddddddddd") && !has(miss.frames, "dddddddddddd") && /已從文獻庫移除|removed/.test(miss.toast), miss);
   await wc.executeJavaScript('window.easyreadOpen("/read/eeeeeeeeeeee"); 1');
-  await sleep(1800);
-  const miss2 = await shell();
+  let miss2 = await shell(); for (let i = 0; i < 40 && (i < 4 || has(miss2.urls, "eeeeeeeeeeee")); i++) { await sleep(150); miss2 = await shell(); }
   check("開一篇已經不存在的論文：一樣收掉", !has(miss2.urls, "eeeeeeeeeeee") && !has(miss2.frames, "eeeeeeeeeeee"), miss2);
 
   step = "stale tabs at startup";
+  await win.loadURL(base + "/web/i18n/en.json").catch(() => {});  // 先離開外殼再改它記的分頁：外殼離開時會把自己的狀態存回去，蓋掉這裡寫的
   await wc.executeJavaScript("localStorage.setItem('easyread-shell', JSON.stringify({ tabs: [{ id: 't1', kind: 'note', url: '/note/ffffffffffff', title: '早就刪掉的筆記' }, { id: 't2', kind: 'note', url: '/note/" + id + "', title: '還在的筆記' }, { id: 't3', kind: 'paper', url: '/read/eeeeeeeeeeee', title: '早就刪掉的論文' }], panes: [{ tab: 'lib', w: 1 }], focus: 0, seq: 3 })); 1");
   await win.loadURL(base + "/").catch(() => {});
   lib = await waitFrame(/\/library/, "window.PR && PR.lib && PR.token && PR.lib.items && PR.lib.loadNotes", "the library frame after reload");

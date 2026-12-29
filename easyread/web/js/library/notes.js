@@ -119,11 +119,14 @@
       if (!raw) return;
       sessionStorage.removeItem("easyread-note-trashed");
       const d = JSON.parse(raw);
-      if (d && d.name && Date.now() - d.t < 60000) undoToast(d.name, d.title || PR.t("未命名筆記"));
+      if (!d || !d.name || Date.now() - d.t > 60000) return;
+      if (d.id && byId(d.id)) { L.notes = L.notes.filter((x) => x.id !== d.id); L.render(); }  // 清單先拿掉它
+      undoToast(d.name, d.title || PR.t("未命名筆記"));
     } catch (e) { /* 沒有就算了 */ }
   }
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data || !e.data.easyread || e.data.type !== "notes-changed") return;
+    checkTrashed();  // 先出「復原」，不等清單重讀（文件多的時候要一會兒）
     L.load().then(checkTrashed).catch(() => {});
   });
   window.addEventListener("pageshow", () => setTimeout(checkTrashed, 300));

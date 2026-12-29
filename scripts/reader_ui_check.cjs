@@ -27,6 +27,7 @@ app.whenReady().then(async () => {
   const after = await js('JSON.stringify({ cls: document.body.className.indexOf("rd-loading") >= 0, bar: getComputedStyle(document.querySelector("#bar")).opacity })').then(JSON.parse);
   first = first ? JSON.parse(first) : null;
   check("打開文件：一開始紙和頂欄先藏著（讀取中），畫好了才出來", first && ((/rd-loading/.test(first.cls) && first.paper === "hidden") || +first.bar < 1) && after.cls === false && +after.bar === 1, { first, after });
+  const was = await js("PR.prefs.layout"); await js("PR.setLayout('pdf'); 1"); await sleep(900);  // 上次停在文章模式也沒關係
   step = "select";
   await js("PR.sideMotion = false; PR.toggleInspector(false); PR.openPage(1, null, { instant: true }); 1"); await sleep(1200);
   const word = await js(`(function () {
@@ -40,6 +41,20 @@ app.whenReady().then(async () => {
   const find = await js('JSON.stringify({ open: PR.findOpen(), value: (document.querySelector("#findbar input") || {}).value, n: (document.querySelector("#findbar .n") || {}).textContent })').then(JSON.parse);
   check("選字工具列多一顆「在這份文件裡找」：點了搜尋列打開、拿選的字來找", word === "learning" && bar.open && bar.btns.includes("find") && find.open && find.value === "learning" && /\d/.test(find.n || ""), { word, bar, find });
   await js("PR.closeFind(); 1");
+  step = "find in article";
+  await js("PR.setLayout('article'); 1"); await sleep(1300);
+  await js("PR.openFind(); (function () { var i = document.querySelector('#findbar input'); i.value = '取樣'; i.dispatchEvent(new Event('input', { bubbles: true })); })(); 1"); await sleep(900);
+  const at = () => js("(function () { var h = CSS.highlights.get('art-find'), c = CSS.highlights.get('art-find-cur'), r = c && Array.from(c)[0], b = r && r.getBoundingClientRect(); return { n: h ? h.size : 0, now: (document.querySelector('#findbar .n') || {}).textContent, word: r ? String(r) : '', seen: !!b && b.top > 60 && b.bottom < innerHeight - 40 }; })()");
+  const f1 = await at(); for (let i = 0; i < 12; i++) { await js("document.querySelector('#findbar [data-f=next]').click(); 1"); await sleep(60); } await sleep(300); const f2 = await at();
+  check("文章模式也能搜尋：標出每一處，下一個會捲到看得見的地方", f1.n > 20 && f1.word === "取樣" && f1.seen && f2.word === "取樣" && f2.seen && f1.now !== f2.now, { f1, f2 });
+  await js("PR.closeFind(); 1"); check("關掉搜尋，標記都收掉", !(await js("CSS.highlights.has('art-find') || CSS.highlights.has('art-find-cur')")));
+  await js("PR.openPage(1, null, { instant: true }); 1"); await sleep(1200);
+  await js(`(function () { var page = document.querySelector('.pv-page[data-n="1"]'); var s = Array.from(page.querySelectorAll('.pv-text > span')).find(function (x) { return /learning/.test(x.textContent); });
+    var t = s.firstChild, i = t.textContent.indexOf('learning'); var r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 8); var g = getSelection(); g.removeAllRanges(); g.addRange(r);
+    document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); })(); 1`); await sleep(500);
+  await js('document.querySelector("#selbar [data-s=find]").click(); 1'); await sleep(1000);
+  check("文章旁邊開著 PDF，在 PDF 選字後搜尋：找的是 PDF", await js("PR.findOpen() && document.querySelectorAll('.pv-hit').length > 5 && !CSS.highlights.has('art-find')"));
+  await js("PR.closeFind(); getSelection().removeAllRanges(); PR.toggleInspector(false); PR.setLayout('pdf'); 1"); await sleep(1100); await js("PR.openPage(1, null, { instant: true }); 1"); await sleep(700);
   step = "sticky";
   await js(`(function () { var page = document.querySelector('.pv-page[data-n="1"]'); var s = Array.from(page.querySelectorAll('.pv-text > span')).find(function (x) { return /learning/.test(x.textContent); });
     var t = s.firstChild, i = t.textContent.indexOf('learning'); var r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 8); var g = getSelection(); g.removeAllRanges(); g.addRange(r);
@@ -78,5 +93,5 @@ app.whenReady().then(async () => {
   await js("PR.toggleChat(false); 1"); await sleep(400);
   check("整個過程主控台沒有錯誤", errors.length === 0, errors.slice(0, 4));
   console.log(bad ? bad + " 項沒過" : "全部通過");
-  win.destroy(); app.exit(bad ? 1 : 0);
+  await js("PR.setLayout('" + was + "'); 1").catch(() => 0); await sleep(700); win.destroy(); app.exit(bad ? 1 : 0);
 });

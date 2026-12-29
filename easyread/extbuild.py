@@ -16,7 +16,7 @@ from . import VERSION, i18n
 WEB = Path(__file__).resolve().parent / "web"
 EXT = WEB / "ext"
 # 網頁上用不到的：保持連線（程式才需要）、上課錄音、改譯文、譯文語言、逐句對照
-SKIP = {"common/presence.js", "reader/record.js", "reader/editor.js", "reader/reading-language.js", "common/settings-web.js", "common/exam.js"}
+SKIP = {"common/presence.js", "reader/deck.js", "reader/record.js", "reader/editor.js", "reader/reading-language.js", "common/settings-web.js", "common/exam.js"}
 KEY = ("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApjyZKe1kQht+2T7WJ8hIa4p1TN7zWY7SnhpkxFCzgoVQbJZh6boa8XcPijAg7iSF1oJYyyPpr1xPk+jQYVX1J5SEGSsoH9Leu/kaKtqhSbFcVNtOalugiBNK6DfXt6uu"
        "H5tJ13bAaqeRfnx6k9I7ZV7bzn+CaM83xHk7O9iuzKEQQ8TaKtnApHlWZrXvO1IThoubj72/EnD4m0vxw2CE0Xit0mEp94EAIc+luo+xLakPcLTeV6gpXRrDwreAvphYkzfDPoqWy/LLijJIG2AZcc7DOeWIWCtTydcBtJy7k8Y10Un9"
        "pZAQJam28icnwzLriV+68M1/8GZe/OMJOOxDTwIDAQAB")

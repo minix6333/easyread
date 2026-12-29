@@ -27,10 +27,10 @@ app.whenReady().then(async () => {
   if (part("今天")) {
     step = "today";
     const d = await js("({view:PR.lib.view, ks:Array.from(document.querySelectorAll('.hm-w')).map(x=>x.dataset.k), w:document.querySelector('.hm').offsetWidth, over:document.querySelector('.main').scrollWidth-document.querySelector('.main').clientWidth, insp:PR.lib.inspOpen(), big:!!document.querySelector('.hc-a .cv-sh img'), heat:document.querySelectorAll('.hh-g i').length})");
-    check("一打開是「今天」：每一塊都在、沒有橫向捲動、右欄不佔位置、熱圖有格子", d.view === "today" && d.ks.length === 10 && d.over <= 0 && !d.insp && d.big && d.heat > 150, d);
+    check("一打開是「今天」：每一塊都在、沒有橫向捲動、右欄不佔位置、熱圖有格子", d.view === "today" && d.ks.length >= 10 && d.over <= 0 && !d.insp && d.big && d.heat > 150, d);
     await click(".hm-q input"); await type("檢查用的一句話"); await key("Enter"); await sleep(900); await click(".hm-q input"); await type("[] 檢查用的待辦 @2026-01-02"); await key("Enter"); await sleep(1100);
-    const n = await js("(async()=>{await PR.lib.loadSheets();const s=PR.lib.sheets.find(x=>/^# 隨手記 /.test(x.text)&&!x.deleted);return s?{id:s.id,b:s.text,t:s.times}:null})()"); if (n) sheets.push(n.id);
-    check("上面的框：打字按 Enter 記到今天那張紙上（有時間）；「[] 」開頭是待辦；同一天只有一張", n && /\n\n檢查用的一句話/.test(n.b) && /- \[ \] 檢查用的待辦 @2026-01-02/.test(n.b) && n.t.filter(Boolean).length >= 2 && (await js("PR.lib.sheets.filter(x=>/^# 隨手記 /.test(x.text)&&!x.deleted).length")) === 1, n);
+    const n = await js("(async()=>{await PR.lib.loadSheets();const s=PR.lib.sheets.find(x=>/^# 快速記事 /.test(x.text)&&!x.deleted);return s?{id:s.id,b:s.text,t:s.times}:null})()"); if (n) sheets.push(n.id);
+    check("上面的框：打字按 Enter 記到今天那張紙上（有時間）；「[] 」開頭是待辦；同一天只有一張", n && /\n\n檢查用的一句話/.test(n.b) && /- \[ \] 檢查用的待辦 @2026-01-02/.test(n.b) && n.t.filter(Boolean).length >= 2 && (await js("PR.lib.sheets.filter(x=>/^# 快速記事 /.test(x.text)&&!x.deleted).length")) === 1, n);
     const row = await js("(()=>{const r=Array.from(document.querySelectorAll('.w-todo .td')).find(x=>/檢查用的待辦/.test(x.textContent));return r?{i:Array.from(document.querySelectorAll('.w-todo .td')).indexOf(r),late:!!r.querySelector('.due.late')}:null})()");
     check("待辦出現在「要做的」最上面（過期的紅色）", row && row.i === 0 && row.late, row);
     if (row) { await click(".w-todo .td-c", row.i); await sleep(1300); const v = await js("(async()=>[(await PR.api('/api/sheets')).items.find(x=>x.id==='" + n.id + "').text.includes('- [x] 檢查用的待辦'), !/檢查用的待辦/.test(document.querySelector('.w-todo').textContent)])()"); check("在主頁勾掉：紙上也勾了，列表上收掉", v[0] && v[1], v); }

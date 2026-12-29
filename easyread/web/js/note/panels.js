@@ -264,7 +264,7 @@
       N.flushNow();
       try {
         const r = await PR.api(N.url + "/delete", { method: "POST", body: {} });
-        try { sessionStorage.setItem("easyread-note-trashed", JSON.stringify({ name: r.trash, title: n.title || PR.t("未命名筆記"), t: Date.now() })); } catch (e) { /* 沒有就沒有「復原」的提示，回收站裡還是拿得回來 */ }
+        try { sessionStorage.setItem("easyread-note-trashed", JSON.stringify({ id: n.id, name: r.trash, title: n.title || PR.t("未命名筆記"), t: Date.now() })); } catch (e) { /* 沒有就沒有「復原」的提示，回收站裡還是拿得回來 */ }
         window.removeEventListener("pagehide", N.flushNow);  // 已經刪了，別在離開時又存一次（會存不進去、報錯）
         if (PR.notesChanged) PR.notesChanged(true); else location.href = "/library";
       } catch (e) { PR.toast(PR.t("刪除失敗：{msg}", { msg: PR.esc(e.message) })); }

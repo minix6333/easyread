@@ -273,12 +273,14 @@ li.todo.done > i::after { content: ""; position: absolute; left: 26%; top: 10%; 
 .np-preview { flex: 1; padding: 14px 16px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); cursor: text; font: 15px/1.85 var(--read-zh); font-size: calc(15px * var(--fs-ratio, 1)); }
 
 /* ---------- 在 PDF 裡找字 ---------- */
-body:not(.pdf-main) [data-act="find"] { display: none; }
 #findbar { position: absolute; top: 10px; right: 22px; z-index: 12; display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--surface); color: var(--ink-3); box-shadow: 0 0 0 1px var(--rule-2), var(--shadow); }
 #findbar input { width: 190px; border: 0; outline: 0; background: transparent; font-size: 13.5px; color: var(--ink); }
 #findbar .n { min-width: 46px; text-align: right; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #findbar button { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); }
 #findbar button:hover { background: var(--surface-2); color: var(--ink); }
+#findbar.at-text { position: fixed; top: calc(var(--bar-h) + 10px); }
+::highlight(art-find) { background-color: color-mix(in srgb, #ffaa00 32%, transparent); }
+::highlight(art-find-cur) { background-color: #f08a00; color: #1b1203; }
 .pv-find { position: absolute; inset: 0; pointer-events: none; }
 .pv-hit { position: absolute; border-radius: 2px; background: rgba(255, 170, 0, .34); mix-blend-mode: multiply; }
 .pv-hit.cur { background: rgba(255, 120, 0, .5); outline: 2px solid rgba(255, 120, 0, .9); outline-offset: 1px; }
