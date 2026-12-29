@@ -26,7 +26,7 @@
       return '<div class="wx">' +
         '<div class="wx-s' + (on ? " on" : "") + '"><i></i><b>' + (d.error ? PR.esc(d.error) : on ? t("{b} 已連線", { b: PR.esc(d.browser || "Chrome") }) : t("未安裝")) + "</b><span>" + (on ? t("網頁上的 PDF 會以 FOLI 開啟，加入文獻庫時保留畫線與筆記。") : t("以 FOLI 開啟網頁上的 PDF，支援畫線、筆記、AI 與加入文獻庫。")) + "</span></div>" +
         '<ol class="wx-l">' +
-        step(1, ready, "folder", t("準備擴充功能"), ready ? PR.esc(d.path) : t("準備擴充功能資料夾"), ready ? '<button class="btn sm" data-wx="show">' + ic("folder") + t("打開資料夾") + '</button><button class="btn sm" data-wx="copy">' + ic("copy") + t("複製路徑") + "</button>" : '<button class="btn sm accent" data-wx="build">' + t("已就緒") + "</button>") +
+        step(1, ready, "folder", t("準備擴充功能"), ready ? PR.esc(d.path) : t("準備擴充功能資料夾"), ready ? '<button class="btn sm" data-wx="show">' + ic("folder") + t("打開資料夾") + '</button><button class="btn sm" data-wx="copy">' + ic("copy") + t("複製路徑") + "</button>" : '<button class="btn sm accent" data-wx="build">' + t("建立資料夾") + "</button>") +
         step(2, on, "dev", t("打開瀏覽器的「擴充功能」頁"), t("貼到網址列並開啟，再啟用右上角的「開發人員模式」"), '<button class="btn sm" data-wx="chrome">' + ic("browser") + "Chrome</button><button class=\"btn sm\" data-wx=\"edge\">" + ic("browser") + "Edge</button>") +
         step(3, on, "load", t("按「載入未封裝項目」"), t("選擇步驟一的資料夾"), "") + "</ol>" +
         (d.have && d.have !== d.version ? '<p class="wx-n">' + t("已安裝 {a}，可更新至 {b}。", { a: d.have, b: d.version }) + ' <button class="btn sm" data-wx="build">' + t("更新") + "</button></p>" : "") + "</div>";
