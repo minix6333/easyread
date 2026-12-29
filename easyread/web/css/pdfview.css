@@ -53,10 +53,22 @@ body.pdf-main .pv-scroll.fit .pv-page { max-width: min(100%, calc(920px * var(--
 .pv-page.pickable { cursor: pointer; }
 
 /* 文字層：透明的字鋪在原頁圖上，可以選、可以拖 */
-.pv-text { position: absolute; inset: 0; overflow: hidden; line-height: 1; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
-.pv-text > span { position: absolute; white-space: pre; color: transparent; transform-origin: 0 0; cursor: text; }
-.pv-text > span::selection { background: rgba(47, 99, 232, .32); }
-:root[data-theme="dark"] .pv-text > span::selection { background: rgba(126, 162, 255, .4); }
+.pv-text { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; line-height: 1; contain: strict; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-kerning: none; font-variant-ligatures: none; }
+.pv-text > span { position: absolute; white-space: pre; color: transparent; cursor: text; }
+/* 選取的範圍自己畫（.pv-sel，pdfpick.js）：瀏覽器畫的是透明文字的位置，和頁面上的字差一點 */
+:root .pv-text > span::selection, :root[data-theme] .pv-text > span::selection { background: transparent; color: transparent; }
+.pv-sel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.pv-sel path { fill: var(--pick, rgba(47, 99, 232, .32)); }
+.pv-grip { position: absolute; z-index: 6; width: 16px; margin-left: -10px; cursor: ew-resize; }
+.pv-grip[data-g="1"] { margin-left: -6px; }
+.pv-grip::before { content: ""; position: absolute; left: 9px; top: -1px; bottom: -1px; width: 2px; border-radius: 2px; background: var(--grip, var(--accent)); scale: 1 .2; opacity: 0; transition: scale .22s cubic-bezier(.2, 1.4, .4, 1), opacity .12s; }
+.pv-grip::after { content: ""; position: absolute; left: 5px; top: -8px; width: 10px; height: 10px; border-radius: 50%; background: var(--grip, var(--accent)); box-shadow: 0 1px 4px rgba(0, 0, 0, .3), inset 0 1px 1px rgba(255, 255, 255, .5); scale: .2; opacity: 0; transition: scale .24s cubic-bezier(.2, 1.5, .4, 1), opacity .12s; }
+.pv-grip[data-g="1"]::before { left: 5px; }
+.pv-grip[data-g="1"]::after { left: 1px; top: auto; bottom: -8px; }
+.pv-grip:is(:hover, :not([data-note=""]))::before, .pv-grip:is(:hover, :not([data-note=""]))::after, body.pv-gripping .pv-grip::before, body.pv-gripping .pv-grip::after { scale: 1; opacity: 1; }
+body.pv-gripping, body.pv-gripping * { cursor: ew-resize !important; }
+body.pv-picking, body.pv-picking * { cursor: text !important; }
+.pv-slip { position: fixed; left: 0; top: 0; translate: 0 -200vh; max-width: 260px; padding: 10px 14px; border-radius: 6px; background: #fffdf6; color: #1d1d22; font: 500 13px/1.5 var(--ui-font, inherit); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); z-index: 9; }
 
 /* 畫線、筆記的標記 */
 .pv-marks { position: absolute; inset: 0; pointer-events: none; }

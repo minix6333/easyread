@@ -409,7 +409,8 @@
   let phRO = null;
   PR.on("pages-built", (nodes) => {
     if (phRO) phRO.disconnect();
-    phRO = new ResizeObserver((entries) => { for (const e of entries) e.target.style.setProperty("--ph", Math.round(e.contentRect.height) + "px"); });
+    const of = new Map(nodes.map((entry) => [entry.node, entry]));
+    phRO = new ResizeObserver((entries) => { for (const e of entries) { e.target.style.setProperty("--ph", Math.round(e.contentRect.height) + "px"); PR.fitTextLayer(of.get(e.target), e.contentRect.width); } });
     nodes.forEach((entry) => phRO.observe(entry.node));
     PR.renderPdfMarks();
     markPageNote();
@@ -420,6 +421,7 @@
   const ensureNear = PR.throttle(() => {
     const nodes = PR.pageNodes ? PR.pageNodes() : [];
     const p = PR.pdfPage ? PR.pdfPage() : 1;
+    PR.parkTextLayers(nodes, p - 4, p + 4);
     for (let n = Math.max(1, p - 2); n <= Math.min(nodes.length, p + 2); n++) if (!PR.hasTextLayer(n)) PR.buildTextLayer(nodes[n - 1], n);
   }, 150);
   PR.$(".pv-scroll").addEventListener("scroll", ensureNear, { passive: true });

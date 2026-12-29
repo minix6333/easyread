@@ -121,9 +121,10 @@
   }, true);
   /* 空白的地方點兩下：直接寫。點在字上（系統會選起那個詞）、標籤、便利貼上都不算 */
   scroller.addEventListener("dblclick", (e) => {
-    if (!inPdf() || mode || document.body.classList.contains("region-mode") || e.target.closest(".fl, .pc, .pt, .pv-sticky, .pv-text > span, button, a, .pv-margin")) return;
+    if (!inPdf() || mode || document.body.classList.contains("region-mode") || e.target.closest(".fl, .pc, .pt, .pv-sticky, .pv-text > span, .pv-grip, button, a, .pv-margin")) return;
     if (!e.target.closest(".pv-page") || (document.elementFromPoint(e.clientX, e.clientY) || e.target).closest(".pv-text > span")) return;
     if (PR.pdfNoteAt && PR.pdfNoteAt(e)) return;
+    if (PR.pdfGlyph && PR.pdfGlyph(e)) return;  // 指著字：剛選了那個詞（pdfpick.js）
     const p = at(e);
     getSelection().removeAllRanges();
     if (p) PR.startPageText(p.page, p.x, p.y);

@@ -1,6 +1,7 @@
 /* PDF 文字層：用抽取的字元座標（extract/page-NNN.chars.json）在原頁圖上鋪一層透明文字，
-   所以可以直接在 PDF 上選字、畫線、寫筆記、問 AI，不依賴譯文。做法學 pdf.js：一行一個 span，
-   字級跟著頁高，用 scaleX 把每一行拉到和字元框一樣寬；選取時再從 span 算回字元編號。
+   所以可以直接在 PDF 上選字、畫線、寫筆記、問 AI，不依賴譯文。
+   一行一個 span，整層排在固定的座標裡（寬 1000），縮放頁面時只改這一層的 transform，裡面的字不重排。
+   游標點到哪個字、選到哪裡由 pdfpick.js 照字元框算；這一層給瀏覽器的選取、複製、查字典用，選取時再從 span 算回字元編號。
    一條 PDF 筆記存：page、range [起, 訖)、quote、rects [[x0,y0,x1,y1]…]（按頁寬高歸一化）、anchor（落在哪一段，可能沒有）。 */
 (function (PR) {
   "use strict";
@@ -26,15 +27,16 @@
      很多 PDF 抽出來的字元裡沒有空格（字和字之間只是留了距離）：字距明顯比字寬大就補一個空格（items 裡記 -1） */
   function segment(chars) {
     const segs = [];
-    let cur = null, last = null;
+    let cur = null, last = null, mark = false;
     chars.forEach((c, i) => {
       const [ch, x0, y0, x1, y1] = c;
+      if (!(y1 > y0) && /\s/.test(ch)) { mark = true; return; }  // 沒有高度的空格：PDF 在這裡標了字距
       if (!(y1 > y0) || !(x1 >= x0) || (x1 === x0 && !/\s/.test(ch))) return;
       const h = y1 - y0, mid = (y0 + y1) / 2, w = Math.max(x1 - x0, 0.004);
       const overlap = cur ? Math.min(y1, cur.y1) - Math.max(y0, cur.y0) : 0;
       if (cur && overlap >= 0.4 * Math.min(h, cur.h) && x0 >= cur.x1 - w * 1.5 && x0 <= cur.x1 + w * 3) {
-        const gap = x0 - last[3], lw = Math.max(last[3] - last[1], w);
-        if (gap > lw * 0.28 && !/\s/.test(ch) && !/\s/.test(last[0]) && !/[㐀-鿿]/.test(ch + last[0])) cur.items.push(-1);
+        const gap = x0 - last[3], lw = Math.max(last[3] - last[1], w), cjk = (/[㐀-鿿]/.test(ch) ? 1 : 0) + (/[㐀-鿿]/.test(last[0]) ? 1 : 0);
+        if (!/\s/.test(ch) && !/\s/.test(last[0]) && (mark ? gap > lw * [0.06, 0.12, 0.8][cjk] : !cjk && gap > lw * 0.28)) cur.items.push(-1);
         cur.items.push(i);
         cur.x1 = Math.max(cur.x1, x1); cur.y0 = Math.min(cur.y0, y0); cur.y1 = Math.max(cur.y1, y1);
         cur.h = cur.y1 - cur.y0; cur.mid = (cur.y0 + cur.y1) / 2;
@@ -45,7 +47,7 @@
         cur = { items: [i], x0, y0, x1, y1, h, mid, stacked };
         segs.push(cur);
       }
-      last = c;
+      last = c; mark = false;
     });
     // 連續 4 個以上「只有一個字、又疊在前一個字上」的段：是直排文字，不放進文字層（不然橫向選字時會夾到它們）
     const out = [];
@@ -75,12 +77,35 @@
     return byY.sort((p, q) => p.key[0] - q.key[0] || p.key[1] - q.key[1] || p.key[2] - q.key[2] || p.key[3] - q.key[3]);
   }
 
-  const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-  let ctx = null;
-  function measure(text, px) {
-    if (!ctx) ctx = document.createElement("canvas").getContext("2d");
-    ctx.font = px + "px " + FONT;
-    return ctx.measureText(text).width;
+  const U = 1000;  // 文字層自己的寬度
+  /* 透明文字用哪一種字型：挑字寬比例最像這一頁的（論文多半是 Times 或 LaTeX 的 Computer Modern，投影片是無襯線的）。
+     選字不靠它（pdfpick.js 看真正的字框），系統的「查詢」、朗讀游標、鍵盤調選取才對得準 */
+  const FONTS = ['"Helvetica Neue", Helvetica, Arial, sans-serif', '"Times New Roman", Times, serif', 'KaTeX_Main, "Times New Roman", serif'];
+  const pens = [];
+  function measure(text, f) {  // 字級 100 的寬度（字寬和字級成正比，不必每一行換一次字型）
+    if (!pens[f]) { const c = document.createElement("canvas").getContext("2d"); c.font = "100px " + FONTS[f]; c.fontKerning = "none"; pens[f] = c; }
+    return pens[f].measureText(text).width / 100;
+  }
+  /* 一行的字距、空白的寬度：字的總寬、空白的總寬各自和字元框一樣（只拉整行的話，中間的字會偏掉好幾格） */
+  function fit(s, chars, text, fs, f) {
+    let gaps = 0, m = 0;
+    s.items.forEach((i, q) => { if (i >= 0 && /\S/.test(chars[i][0])) return; const p = chars[s.items[q - 1]], x = chars[s.items[q + 1]]; if (p && x) { m++; gaps += x[1] - p[3]; } });
+    const len = s.items.length, blank = measure(" ", f), ls = len - m > 0 ? ((s.x1 - s.x0 - gaps) * U - (measure(text, f) - m * blank) * fs) / (len - m) : 0;
+    return [ls, m ? (gaps * U) / m - blank * fs - ls : 0, m];
+  }
+  function bestFont(segs, chars, H) {
+    const long = segs.filter((s) => s.items.length > 24 && s.items.length < 160), some = long.filter((s, i) => i % Math.max(1, Math.floor(long.length / 6)) === 0).slice(0, 6);
+    if (!some.length) return 0;
+    let best = 0, low = Infinity;
+    FONTS.forEach((_, f) => {
+      let err = 0, n = 0;
+      for (const s of some) {
+        const text = textOf(s, chars), fs = s.h * 0.86 * H, [ls, ws] = fit(s, chars, text, fs, f);
+        for (let q = 6, gaps = 0; q < s.items.length; q++) { if (/\s/.test(text[q - 1])) gaps++; const i = s.items[q]; if (q % 5 || i < 0) continue; err += Math.abs(measure(text.slice(0, q), f) * fs + ls * q + ws * gaps - (chars[i][1] - s.x0) * U); n++; }
+      }
+      if (n && err / n < low) { low = err / n; best = f; }
+    });
+    return best;
   }
 
   PR.hasTextLayer = (n) => !!built[n];
@@ -113,18 +138,17 @@
     layer.className = "pv-text";
     const segs = order(segment(chars));
     built[n] = { chars, segs };
-    const W = entry.node.clientWidth || 600;
-    const pageH = entry.node.clientHeight || W * ((entry.node.style.aspectRatio || "612 / 792").split("/").map(Number).reduce((a, b) => b / a));
-    const frag = document.createDocumentFragment();
+    const aspect = PR.pageAspect(entry.node), H = U * aspect;
+    built[n].aspect = aspect;
+    layer.style.cssText = "width:" + U + "px;height:" + H.toFixed(1) + "px;transform:scale(" + ((entry.node.clientWidth || 600) / U).toFixed(5) + ")";
+    const f = bestFont(segs, chars, H), frag = document.createDocumentFragment();
+    if (f) layer.style.fontFamily = FONTS[f];
     segs.forEach((s, k) => {
-      const text = textOf(s, chars);
-      const span = document.createElement("span");
+      const text = textOf(s, chars), span = document.createElement("span"), fs = s.h * 0.86 * H, [ls, ws, m] = fit(s, chars, text, fs, f);
       span.textContent = text;
       span.dataset.s = k;
-      const fs = s.h * 0.86;  // 字級：字元框高度的比例（乘上頁高 --ph，縮放時跟著變）
-      const want = (s.x1 - s.x0) * W, got = measure(text, fs * pageH) || 1;
-      span.style.cssText = "left:" + (s.x0 * 100).toFixed(3) + "%;top:" + (s.y0 * 100).toFixed(3) + "%;height:" + (s.h * 100).toFixed(3) +
-        "%;font-size:calc(var(--ph, " + pageH + "px) * " + fs.toFixed(5) + ");transform:scaleX(" + (want / got).toFixed(4) + ")";
+      span.style.cssText = "left:" + (s.x0 * U).toFixed(2) + "px;top:" + (s.y0 * H).toFixed(2) + "px;height:" + (s.h * H).toFixed(2) + "px;font-size:" + fs.toFixed(2) +
+        "px;letter-spacing:" + ls.toFixed(3) + "px" + (m ? ";word-spacing:" + ws.toFixed(3) + "px" : "");
       frag.append(span);
     });
     layer.replaceChildren(frag);
@@ -134,12 +158,28 @@
     PR.emit("text-layer", n);
   };
   PR.resetTextLayers = function () { for (const k in built) delete built[k]; };
+  PR.pdfData = (n) => built[n] || null;
+  PR.pageAspect = (node) => { const [w, h] = ((node && node.style && node.style.aspectRatio) || "612 / 792").split("/").map(Number); return h / w || 1.294; };  // 高是寬的幾倍
+  /* 頁面變寬變窄：整層跟著縮放（pdfmode.js 的 ResizeObserver 叫） */
+  PR.fitTextLayer = (entry, w) => { if (entry && entry.text && w) entry.text.style.transform = "scale(" + (w / U).toFixed(5) + ")"; };
+  /* 離得遠的頁：文字層先拿下來（行和字框的資料留著），捲回來再掛上。幾十頁的字一直掛著，換主題、縮放都要跟著算 */
+  PR.parkTextLayers = function (nodes, from, to) {
+    const sel = typeof getSelection === "function" ? getSelection() : null, keep = sel && !sel.isCollapsed ? layerOf(sel.anchorNode) : null;
+    nodes.forEach((entry, i) => {
+      const n = i + 1;
+      if (!entry.text) return;
+      const near = n >= from && n <= to;
+      if (near && !entry.text.isConnected) { PR.fitTextLayer(entry, entry.node.clientWidth); entry.node.insertBefore(entry.text, entry.marks && entry.marks.parentNode === entry.node ? entry.marks : null); }
+      else if (!near && entry.text.isConnected && entry.text !== keep) entry.text.remove();
+    });
+  };
 
   /* ---------- 選取 → 字元範圍、原話、框 ---------- */
   const layerOf = (node) => { const el = node && (node.nodeType === 1 ? node : node.parentElement); return el && el.closest(".pv-text"); };
   const cps = (span, off) => Array.from(span.textContent.slice(0, off)).length;  // UTF-16 位移 → 第幾個字元
 
-  PR.pdfSelection = function () {
+  /* 瀏覽器現在的選取落在哪一頁的哪裡到哪裡：{page, a: [行, 第幾個字的前面], b}；不在 PDF 上、跨了兩頁回 null */
+  PR.pdfSelPos = function () {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const range = sel.getRangeAt(0);
@@ -157,25 +197,35 @@
     const a = spans[i0], b = spans[i1];
     const start = a.contains(range.startContainer) && range.startContainer.nodeType === 3 ? cps(a, range.startOffset) : 0;
     const end = b.contains(range.endContainer) && range.endContainer.nodeType === 3 ? cps(b, range.endOffset) : L.segs[i1].items.length;
-    const parts = [], rects = [], picked = [];
-    for (let k = i0; k <= i1; k++) {
-      const seg = L.segs[k];
-      const items = seg.items.slice(k === i0 ? start : 0, k === i1 ? end : seg.items.length);
-      const idx = items.filter((i) => i >= 0);
+    return { page, a: [i0, start], b: [i1, end] };
+  };
+  /* 從 a 到 b 的字：{quote 接順的文字, rects 一行一個框, range [起, 訖) 字元編號}；沒有字回 null */
+  PR.pdfQuote = function (L, a, b) {
+    const parts = [], picked = [];
+    for (let k = a[0]; k <= b[0]; k++) {
+      const seg = L.segs[k], items = seg.items.slice(k === a[0] ? a[1] : 0, k === b[0] ? b[1] : seg.items.length), idx = items.filter((i) => i >= 0);
       if (!idx.length) continue;
-      const boxes = idx.map((i) => L.chars[i]);
-      rects.push([Math.min(...boxes.map((c) => c[1])), Math.min(...boxes.map((c) => c[2])), Math.max(...boxes.map((c) => c[3])), Math.max(...boxes.map((c) => c[4]))].map((v) => +v.toFixed(4)));
       parts.push(items.map((i) => (i < 0 ? " " : L.chars[i][0])).join(""));
       picked.push(...idx);
     }
-    if (!picked.length) return null;
-    const quote = joinLines(parts);
-    if (!quote) return null;
-    const first = rects[0];
-    const anchor = PR.blockAt ? PR.blockAt((first[0] + first[2]) / 2, (first[1] + first[3]) / 2, page) : null;
-    return { side: "pdf", page, range: [picked[0], picked[picked.length - 1] + 1], quote, rects, anchor: anchor || null, rect: range.getBoundingClientRect() };
+    const quote = joinLines(parts), rects = picked.length ? PR.pdfPick.rectsOf(L, a, b) : [];
+    return quote && rects.length ? { quote, rects, range: [picked[0], picked[picked.length - 1] + 1] } : null;
   };
-  /* 行尾連字號的字接回去（fine-\ntuning → fine-tuning；分不出是真連字號還是斷字，一律留著連字號），其餘行之間補空格；中文之間不補 */
+  PR.pdfSelection = function () {
+    const r = PR.pdfSelPos(), L = r && built[r.page], q = L && PR.pdfQuote(L, r.a, r.b);
+    if (!q) return null;
+    const first = q.rects[0], anchor = PR.blockAt ? PR.blockAt((first[0] + first[2]) / 2, (first[1] + first[3]) / 2, r.page) : null;
+    return { side: "pdf", page: r.page, range: q.range, quote: q.quote, rects: q.rects, anchor: anchor || null, rect: PR.pdfRect(r.page, q.rects) };
+  };
+  /* 頁上的框 → 畫面上包住它們的那一塊（工具列擺在哪裡用）：捲出去的部分不算 */
+  PR.pdfRect = function (page, rects) {
+    const entry = PR.pageNodes()[page - 1], r = entry.node.getBoundingClientRect(), sc = PR.$(".pv-scroll").getBoundingClientRect();
+    const box = rects.reduce((o, [x0, y0, x1, y1]) => [Math.min(o[0], x0), Math.min(o[1], y0), Math.max(o[2], x1), Math.max(o[3], y1)], [2, 2, -1, -1]);
+    const left = Math.max(sc.left, r.left + box[0] * r.width), right = Math.min(sc.right, r.left + box[2] * r.width), top = Math.max(sc.top, r.top + box[1] * r.height), bottom = Math.min(sc.bottom, r.top + box[3] * r.height);
+    return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top), x: left, y: top };
+  };
+  /* 行尾連字號的字接回去：是斷字（文件裡別的地方有連在一起的寫法）就拿掉連字號，本來就有的、分不出來的留著（fine-\ntuning → fine-tuning）。
+     其餘行之間補空格；中文之間不補 */
   function joinLines(parts) {
     let out = "";
     parts.forEach((p, i) => {
@@ -183,7 +233,7 @@
       if (!i) { out = p; return; }
       const q = p.replace(/^\s+/, "");
       if (/[\u0002\u00ad]$/.test(out)) out = out.slice(0, -1) + q;  // PDF 自己標的行尾斷字（posttrain␂ing）：直接接回去
-      else if (/[A-Za-z]-$/.test(out) && /^[a-z]/.test(q)) out += q;
+      else if (/[A-Za-z]-$/.test(out) && /^[a-z]/.test(q)) out = (PR.pdfPick && PR.pdfPick.split(/([A-Za-z\u00c0-\u024f]+)-$/.exec(out)[1], /^[a-z\u00df-\u024f]+/.exec(q)[0]) ? out.slice(0, -1) : out) + q;
       else out += (/[㐀-鿿]$/.test(out) || /^[㐀-鿿]/.test(q) ? "" : " ") + q;
     });
     return out.replace(/[\u0000-\u0008\u000b-\u001f\u00ad]/g, "").replace(/\s+/g, " ").trim();
@@ -201,6 +251,7 @@
     e.preventDefault();
   });
   /* 給測試用：分行、排序、合併行 */
+  PR.pdfSegs = (chars) => order(segment(chars));
   PR.pdfLines = (chars) => order(segment(chars)).map((s) => ({ text: textOf(s, chars), x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }));
   PR.pdfJoinLines = joinLines;
 
@@ -224,8 +275,9 @@
       bx = x1; by = y0;
     } else {
       const cls = (isQ ? " q" : " c-" + (x.color || "yellow") + (x.style === "underline" ? " s-ul" : "")) + on;
-      h = x.rects.map(([x0, y0, x1, y1]) => '<div class="pv-mark' + cls + '" data-note="' + id + '" style="left:' + pct(x0) + ";top:" + pct(y0) + ";width:" + pct(x1 - x0) + ";height:" + pct(y1 - y0) + '"></div>').join("");
-      const last = x.rects[x.rects.length - 1] || [0, 0, 0, 0];
+      const rects = PR.markPreview && PR.markPreview.id === x.id ? PR.markPreview.rects : x.rects;  // 正在拖頭尾改範圍（pdfpick.js）
+      h = rects.map(([x0, y0, x1, y1]) => '<div class="pv-mark' + cls + '" data-note="' + id + '" style="left:' + pct(x0) + ";top:" + pct(y0) + ";width:" + pct(x1 - x0) + ";height:" + pct(y1 - y0) + '"></div>').join("");
+      const last = rects[rects.length - 1] || [0, 0, 0, 0];
       bx = last[2]; by = last[1];
     }
     if ((x.kind !== "highlight" || x.region) && !x.temp) {
@@ -282,7 +334,7 @@
     if (!hit) return;
     e.stopPropagation();
     const [x0, y0, x1, y1] = hit.rect;
-    const box = { left: r.left + x0 * r.width, top: r.top + y0 * r.height, width: (x1 - x0) * r.width, height: (y1 - y0) * r.height };
+    const box = { left: r.left + x0 * r.width, top: r.top + y0 * r.height - 8, width: (x1 - x0) * r.width, height: (y1 - y0) * r.height + 18 };  // 上下多留一點：選單不要蓋到頭尾的把手
     box.right = box.left + box.width; box.bottom = box.top + box.height;
     PR.noteMarkClick({ getBoundingClientRect: () => box }, hit.note);
   }, true);

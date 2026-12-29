@@ -66,6 +66,7 @@ html[data-accent="uv"], .ac-s[data-accent-pick="uv"] { --acc-a: #8a22e8; --acc-b
 html[data-accent="uv"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="uv"] { --acc-a: #e08cff; --acc-b: #9f7bff; --acc-c: #6f8bff; --accent: #bd97ff; --accent-ink: #120822; }
 /* 圖示：淺色底上亮的漸層看不清楚，改用寫字的那個顏色推出來 */
 :root[data-theme="light"], .sk-scope[data-mode="light"] { --ia: oklch(from var(--accent) l c calc(h - 24)); --ib: var(--accent); --id: oklch(from var(--accent) l c calc(h + 28)); }
-/* 選字、游標也用同一個顏色 */
+/* 選字、游標也用同一個顏色。頁面是白紙：選取的範圍和頭尾的把手用飽和、夠深的那一版 */
+:root { --pick: color-mix(in srgb, var(--acc-b, #4f7dff) 32%, transparent); --grip: oklch(from var(--acc-b, #4f7dff) .56 max(c, .16) h); }
 :root ::selection, :root[data-theme="dark"] ::selection { background: color-mix(in srgb, var(--acc-b) 34%, transparent); }
 :is(input, textarea, [contenteditable]) { caret-color: var(--accent); }
