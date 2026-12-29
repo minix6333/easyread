@@ -610,6 +610,8 @@ mark.hl.agent { background: transparent; }
 .card.mine.k-note > .hd > .ic, .card.mine.k-note > .hd > .lbl, .card.mine.k-note > .hd > .meta, .card.mine.k-note > .hd > .grow,
 .card.mine.k-highlight > .hd > .ic, .card.mine.k-highlight > .hd > .lbl, .card.mine.k-highlight > .hd > .meta, .card.mine.k-highlight > .hd > .grow { display: none; }
 .card.mine.k-note > .hd .acts, .card.mine.k-highlight > .hd .acts { position: absolute; top: -4px; right: -3px; padding: 2px; border-radius: 9px; background: var(--note-bg); box-shadow: 0 0 0 .5px var(--rule-2), 0 6px 14px -8px rgba(0, 0, 0, .5); }
+/* 開頭是一張圖的（手繪、框選）：動作疊在圖的右上角。浮動的標題列會把整張圖往下擠，上面空一條 */
+.card.mine.with-pic:is(.k-note, .k-highlight) > .hd { float: none; position: absolute; z-index: 2; top: 14px; right: 14px; min-height: 0; margin: 0; }
 /* 引文：左邊一道螢光筆的顏色 */
 .card .quote, .card.mine.c-green .quote, .card.mine.c-blue .quote, .card.mine.c-pink .quote { position: relative; margin: 0 0 6px; padding: 0 0 0 11px; border-left: 0; border-radius: 0; font: 12.5px/1.55 var(--ui); color: var(--ink-2); }
 .card .quote::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--nc); }

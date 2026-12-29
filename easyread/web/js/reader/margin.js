@@ -24,7 +24,7 @@
     const notes = PR.myNotes();
     notes.forEach((n) => (noteById[n.id] = n));
     for (const n of notes) {
-      if (n.kind === "highlight" && !(n.body || "").trim() && PR.editingNote !== n.id) continue;
+      if (n.kind === "highlight" && !n.ink && !(n.body || "").trim() && PR.editingNote !== n.id) continue;
       if (n.side === "pdf" && !PR.blockById[n.anchor]) continue;  // 畫在 PDF 上、沒對到段落的：卡片在 PDF 旁邊和筆記面板
       push(anchorOf(n.anchor), { src: "mine", t: n.created || n.updated || "", data: n });
     }
@@ -92,7 +92,7 @@
     const answered = replies.length > 0;
     const asking = PR.asking.has(d.id);
     const isQ = d.kind === "question";
-    const lbl = isQ ? (answered ? PR.t("我的问题") : asking ? PR.t("模型思考中") : PR.t("我的问题") + " · " + PR.t("待回答")) : d.kind === "highlight" ? PR.t("我的划线") : PR.t("我的笔记");
+    const lbl = isQ ? (answered ? PR.t("我的问题") : asking ? PR.t("模型思考中") : PR.t("我的问题") + " · " + PR.t("待回答")) : d.ink ? PR.t("手繪") : d.kind === "highlight" ? PR.t("我的划线") : PR.t("我的笔记");
     const lost = d.quote && PR.quoteLost && PR.quoteLost(d.id) ? " lost" : "";
     const editing = (editingId !== undefined ? editingId : PR.editingNote) === d.id;
     const canAsk = PR.canChat && PR.canChat() && PR.feature("chat");
@@ -105,7 +105,7 @@
     const qa = isQ && !editing ? { page } : null;
     const readBtn = qa && answered && PR.openQa ? act("read", "l-book-open", PR.t("打開閱讀")) : "";
     const head = qa ? '<div class="hd"><div class="qa-t">' + (d.body ? PR.md(d.body, { xref: false }) : "") + '</div><span class="acts">' + readBtn + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span></div>"
-      : '<div class="hd">' + (PR.tagMark && PR.noteTag(d) ? PR.tagMark(d) : '<span class="ic">' + PR.icon(isQ ? "l-message-circle" : d.kind === "highlight" ? "marker" : "note", "sm") + "</span>") + '<span class="lbl">' + lbl + "</span>" +
+      : '<div class="hd">' + (PR.tagMark && PR.noteTag(d) ? PR.tagMark(d) : '<span class="ic">' + PR.icon(isQ ? "l-message-circle" : d.ink ? "pen" : d.kind === "highlight" ? "marker" : "note", "sm") + "</span>") + '<span class="lbl">' + lbl + "</span>" +
       (page ? '<span class="where" title="' + PR.esc(PR.shortTime(d.updated || d.created)) + '">p.' + page + "</span>" : "") + '<span class="meta">' + PR.shortTime(d.updated || d.created) + '</span><span class="grow"></span>' +
       (editing ? "" : '<span class="acts">' + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span>") + "</div>";
     // 關聯的筆記：一排小標籤，點了跳過去，× 取消關聯
@@ -133,7 +133,7 @@
       : (d.body ? '<div class="body">' + PR.mdBlocks(d.body) + "</div>" : "");
     // 還沒回答的提問：一顆「讓 AI 回答」（以前是問號圖示旁的一個小點）
     const wait = qa && !answered && !asking && !PR.liveAnswers[d.id] && askBtn ? '<div class="qa-wait"><button data-a="ask">' + PR.icon("sparkle", "sm") + "<span>" + PR.t("让 AI 回答") + "</span></button></div>" : "";
-    return '<div class="card mine k-' + (d.kind || "note") + (qa ? " qa" : "") + (editing ? " editing" : "") + (d.color && !isQ ? " c-" + d.color : "") + (isQ && !answered ? (asking ? " asking" : " pending") : "") + '" data-note="' + PR.esc(d.id) + '" data-anchor="' + PR.esc(item.anchor) + '">' +
+    return '<div class="card mine k-' + (d.kind || "note") + (d.ink || d.region ? " with-pic" : "") + (qa ? " qa" : "") + (editing ? " editing" : "") + (d.color && !isQ ? " c-" + d.color : "") + (isQ && !answered ? (asking ? " asking" : " pending") : "") + '" data-note="' + PR.esc(d.id) + '" data-anchor="' + PR.esc(item.anchor) + '">' +
       head + quote + (qa ? "" : body) + replies.map((r) => replyHtml(r, qa)).join("") + liveHtml(d.id, qa) + wait + linksHtml + "</div>";
   }
   PR.cardHtml = cardHtml;
@@ -372,11 +372,14 @@
     PR.renderMargin();
     PR.applyMarks && PR.applyMarks();
   };
-  /* 结束编辑。空著的：問題、框選、剛新開的直接刪；原本是畫線的退回成畫線（畫線還在） */
+  /* 结束编辑。空著的：問題、框選、剛新開的直接刪；原本是畫線的退回成畫線（畫線還在）。
+     手繪：沒寫字就只是沒寫字，畫一定留著（存成「畫線」那一種，見 ink.js 的 save） */
   PR.finishNote = function (n, value) {
     const body = value.trim();
     const fresh = PR.freshNotes.delete(n.id);
-    if (!body && n.kind !== "highlight") {
+    if (!body && n.ink && n.ink.length) {
+      if ((n.body || "").trim() || n.kind !== "highlight") PR.saveNote(Object.assign({}, n, { kind: "highlight", body: "" }));
+    } else if (!body && n.kind !== "highlight") {
       if (n.quote && n.kind !== "question" && !fresh && !n.region) PR.saveNote(Object.assign({}, n, { kind: "highlight", body: "" }));
       else PR.commit({ op: "note_del", id: n.id });
     } else if (body !== (n.body || "")) PR.saveNote(Object.assign({}, n, { body, kind: n.kind === "highlight" ? "note" : n.kind }));

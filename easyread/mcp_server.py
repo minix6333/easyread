@@ -273,7 +273,7 @@ class Server:
         notes = sorted((n for n in (reader.get("notes") or {}).values() if not n.get("deleted")), key=lambda n: (n.get("page") or 0, n.get("created") or ""))
         out = [f"# Notes in 《{handoff.title(ws)}》"]  # i18n-ok 給模型看的
         for n in notes:
-            head = f"- page {n.get('page') or '?'} · {n.get('kind', 'note')}"
+            head = f"- page {n.get('page') or '?'} · {'drawing' if n.get('ink') and n.get('kind') != 'question' else n.get('kind', 'note')}"
             if n.get("quote"):
                 head += f" · quote: “{n['quote'][:300]}”"
             if (n.get("body") or "").strip():

@@ -377,7 +377,9 @@
   }
   function save(n, ink, k) {
     const b = PR.inkBox(ink), f = (v) => +Math.max(0, Math.min(1, v)).toFixed(4), h = U * (k || ratio(n.page)), box = [f(b[0] / U), f(b[1] / h), f(b[2] / U), f(b[3] / h)];
-    const next = Object.assign({}, n, { ink, at: [box[0], box[1]], ui: Object.assign({}, n.ui, { form: "ink", box }) });
+    // 沒寫字的手繪存成「畫線」那一種：另一台還是舊版（tw.16 以前）的話，點開一則沒有字的筆記再離開會把它刪掉，畫線不會
+    const kind = n.kind === "question" ? n.kind : (n.body || "").trim() ? "note" : "highlight";
+    const next = Object.assign({}, n, { kind, ink, at: [box[0], box[1]], ui: Object.assign({}, n.ui, { form: "ink", box }) });
     if (!next.anchor && PR.blockAt) { const a = PR.blockAt((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, n.page); if (a) next.anchor = a; }
     last = { id: n.id, page: n.page, t: Date.now() };
     PR.saveNote(next);
@@ -410,11 +412,18 @@
       });
     }
   }
+  /* 畫的全擦掉了，但旁邊寫過字：字留下來，變成那個位置的一般標籤 */
+  function keepText(n) {
+    const ui = Object.assign({}, n.ui), t = Object.assign({}, n, { ui, kind: n.kind === "highlight" ? "note" : n.kind });
+    delete ui.form; delete ui.box; delete t.ink;
+    PR.saveNote(t);
+    PR.renderFlags && PR.renderFlags();
+  }
   function erased(d) {
     d.gone.forEach((set, id) => {
       const n = live(id), ink = n && n.ink.filter((_, i) => !set.has(i));
       if (!n) return;
-      if (ink.length) save(n, ink); else if ((n.body || "").trim() || PR.repliesTo(id).length) save(n, n.ink.slice(0, 1)); else PR.commit({ op: "note_del", id });
+      if (ink.length) save(n, ink); else if ((n.body || "").trim() || PR.repliesTo(id).length) keepText(n); else PR.commit({ op: "note_del", id });
     });
     render();
     if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel();
@@ -496,10 +505,26 @@
     el.append(pop);
   }
   const remove = (id) => { PR.commit({ op: "note_del", id }); render(); if (PR.notesPanelOpen && PR.notesPanelOpen()) PR.renderNotesPanel(); PR.toast(PR.t("已刪除這張手繪"), { label: PR.t("撤销"), fn: () => PR.undo && PR.undo() }, 3200); };
+  /* 一條線只有兩三個像素寬，要剛好點中太難：旁邊 9 px 以內也算點到它。只看「點一下」和「已經選起來的再拖」——
+     沒選起來就從線旁邊拖，是在選底下的字，不能擋。膠帶有自己的點法（背誦），放映時點一下是下一頁，都不算 */
+  function near(e) {
+    const el = e.target.closest && e.target.closest(".pv-page");
+    if (!el || e.target.closest("a, button, input, textarea, [contenteditable], .pv-mark, .fl, .pc, .pt, .pv-sticky, .ink-pop")) return null;
+    const page = +el.dataset.n, [x, y] = toU(el, e), r = 9 / el.getBoundingClientRect().width * U;
+    const n = PR.myNotes().find((n) => isInk(n) && n.page === page && n.ink.some((s) => s.t !== "tape" && PR.inkHit(outline(s), x, y, r + s.w / 2)));
+    return n ? { id: n.id, el, g: PR.$('.pv-ink g[data-note="' + n.id + '"]', el) } : null;
+  }
+  document.addEventListener("click", (e) => {
+    if (on || pop || e.button !== 0 || e.detail > 1 || String(getSelection()) || !e.target.closest || e.target.closest(".pv-ink g")) return;
+    const hit = near(e);
+    if (hit) { e.stopPropagation(); select(hit.id, hit.el); }
+  }, true);
   document.addEventListener("pointerdown", (e) => {
     if (on || e.button !== 0 || !e.target.closest) return;
     if (e.target.closest(".ink-pop, #ctxmenu, #tip")) return;
-    const g = e.target.closest(".pv-ink g[data-note]"), el = g && g.closest(".pv-page, .ps-page");
+    let g = e.target.closest(".pv-ink g[data-note]");
+    if (!g && sel) { const hit = near(e); if (hit && hit.id === sel) g = hit.g; }
+    const el = g && g.closest(".pv-page, .ps-page");
     if (!g || !el || g.closest(".ink-thumb")) { deselect(); return; }
     e.preventDefault(); e.stopPropagation();
     const id = g.dataset.note, n = live(id), x0 = e.clientX, y0 = e.clientY, w = el.getBoundingClientRect().width;
@@ -543,5 +568,7 @@
     PR.noteMenu(g.dataset.note, { x: e.clientX, y: e.clientY });
   }, true);
 
+  /* 早一點的版本把沒寫字的手繪存成一般筆記：打開這份文件時補成「畫線」那一種（為什麼見 save） */
+  PR.on("pages-built", () => { for (const n of PR.myNotes()) if (isInk(n) && n.kind === "note" && !(n.body || "").trim() && PR.editingNote !== n.id) PR.saveNote(Object.assign({}, n, { kind: "highlight" }), { ui: true }); });
   ["pages-built", "remote", "flags", "undo"].forEach((ev) => PR.on(ev, render));
 })(typeof window !== "undefined" && window.PR ? window.PR : globalThis.PR);

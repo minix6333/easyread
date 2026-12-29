@@ -146,7 +146,8 @@ def _marks(ws: Workspace, colors: set[str] | None = None) -> str:
         if colors and color not in colors:
             continue
         b = blocks.get(n.get("anchor")) or {}
-        line = f"- [{n.get('anchor')}] {kinds.get(n.get('kind'), '笔记')}"  # i18n-ok
+        kind = "手绘" if n.get("ink") and n.get("kind") != "question" else kinds.get(n.get("kind"), "笔记")  # i18n-ok
+        line = f"- [{n.get('anchor')}] {kind}"  # i18n-ok
         if n.get("quote"):
             line += f"：「{n['quote']}」" + ("（英文原文）" if n.get("side") == "en" else "")  # i18n-ok 发给模型的上下文
         if n.get("body"):

@@ -550,7 +550,7 @@
       const d = it.data;
       const q = pick.quote && d.quote ? PR.t("「{q}」", { q: d.quote }) + (it.src === "mine" && d.side === "en" ? PR.t("（原文）") : "") : pick.quote && d.region ? PR.t("（框選的區域）") : "";
       if (it.src === "mine") {
-        out.push("- **" + ({ question: PR.t("我的问题"), highlight: PR.t("划线") }[d.kind] || PR.t("我的笔记")) + "**" + q + (d.body ? PR.t("：") + d.body : ""));
+        out.push("- **" + (d.ink && d.kind !== "question" ? PR.t("手繪") : { question: PR.t("我的问题"), highlight: PR.t("划线") }[d.kind] || PR.t("我的笔记")) + "**" + q + (d.body ? PR.t("：") + d.body : ""));
         if (pick.ai) for (const r of PR.repliesTo(d.id)) out.push("", "  " + PR.t("**AI**（{model}）：", { model: r.by || "AI" }) + (r.body || "").replace(/\n/g, "\n  "));
       } else out.push("- **AI" + (d.kind === "reply" ? " " + PR.t("回答") : "") + (d.title ? PR.t("：") + d.title : "") + "**" + q + (d.q ? PR.t("（问：{q}）", { q: d.q }) : "") + "\n\n  " + (d.body || "").replace(/\n/g, "\n  "));
     }

@@ -57,6 +57,21 @@ test("article margin fits beside the text when there is room, and gives up when 
   assert.equal(PR.marginFit(1100, 900, 735).margin, 420);          // 自己把欄拉得很寬：最多 420，正文跟著讓窄
 });
 
+test("leaving a note empty never deletes a drawing: only its words go away", () => {
+  const ops = [], PR = base({ store: { mode: "server" }, canChat: () => true, feature: () => true });
+  vm.runInNewContext(src("reader/margin.js"), { window: { PR, matchMedia: () => ({ matches: false }) }, document: doc(), innerWidth: 1100 });
+  PR.commit = (op) => ops.push(op); PR.saveNote = (n) => ops.push({ op: "note", note: n });
+  const run = (n, v) => { ops.length = 0; PR.finishNote(n, v); return JSON.parse(JSON.stringify(ops)); };
+  const ink = [{ t: "pen", c: "ink", w: 20, p: "x" }], ui = { form: "ink", box: [0, 0, 1, 1] };
+  assert.deepEqual(run({ id: "a", kind: "highlight", body: "", ink, ui }, "  "), []);                       // 按「寫一句話」又沒寫：什麼都不動
+  const old = run({ id: "a", kind: "note", body: "", ink, ui }, "");                                        // 早一點存成 note 的：改成畫線那一種，畫還在
+  assert.equal(old.length, 1); assert.equal(old[0].op, "note"); assert.equal(old[0].note.kind, "highlight"); assert.equal(old[0].note.ink.length, 1);
+  const cleared = run({ id: "a", kind: "note", body: "寫過的", ink, ui }, "");
+  assert.deepEqual([cleared[0].op, cleared[0].note.body, cleared[0].note.ink.length], ["note", "", 1]);     // 把字清掉：只有字不見
+  assert.deepEqual([run({ id: "a", kind: "highlight", body: "", ink, ui }, "這裡")[0].note.kind], ["note"]);
+  assert.deepEqual(run({ id: "b", kind: "note", body: "", page: 1, at: [1, 0.5] }, ""), [{ op: "note_del", id: "b" }]);  // 一般的空筆記照舊收掉
+});
+
 test("a selection becomes a chat reference only when it has text and a place", () => {
   const PR = base({ pid: "" });
   vm.runInNewContext(src("reader/chat-link.js"), { window: { PR, addEventListener() {} }, document: doc(), location: { search: "" } });
