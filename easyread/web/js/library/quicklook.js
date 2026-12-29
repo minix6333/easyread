@@ -2,7 +2,7 @@
    再按空白鍵或 Esc 收掉、↑↓ 換上一篇／下一篇（清單上選的也跟著走）、Enter 才真的打開。右鍵選單裡也有一項。
    論文：直接排出每一頁的圖（捲到才載入，用的是已經做好的那批 1000 像素寬的圖）；
    筆記：把內文畫出來（要用到 markup.js 和 KaTeX——文獻庫這一頁平常不載，第一次看筆記時才載入）。
-   鍵盤叫出來的東西：只有一下很短的淡入，沒有縮放、滑動。 */
+   封面從卡片上抬起來、落成第一頁，關掉再飛回卡片（paper3d.js）；視窗本身馬上就在，不用等紙飛完。 */
 (function (PR) {
   "use strict";
   const L = PR.lib;
@@ -66,8 +66,21 @@
     box.querySelector(".ql-t").textContent = title;
     box.querySelector(".ql-s").textContent = sub;
   }
+  /* 卡片上的那張紙 ↔ 視窗裡的那一頁 */
+  function lift(id, back) {
+    const row = PR.$('#list .row[data-id="' + CSS.escape(id) + '"]'), i = L.byId(id), pages = box && PR.$$(".ql-page", box), body = box && box.querySelector(".ql-body").getBoundingClientRect();
+    if (!row || !row.offsetWidth || !i || !i.thumb || !pages || !pages.length || !PR.flight || !PR.flight.ok) return;
+    const card = PR.paperRect(row), pg = (back && pages.find((p) => p.getBoundingClientRect().bottom > body.top + 60)) || pages[0], q = pg.getBoundingClientRect(), page = { left: q.left, top: Math.max(q.top, body.top - q.height * 0.6), width: q.width, height: q.height || q.width };
+    if (card.top + card.height < 0 || card.top > innerHeight) return;
+    const im = back && pg.querySelector("img"), f = PR.flight.fly({ img: im && im.naturalWidth ? im.currentSrc : i.thumb, whole: true, from: back ? page : card, to: back ? card : page, push: 0.5, max: 0.9 });
+    if (!f) return;
+    row.classList.add("taken");
+    if (!back) { pg.style.visibility = "hidden"; const show = () => { pg.style.visibility = ""; }; f.land.then(show); setTimeout(show, 900); } else f.land.then(() => row.classList.remove("taken"));
+    setTimeout(() => { if (back || !box) row.classList.remove("taken"); }, 1200);
+  }
   function open(kind, id) {
     if (PR.closeMenu) PR.closeMenu();
+    const first = !box;
     cur = { kind, id };
     if (!box) {
       box = PR.el("div", { id: "ql" }, '<div class="ql" role="dialog" aria-label="' + PR.esc(PR.t("快速查看")) + '"><div class="ql-hd"><span class="ql-ic"></span><div class="ql-tt"><b class="ql-t"></b><span class="ql-s"></span></div>' +
@@ -77,18 +90,23 @@
       box.addEventListener("click", (e) => { const b = e.target.closest("[data-ql]"); if (b) (b.dataset.ql === "open" ? go : close)(); });
     }
     paint();
+    if (first && kind === "paper") lift(id);
   }
   function close() {
     if (!box) return;
     seq++;
+    PR.$$("#list .row.taken").forEach((x) => x.classList.remove("taken"));
+    if (cur && cur.kind === "paper" && !gone) lift(cur.id, true);
     box.remove(); box = null; cur = null;
   }
+  let gone = false;  // 打開成分頁：不用飛回卡片
   function go() {
     const c = cur;
-    close();
+    gone = true; close(); gone = false;
     if (c) (c.kind === "paper" ? L.openReader(c.id) : PR.navigate("/note/" + c.id));
   }
   function step(d) {
+    PR.$$("#list .row.taken").forEach((x) => x.classList.remove("taken"));
     const list = order(), at = list.findIndex((x) => x.kind === cur.kind && x.id === cur.id);
     const next = list[at + d];
     if (!next) return;

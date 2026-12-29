@@ -96,7 +96,7 @@ async function encode(img, type, q) {
   c.getContext("2d", { alpha: false }).putImageData(img, 0, 0);
   return c.convertToBlob({ type: type || "image/jpeg", quality: q || 0.92 });
 }
-const WIDTHS = [400, 600, 1000, 1600, 2400, 3200, 4000];
+const WIDTHS = [400, 600, 1000, 1300, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3600, 4000];  // 和 pageview.js 要的那幾階一樣
 export const widthOf = (w) => WIDTHS.find((x) => x >= (w || 1000)) || 4000;
 const shots = new Map(), LIMIT = 90e6;  // 畫好的圖留著（看回去、換分頁不用再畫）
 let bytes = 0;

@@ -13,7 +13,7 @@
     if (!id || !down || performance.now() - down.at > 1500) return null;
     const host = down.el.closest('[data-id="' + id + '"], [data-paper="' + id + '"], a[href^="/read/' + id + '"], #detail'), el = host && (host.matches(".cv, .dt-cover") ? host : host.querySelector(".cv, .dt-cover, .thumb"));
     if (!el) return null;
-    const r = el.getBoundingClientRect(), im = el.querySelector("img"), src = im ? im.currentSrc || im.src : (/url\(["']?([^"')]+)/.exec(getComputedStyle(el).backgroundImage) || [])[1];
+    const r = PR.paperRect ? PR.paperRect(el) : el.getBoundingClientRect(), im = el.querySelector("img"), src = im ? im.currentSrc || im.src : (/url\(["']?([^"')]+)/.exec(getComputedStyle(el).backgroundImage) || [])[1];
     return src && r.width > 30 && r.bottom > 0 && r.top < innerHeight ? { left: r.left, top: r.top, width: r.width, height: r.height, r: parseFloat(getComputedStyle(el).borderRadius) || 12, src, wide: ((PR.lib && PR.lib.byId && PR.lib.byId(id)) || {}).kind === "slides" } : null;
   }
   if (framed) document.addEventListener("pointerdown", (e) => { down = e.target.closest ? { el: e.target, at: performance.now() } : null; }, true);

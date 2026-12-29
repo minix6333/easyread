@@ -72,18 +72,27 @@
 
   /* 上面那條進度：做過的照評分上色，還沒做的是淡的 */
   const bar = () => '<div class="rv-bar">' + st.log.map((g) => '<i class="g' + g + '"></i>').join("") + st.queue.map(() => "<i></i>").join("") + "</div>";
-  /* 評分的那張：留一個影子往那個方向飛走 */
-  function toss(g) {
+  /* 評分的那張：先拍下來，等下一張排好了再從它上面甩出去（會的往右、不會的往左）；「再一次」繞到整疊的最底下 */
+  function snap(g) {
     const el = box.querySelector(".rv-card");
-    if (!el || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = el.getBoundingClientRect(), c = el.cloneNode(true), x = { 1: -1, 2: -0.7, 3: 0.7, 4: 1 }[g];
-    c.classList.add("rv-ghost", "g" + g);
-    Object.assign(c.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
-    document.body.append(c);
-    c.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + x * innerWidth * 0.62 + "px," + (g === 4 ? -90 : g === 1 ? 110 : 10) + "px) rotate(" + x * 15 + "deg)", opacity: 0 }], { duration: 430, easing: "cubic-bezier(.4, 0, .7, .4)" }).finished.catch(() => {}).then(() => c.remove());
+    if (!el || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const c = el.cloneNode(true);
+    c.classList.add("rv-ghost", "g" + g); c.setAttribute("aria-hidden", "true"); c.inert = true;
+    Object.assign(c.style, { width: el.offsetWidth + "px", height: el.offsetHeight + "px" });
+    return c;
+  }
+  function toss(c, g) {
+    const stack = c && box.querySelector(".rv-stack");
+    if (!stack) return;
+    stack.append(c);
+    const p = "perspective(1500px) ", flat = p + "translate3d(0,0,0)", side = g > 2 ? 1 : -1, far = innerWidth * (g === 2 ? 0.5 : 0.64);
+    const f = g === 1
+      ? [{ transform: flat, zIndex: 3, easing: "cubic-bezier(.3,.6,.4,1)" }, { transform: p + "translate3d(-58%,-2%,90px) rotateY(24deg) rotateZ(-8deg)", zIndex: 3, offset: 0.46, easing: "cubic-bezier(.5,0,.5,1)" }, { transform: p + "translate3d(-40%,3%,-160px) rotateY(10deg) rotateZ(-5deg)", zIndex: -1, offset: 0.62, easing: "ease-out" }, { transform: p + "translate3d(0,4%,-190px)", zIndex: -1 }]
+      : [{ transform: flat, opacity: 1, easing: "cubic-bezier(.35,0,.8,.55)" }, { transform: p + "translate3d(" + side * far + "px," + (g === 4 ? -150 : -30) + "px,120px) rotateY(" + side * -38 + "deg) rotateZ(" + side * (g === 4 ? 22 : 13) + "deg)", opacity: 1, offset: 0.9 }, { transform: p + "translate3d(" + side * far * 1.1 + "px," + (g === 4 ? -160 : -20) + "px,120px) rotateY(" + side * -42 + "deg) rotateZ(" + side * (g === 4 ? 24 : 15) + "deg)", opacity: 0 }];
+    c.animate(f, { duration: g === 1 ? 620 : 460, fill: "forwards" }).finished.then(() => c.remove(), () => c.remove());
   }
   async function grade(g) {
-    toss(g);
+    const was = snap(g);
     const c = st.queue.shift();
     if (!c) return;
     st.log.push(g);
@@ -93,6 +102,7 @@
     if (g === 1) { st.queue.push(c); st.again++; } else st.done++;
     st.flip = false;
     render();
+    toss(was, g);
     try { await PR.api("/api/p/" + c.pid + "/cards", { method: "POST", body: { op: "review", id: c.id, srs } }); }
     catch (e) { PR.toast(PR.t("無法儲存複習結果：{msg}", { msg: PR.esc(e.message) })); }
   }

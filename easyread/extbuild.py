@@ -122,6 +122,8 @@ def build(dest: Path, lang: str | None = None) -> Path:
         sites = re.sub(r"^export (?=function|const)", "", (EXT / "lib/sites.js").read_text(encoding="utf-8"), flags=re.M)
         (tmp / "site.js").write_text("(function () {\n" + sites + "\n" + (EXT / "site.js").read_text(encoding="utf-8") + "\n})();\n", encoding="utf-8")
         (tmp / "dock-guest.js").write_text((WEB / "js/dock-guest.js").read_text(encoding="utf-8"), encoding="utf-8")
+        (tmp / "web/js/sheets").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(WEB / "js/sheets/gl.js", tmp / "web/js/sheets/gl.js")  # 飛的紙（common/paper3d.js）要用到才載
         shutil.copy2(tmp / "dock-guest.js", tmp / "web/js/dock-guest.js")  # dock-ai.js 會去拿（網站裡的那一份由 manifest 放）
         for f in ("shelf.html", "popup.html", "away.html"):  # 書架、彈出面板、「這一頁在程式裡」：一樣要有文字的翻譯
             (tmp / f).write_text(i18n.inject((EXT / f).read_text(encoding="utf-8"), lang), encoding="utf-8")

@@ -172,9 +172,10 @@
     setTimeout(() => w.remove(), 620);
   }, { passive: true });
 
-  /* 揉成一團丟掉（永久刪除用）：卡片的外框一路縮成皺皺的紙球，再掉下去。els：一個或好幾個元素，做完回傳 */
-  PR.crumple = function (els) {
+  /* 揉成一團丟掉（永久刪除用）：卡片的外框一路縮成皺皺的紙球，再掉下去。els：一個或好幾個元素，做完回傳；to：丟進哪裡（垃圾桶），不給就掉出畫面 */
+  PR.crumple = function (els, to) {
     const list = Array.from(els.length === undefined ? [els] : els).filter((e) => e && e.isConnected).slice(0, 24); if (!list.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    if (PR.flight && PR.flight.ok) { const p = PR.flight.crush(list.map((el) => Object.assign({ from: PR.paperRect(el) }, PR.paperOf(el))), to || null); if (p) { list.forEach((el) => (el.style.visibility = "hidden")); return p; } }  // 真的紙（paper3d.js）
     const N = 18, seed = (n) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
     return Promise.all(list.map((el, i) => {
       const r = el.getBoundingClientRect(), R = 27, w = r.width, h = r.height, edge = [], ball = [];

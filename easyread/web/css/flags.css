@@ -128,8 +128,14 @@ body.dragging-note, body.dragging-note * { cursor: grabbing !important; user-sel
 body.text-mode .pv-page, body.text-mode .pv-page * { cursor: text !important; }
 
 /* ---------------- 打開來寫的那一張 ---------------- */
-.pv-sticky { z-index: 12; animation: st-open .22s var(--out); transform-origin: 0 24px; }
-@keyframes st-open { from { opacity: 0; transform: scale(.96) translateX(-6px); } }
+.pv-sticky { z-index: 12; animation: st-open .44s var(--spring); transform-origin: 0 24px; }
+@keyframes st-open { from { opacity: 0; transform: perspective(900px) rotateY(-74deg) scale(.94); } 34% { opacity: 1; } to { transform: perspective(900px) none; } }
+.pv-sticky .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .2), rgba(255, 255, 255, .16) 46%, transparent 72%); opacity: 0; animation: st-fold .5s ease-out; }
+@keyframes st-fold { from { opacity: 1; } }  /* 攤開時摺痕那一側的影子，攤平就沒了 */
+.st-ghost { z-index: 30; animation: none; pointer-events: none; transform-origin: 0 24px; } .st-ghost .card::after { animation: none; }
+/* 墨水的筆尖（inkfx.js）：正在畫的那一行前端，濕的一小段亮光 */
+.pv-gone { z-index: 1; }
+.ink-nib { position: absolute; left: 0; top: 0; z-index: 2; width: 34px; margin-left: -32px; pointer-events: none; border-radius: 4px 7px 7px 4px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 80%, #fff) 74%, #fff 96%); box-shadow: 5px 0 14px -3px color-mix(in srgb, var(--ink) 80%, #fff); }
 #stage > .pv-sticky { z-index: 20; }
 .pv-sticky .card, .pv-sticky .card.editing, .pv-sticky .card.editing:hover { background: var(--note-bg); box-shadow: var(--hi), 0 0 0 .5px var(--rule-2), 0 2px 6px rgba(0, 0, 0, .1), 0 30px 64px -24px rgba(0, 0, 0, .62); }
 .pv-sticky .card.psheet { --nc: var(--ink-3); }

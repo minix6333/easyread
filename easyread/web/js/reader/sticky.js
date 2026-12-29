@@ -257,7 +257,7 @@
     }
     cur = null;
     if (PR.editingNote === c.id) PR.editingNote = null;
-    if (box) { box.remove(); box = null; }
+    if (box) { if (PR.foldAway) PR.foldAway(box); box.remove(); box = null; }
     clearFab();
     if (PR.flagOpen) PR.flagOpen(null);
     paintMarks(c);

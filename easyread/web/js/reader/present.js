@@ -39,6 +39,42 @@
   }
   const lase = () => { if (!raf) raf = requestAnimationFrame(laserFrame); };
 
+  /* ---------- 翻頁的紙 ----------
+     這一頁從右下角捲起來、捲到左邊外面（往回翻就攤回來），和快速記事同一套（common/paper3d.js），畫在放映自己的畫面裡：全螢幕看不到外殼那一份。
+     這一頁和上一頁的圖先在別的執行緒解好放著（往後翻抽走的是這一頁、往回翻蓋回來的是上一頁）；還沒好、畫了東西、翻得很快，就用簡單的滑動 */
+  let fx = null, turning = null, turnAt = 0;
+  const sheets = new Map();
+  async function prep(p) {
+    if (!fx || sheets.has(p) || !pages()[p - 1]) return;
+    sheets.set(p, null);
+    try {
+      let bm = await createImageBitmap(await (await fetch(src(p))).blob(), { resizeWidth: Math.round(Math.min(1700, innerWidth * 1.25)), resizeQuality: "medium" });
+      const im = stage && stage.querySelector(".ps-page > img"), f = im ? getComputedStyle(im).filter : "none";
+      if (f && f !== "none") { const c = new OffscreenCanvas(bm.width, bm.height), x = c.getContext("2d"); x.filter = f; x.drawImage(bm, 0, 0); bm.close(); bm = c.transferToImageBitmap(); }  // 夜間頁面：和畫面上同一個顏色
+      if (!box || Math.abs(p - n) > 1) { bm.close(); sheets.delete(p); return; }
+      sheets.set(p, bm);
+    } catch (e) { sheets.delete(p); }
+  }
+  function keepSheets() {
+    for (const [k, v] of sheets) if (Math.abs(k - n) > 1) { if (v) v.close(); sheets.delete(k); }
+    prep(n).then(() => { if (box) prep(n - 1); });
+  }
+  const settle = () => { if (turning) { const t = turning; turning = null; t(); } };
+  /* 翻得成就回 true：old 是現在這一頁、el 是要換上來的那一頁（都已經在 stage 裡） */
+  function turn(old, el, back, from) {
+    const bm = fx && fx.ok && old && zoom <= 1 && sheets.get(back ? n : from), quick = performance.now() - turnAt < 260;
+    turnAt = performance.now();
+    if (!bm || quick || old.querySelector(".pv-ink > *, .pv-ink g") || el.querySelector(".pv-ink g")) return false;
+    const done = () => { el.style.visibility = ""; old.remove(); };
+    if (back) el.style.visibility = "hidden"; else stage.prepend(el);  // 往後翻：下一頁先墊在底下
+    const p = fx.turn({ bm, rect: back ? el : old, dir: back ? -1 : 1 });
+    if (!p) { done(); return true; }
+    turning = () => { fx.clear(); done(); };
+    if (!back) requestAnimationFrame(() => requestAnimationFrame(() => old.remove()));  // 紙畫出來了才拿掉原本那一頁
+    p.then(() => { turning = null; done(); });
+    return true;
+  }
+
   /* ---------- 頁 ---------- */
   const src = (p) => PR.pageImg(p, (() => { const need = Math.max(innerWidth, screen.width || 0) * (devicePixelRatio || 1); return need <= 1600 ? 1600 : need <= 2400 ? 2400 : need <= 3200 ? 3200 : 4000; })());
   function fit(el, p) {
@@ -49,8 +85,10 @@
     const p = Math.max(1, Math.min(pages().length, to));
     if (!box) return;
     if (p === n && stage.querySelector(".ps-page")) { bump(dir); return; }
-    const old = stage.querySelector(".ps-page:not(.out)"), el = PR.el("div", { class: "ps-page", "data-n": String(p) }, '<img alt="" draggable="false">');
+    settle();
+    const from = n, old = stage.querySelector(".ps-page:not(.out)"), el = PR.el("div", { class: "ps-page", "data-n": String(p) }, '<img alt="" draggable="false">');
     const back = dir != null ? dir < 0 : p < n;
+    const zoomed = zoom > 1;
     n = p; setZoom(1);
     fit(el, p);
     const img = el.firstElementChild;
@@ -60,6 +98,8 @@
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const enter = () => {
       if (old) { old.classList.add("out"); if (PR.inkUnmount) PR.inkUnmount(old); }
+      if (!still && !zoomed && turn(old, el, back, from)) { keepSheets(); return; }
+      keepSheets();
       if (!still) {
         el.animate([{ opacity: 0, transform: "translateX(" + (back ? -3 : 3) + "%) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.9,.25,1)" });
         if (old) old.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(" + (back ? 2 : -2) + "%) scale(.99)" }], { duration: 220, easing: "ease-out", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
@@ -121,6 +161,7 @@
   /* ---------- 開、關 ---------- */
   const keys = () => { try { const n = (window.frameElement ? window.parent : window).navigator; return n.keyboard && n.keyboard.lock ? n.keyboard : null; } catch (e) { return null; } };
   PR.presenting = () => !!box;
+  PR.presentFx = () => fx;
   PR.present = function (page) {
     if (box || !pages().length) return;
     PR.closeSticky && PR.closeSticky(); PR.hidePopover && PR.hidePopover(); PR.closeMenu && PR.closeMenu(); PR.toggleInk && PR.toggleInk(false);
@@ -130,6 +171,7 @@
     document.body.append(box);
     document.body.classList.add("presenting");
     stage = box.querySelector(".ps-stage"); laser = box.querySelector(".ps-laser");
+    if (PR.flightIn && !fx) { const mine = fx = PR.flightIn(stage); mine.warm().then(() => { if (fx === mine) keepSheets(); }); }
     show(page || (PR.pdfPage ? PR.pdfPage() : 1), 1);
     timer = setInterval(tick, 1000);
     wake();
@@ -145,6 +187,7 @@
     PR.ls.set(KEY, { tool, notes: notesOn });
     PR.toggleInk && PR.toggleInk(false);
     PR.$$(".ps-page", b).forEach((el) => PR.inkUnmount && PR.inkUnmount(el));
+    settle(); if (fx) { fx.end(); fx = null; } sheets.forEach((v) => v && v.close()); sheets.clear();
     box = stage = laser = null; trail = [];
     clearInterval(timer); clearTimeout(idleT);
     document.body.classList.remove("presenting");

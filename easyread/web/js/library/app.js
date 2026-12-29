@@ -92,9 +92,64 @@
   L.fadeOut = function (sel) {
     const els = PR.$$(sel), bin = PR.$("#side [data-trash]"), side = PR.$("#side"), r = side && side.getBoundingClientRect();
     const to = bin && bin.offsetParent ? bin : r && r.width > 60 && r.left >= 0 ? { left: r.left + 14, top: r.bottom - 76, width: 40, height: 30 } : null;  // 垃圾桶本來是空的：側欄還沒有那一列，先往左下角飛
+    if (hand && bin) { hand.drop(bin); els.forEach((el) => { el.style.transition = "opacity .16s"; el.style.opacity = "0"; }); return new Promise((done) => setTimeout(done, 200)); }  // 拿在手上丟進來的
+    if (PR.flight && PR.flight.ok && to && els.length) {  // 揉成一團丟進垃圾桶
+      const list = els.slice(0, 8).map((el) => { return Object.assign({ from: PR.paperRect(el) }, PR.paperOf(el)); }), p = PR.flight.crush(list, to);
+      if (p) { els.forEach((el) => { el.style.transition = "opacity .16s"; el.style.opacity = "0"; }); if (bin) p.then(() => bin.animate([{ scale: 1 }, { scale: 1.2, offset: 0.35 }, { scale: 0.95, offset: 0.7 }, { scale: 1 }], { duration: 420, easing: "ease-out" })); return new Promise((done) => setTimeout(done, 330)); }
+    }
     if (PR.flyTo && to) els.slice(0, 6).forEach((el, k) => setTimeout(() => { const c = el.querySelector(".cv") || el, im = c.querySelector && c.querySelector("img"); PR.flyTo(c, to, { img: im ? im.currentSrc || im.src : (/url\(["']?([^"')]+)/.exec(getComputedStyle(c).backgroundImage) || [])[1] }); }, k * 55));
     els.forEach((el) => el.classList.add("leaving"));
     return new Promise((done) => setTimeout(done, els.length ? 150 : 0));
+  };
+  /* 拖曳：把紙從卡片裡拿起來，一疊跟著游標走（拿不起來——沒有顯示卡、減少動態——就用瀏覽器原本的拖曳影子）。
+     e：dragstart 事件；items：[{el, img, text}]；回 {drop(to)}，放開時叫；沒放到地方的，dragend 會自己飛回去 */
+  const blank = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+  let hand = null;
+  L.lift = function (e, items) {
+    hand = null;
+    const h = PR.flight && PR.flight.ok && PR.flight.carry(items.slice(0, 5).map((x) => ({ img: x.img, text: x.text, title: true, whole: true, from: x.el ? PR.paperRect(x.el) : null })), { x: e.clientX, y: e.clientY });
+    if (!h) return null;
+    e.dataTransfer.setDragImage(blank, 0, 0);
+    const els = items.map((x) => x.el).filter(Boolean), tag = items.length > 1 ? PR.el("b", { class: "hand-n" }, String(items.length)) : null;
+    requestAnimationFrame(() => els.forEach((el) => el.classList.add("taken")));  // 等瀏覽器拍完拖曳影子才把卡片裡的紙拿掉
+    if (tag) { document.body.append(tag); tag.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px)"; }
+    const back = () => els.forEach((el) => el.classList.remove("taken"));
+    const me = hand = {
+      items, done: false,
+      move(x, y) { h.move(x, y); if (tag) tag.style.transform = "translate(" + x + "px," + y + "px)"; },
+      drop(to) { if (me.done) return Promise.resolve(); me.done = true; if (hand === me) hand = null; if (tag) tag.remove(); if (to) back(); return h.drop(to).then(back, back); },
+    };
+    return me;
+  };
+  document.addEventListener("dragover", (e) => { if (!hand) return; e.preventDefault(); hand.move(e.clientX, e.clientY); }, { passive: false, capture: true });  // 哪裡都算「放得下」：macOS 才不會等拖曳影子慢慢滑回去才通知
+  document.addEventListener("drop", (e) => { if (hand) e.preventDefault(); });
+  document.addEventListener("dragend", () => { if (hand) hand.drop(null); });
+  L.inHand = () => hand;
+  /* 新匯入的：從放開的地方（或視窗上緣）落到清單上自己的那張卡 */
+  L.arrive = function (ids, at) {
+    if (!PR.flight || !PR.flight.ok) return;
+    requestAnimationFrame(() => ids.slice(0, 6).forEach((id, i) => {
+      const el = PR.$('.row[data-id="' + CSS.escape(id) + '"]'), it = L.byId(id), r = el && el.getBoundingClientRect();
+      if (!it || !r || !r.width || r.bottom < 0 || r.top > innerHeight) return;
+      const c = el.querySelector(".cv") || el, show = () => { c.style.visibility = ""; }, x = at ? at.x : innerWidth / 2 + (i - 1) * 60, y = at ? at.y : -160;
+      c.style.visibility = "hidden"; setTimeout(show, 2200);
+      setTimeout(() => { const f = PR.flight.fly({ img: it.thumb || it.cover, text: it.title_zh || it.title_en || "", title: true, from: { left: x - 62, top: y - 80, width: 124, height: 160 }, to: PR.paperRect(el), push: 0.9 }); if (f) f.land.then(show); else show(); }, i * 80);
+    }));
+  };
+  /* 還原：從垃圾桶一團攤開、飛回清單上的位置。ids：文件或筆記的代號（垃圾桶裡的名字也可以，前面就是代號） */
+  L.comeBack = function (ids) {
+    const bin = PR.$("#side [data-trash]") || PR.$("#side");
+    if (!PR.flight || !PR.flight.ok || !bin) return;
+    requestAnimationFrame(() => ids.slice(0, 5).forEach((x, i) => {
+      const id = String(x).split(/[-_.\s]/)[0], el = PR.$('.row[data-id="' + CSS.escape(id) + '"]') || PR.$('[data-note="' + CSS.escape(id) + '"]'), r = el && el.getBoundingClientRect();
+      if (!r || r.bottom < 0 || r.top > innerHeight) return;
+      const c = el.querySelector(".cv") || el, b = bin.getBoundingClientRect(), it = L.byId && L.byId(id), pic = it && (it.cover || it.thumb);
+      const im = Array.from(c.querySelectorAll("img")).pop(), laid = !im || im.complete ? Promise.resolve() : Promise.race([new Promise((r) => im.addEventListener("load", r, { once: true })), new Promise((r) => setTimeout(r, 260))]);  // 封面排好了才知道紙在卡片的哪裡
+      c.style.visibility = "hidden";
+      const show = () => { c.style.visibility = ""; };
+      setTimeout(show, 2200);
+      laid.then(() => new Promise((r) => setTimeout(r, i * 70))).then(() => { const p = PR.flight.unfold(Object.assign({ from: { left: b.left, top: b.bottom - 40, width: 40, height: 40 }, to: PR.paperRect(el) }, pic ? { img: pic } : PR.paperOf(el))); return p || null; }).then(show, show);
+    }));
   };
   L.docsGone = function (ids) {
     for (const id of ids) { absent.delete(id); if (have.paper) have.paper.delete(id); if (have.note) have.note.delete(id); }

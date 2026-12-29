@@ -132,24 +132,24 @@
   PR.$("#fileInput").addEventListener("change", (e) => { importFiles(Array.from(e.target.files)); e.target.value = ""; });
 
   PR.importFiles = (files, quiet) => importFiles(files, quiet);
-  async function importFiles(files, quiet) {
+  async function importFiles(files, quiet, at) {
     const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
     if (!pdfs.length) return PR.toast(PR.t("只支持 PDF 文件"));
     close();
     const o = opts();
-    let last = null, count = 0, error = "";
+    let last = null, count = 0, error = ""; const fresh = [];
     const say = quiet ? () => {} : PR.toast;  // 外殼自己會說（拖到別的分頁上匯入時，這一頁看不到）
     for (const [k, f] of pdfs.entries()) {
       say(PR.t("正在导入 {i}/{n}：{name}", { i: k + 1, n: pdfs.length, name: PR.esc(f.name) }), null, 60000);
       try {
         const r = await PR.api("/api/import?translate=" + (o.translate ? 1 : 0) + "&read=" + (o.read ? 1 : 0) + "&model=" + encodeURIComponent(o.model) + "&target=" + encodeURIComponent(o.target) + "&scope=" + encodeURIComponent(o.scope) + "&kind=" + encodeURIComponent(o.kind) + "&tags=" + encodeURIComponent(o.tags.join(",")) + "&name=" + encodeURIComponent(f.name), { method: "POST", body: f });
-        last = r.id; count++;
+        last = r.id; count++; if (r.new) fresh.push(r.id);
         if (!r.new) say(r.queued ? PR.t("《{name}》已重新加入准备队列", { name: PR.esc(f.name) }) : PR.t("《{name}》已经在库里了", { name: PR.esc(f.name) }));
       } catch (e) { error = e.message; say(PR.t("导入失败：{msg}", { msg: PR.esc(e.message) })); }
     }
     await L.load();
     if (quiet) return { last, count, error };
-    if (last) { L.select(last); say((o.read ? PR.t("已导入 {n} 篇，后台开始整理原文", { n: pdfs.length }) : o.translate ? PR.t("已导入 {n} 篇，后台开始翻译", { n: pdfs.length }) : PR.t("已导入 {n} 篇", { n: pdfs.length })), { label: PR.t("打开"), fn: () => L.openReader(last) }, 6000); }
+    if (last) { L.select(last); L.arrive(fresh, at); say((o.read ? PR.t("已导入 {n} 篇，后台开始整理原文", { n: pdfs.length }) : o.translate ? PR.t("已导入 {n} 篇，后台开始翻译", { n: pdfs.length }) : PR.t("已导入 {n} 篇", { n: pdfs.length })), { label: PR.t("打开"), fn: () => L.openReader(last) }, 6000); }
   }
 
   async function importRef(ref) {
@@ -163,7 +163,7 @@
       const r = await PR.api("/api/import-url", { method: "POST", body: { ref, translate: o.translate, read: o.read, model: o.model, scope: o.scope, target: o.target, kind: o.kind, tags: o.tags } });
       close();
       await L.load();
-      L.select(r.id);
+      L.select(r.id); if (r.new) L.arrive([r.id]);
       PR.toast(r.new ? (o.read ? PR.t("已导入，后台开始整理原文") : o.translate ? PR.t("已导入，后台开始翻译") : PR.t("已导入")) : r.queued ? PR.t("已重新加入准备队列") : PR.t("这篇已经在库里了"), { label: PR.t("打开"), fn: () => L.openReader(r.id) }, 6000);
     } catch (e) {
       PR.toast(PR.t("导入失败：{msg}", { msg: PR.esc(e.message) }), null, 8000);
@@ -191,6 +191,6 @@
   window.addEventListener("drop", (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault(); depth = 0; overlay.classList.remove("on");
-    importFiles(Array.from(e.dataTransfer.files));
+    importFiles(Array.from(e.dataTransfer.files), false, { x: e.clientX, y: e.clientY });
   });
 })(window.PR);

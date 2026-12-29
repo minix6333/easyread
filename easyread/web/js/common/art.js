@@ -66,10 +66,42 @@
   }, true);
 
   /* ---------- 飛過去 ---------- */
+  /* 一個元素（卡片、封面）畫成紙的時候用哪張圖、寫什麼字 */
+  const face = (el) => (el.matches(".cv, .dt-cover") ? el : el.querySelector(".cv, .dt-cover, .thumb") || el);
+  const pic = (c, any) => Array.from(c.querySelectorAll("img")).filter((x) => x.offsetWidth > 24 && x.offsetHeight > 24 && (any || (x.naturalWidth > 40 && getComputedStyle(x).opacity !== "0"))).sort((a, b) => b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight)[0];
+  PR.paperOf = function (el) {
+    if (!el || !el.querySelector) return {};
+    const c = face(el), im = pic(c), bg = /url\(["']?([^"')]+)/.exec(getComputedStyle(c).backgroundImage);
+    const img = im ? im.currentSrc || im.src : bg && !/^data:/.test(bg[1]) ? bg[1] : "";
+    return img ? { img } : { text: (el.innerText || "").trim().slice(0, 200), title: true };
+  };
+  /* 卡片裡那張紙在哪裡：封面圖通常只占卡片的中間一塊，起飛、落地都要對準它 */
+  PR.paperRect = function (el) {
+    if (!el) return null;
+    const c = face(el);
+    const a = (pic(c) || pic(c, true) || c).getBoundingClientRect(), b = c.getBoundingClientRect(), left = Math.max(a.left, b.left), top = Math.max(a.top, b.top);  // 卡片只露出紙的上半截：算露出來的那一塊
+    return { left, top, width: Math.min(a.right, b.right) - left, height: Math.min(a.bottom, b.bottom) - top };
+  };
+  const gulp = (to) => { if (to && to.animate) to.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 0.985 }, { scale: 1 }], { duration: 380, easing: "ease-out" }); };
+  /* 目的地在外殼的分頁列上："library"（文獻庫）、"note:代號"（那份筆記開著的分頁，沒開就是文獻庫）。回 [那顆, 換算成這一格座標的位置] */
+  function tabSpot(name) {
+    try {
+      let t = window; while (t.parent !== t && t.parent.document && t.parent.PR) t = t.parent;
+      if (!t.PR.shell) return null;
+      const [kind, id] = name.split(":"), all = t.PR.shell.tabs(), tab = (id && all.find((x) => x.kind === kind && x.doc === id)) || all.find((x) => x.kind === "library"), el = tab && t.document.querySelector('.tab[data-tab="' + CSS.escape(tab.id) + '"]');
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), k = PR.flightOff ? PR.flightOff() : { x: 0, y: 0 };
+      return [el, { left: r.left - k.x, top: r.top - k.y, width: r.width, height: r.height }];
+    } catch (e) { return null; }
+  }
   PR.flyTo = function (from, to, o) {
     o = o || {};
+    if (typeof to === "string") { const s = tabSpot(to); if (!s || !PR.flight || !PR.flight.ok) return Promise.resolve(); return PR.flyTo(from, s[1], o).then(() => gulp(s[0])); }
     const rect = (x) => (x && x.getBoundingClientRect ? x.getBoundingClientRect() : x), a = rect(from), b = rect(to);
     if (still() || !a || !b || !a.width || !b.width || document.visibilityState === "hidden") return Promise.resolve();
+    // 真的紙（paper3d.js）：會彎、會飄。太大的從中間那一塊開始，不要整頁飛
+    const k0 = Math.min(1, 190 / a.width), w0 = a.width * k0, h0 = Math.min(a.height * k0, 240), p3 = PR.flight && PR.flight.ok ? PR.flight.fly(Object.assign({ swallow: true, from: { left: a.left + (a.width - w0) / 2, top: a.top + Math.max(0, (Math.min(a.height, innerHeight) - h0) / 2), width: w0, height: h0 }, to: b, push: 0.72 }, o.img || o.text ? { img: o.img, text: o.text, color: o.color, title: o.title } : PR.paperOf(from))) : null;
+    if (p3) return p3.land.then(() => gulp(to));
     const g = document.createElement("i"), k = Math.min(1, 150 / a.width), w = a.width * k, h = Math.min(a.height * k, 190), x0 = a.left + (a.width - w) / 2, y0 = a.top + (a.height - h) / 2;
     const end = Math.min(0.24, 30 / w), x1 = b.left + Math.min(b.width / 2, 26) - (w * end) / 2, y1 = b.top + b.height / 2 - (h * end) / 2, up = Math.min(130, 46 + Math.abs(x1 - x0) * 0.12);
     g.className = "flyer";
@@ -82,7 +114,7 @@
     }
     return g.animate(f, { duration: o.ms || 560, easing: "linear" }).finished.catch(() => {}).then(() => {
       g.remove();
-      if (to && to.animate) to.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 0.985 }, { scale: 1 }], { duration: 380, easing: "ease-out" });
+      gulp(to);
     });
   };
 

@@ -93,7 +93,7 @@
   }
   function undoToast(name, title) {
     PR.toast(PR.t("已把「{t}」移到回收站", { t: PR.esc(title) }), { label: PR.t("復原"), fn: async () => {
-      try { await PR.api("/api/trash", { method: "POST", body: { action: "restore", name } }); await L.load(); }
+      try { await PR.api("/api/trash", { method: "POST", body: { action: "restore", name } }); await L.load(); L.comeBack([name]); }
       catch (e) { PR.toast(PR.esc(e.message)); }
     } }, 8000);
   }
@@ -225,6 +225,8 @@
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", location.origin + "/note/" + dragNote); } catch (err) { /* 有些環境不給設 */ }
     PR.$("#side").classList.add("dragging");
+    const n = byId(dragNote) || {}, body = (r.innerText || "").trim().split("\n").slice(1).join("\n");
+    if (L.lift && !r.closest("#side")) L.lift(e, [{ el: r, img: PR.paperOf(r).img, text: (n.title || PR.t("未命名筆記")) + "\n" + body }]);
   });
   document.addEventListener("dragend", () => { if (!dragNote) return; dragNote = null; PR.$("#side").classList.remove("dragging"); PR.$$(".srow.drop", PR.$("#side")).forEach((x) => x.classList.remove("drop")); });
   const target = (e) => dragNote && e.target.closest && e.target.closest('#side .srow[data-cat], #side .srow[data-view="notes"]');
@@ -240,6 +242,7 @@
     if (!row || !id) return;
     e.preventDefault(); e.stopPropagation();
     row.classList.remove("drop");
+    if (L.inHand && L.inHand()) L.inHand().drop(row.querySelector(".fd, .sd-i, svg.i") || row);
     const to = row.dataset.cat || "", n = byId(id);
     if (!n || (n.folder || "") === to) return;
     save(id, { folder: to });

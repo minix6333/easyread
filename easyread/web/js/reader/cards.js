@@ -121,8 +121,9 @@
       return repaint();
     }
     if (k === "keep") {
+      const seen = PR.$$("#notespanel [data-cdk]").filter((x) => x.checked).slice(0, 5).map((x) => { const r = (x.closest(".cd-draft, .cd-card, label, li") || x).getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: Math.min(r.height, 150), text: (st.drafts[+x.dataset.cdk] || {}).q }; });
       const keep = st.drafts.filter((x) => x.keep).map(({ q, a, page, quote, src }) => ({ q, a, page, quote, src }));
-      try { await api({ op: "add", cards: keep }); st.drafts = []; PR.toast(PR.t("加了 {n} 張卡", { n: keep.length }), null, 1600); }
+      try { await api({ op: "add", cards: keep }); st.drafts = []; const to = PR.$('#notespanel [data-np="cards"]'); if (PR.flyTo && to) seen.forEach((r, i) => setTimeout(() => PR.flyTo(r, to, { text: r.text }), i * 60)); PR.toast(PR.t("加了 {n} 張卡", { n: keep.length }), null, 1600); }
       catch (err) { PR.toast(PR.t("儲存失敗：{msg}", { msg: PR.esc(err.message) })); }
       return repaint();
     }

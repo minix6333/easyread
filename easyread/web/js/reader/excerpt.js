@@ -32,6 +32,9 @@
 
   /* md 裡的 region:0 是圈起來的那一塊：先請伺服器從 PDF 切好、放進那份筆記自己的圖裡，再換成真的檔名 */
   const cutIn = async (id, md, region) => (region ? md.replace("region:0", (await PR.api("/api/notes/" + id + "/region", { method: "POST", body: Object.assign({ paper: PR.pid }, region) })).src) : md);
+  /* 摘下來的那一段飛進筆記：開著的飛到它的分頁，沒開的飛到文獻庫 */
+  let spot = null;
+  const fly = (id, md) => { if (spot && PR.flyTo) PR.flyTo(spot, "note:" + id, { text: md.replace(/^>\s?/gm, "").split("\n")[0], color: "#fff6cf" }); };
   async function addTo(note, md, region) {
     const w = shell() ? shell().frameOf("/note/" + note.id) : null;
     try {
@@ -42,6 +45,7 @@
         if (n && !have.includes(PR.pid)) w.PR.note.patch({ papers: have.concat(PR.pid) });
       } else await PR.api("/api/notes/" + note.id + "/append", { method: "POST", body: { md, paper: PR.pid } });
       PR.ls.set(LAST, note.id);
+      fly(note.id, md);
       PR.toast(PR.t("已加入「{t}」", { t: PR.esc(note.title || PR.t("未命名筆記")) }), live ? null : { label: PR.t("打開"), fn: () => PR.navigate("/note/" + note.id) }, 3600);
       if (!live && PR.notesChanged) PR.notesChanged();
     } catch (e) { PR.toast(PR.t("加入失敗：{msg}", { msg: PR.esc(e.message) })); }
@@ -51,6 +55,7 @@
       const n = await PR.api("/api/notes", { method: "POST", body: { title: PR.t("{t} 的摘錄", { t: docTitle() }), body: region ? "" : md + "\n", papers: [PR.pid] } });
       if (region) await PR.api("/api/notes/" + n.id + "/append", { method: "POST", body: { md: await cutIn(n.id, md, region), paper: PR.pid } });
       PR.ls.set(LAST, n.id);
+      fly(n.id, md);
       if (PR.notesChanged) PR.notesChanged();
       PR.toast(PR.t("已建立筆記並加入摘錄"), { label: PR.t("打開"), fn: () => PR.navigate("/note/" + n.id) }, 5200);
     } catch (e) { PR.toast(PR.t("建立失敗：{msg}", { msg: PR.esc(e.message) })); }
@@ -60,6 +65,8 @@
   PR.excerptMenu = async function (sel, at, opts) {
     const md = (opts && opts.md) || PR.excerptMd(sel), region = opts && opts.region;
     if (!md) return;
+    const mark = PR.$(".pv-sel path, .pv-sel rect"), q = mark && mark.getBoundingClientRect(), a = at && at.getBoundingClientRect ? at.getBoundingClientRect() : at ? { left: at.x, top: at.y - 34, width: 170, height: 60 } : null;
+    spot = q && q.width > 20 ? { left: q.left, top: q.top, width: Math.min(q.width, 260), height: Math.max(46, Math.min(q.height, 130)) } : a && { left: a.left, top: a.top, width: Math.max(150, a.width), height: 70 };
     let notes = [];
     try { notes = (await PR.api("/api/notes")).items || []; } catch (e) { /* 取不到清單：至少還能建新的 */ }
     const open = new Set(shell() ? shell().tabs().filter((t) => t.kind === "note").map((t) => t.doc) : []);

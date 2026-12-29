@@ -128,6 +128,13 @@
   function afterChange() {
     if (PR.notesPanelOpen && PR.notesPanelOpen() && PR.renderNotesPanel) PR.renderNotesPanel();
   }
+  /* 存好了：那一段飛到筆記面板的那一格（面板沒開就飛到工具列的筆記鈕） */
+  PR.noteFly = function (from, tab, text) {
+    if (!from || !PR.flyTo) return;
+    const see = (x) => x && x.offsetWidth ? x : null, r = from.getBoundingClientRect ? from.getBoundingClientRect() : from;
+    const to = see(PR.$('#notespanel [data-np="' + tab + '"]')) || see(PR.$('[data-act="notes"]')) || see(PR.$('[data-fab="notes"]'));
+    if (to && r.width) PR.flyTo({ left: r.left + r.width / 2 - 85, top: r.top - 30, width: 170, height: 84 }, to, { text: PR.plain ? PR.plain(String(text || "")).slice(0, 120) : "", color: "#fff6cf" });
+  };
   /* item：{title, body, page}。at：選單出現在哪個按鈕旁 */
   PR.noteAddMenu = function (at, item) {
     const page = item.page || (PR.pdfMain && PR.pdfMain() && PR.pdfPage ? PR.pdfPage() : 0);
@@ -136,7 +143,7 @@
       const r = await PR.asNote(item);
       const was = (S.reader.paper_note || {}).body || "";  // 整理完才讀：等的時候可能又改過
       PR.commit({ op: "paper_note", body: PR.noteInsert(was, category, withPage(r.md, page)) });
-      afterChange();
+      afterChange(); PR.noteFly(at, "paper", r.md);
       PR.toast(r.ai ? PR.t("已整理並加入「{c}」", { c: PR.esc(category) }) : PR.t("已加入筆記的「{c}」（未經 AI 整理）", { c: PR.esc(category) }),
         { label: PR.t("撤销"), fn: () => { PR.commit({ op: "paper_note", body: was }); afterChange(); } }, 5000);
     };
@@ -152,7 +159,7 @@
         const pn = (S.reader.page_notes || {})[page] || {}, was = pn.body || "";
         const body = (was.trim() ? was.replace(/\s+$/, "") + "\n\n" : "") + r.md;
         PR.commit(Object.assign({ op: "page_note", page, body }, pn.star ? { star: true } : {}));
-        afterChange();
+        afterChange(); PR.noteFly(at, "page", r.md);
         PR.toast(r.ai ? PR.t("已整理成筆記，存在第 {page} 頁", { page }) : PR.t("已儲存至第 {page} 頁筆記（未經 AI 整理）", { page }),
           { label: PR.t("撤销"), fn: () => { PR.commit(Object.assign({ op: "page_note", page, body: was }, pn.star ? { star: true } : {})); afterChange(); } }, 5000);
       } });

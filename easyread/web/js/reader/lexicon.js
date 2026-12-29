@@ -69,10 +69,11 @@
     repaint();
   }
   const byT = (t) => items().find((x) => x.t === t);
-  async function toCard(x) {
+  async function toCard(x, at) {
     try {
       await PR.api("/api/p/" + PR.pid + "/cards", { method: "POST", body: { op: "add", cards: [{ q: PR.t("說明「{t}」在這份文件中的意思。", { t: x.k === "symbol" ? "$" + x.t + "$" : x.t }), a: x.def, page: x.page, quote: x.quote }] } });
       if (PR.cardsPanel && PR.cardsPanel.reload) PR.cardsPanel.reload();
+      if (PR.noteFly) PR.noteFly(at, "cards", x.t + "\n" + (x.def || ""));
       PR.toast(PR.t("已做成複習卡"), null, 1500);
     } catch (e) { PR.toast(PR.t("執行失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
@@ -81,7 +82,7 @@
   }
   function act(k, x, at) {
     if (k === "go" && x.page) { PR.toggleDrawer && PR.toggleDrawer(false); return PR.openPage(x.page); }
-    if (k === "card") return toCard(x);
+    if (k === "card") return toCard(x, at);
     if (k === "ask") { PR.toggleDrawer && PR.toggleDrawer(false); PR.hidePopover && PR.hidePopover(); return ask(x); }
     if (k === "del") {
       return PR.api("/api/p/" + PR.pid + "/lexicon", { method: "POST", body: { action: "delete", t: x.t } }).then((d) => { lex = d; repaint(); }, (e) => PR.toast(PR.esc(e.message)));

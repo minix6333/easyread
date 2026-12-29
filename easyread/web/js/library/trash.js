@@ -36,7 +36,7 @@
     if (gone) await Promise.race([gone, new Promise((r) => setTimeout(r, 430))]); busy = false;  // 揉成團就可以重畫清單了，往下掉的那一段自己演完
     if (err) PR.toast(esc(err)); else if (action === "restore") PR.toast(many ? t("已還原 {n} 項", { n: names.length }) : t("已恢复"), many || !one ? null : { label: t("打開"), fn: () => PR.navigate((one.kind === "note" ? "/note/" : "/read/") + one.id) }, 4000);
     else if (locked) PR.toast(t("已刪除。{n} 個檔案仍被其他程式使用，將於釋放後清除", { n: locked }), null, 5200);
-    setTimeout(() => { if (L.view === "trash") L.render(); L.load(); }, 200);
+    setTimeout(async () => { if (L.view === "trash") L.render(); await L.load(); if (action === "restore" && !err && L.view !== "trash") L.comeBack(names); }, action === "restore" && L.view !== "trash" ? 0 : 200);
   }
   PR.restoreTrash = async (name) => { if (!items) await load(); return act("restore", [name]); };
   L.PAGES.trash = { title: () => t("回收站"), render };

@@ -468,7 +468,9 @@
   setInterval(sweep, 60000);
   function closeTab(id) {
     if (id === LIB) return;
-    remember(st.tabs.find((t) => t.id === id));
+    const gone = st.tabs.find((t) => t.id === id);
+    remember(gone);
+    if (gone && frames[id]) PR.emit("tab-closing", { id, frame: frames[id], shown: M.paneOf(st, id) >= 0, path: gone.url.split(/[?#]/)[0], title: tabTitle(gone, true) });
     dropFrame(id);
     M.close(st, id);
     render();

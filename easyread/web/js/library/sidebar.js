@@ -312,7 +312,13 @@
 
   /* 把论文从列表拖到侧栏的分类上 */
   let dragId = null;
-  document.addEventListener("dragstart", (e) => { const r = e.target.closest && e.target.closest(".row[data-id]"); if (r) { dragId = r.dataset.id; e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "copy"; side.classList.add("dragging"); } });
+  document.addEventListener("dragstart", (e) => {
+    const r = e.target.closest && e.target.closest(".row[data-id]");
+    if (!r) return;
+    dragId = r.dataset.id; e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "copyMove"; side.classList.add("dragging");
+    const ids = L.picking && L.picked.has(dragId) ? [dragId].concat(Array.from(L.picked).filter((x) => x !== dragId)) : [dragId];
+    L.lift(e, ids.map((id) => { const i = L.byId(id) || {}; return { el: id === dragId ? r : PR.$('#list .row[data-id="' + CSS.escape(id) + '"]'), img: i.thumb || i.cover, text: i.title_zh || i.title_en || "" }; }));
+  });
   document.addEventListener("dragend", () => { dragId = null; side.classList.remove("dragging"); PR.$$(".drop", side).forEach((x) => x.classList.remove("drop")); });
   /* 能放的地方：自建分类、在读 / 未读 / 已读（改状态）、星标、“新建分类” */
   const STATUS = { reading: PR.t("在读"), unread: PR.t("未读"), done: PR.t("已读") };
@@ -333,7 +339,8 @@
     const its = (L.picking && L.picked.has(dragId) ? Array.from(L.picked) : [dragId]).map(L.byId).filter(Boolean);
     const v = row.dataset.view, c = row.dataset.cat, n = its.length;
     if (row.dataset.trash !== undefined) return L.trashItems(its);
-    if (L.swallow) L.swallow(row, its);  // 資料夾把它吃進去
+    const h = L.inHand(), fd = row.querySelector(".fd, .sd-i, svg.i") || row;
+    if (h) { h.drop(fd); fd.classList.add("eat"); setTimeout(() => fd.classList.remove("eat"), 900); } else if (L.swallow) L.swallow(row, its);  // 資料夾把它吃進去
     if (v === "starred") { L.patchMany(its.filter((i) => !i.starred).map((i) => [i.id, { starred: true }])); PR.toast(n > 1 ? PR.t("{n} 篇已加星标", { n }) : PR.t("已加星标")); }
     else if (STATUS[v]) { L.patchMany(its.filter((i) => i.status !== v).map((i) => [i.id, { status: v }])); PR.toast(n > 1 ? PR.t("{n} 篇已标为{status}", { n, status: STATUS[v] }) : PR.t("已标为{status}", { status: STATUS[v] })); }
     else {

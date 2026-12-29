@@ -143,7 +143,7 @@
     await L.load();
     const undo = async () => {
       for (const name of names) await PR.api("/api/trash", { method: "POST", body: { action: "restore", name } }).catch(() => {});
-      await L.load(); PR.toast(PR.t("已恢复 {n} 篇", { n: names.length }));
+      await L.load(); L.comeBack(names); PR.toast(PR.t("已恢复 {n} 篇", { n: names.length }));
     };
     PR.toast(PR.t("已把 {n} 篇移到回收站", { n: its.length - failed }) + (failed ? PR.t("，{n} 篇刪除失敗", { n: failed }) : ""), names.length ? { label: PR.t("撤销"), fn: undo } : null);
   };
