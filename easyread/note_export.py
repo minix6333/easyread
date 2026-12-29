@@ -237,7 +237,8 @@ class _Doc:
 
     def para(self, md: str, style: str = "", ppr: str = "", lead: str = "") -> str:
         body = "".join(self.run(t, m) for t, m in runs(md))
-        return f"<w:p><w:pPr>{f'<w:pStyle w:val=\"{style}\"/>' if style else ''}{ppr}</w:pPr>{lead}{body}</w:p>"
+        named = f'<w:pStyle w:val="{style}"/>' if style else ""
+        return f"<w:p><w:pPr>{named}{ppr}</w:pPr>{lead}{body}</w:p>"
 
     def add(self, *xml: str) -> None:
         self.out += xml
@@ -340,9 +341,10 @@ class _Doc:
 
     def _table(self, rows: list[list[str]]) -> None:
         w = _TEXT_W // max(1, len(rows[0]))
-        cell = lambda s, head: f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF0F4\"/>" if head else ""}</w:tcPr>' + self.para(f"**{s}**" if head and s and "**" not in s else s, "", '<w:spacing w:before="40" w:after="40"/>' + ('<w:jc w:val="right"/>' if not head and _num(s) is not None else "")) + "</w:tc>"
+        shade, grid = '<w:shd w:val="clear" w:color="auto" w:fill="EEF0F4"/>', f'<w:gridCol w:w="{w}"/>' * len(rows[0])
+        cell = lambda s, head: f'<w:tc><w:tcPr><w:tcW w:w="{w}" w:type="dxa"/>{shade if head else ""}</w:tcPr>' + self.para(f"**{s}**" if head and s and "**" not in s else s, "", '<w:spacing w:before="40" w:after="40"/>' + ('<w:jc w:val="right"/>' if not head and _num(s) is not None else "")) + "</w:tc>"
         bd = "".join(f'<w:{k} w:val="single" w:sz="4" w:space="0" w:color="C9CCD2"/>' for k in ("top", "left", "bottom", "right", "insideH", "insideV"))
-        self.add(f'<w:tbl><w:tblPr><w:tblW w:w="{_TEXT_W}" w:type="dxa"/><w:tblBorders>{bd}</w:tblBorders></w:tblPr><w:tblGrid>{f"<w:gridCol w:w=\"{w}\"/>" * len(rows[0])}</w:tblGrid>' +
+        self.add(f'<w:tbl><w:tblPr><w:tblW w:w="{_TEXT_W}" w:type="dxa"/><w:tblBorders>{bd}</w:tblBorders></w:tblPr><w:tblGrid>{grid}</w:tblGrid>' +
                  "".join(f"<w:tr>{'<w:trPr><w:tblHeader/></w:trPr>' if k == 0 else ''}{''.join(cell(s, k == 0) for s in r)}</w:tr>" for k, r in enumerate(rows)) + "</w:tbl><w:p/>")
 
 
@@ -374,7 +376,8 @@ def docx(root: Path | None, title: str, body: str, pngs: dict | None = None) -> 
     d.build(body)
     doc = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {_NS}><w:body>{"".join(d.out)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>')
     base = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
-    rels = "".join(f'<Relationship Id="{i}" Type="{base}{k}" Target="{escape(t, {chr(34): "&quot;"})}"{" TargetMode=\"External\"" if k == "hyperlink" else ""}/>' for i, k, t in d.rels)
+    quote, away = {'"': "&quot;"}, ' TargetMode="External"'
+    rels = "".join(f'<Relationship Id="{i}" Type="{base}{k}" Target="{escape(t, quote)}"{away if k == "hyperlink" else ""}/>' for i, k, t in d.rels)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'

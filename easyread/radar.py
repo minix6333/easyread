@@ -139,7 +139,8 @@ def parse(xml: bytes) -> list[dict]:
 
 
 def query(topics: list[str], cats: list[str]) -> str:
-    q = " OR ".join(f'abs:"{re.sub(r"[^\w\s\-]", " ", x).strip()}"' for x in topics if x.strip())
+    clean = [re.sub(r"[^\w\s\-]", " ", x).strip() for x in topics if x.strip()]
+    q = " OR ".join(f'abs:"{x}"' for x in clean)
     c = " OR ".join(f"cat:{x}" for x in cats if re.fullmatch(r"[a-z\-]+(\.[A-Za-z\-]+)?", x))
     return f"({q}) AND ({c})" if q and c else (q or c)
 

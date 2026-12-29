@@ -148,7 +148,7 @@ class AnswerStyleTest(unittest.TestCase):
         self.start_server()
         engine = {"engine": "openai"}
         model = {"id": "m", "name": "Model", "engine": "openai", "model": "test"}
-        with patch("easyread.server.config.load", return_value={}), \
+        with patch("easyread.server.config.load", return_value={"library_dir": str(self.ws.root.parent)}), \
                 patch("easyread.server.chat_models.engine_cfg", return_value=(engine, model)), \
                 patch("easyread.server.chat.stream", side_effect=lambda *a, **k: iter([ANSWER[:35], ANSWER[35:]])) as stream:
             events = self.post({"text": "总结论文", "anchor": "b", "answer_style": "ste100"})
