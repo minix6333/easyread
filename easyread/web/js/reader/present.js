@@ -144,7 +144,7 @@
   /* 講稿（talk.py）：講到這一頁的那幾句。上次用的那一份優先，沒有就最新的 */
   let talk = null;
   async function loadTalk() {
-    if (talk || !PR.canTalk || !PR.canTalk()) return; talk = [];
+    if (talk || !(PR.canTalk && PR.canTalk())) return; talk = [];
     try { const l = (await PR.api("/api/p/" + PR.pid + "/talk")).talks || [], last = ((PR.ls.get("foli-talk", null) || {}).last || {})[PR.pid], t = l.find((x) => x.id === last) || l[l.length - 1]; if (t) talk = t.parts.flatMap((p) => p.lines.map((x) => ({ p: x.page, t: x.t, z: x.z, h: p.t }))); } catch (e) { talk = null; }
     if (box && notesOn && talk && talk.length) paintNotes();
   }
