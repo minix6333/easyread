@@ -8,7 +8,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
 #tabs { position: fixed; inset: 0 0 auto 0; height: var(--tabs-h); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 0 10px; user-select: none; }
 html.desktop #tabs { padding-left: 84px; -webkit-app-region: drag; }
 /* 沉浸閱讀（reader/focusread.js）：分頁列收上去，那一格佔滿整個視窗 */
-#tabs { transition: translate .34s cubic-bezier(.22, 1, .36, 1), opacity .24s; }
 html.zen #tabs { translate: 0 -100%; opacity: 0; pointer-events: none; }
 html.desktop #tabs .tab, html.desktop #tabs button { -webkit-app-region: no-drag; }
 .tabs-strip { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
@@ -96,9 +95,8 @@ body.dragging-tab #frames iframe, body.dragging-tab .dock-view { pointer-events:
 #panes { position: fixed; inset: var(--tabs-h) var(--dock-w) 0 0; display: flex; pointer-events: none; }
 .pane { position: relative; flex: 1 1 0; min-width: 160px; }
 body.split .pane.on::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent-fill, var(--accent)); opacity: .6; z-index: 2; }
-.gap { flex: none; width: 5px; margin: 0 -1px; cursor: col-resize; background: var(--rule); pointer-events: auto; z-index: 3; transition: background var(--dur-fast); }
-.gap:hover, body.sizing .gap { background: var(--accent-fill, var(--accent)); }
-#frames iframe { position: fixed; border: 0; background: var(--bg); }
+.gap { flex: none; cursor: col-resize; pointer-events: auto; z-index: 3; transition: background var(--dur-fast); }
+#frames iframe { position: fixed; border: 0; }
 #frames iframe.hidden { visibility: hidden; pointer-events: none; }
 /* 新開的分頁還沒畫好：透明地排在那一格上（原來的分頁在底下蓋著），畫好了淡入（shell.js 的 revealed） */
 #frames iframe { transition: opacity .16s cubic-bezier(.23, 1, .32, 1); }
@@ -106,29 +104,24 @@ body.split .pane.on::before { content: ""; position: absolute; inset: 0 0 auto 0
 body.sizing { cursor: col-resize; }
 body.sizing #frames iframe { pointer-events: none; opacity: .92; }
 /* 拖分隔線時跟著滑鼠走的那條線；放開才真的重排兩邊 */
-.gap-ghost { position: fixed; z-index: 9; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 1px var(--bg); pointer-events: none; }
+.gap-ghost { position: fixed; z-index: 9; border-radius: 2px; pointer-events: none; }
 
 /* ---------------- 右邊的外部工具欄（dock.js）：嵌 ChatGPT 之類的網頁 ---------------- */
-#dock { position: fixed; top: var(--tabs-h); right: 0; bottom: 0; width: var(--dock-w); z-index: 5; display: none; flex-direction: column; background: var(--surface); border-left: 1px solid var(--rule); }
+#dock { position: fixed; z-index: 5; display: none; flex-direction: column; }
 body.dock-open #dock { display: flex; }
-.dock-head { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--rule); user-select: none; }
+.dock-head { flex: none; display: flex; align-items: center; user-select: none; }
 .dock-head .grow { flex: 1; }
-.dock-head .btn.icon { width: 28px; height: 28px; }
-.dock-apps { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.dock-apps { display: flex; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .dock-apps::-webkit-scrollbar { display: none; }
-.dock-app { position: relative; flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); }
-.dock-app:hover { background: var(--surface-2); }
-.dock-app.on { background: var(--accent-soft); }
-.dock-app.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--accent-fill, var(--accent)); }
-.dock-app img { width: 18px; height: 18px; border-radius: 4px; }
-.dock-app .ltr { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 600 11.5px/1 var(--ui); font-style: normal; color: var(--accent); background: var(--accent-soft-2, var(--accent-soft)); }
+.dock-app { flex: none; place-items: center; }
+.dock-app.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 2px; border-radius: 2px; }
 .dock-app.loading img, .dock-app.loading .ltr { animation: dock-pulse 1s ease-in-out infinite; }
 @keyframes dock-pulse { 50% { opacity: .35; } }
-.dock-app .x { position: absolute; right: -3px; top: -3px; width: 14px; height: 14px; border-radius: 50%; display: none; place-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--rule); color: var(--ink-3); }
+.dock-app .x { position: absolute; border-radius: 50%; display: none; place-items: center; color: var(--ink-3); }
 .dock-app .x svg { width: 9px; height: 9px; }
 .dock-app:hover .x { display: grid; }
 .dock-app .x:hover { color: var(--danger); }
-.dock-body { position: relative; flex: 1; min-height: 0; background: var(--bg); }
+.dock-body { position: relative; flex: 1; min-height: 0; }
 /* 切走的只是看不見（display:none 會讓網頁重新載入） */
 .dock-view { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
 .dock-view.on { visibility: visible; }
@@ -162,28 +155,20 @@ body.dock-open #dock { display: flex; }
 .da-who .ltr { width: 16px; height: 16px; display: grid; place-items: center; font: 700 9.5px/1 var(--ui); border-radius: 5px; color: color-mix(in srgb, var(--tint, var(--ink-2)) 62%, var(--ink)); background: color-mix(in srgb, var(--tint, var(--ink-2)) 24%, transparent); }
 .da-hint { margin: 0 2px 9px; font: 400 12px/1.5 var(--ui); color: var(--ink-2); }
 .da-box { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2); }
-.da-box:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
 .da-box textarea { flex: 1; min-width: 0; max-height: 30vh; padding: 3px 0; border: 0; outline: 0; resize: none; background: transparent; font: 400 13.5px/1.55 var(--ui); color: var(--ink); }
 .da-send { flex: none; width: 30px; height: 30px; display: grid; place-items: center; }
 .dock-face { width: 17px; height: 17px; border-radius: 4.5px; }
-.dock-state { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 24px; background: var(--bg); overflow: auto; }
+.dock-state { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; }
 .dock-state[hidden] { display: none; }
-.dock-empty { max-width: 320px; text-align: center; font: 13px/1.7 var(--ui); color: var(--ink-2); }
 .dock-empty h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
 .dock-empty p { margin: 0 0 14px; color: var(--ink-3); }
-.dock-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.dock-presets button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 15px; font: 13px var(--ui); color: var(--ink); background: var(--surface); box-shadow: 0 0 0 1px var(--rule); }
-.dock-presets button:hover { box-shadow: 0 0 0 1px var(--accent); color: var(--accent); }
-#dock.drop-on .dock-head { background: var(--accent-soft); }
-#dock.drop-on .dock-state { box-shadow: inset 0 0 0 2px var(--accent); }
-#dockGrip { position: fixed; top: var(--tabs-h); bottom: 0; right: calc(var(--dock-w) - 3px); width: 6px; z-index: 6; cursor: col-resize; display: none; }
+.dock-presets { flex-wrap: wrap; justify-content: center; }
+#dockGrip { position: fixed; top: var(--tabs-h); bottom: 0; z-index: 6; cursor: col-resize; display: none; }
 body.dock-open #dockGrip { display: block; }
-#dockGrip:hover, body.sizing #dockGrip { background: linear-gradient(90deg, transparent 2px, var(--accent) 2px, var(--accent) 4px, transparent 4px); }
 body.sizing .dock-view { pointer-events: none; }
 /* 拖著網址經過視窗：右緣亮出放下的地方 */
 /* 外部 AI 的漂浮小視窗（dock-float.js）：同一個網站另外問，接著右邊的對話。抓上面那一條拖，右下角拉大小，釘選了點外面也不收 */
-.dock-float { position: fixed; z-index: 35; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--surface);
-  box-shadow: 0 0 0 .5px var(--rule-2), 0 18px 48px rgba(0, 0, 0, .26); animation: df-in .2s cubic-bezier(.2, .8, .2, 1); }
+.dock-float { position: fixed; z-index: 35; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 .5px var(--rule-2), 0 18px 48px rgba(0, 0, 0, .26); animation: df-in .2s cubic-bezier(.2, .8, .2, 1); }
 .dock-float[hidden] { display: none; }
 @keyframes df-in { from { opacity: 0; transform: translateY(6px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .dock-float { animation: none; } }
@@ -196,35 +181,28 @@ body.sizing .dock-view { pointer-events: none; }
 .df-head .btn.icon { flex: none; width: 28px; height: 26px; border-radius: 7px; color: var(--ink-2); background: transparent; box-shadow: none; }
 .df-head .btn.icon:hover { background: var(--row-hover, var(--surface-2)); color: var(--ink); }
 .df-head .btn.icon.on { color: var(--accent); }
-.df-body { position: relative; flex: 1; min-height: 0; margin: 0 6px 6px; border-radius: 10px; overflow: hidden; background: var(--bg); }
+.df-body { position: relative; flex: 1; min-height: 0; margin: 0 6px 6px; overflow: hidden; }
 .df-grip { position: absolute; right: 0; bottom: 0; z-index: 2; width: 18px; height: 18px; cursor: nwse-resize; }
 body.sizing .df-view { pointer-events: none; }
-#dockDrop { position: fixed; top: calc(var(--tabs-h) + 10px); right: 10px; bottom: 10px; width: 132px; z-index: 30; display: none; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-lg, 0 8px 30px rgba(0,0,0,.18)); color: var(--accent); font: 13px/1.5 var(--ui); text-align: center; }
+#dockDrop { position: fixed; z-index: 30; display: none; place-items: center; text-align: center; }
 #dockDrop.show { display: grid; }
-#dockDrop.over { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: 0 0 0 2px var(--accent), var(--shadow-lg, 0 8px 30px rgba(0,0,0,.18)); }
 #dockDrop span { display: grid; justify-items: center; gap: 6px; pointer-events: none; padding: 0 10px; }
-#dockDrop b { font-weight: 600; }
 /* 貼著別的程式時（欄收起來了）：切換的圖示放在分頁列右邊 */
 #tabs .dock-rail { display: inline-flex; align-items: center; gap: 2px; margin-right: 2px; }
-#tabs .dock-rail .dock-app { width: 28px; height: 28px; border-radius: 8px; }
 #tabs .dock-rail .dock-app.on::after { bottom: -2px; }
-.dock-empty .again { margin: 14px 0 0; font-size: 12.5px; }
 
 /* ---------------- 快速開啟（palette.js，⌘K／⌘T）----------------
    一塊毛玻璃的面板浮在視窗上緣下面一點，底下鋪一層看不見的墊子接「點外面」（每一格是 iframe，點進去外殼收不到）。
    鍵盤叫出來的東西：沒有開合動畫。 */
-#palette { position: fixed; inset: 0; z-index: 97; display: flex; justify-content: center; align-items: flex-start; padding: 13vh 16px 0; }
-.pal { width: min(620px, 100%); max-height: min(540px, 74vh); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--lg-tint-2, var(--glass));
-  -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7);
-  box-shadow: inset 0 1px 0 var(--lg-spec, var(--glass-edge)), 0 0 0 .5px var(--lg-edge, var(--rule-2)), var(--lg-shadow-lg, var(--shadow-lg)); }
-.pal-in { flex: none; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 16px; color: var(--ink-3); }
-.pal-in input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: 400 16px var(--ui); color: var(--ink); }
+#palette { position: fixed; inset: 0; z-index: 97; display: flex; justify-content: center; align-items: flex-start; }
+.pal { display: flex; flex-direction: column; overflow: hidden; }
+.pal-in { flex: none; display: flex; align-items: center; color: var(--ink-3); }
+.pal-in input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); }
 .pal-in input::placeholder { color: var(--ink-3); }
-.pal-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 8px; border-top: .5px solid var(--rule-2); scroll-padding: 30px 0 8px; }
-.pal-sec { padding: 10px 10px 4px; font: 600 11px/1.2 var(--ui); color: var(--ink-3); }
-.pal-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 10px; border-radius: 9px; cursor: default; }
-.pal-row.on { background: var(--select); }
-.pal-ic { flex: none; width: 20px; display: grid; place-items: center; color: var(--ink-2); }
+.pal-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 30px 0 8px; }
+.pal-sec { color: var(--ink-3); }
+.pal-row { display: flex; align-items: center; cursor: default; }
+.pal-ic { flex: none; display: grid; place-items: center; }
 .pal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pal-t { font: 500 13.5px/1.35 var(--ui); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pal-t i { margin-left: 8px; font: 400 12px var(--ui); color: var(--ink-3); }

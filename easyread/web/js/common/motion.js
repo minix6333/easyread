@@ -7,9 +7,9 @@
   if (typeof document === "undefined" || typeof matchMedia !== "function") return;
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const EDGE = ".gc > .cv, .hm-w, .nt1, .ct, .sk, .spg section, .tb-c, .row.bc, .hc-a .cv, .im-doc, .kb-c, .iz, .mdl, .ncard, .dt-cover, .ov-card .ov-pic, .skin-card .sk-prev, .ch-empty .chips button, .mc-cards .mc, .engine-cards button, .cloud-card, .ai-app, .trash-row, .pc, .fl";
+  const EDGE = ".gc > .cv, .hm-w, .nt1, .ct, .sk, .spg section, .tb-c, .row.bc, .hc-a .cv, .im-doc, .kb-c, .iz, .mdl, .ncard, .dt-cover, .ov-card .ov-pic, .ch-empty .chips button, .mc-cards .mc, .engine-cards button, .cloud-card, .ai-app, .trash-row, .pc, .fl";
   const SPEC = ".btn.primary, .btn.accent, .im-go";  // 主要的按鈕：滑鼠底下一點反光跟著走（css/fx.css 的 .lit-sp）
-  const TILT = ".dt-cover, .hc-a .cv, .hc-hero .cv, .skin-card .sk-prev, .dock-ais button, .scn";  // 大的卡片：跟著滑鼠微微傾斜（css/fx.css 的 .tilt）
+  const TILT = ".dt-cover, .hc-a .cv, .hc-hero .cv, .dock-ais button, .scn";  // 大的卡片：跟著滑鼠微微傾斜（css/fx.css 的 .tilt）
   let lit = null, sp = null, tl = null, raf = 0, ev = null;
   function edge() {
     raf = 0;

@@ -57,7 +57,7 @@
 .menu:not(.open), .popover:not(.open), .dialog-backdrop:not(.open), #toast:not(.open), #selbar:not(.open), #blockbar:not(.open), .bk-menu:not(.open), .bk-mention:not(.open), .bk-tools:not(.open),
 body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not(.open):not(.show) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* 常駐的小鈕不要各自一塊玻璃：一排五顆就是五次。半透明的底色就夠了 */
-.nai-quick button, .note-ai .nai-quick button, .lg-wait.btn, .topbar .seg .btn, .list.grid .cv-kind, .nb-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.nai-quick button, .note-ai .nai-quick button, .lg-wait.btn, .topbar .seg .btn, .nb-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* ============ 標誌 ============ */
 .foli-mark { display: inline-block; flex: none; width: 20px; aspect-ratio: 1; background: url(/web/logo-mark.webp) center / contain no-repeat; }
@@ -88,22 +88,16 @@ body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not
 
 /* ============ 分段控制 ============ */
 .seg { border-radius: 10px; background: var(--seg-track); box-shadow: inset 0 0 0 .5px var(--rule), inset 0 1px 2px rgba(0, 0, 0, .05); }
-.seg > button { border-radius: 8px; font-weight: 500; opacity: .72; }
+.seg > button { border-radius: 8px; font-weight: 500; }
 .seg > button.on { font-weight: 600; opacity: 1; }
 .seg-knob, :root[data-theme="dark"] .seg-knob { border-radius: 8px; background: var(--seg-knob); box-shadow: var(--seg-knob-shadow); }
 
 /* ============ 輸入框 ============ */
 .input, select.input, textarea.input { background: var(--row-hover); box-shadow: inset 0 0 0 .5px var(--rule-2), inset 0 1px 2px rgba(0, 0, 0, .045); }
 .input:hover { background: var(--row-on); }
-.input:focus { background: var(--sheet); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 85%, transparent), 0 0 0 3.5px var(--accent-soft-2); }
 
 /* ============ 開關、滑桿 ============ */
-.switch, .switch:checked { width: 38px; height: 22px; border-radius: 11px; box-shadow: inset 0 0 0 .5px var(--rule), inset 0 1px 3px rgba(0, 0, 0, .14); }
-.switch::after { width: 18px; height: 18px; background: linear-gradient(180deg, #ffffff, #e3e6eb); box-shadow: 0 1px 3px rgba(0, 0, 0, .3), inset 0 1px 0 #fff; }
-.switch:checked { background: var(--accent-fill, var(--accent)); }
-.switch:checked::after { transform: translateX(16px); }
-.switch:active::after { width: 21px; }
-.switch:checked:active::after { transform: translateX(13px); }
+.switch, .switch:checked { width: 38px; height: 22px; border-radius: 11px; }
 
 /* ============ 選單、彈出框 ============ */
 .menu, .popover { border-radius: var(--r-pop); background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); transform: scale(.97) translateY(-3px); filter: none; transition: opacity var(--t1) ease-out, transform var(--t2) var(--out); }
@@ -131,8 +125,7 @@ body:not(.drawer-open) #drawer, #dockDrop:not(.show), .drop-overlay:not(.on):not
 /* ============ 提示條、提示 ============ */
 #toast { padding: 0 8px 0 15px; min-height: 40px; gap: 8px; border-radius: 13px; background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow); filter: none; transition: opacity var(--t1) ease-out, transform var(--t3) var(--out); }
 #toast > :last-child:not(button) { margin-right: 7px; }
-#toast button { height: 28px; padding: 0 10px; border-radius: 8px; color: var(--ink); background: var(--row-on); font-weight: 600; transition: background var(--t1), transform .14s var(--out); }
-#toast button:hover { background: color-mix(in srgb, var(--ink) 15%, transparent); }
+#toast button { color: var(--ink); font-weight: 600; }
 #toast button:active { transform: scale(.96); }
 /* 自訂的滑鼠提示（common/tips.js）：石墨一小片，快捷鍵是一顆鍵帽 */
 #tip { position: fixed; z-index: 300; left: 0; top: 0; display: flex; align-items: center; gap: 7px; max-width: 290px; padding: 5px 9px; border-radius: 8px; pointer-events: none; opacity: 0; font: 500 12px/1.4 var(--ui); letter-spacing: .005em; color: #f4f5f7; background: #202227;
@@ -164,13 +157,12 @@ html:not(.desktop) ::-webkit-scrollbar-thumb:hover, html:not(.desktop)::-webkit-
 .pill.done { color: var(--ink-2); background: transparent; box-shadow: inset 0 0 0 .5px var(--rule-2); }
 
 /* ============ 勾選框：和按鈕同一種金屬 ============ */
-input[type="checkbox"]:not(.switch) { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 17px; height: 17px; margin: 0; border-radius: 5.5px; cursor: pointer; background: var(--ctl-bg); box-shadow: inset 0 0 0 1px var(--rule-2), var(--hi); transition: background var(--t1), box-shadow var(--t1); }
-input[type="checkbox"]:not(.switch)::after { content: ""; position: absolute; inset: 2.5px; background: var(--metal-ink); opacity: 0; transform: scale(.6); transition: transform var(--t2) var(--out), opacity var(--t1); --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2'/%3E%3C/svg%3E"); -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
+input[type="checkbox"]:not(.switch) { position: relative; }
+input[type="checkbox"]:not(.switch)::after { position: absolute; inset: 2.5px; opacity: 0; transform: scale(.6); --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.4 4.9 9 9.8 3.2'/%3E%3C/svg%3E"); }
 input[type="checkbox"]:not(.switch):hover { background: var(--ctl-hover); }
-input[type="checkbox"]:not(.switch):checked { background: var(--metal); box-shadow: var(--metal-edge); }
 input[type="checkbox"]:not(.switch):checked::after { opacity: 1; transform: none; }
-input[type="checkbox"]:not(.switch):indeterminate { background: var(--metal); box-shadow: var(--metal-edge); }  /* 只選了一部分：一條橫線 */
-input[type="checkbox"]:not(.switch):indeterminate::after { opacity: 1; transform: none; inset: 7.5px 4px; border-radius: 1px; -webkit-mask: none; mask: none; }
+/* 只選了一部分：一條橫線 */
+input[type="checkbox"]:not(.switch):indeterminate::after { opacity: 1; transform: none; inset: 7.5px 4px; }
 input[type="checkbox"]:not(.switch):disabled { opacity: .45; cursor: default; }
 input[type="checkbox"]:not(.switch):focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 2px; }
 label.check { gap: 9px; color: var(--ink); cursor: pointer; }
@@ -190,9 +182,6 @@ label.check input { width: 17px; height: 17px; }
 .list.grid .row.on { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 58%, transparent), 0 16px 34px -20px rgba(0, 0, 0, .7); }
 .list.grid .row.picked { box-shadow: 0 0 0 2px var(--accent); }
 .list.grid .row { padding-bottom: 13px; }
-.list.grid .row .side-info { padding-top: 12px; }
-.list.grid .cv-kind { left: 8px; bottom: 8px; height: 18px; padding: 0 6px; border-radius: 5.5px; font: 550 10.5px/18px var(--ui); letter-spacing: .02em; background: rgba(22, 23, 27, .58); }
-.list.grid .thumb .cv-prog, .dt-cover .cv-prog { display: block; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p, 0%); border-radius: 0 2px 2px 0; background: var(--accent-fill, var(--accent)); box-shadow: none; }
 /* 詳細資訊：大封面、標題、一顆主要動作 */
 .dt-cover { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 13px; background: #fff center top / cover no-repeat; box-shadow: 0 0 0 .5px var(--rule-2), 0 18px 36px -24px rgba(0, 0, 0, .65); transition: transform var(--t2) var(--out); }
 .dt-cover.blank { display: grid; place-items: center; color: var(--ink-3); background: var(--sheet); }
@@ -217,12 +206,8 @@ label.check input { width: 17px; height: 17px; }
 /* 上面那排：一顆顆分頁鈕，不再貼著底線長一塊灰的出來 */
 .set-head { align-items: center; gap: 18px; padding: 13px 22px 12px; border-bottom-color: var(--rule); }
 .set-head h2 { height: auto; margin: 0; font-size: 17px; line-height: 1.4; }
-.set-tabs { gap: 2px; }
-.set-tabs button { height: 30px; margin: 0; padding: 0 11px; border: 0; border-radius: 8.5px; font: 500 13px/30px var(--ui); color: var(--ink-2); transition: background var(--t1), color var(--t1); }
-.set-tabs button:hover { background: var(--row-hover); }
-.set-tabs button.on { font-weight: 600; background: var(--row-on); box-shadow: inset 0 0 0 .5px var(--rule), var(--hi); }
 /* 選項卡：髮線；選中的一圈銀線（和文獻庫選中的卡片一樣），不用虛線 */
-.engine-cards button, .mc-cards .mc, .cm-row, .cm-form, .cloud-card, .sb-row, .ai-app { border: 0; border-radius: 12px; background: var(--sheet); box-shadow: 0 0 0 .5px var(--rule-2), var(--hi); transition: background var(--t1), box-shadow var(--t1), transform .14s var(--out); }
+.engine-cards button, .mc-cards .mc, .cloud-card, .sb-row, .ai-app { border: 0; border-radius: 12px; background: var(--sheet); box-shadow: 0 0 0 .5px var(--rule-2), var(--hi); transition: background var(--t1), box-shadow var(--t1), transform .14s var(--out); }
 .sb-row { padding: 6px 12px; margin: 0 1px 6px; }
 .engine-cards button:hover, .mc-cards .mc:hover { background: var(--ctl-hover); }
 .engine-cards button:active, .mc-cards .mc:active { transform: scale(.985); }
@@ -234,13 +219,12 @@ label.check input { width: 17px; height: 17px; }
 .preset-tiles button { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 .5px var(--rule-2); }
 .preset-tiles button:hover { background: var(--row-hover); }
 .preset-tiles button.on { color: var(--ink); font-weight: 600; background: var(--row-on); box-shadow: inset 0 0 0 .5px var(--rule-2), var(--hi); }
-.cm-form { background: var(--row-hover); }
 .keys-list .kcap { border-radius: 7.5px; font: 600 12px var(--ui); background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--rule-2), var(--hi), inset 0 -1px 0 var(--rule); }
 .keys-list .kcap:hover { background: var(--ctl-hover); }
 .keys-list .kcap.rec { color: var(--ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 62%, transparent); }
 .keys-list .grp, .set-h { letter-spacing: 0; font: 600 12px/1.4 var(--ui); color: var(--ink-2); }
 .badge { border-radius: 6px; }
-.badge.ok, .cm-def, .free-tag { color: var(--ink-2); background: var(--row-on); border-radius: 5.5px; }
+.badge.ok, .free-tag { color: var(--ink-2); background: var(--row-on); border-radius: 5.5px; }
 /* 文字鈕（恢復預設、更多設定、執行日誌…）：是動作不是網址，不用藍的 */
 .linkish, .hint .linkish, .sync-pop .linkish { color: var(--ink-2); font-weight: 500; text-decoration: none; transition: color var(--t1); }
 .linkish:hover, .hint .linkish:hover, .sync-pop .linkish:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -257,9 +241,8 @@ label.check input { width: 17px; height: 17px; }
 .ch-empty .chips button:active { transform: scale(.985); }
 
 /* ============ 右下角的「問 AI」：閱讀頁和筆記頁同一顆 ============ */
-.nai-pill { width: 44px; height: 44px; padding: 0; border-radius: 14px; justify-content: center; box-shadow: inset 0 0 0 .5px var(--ctl-line), var(--hi), var(--lo), 0 10px 26px -12px rgba(0, 0, 0, .5); }
+.nai-pill { width: 44px; height: 44px; padding: 0; justify-content: center; }
 .nai-pill span { display: none; }
-.nai-pill svg.i { width: 19px; height: 19px; }
 
 /* ============ 文章優先 ============ */
 #stage { padding-top: calc(var(--bar-h) + 6px); }  /* 和筆記頁的紙、PDF 的第一頁同一個高度開始 */
@@ -296,7 +279,6 @@ html.framed #backBtn, html.framed .note-page .topbar > .brand-back { display: no
 
 /* ============ 閱讀頁：頂上那段淡出 ============
    內容從工具鈕底下捲過去時，字和按鈕疊在一起很亂：上緣一段往畫布的顏色淡掉（只是一層漸層，不用模糊） */
-#bar::before, .note-page .topbar::before { --edge: rgba(238, 240, 243, .985); display: block; content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% + 18px); pointer-events: none; border-radius: var(--r-canvas) var(--r-canvas) 0 0;
-  background: linear-gradient(var(--edge) 0%, var(--edge) 50%, color-mix(in srgb, var(--edge) 76%, transparent) 66%, color-mix(in srgb, var(--edge) 28%, transparent) 86%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; opacity: 0; transition: opacity var(--t2) ease-out; }
+#bar::before, .note-page .topbar::before { --edge: rgba(238, 240, 243, .985); display: block; content: ""; position: absolute; z-index: -1; top: 0; height: calc(100% + 18px); pointer-events: none; background: linear-gradient(var(--edge) 0%, var(--edge) 50%, color-mix(in srgb, var(--edge) 76%, transparent) 66%, color-mix(in srgb, var(--edge) 28%, transparent) 86%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; opacity: 0; transition: opacity var(--t2) ease-out; }
 :root[data-theme="dark"] #bar::before, :root[data-theme="dark"] .note-page .topbar::before { --edge: rgba(29, 30, 34, .985); }
 body.scrolled:not(.pdf-main) #bar::before, .note-page.scrolled .topbar::before { opacity: 1; }  /* PDF 是白的頁面，上面蓋一段深色的漸層很髒；那裡的鈕自己有底 */

@@ -156,7 +156,7 @@ body.text-mode .pv-page, body.text-mode .pv-page * { cursor: text !important; }
 .nr-t.many::after { height: 5px; top: 3px; }
 .nr-t.weak::after { left: 6px; right: 3.5px; opacity: .55; }
 .nr-t:hover::after { left: 0; right: 0; height: 5px; top: 3px; opacity: 1; }
-body.region-mode #noterail, body.nav-anim #noterail { pointer-events: none; }
+body.region-mode #noterail { pointer-events: none; }
 @media (max-width: 700px) { #noterail { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fl-wire path, .pv-sticky, .pt-bar, .ping { animation: none; } }
 @media print { .pv-flags, .fl-add, #noterail { display: none; } }

@@ -164,7 +164,7 @@
     }
     // 外觀那一頁：點了就換、馬上存，不用按儲存
     const pick = (attr, apply) => { const b = e.target.closest("[" + attr + "]"); if (!b) return false; apply(b.getAttribute(attr)); PR.$$("[" + attr + "]", dlg()).forEach((x) => x.classList.toggle("on", x === b)); return true; };
-    if (st.tab === "look" && e.target.closest(".lk-in, .skin-grid")) {  // 風格（stylepick.js）：和分頁列那顆圓鈕打開的是同一份
+    if (st.tab === "look" && e.target.closest(".lk-in")) {  // 風格（stylepick.js）：和分頁列那顆圓鈕打開的是同一份
       if (await PR.styleClick(e)) { st.theme = PR.sharedPrefs().theme; render(); }
       return;
     }
@@ -192,13 +192,6 @@
     if (!r) return;
     r.style.setProperty("--p", Math.round(((+r.value - +r.min) / (+r.max - +r.min)) * 100) + "%");  // 軌道填到哪裡
     if (r.dataset.look) PR.setLook(r.dataset.look, +r.value);
-    else if (r.dataset.skinCustom) {  // 自訂主題的滑桿：拉著就換；滑桿自己的顏色（色相軌道）、上面的預覽卡跟著變
-      const c = Object.assign({}, PR.look().skinCustom, { [r.dataset.skinCustom]: +r.value });
-      PR.setLook("skinCustom", c);
-      PR.$$("input[data-skin-custom]", dlg()).forEach((x) => { x.style.setProperty("--h", c.h); x.style.setProperty("--a", c.a); });
-      const card = PR.$('.skin-card[data-skin-pick="custom"] .sk-scope', dlg());
-      if (card) card.setAttribute("style", PR.customSkin(c));
-    }
     else if (r.hasAttribute("data-glass-level") && PR.setGlass) PR.setGlass(+r.value);  // 不能用 data-glass：那是玻璃元素自己的記號
     else if (r.hasAttribute("data-clear-level") && PR.setClear) PR.setClear(+r.value);
   });

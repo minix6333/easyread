@@ -49,16 +49,16 @@ function reader(mode = "server") {
 test("opening original pages at the paper title loads the first image", () => {
   const r = reader();
   r.PR.togglePages(true);
-  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp?w=1000&v=2");
+  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp?w=1000&v=3");
   assert.equal(r.node(".pv-label").textContent, "1 / 2");
 });
 
 test("scrolling follows the reading position after another block was selected", () => {
   const r = reader();
   r.select("second"); r.read("second"); r.PR.togglePages(true);
-  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/two.webp?w=1000&v=2");
+  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/two.webp?w=1000&v=3");
   r.read("first"); r.PR.syncPage(false);
-  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp?w=1000&v=2");
+  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp?w=1000&v=3");
 });
 
 test("turning off follow retains the manually selected original page", () => {
@@ -66,7 +66,7 @@ test("turning off follow retains the manually selected original page", () => {
   r.select("second"); r.PR.togglePages(true);
   r.node(".pv-follow input").checked = false;
   r.read("first"); r.PR.syncPage(false);
-  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/two.webp?w=1000&v=2");
+  assert.equal(r.node(".pv-page img").src, "/p/paper/pages/two.webp?w=1000&v=3");
 });
 
 const crossing = () => ({ page: 1, box: [0.08, 0.10, 0.92, 0.90], boxes: [[0.08, 0.60, 0.48, 0.90], [0.52, 0.10, 0.92, 0.30]] });
@@ -83,7 +83,7 @@ test("server and offline readers draw separate regions and scroll to the first c
     assert.equal(parseFloat(regions[1].style.left), 51.6);
     assert.ok(Math.abs(parseFloat(regions[0].style.height) - 30.6) < 0.000001);
     assert.equal(r.node(".pv-scroll").scroll.top, 528);
-    assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp" + (mode === "server" ? "?w=1000&v=2" : ""));
+    assert.equal(r.node(".pv-page img").src, "/p/paper/pages/one.webp" + (mode === "server" ? "?w=1000&v=3" : ""));
   }
 });
 
@@ -155,4 +155,15 @@ test("right scrollbar moves text and highlights, respects follow, and hands cont
   r.documentEvents.get("wheel")({ target: { closest: () => null } });
   r.PR.syncPage(false);
   assert.notEqual(scroller.scroll, position, "left scrolling immediately resumes forward sync");
+});
+
+test("page images are asked for at about the size on screen, and a good enough one is kept", () => {
+  const w = reader().PR.pageImgWidth;
+  assert.equal(w(2116, 0), 2200);            // 一倍放大、兩倍密度的螢幕：2200，不是 2400
+  assert.equal(w(2484, 0), 2400);            // 差 4% 以內就好
+  assert.equal(w(900, 0), 1000);
+  assert.equal(w(1500, 2200), 1600);         // 縮小很多：換小的
+  assert.equal(w(1800, 2200), 2200);         // 開了側欄窄一點：原來那張留著
+  assert.equal(w(2600, 2200), 2600);         // 不夠清楚：換大的
+  assert.equal(w(9000, 0), 4000);
 });

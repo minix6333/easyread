@@ -21,18 +21,19 @@ function look(saved) {
   vm.runInNewContext(util.slice(a, b), { PR, location: { protocol: "http:" }, structuredClone, Number, Math, Object });
   return { PR, store };
 }
-test("第一次打開新版：原色換成液態鉻、強調色跟著主題；自己挑過別的主題的不動；只補一次", () => {
+test("第一次打開新版：換成液態鉻、強調色跟著風格；拿掉的舊主題也換成液態鉻；只補一次", () => {
   const fresh = look({ theme: "dark", skin: "", accent: "blue" });
   assert.deepEqual([fresh.PR.look().skin, fresh.PR.look().accent, fresh.store["easyread-prefs"].lookV], ["flux-metal", "violet", 1]);
   const picked = look({ skin: "paper", accent: "teal" });
-  assert.deepEqual([picked.PR.look().skin, picked.PR.look().accent], ["paper", "teal"]);
-  const back = look({ lookV: 1, skin: "", accent: "blue" });  // 換過之後又自己選回原色
+  assert.deepEqual([picked.PR.look().skin, picked.PR.look().accent], ["flux-metal", "teal"]);  // 紙本在 tw.19 拿掉了
+  assert.equal(look({ skin: "", backdrop: "dawn" }).PR.look().backdrop, "auto");  // 舊的漸層背景也是
+  const back = look({ lookV: 1, skin: "", accent: "blue" });  // 換過之後又自己選回純色
   assert.deepEqual([back.PR.look().skin, back.PR.look().accent], ["", "blue"]);
   assert.equal(look({ skin: "", backdrop: "image", backdropV: 3 }).PR.look().backdrop, "image");  // 自選的背景圖留著
 });
 test("亂寫的偏好會被擋下來", () => {
   const { PR } = look({ lookV: 1, skin: "flux-nope", uifont: "comic", flow: "crazy" });
-  assert.deepEqual([PR.look().skin, PR.look().uifont, PR.look().flow], ["", "tech", "react"]);
+  assert.deepEqual([PR.look().skin, PR.look().uifont, PR.look().flow], ["flux-metal", "tech", "react"]);
 });
 
 test("字型：樣式表指到的檔案都在；介面上會出現的字全部在常用的第一段", () => {

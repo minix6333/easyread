@@ -7,14 +7,6 @@
 (function (PR) {
   "use strict";
   const t = PR.t, esc = PR.esc;
-  /* 預覽卡：一個小視窗——背景、側欄的幾條線、一張紙（標題、兩行字、一顆強調色的鈕），全部用那個主題自己的顏色（.sk-scope，css/themes.css、css/flux.css） */
-  PR.skinCard = function (id, name, k) {
-    const sid = id || "graphite", on = (k.skin || "") === id;
-    const vars = id === "custom" ? ' style="' + esc(PR.customSkin(k.skinCustom)) + '"' : "";
-    return '<button type="button" class="skin-card' + (on ? " on" : "") + '" data-skin-pick="' + id + '" aria-pressed="' + on + '">' +
-      '<span class="sk-scope sk-prev" data-skin="' + sid + '"' + vars + '><i class="sk-side"><b></b><b></b><b></b></i><i class="sk-paper"><b></b><em></em><em></em><u></u></i></span>' +
-      '<span class="sk-name">' + esc(name) + "</span></button>";
-  };
   const seg = (attr, list, now) => '<div class="seg">' + list.map(([v, l]) => '<button type="button" ' + attr + '="' + v + '"' + (v === now ? ' class="on"' : "") + ">" + l + "</button>").join("") + "</div>";
   const theme = () => { const v = PR.sharedPrefs().theme; return ["dark", "light", "clock"].includes(v) ? v : "auto"; };
   PR.themeSeg = () => seg("data-look-theme", [["light", t("浅色")], ["dark", t("深色")], ["auto", t("跟随系统")], ["clock", t("依時間")]], theme());
@@ -57,7 +49,7 @@
   /* ---------- 面板的內容（設定 → 外觀也用） ---------- */
   const nameOf = (id) => (PR.FLUX.concat(PR.SKINS).find((x) => x[0] === id) || ["", ""])[1];
   const setCard = (s, k, mine) => '<button type="button" class="sc' + (same(s, k) ? " on" : "") + '" data-set="' + (mine != null ? "m" + mine : s.id) + '"><span class="sc-p sk-scope" data-skin="' + esc(s.skin || "graphite") + '" data-s="' + s.surface + '" data-c="' + s.corner + '" data-f="' + s.uifont + '"><i class="sc-w"><b>' + t("永") + "a</b><em></em><em></em><u></u></i><i class=\"sc-w b\"></i></span><span class=\"sc-n\">" + esc(s.name) + "</span>" + (mine != null ? '<i class="sc-x" data-unset="' + mine + '" title="' + t("移除") + '">' + PR.icon("x", "sm") + "</i>" : "") + "</button>";
-  const thumbs = (k) => '<div class="scs">' + PR.FLUX.map(([id, name]) => '<button type="button" class="scn' + (k.skin === id ? " on" : "") + '" data-skin-pick="' + id + '"><span class="sk-scope" data-skin="' + id + '"></span><em>' + esc(name) + "</em></button>").join("") + "</div>";
+  const thumbs = (k) => '<div class="scs">' + PR.FLUX.concat(PR.SKINS).map(([id, name]) => '<button type="button" class="scn' + (k.skin === id ? " on" : "") + '" data-skin-pick="' + id + '"><span class="sk-scope" data-skin="' + (id || "graphite") + '"></span><em>' + esc(name) + "</em></button>").join("") + "</div>";
   const slide = (key, l, min, max, v, cls) => '<label class="tu"><span>' + l + '</span><input type="range" class="look-range ' + (cls || "") + '" data-tune="' + key + '" min="' + min + '" max="' + max + '" value="' + v + '" style="--p:' + Math.round((v - min) / (max - min) * 100) + "%;--h:" + ((v + 360) % 360) + '"><b>' + (key === "h" ? v + "°" : v) + "</b></label>";
   const tiles = (attr, list, now, face) => '<div class="lk-g">' + list.map(([v, l]) => '<button type="button" data-lk="' + attr + '" data-v="' + v + '" class="' + (now === v ? "on" : "") + '">' + face(v) + "<em>" + l + "</em></button>").join("") + "</div>";
   /* 強調色：一排液珠 */
@@ -149,7 +141,7 @@
   let pop = null, from = null;
   function paint() {
     const y = pop.querySelector(".lk-b") ? pop.querySelector(".lk-b").scrollTop : 0;
-    pop.innerHTML = '<header class="lk-hd"><h3>' + t("風格") + '</h3><span class="grow"></span><button type="button" class="btn icon" data-sp="more" title="' + t("更多：背景圖、強調色、靜態主題") + '">' + PR.icon("sliders", "sm") + '</button><button type="button" class="btn icon" data-sp="x" title="' + t("关闭") + '">' + PR.icon("x", "sm") + '</button></header><div class="lk-b">' + PR.styleBody() + "</div>";
+    pop.innerHTML = '<header class="lk-hd"><h3>' + t("風格") + '</h3><span class="grow"></span><button type="button" class="btn icon" data-sp="more" title="' + t("更多：背景圖、強調色") + '">' + PR.icon("sliders", "sm") + '</button><button type="button" class="btn icon" data-sp="x" title="' + t("关闭") + '">' + PR.icon("x", "sm") + '</button></header><div class="lk-b">' + PR.styleBody() + "</div>";
     pop.querySelector(".lk-b").scrollTop = y;
   }
   function close() { if (pop && pop.classList.contains("open")) { pop.classList.remove("open"); if (from) from.classList.remove("on"); if (live) live.stop(); } }

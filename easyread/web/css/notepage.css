@@ -30,11 +30,7 @@ body.nw-dragging .nw-tip { opacity: .92; scale: 1; }
 .note-page .note-ai { left: calc(var(--nav-now) + (100vw - var(--nav-now) - var(--insp-now)) / 2); width: min(720px, calc(100vw - var(--nav-now) - var(--insp-now) - 48px)); }
 /* 筆記 AI：平常是右下角一顆鈕（和閱讀頁的「問 AI」同一個樣子），展開才是整條輸入列 */
 .note-page .note-ai:not(.open) { left: auto; right: calc(var(--insp-now) + var(--pad) + 16px); bottom: 16px; width: auto; transform: none; }
-.nai-pill { height: 40px; padding: 0 15px 0 12px; border-radius: 13px; display: inline-flex; align-items: center; gap: 7px; font: 600 13.5px var(--ui); color: var(--ink); background: var(--ctl-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); box-shadow: inset 0 0 0 .5px var(--ctl-line), 0 8px 24px -10px rgba(0, 0, 0, .35); transition: background var(--dur-fast), transform .12s ease-out; }
-.nai-pill svg.i { width: 16px; height: 16px; color: var(--accent); }
-.nai-pill:hover { background: var(--ctl-hover); }
-.nai-pill:active { transform: scale(.96); }
+.nai-pill { display: inline-flex; align-items: center; gap: 7px; font: 600 13.5px var(--ui); color: var(--ink); }
 .note-ai.open .nai { animation: nai-rise .22s var(--ease); transform-origin: 100% 100%; }
 @keyframes nai-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .note-missing { padding: 40px 0; }
@@ -134,12 +130,6 @@ body.in-open .note-insp { opacity: 1; visibility: visible; transform: none; tran
 .ni-fonts button:hover { background: var(--ctl-hover); }
 .ni-fonts button.on { background: var(--ink); }
 .ni-fonts button.on b, .ni-fonts button.on span { color: var(--on-ink, var(--bg)); }
-.ni-switch { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 6px 0 12px; border-radius: 12px; background: var(--ctl-bg); box-shadow: inset 0 0 0 .5px var(--ctl-line); font: 13px var(--ui); cursor: pointer; }
-.ni-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.ni-switch i { width: 38px; height: 23px; border-radius: 999px; background: var(--fill-2); position: relative; transition: background .2s ease-out; }
-.ni-switch i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .26s var(--spring, cubic-bezier(.3, 1.3, .5, 1)); }
-.ni-switch input:checked + i { background: var(--ok, #34c759); }
-.ni-switch input:checked + i::after { transform: translateX(15px); }
 /* 資訊 */
 .ni-kv { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 0 6px; border-radius: 9px; font: 13px var(--ui); color: var(--ink-2); text-align: left; }
 .ni-kv svg { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
@@ -153,7 +143,7 @@ body.in-open .note-insp { opacity: 1; visibility: visible; transform: none; tran
 .ni-stats b { font: 600 16px/1.2 var(--ui); font-variant-numeric: tabular-nums; }
 .ni-stats span { font: 10.5px var(--ui); color: var(--ink-3); }
 .ni-papers { display: flex; flex-direction: column; gap: 2px; }
-.ni-paper { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border-radius: 9px; font: 12.5px/1.35 var(--ui); color: var(--ink-2); text-decoration: none; }
+.ni-paper { align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border-radius: 9px; font: 12.5px/1.35 var(--ui); color: var(--ink-2); text-decoration: none; }
 .ni-paper span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ni-paper svg { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 .ni-paper:hover { background: var(--row-hover); color: var(--ink); }
@@ -212,7 +202,7 @@ body.in-open .note-insp { opacity: 1; visibility: visible; transform: none; tran
 .nb-acts { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s ease-out; }
 .note-banner:hover .nb-acts, .nb-acts:focus-within { opacity: 1; }
 @media (hover: none) { .nb-acts { opacity: 1; } }
-.nb-btn { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: rgba(20, 20, 24, .34); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .28); transition: background .15s ease, transform .12s ease-out; }
+.nb-btn { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: rgba(20, 20, 24, .34); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .28); transition: background .15s ease, transform .12s ease-out; }
 @media (hover: hover) and (pointer: fine) { .nb-btn:hover { background: rgba(20, 20, 24, .5); } }
 .nb-btn:active { transform: scale(.94); }
 .nb-btn svg.i { width: 15px; height: 15px; }

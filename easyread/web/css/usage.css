@@ -30,8 +30,7 @@
 .us-chip.full .fill { stroke: var(--danger); }
 
 /* 点开的用量面板 */
-.us-pop { position: absolute; right: 8px; bottom: 44px; z-index: 6; width: 340px; max-width: calc(100% - 16px); display: grid; gap: 14px; padding: 14px 16px;
-  border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--rule-2), var(--shadow-lg); }
+.us-pop { position: absolute; right: 8px; bottom: 44px; z-index: 6; width: 340px; max-width: calc(100% - 16px); display: grid; gap: 14px; padding: 14px 16px; background: var(--surface); box-shadow: 0 0 0 1px var(--rule-2), var(--shadow-lg); }
 .us-pop .us-limits { padding-top: 14px; border-top: 1px solid var(--rule); }
 .us-foot { margin-top: -4px; }
 

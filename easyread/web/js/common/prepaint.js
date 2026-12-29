@@ -16,9 +16,10 @@
     if (p.tint) d.style.setProperty("--tint", p.tint);
     if (p.hl) d.style.setProperty("--hl-k", p.hl / 100);
     if (p.uifont && p.uifont !== "tech") s.type = p.uifont;
-    if (skin) { s.skin = skin; if (skin === "custom" && p.skinVars) d.style.cssText += ";" + p.skinVars; }
+    if (skin && !/^flux-/.test(skin)) skin = "flux-metal";  // 拿掉的舊主題
+    if (skin) s.skin = skin;
     var b = p.backdrop || "auto";
-    if (b === "image" && location.protocol === "file:") b = "auto";
+    if ((b === "image" && location.protocol === "file:") || (b !== "image" && b !== "none")) b = "auto";
     if (b !== "none") {
       s.backdrop = b;
       if (b === "auto" && /^flux-/.test(skin || "")) s.flux = skin.slice(5);

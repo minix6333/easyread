@@ -201,7 +201,7 @@ body > :is(.fr-pill, .say-bar, .rec-bar) { position: fixed; bottom: 26px; }
 .pv-scroll.tinted .pv-page > :is(.pv-hl, .pv-text, .pv-marks, .pv-flags, .pv-ink) { z-index: 1; }
 
 /* 沉浸：只剩頁面 */
-body.zen #bar, body.zen .pv-ai, body.zen #pageview .pv-head, body.zen .note-rail { transition: opacity .24s, translate .34s var(--out); }
+body.zen #bar, body.zen .pv-ai, body.zen #pageview .pv-head { transition: opacity .24s, translate .34s var(--out); }
 body.zen:not(.zen-top) #bar { opacity: 0; translate: 0 -100%; pointer-events: none; }
 body.zen:not(.zen-low) .pv-ai, body.zen:not(.zen-low) #pageview .pv-head { opacity: 0; translate: 0 60px; pointer-events: none; }
 

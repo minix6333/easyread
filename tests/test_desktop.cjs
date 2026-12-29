@@ -8,7 +8,7 @@ const { test } = require("node:test");
 async function desktop(platform = "darwin", lock = true, ready = true, argv = []) {
   const app = new EventEmitter();
   Object.assign(app, {
-    setPath() {}, getPath: () => "/tmp", getLocale: () => "zh-CN", isPackaged: true,
+    commandLine: { appendSwitch() {} }, setPath() {}, getPath: () => "/tmp", getLocale: () => "zh-CN", isPackaged: true,
     requestSingleInstanceLock: () => lock, whenReady: () => Promise.resolve(), isReady: () => true,
     setAsDefaultProtocolClient(scheme) { this.protocol = scheme; },
     quit() { this.quitCalled = true; this.emit("before-quit", { preventDefault() {} }); },

@@ -252,7 +252,7 @@
     const put = (html, key) => { if (view.dataset.k === key) return; view.dataset.k = key; view.innerHTML = html; view.classList.remove("in"); void view.offsetWidth; view.classList.add("in"); };
     if (!r) return put('<div class="pv-none">' + (PR.art ? PR.art(q ? "search" : "docs") : "") + "</div>", "none" + !!q);
     if (r.calc) return put('<div class="pv-calc"><small>' + esc(r.sub) + "</small><b>" + esc(r.calc) + "</b></div>", "c" + r.calc);
-    if (r.skin) return put('<div class="pv-skin">' + PR.skinCard(r.skin[0], r.skin[1], PR.look()) + "</div>", "s" + r.skin[0]);
+    if (r.skin) return put('<div class="pv-skin">' + '<span class="scn"><span class="sk-scope" data-skin="' + (r.skin[0] || "graphite") + '"></span></span>' + "</div>", "s" + r.skin[0]);
     if (r.page) return put('<div class="pv-page">' + img(r.page[0], r.page[1], 700) + "</div>" + (r.snip ? '<p class="pv-snip">' + r.snip + "</p>" : "") + '<div class="pv-f">' + fact("page", t("第 {page} 页", { page: r.page[1] })) + "</div>", "p" + r.page.join("-") + (r.snip || "").length);
     if (!r.doc) return put('<div class="pv-act"><span class="' + (r.here ? "here" : "") + '">' + (/^</.test(r.icon || "") ? r.icon : PR.icon(r.icon || "l-zap")) + "</span><b>" + esc(r.title) + "</b>" + (r.about ? "<p>" + esc(r.about) + "</p>" : "") + (r.kbd ? "<kbd>" + esc(r.kbd) + "</kbd>" : "") + "</div>", "a" + r.title);
     if (r.doc[0] === "note") {

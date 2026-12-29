@@ -1,30 +1,8 @@
 /* FOLI · 液態玻璃的材質（光學在 js/common/glass.js）。
    一塊玻璃 = 很淡的色（讓字有對比）＋上緣一道亮邊（光打在玻璃上）＋下緣一點內光＋一圈很細的內框＋外面一圈髮線（白底上才看得出邊）＋影。
    淺色是乳白的玻璃，深色是煙灰的玻璃；都半透明，底下的內容捲過去會隱約看見、邊緣會折射。 */
-:root {
-  --lg-tint: var(--ctl-bg, rgba(255, 255, 255, .7));              /* 小控制項：和工具列鈕同一個底 */
-  --lg-tint-2: rgba(250, 250, 251, .86);                          /* 大浮層（選單、提示、輸入框）：厚一點，字要讀得清 */
-  --lg-spec: rgba(255, 255, 255, .9);      /* 上緣亮邊 */
-  --lg-glow: rgba(255, 255, 255, 0);       /* 下緣內光（Craft 沒有） */
-  --lg-line: rgba(255, 255, 255, 0);       /* 內框 */
-  --lg-edge: rgba(0, 0, 0, .085);          /* 外框髮線 */
-  --lg-shadow: 0 0 0 0 transparent;
-  --lg-shadow-lg: 0 2px 6px rgba(0, 0, 0, .05), 0 20px 48px -16px rgba(0, 0, 0, .26);
-  --lg-hover: rgba(0, 0, 0, .05);          /* 玻璃上的鈕滑過去 */
-  --lg-press: rgba(0, 0, 0, .09);
-}
-:root[data-theme="dark"] {
-  --lg-tint: var(--ctl-bg, rgba(56, 56, 58, .78));
-  --lg-tint-2: rgba(44, 44, 46, .86);
-  --lg-spec: rgba(255, 255, 255, .08);
-  --lg-glow: rgba(255, 255, 255, 0);
-  --lg-line: rgba(255, 255, 255, .08);
-  --lg-edge: rgba(0, 0, 0, .3);
-  --lg-shadow: 0 0 0 0 transparent;
-  --lg-shadow-lg: 0 2px 6px rgba(0, 0, 0, .3), 0 20px 48px -16px rgba(0, 0, 0, .7);
-  --lg-hover: rgba(255, 255, 255, .08);
-  --lg-press: rgba(0, 0, 0, .22);
-}
+:root { --lg-tint: var(--ctl-bg, rgba(255, 255, 255, .7)); --lg-glow: rgba(255, 255, 255, 0); --lg-line: rgba(255, 255, 255, 0); --lg-shadow: 0 0 0 0 transparent; --lg-hover: rgba(0, 0, 0, .05); --lg-press: rgba(0, 0, 0, .09); }
+:root[data-theme="dark"] { --lg-tint: var(--ctl-bg, rgba(56, 56, 58, .78)); --lg-tint-2: rgba(44, 44, 46, .86); --lg-glow: rgba(255, 255, 255, 0); --lg-shadow: 0 0 0 0 transparent; --lg-hover: rgba(255, 255, 255, .08); --lg-press: rgba(0, 0, 0, .22); }
 /* 通用的一塊玻璃；各元件在 apple.css 裡再決定圓角和大小 */
 .lg {
   background: var(--lg-tint);
@@ -39,11 +17,4 @@
 @media (prefers-reduced-transparency: reduce) { .lg { background: var(--surface) !important; box-shadow: 0 0 0 .5px var(--rule-2), var(--shadow); } }
 
 /* 捲動邊緣：透明的頂欄底下、內容捲上來的地方，一段越往下越淡的模糊（Apple 的 scroll edge effect），不畫硬線 */
-.scroll-edge { position: relative; }
-.scroll-edge::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 28px); z-index: -1; pointer-events: none;
-  -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
-  -webkit-mask-image: linear-gradient(#000 48%, transparent); mask-image: linear-gradient(#000 48%, transparent);
-  background: linear-gradient(var(--bg) 20%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, transparent);
-}
-@media (prefers-reduced-transparency: reduce) { .scroll-edge::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); mask-image: none; -webkit-mask-image: none; height: 100%; } }
+@media (prefers-reduced-transparency: reduce) { }

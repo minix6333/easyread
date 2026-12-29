@@ -259,10 +259,8 @@ window.PR = window.PR || {};
   /* 每個都是三個停點的漸層（css/accent.css）；代號沿用以前存的（violet＝不另外挑，跟著底圖自己的顏色） */
   PR.ACCENTS = [["violet", PR.t("預設")], ["blue", PR.t("電光")], ["teal", PR.t("深海")], ["green", PR.t("翡翠")], ["acid", PR.t("酸綠")], ["gold", PR.t("液金")], ["orange", PR.t("熔岩")], ["red", PR.t("珊瑚")], ["pink", PR.t("霓虹")], ["iris", PR.t("虹彩")], ["uv", PR.t("紫外")], ["ice", PR.t("冰川")], ["graphite", PR.t("鉻色")]];
   PR.PAPERS = [["white", PR.t("白")], ["warm", PR.t("暖")], ["cool", PR.t("冷")], ["green", PR.t("绿")]];
-  /* 背景：整個視窗後面的一張圖（像 Craft 文件的背景）。內建幾張漸層；"image" 是自選的圖片（存在伺服器，見 backdrop.py），"none" 是不放（桌面版就是透出桌面） */
-  PR.BACKDROPS = [["auto", PR.t("依主題")], ["none", PR.t("無")], ["mist", PR.t("霧")], ["dawn", PR.t("晨")], ["sea", PR.t("海")], ["forest", PR.t("林")], ["dusk", PR.t("暮")]];
-  /* 主題（2.1.0-tw.12）：一組配色（紙、字、材質、畫布、強調色、背景，淺深各一份），顏色寫在 css/themes.css。"" 是原色（不加 data-skin）；
-     custom 是自己調的：色調（h）、濃淡（c，0–100）、強調色的色相（a），PR.customSkin 算成 CSS 變數 */
+  /* 背景：跟著風格走（auto）、不放（none，桌面版就是透出桌面），或自選的圖片（image，存在伺服器，見 backdrop.py） */
+  PR.BACKDROPS = [["auto", PR.t("依主題")], ["none", PR.t("無")]];
   /* 流體的六款（3.0）：配色在 css/flux.css，底圖是外殼最底下那張會流動的 WebGL（common/flux.js）；data-flux 是場景的名字 */
   PR.FLUX = [["flux-metal", PR.t("液態鉻")], ["flux-silk", PR.t("極紫")], ["flux-spectrum", PR.t("光譜")], ["flux-aurora", PR.t("極光")], ["flux-dots", PR.t("點陣")], ["flux-ember", PR.t("餘燼")],
     ["flux-reed", PR.t("稜鏡")], ["flux-pearl", PR.t("珍珠")], ["flux-ink", PR.t("水墨")], ["flux-threads", PR.t("絲弦")], ["flux-caustic", PR.t("水光")], ["flux-dawn", PR.t("暮色")], ["flux-rays", PR.t("光束")], ["flux-contour", PR.t("等高線")]];
@@ -272,23 +270,8 @@ window.PR = window.PR || {};
   PR.TEXES = [["none", PR.t("無")], ["grain", PR.t("細砂")], ["linen", PR.t("布紋")], ["laid", PR.t("直紋")]];
   PR.UIFONTS = [["tech", PR.t("科技")], ["serif", PR.t("書卷")], ["round", PR.t("圓潤")], ["system", PR.t("系統")]];
   PR.TUNE0 = { h: 0, s: 100, b: 100, z: 100, g: 100, v: 100 };  // 微調：色相、濃淡、明暗、遠近、顆粒、流動的快慢（都是百分比，色相是度）
-  PR.SKINS = [["", PR.t("原色")], ["mist", PR.t("霧藍")], ["paper", PR.t("紙本")], ["sage", PR.t("鼠尾草")], ["sea", PR.t("海鹽")], ["lavender", PR.t("薰衣草")],
-    ["rose", PR.t("玫瑰")], ["honey", PR.t("蜂蜜")], ["latte", PR.t("拿鐵")], ["night", PR.t("夜空")], ["ink", PR.t("墨")], ["custom", PR.t("自訂")]];
+  PR.SKINS = [["", PR.t("純色")]];  // 沒有底圖的那一款。以前的十款靜態主題、自訂色調、五張漸層背景在 tw.19 拿掉了，存著舊代號的換成液態鉻
   const num = (v, d, lo, hi) => { const n = Number(v); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
-  PR.customSkin = function (o) {
-    o = o || {};
-    const h = num(o.h, 250, 0, 360), c = num(o.c, 45, 0, 100) / 100, a = num(o.a, 265, 0, 360);
-    const k = (x) => (x * c).toFixed(4), ok = (l, ch, hue, alpha) => "oklch(" + l + " " + ch + " " + hue + (alpha != null ? " / " + alpha : "") + ")";
-    const v = {
-      "l-sheet": ok(0.985, k(0.012), h), "l-ink": ok(0.25, k(0.04), h), "l-mat": ok(0.915, k(0.024), h), "l-canvas": ok(0.952, k(0.018), h), "l-accent": ok(0.53, 0.15, a),
-      "d-sheet": ok(0.235, k(0.02), h), "d-ink": ok(0.93, k(0.022), h), "d-mat": ok(0.18, k(0.018), h), "d-canvas": ok(0.208, k(0.02), h), "d-accent": ok(0.78, 0.12, a),
-      "l-bd": "var(--grain), radial-gradient(120% 80% at 16% 4%, " + ok(0.99, k(0.01), h, 0.9) + ", transparent 60%), radial-gradient(90% 75% at 88% 22%, " + ok(0.86, 0.07, a, 0.55) +
-        ", transparent 62%), linear-gradient(180deg, " + ok(0.91, k(0.026), h) + " 0%, " + ok(0.87, k(0.032), h) + " 55%, " + ok(0.82, k(0.036), h) + " 100%)",
-      "d-bd": "var(--grain), radial-gradient(110% 80% at 14% 3%, " + ok(0.5, 0.09, a, 0.42) + ", transparent 60%), radial-gradient(90% 80% at 88% 22%, " + ok(0.42, k(0.06), h, 0.32) +
-        ", transparent 62%), radial-gradient(120% 90% at 50% 108%, rgba(6, 7, 10, .82), transparent 62%), linear-gradient(180deg, " + ok(0.32, k(0.04), h) + " 0%, " + ok(0.24, k(0.03), h) + " 50%, " + ok(0.15, k(0.02), h) + " 100%)",
-    };
-    return Object.keys(v).map((key) => "--skc-" + key + ":" + v[key]).join(";");
-  };
   /* 3.0 的新外觀：還沒換過的（沒有 lookV）第一次打開就是液態鉻；自己挑過別的主題的照舊。只補一次，之後選什麼就是什麼 */
   PR.adoptLook = function (p) {
     if (!p || p.lookV) return false;
@@ -298,7 +281,7 @@ window.PR = window.PR || {};
   };
   (function () { const p = PR.ls.get("easyread-prefs", {}) || {}; if (PR.adoptLook(p)) PR.ls.set("easyread-prefs", p); })();
   const LOOK = {
-    skin: (v) => (PR.SKINS.some(([k]) => k === v) || PR.FLUX.some(([k]) => k === v) ? v : ""),
+    skin: (v) => (!v ? "" : PR.FLUX.some(([k]) => k === v) ? v : "flux-metal"),
     uifont: (v) => (PR.UIFONTS.some(([k]) => k === v) ? v : "tech"),              // 介面和內文的字：Geist＋Plex（fonts.css）、標題用宋體、圓體，或系統的
     surface: (v) => (PR.SURFACES.some(([k]) => k === v) ? v : "glass"),
     corner: (v) => (PR.CORNERS.some(([k]) => k === v) ? v : "squircle"),
@@ -308,7 +291,6 @@ window.PR = window.PR || {};
     pair: (v) => !!v,                                                              // 白天、晚上各用一款（skinL／skinD）
     skinL: (v) => (v == null ? null : LOOK.skin(v)), skinD: (v) => (v == null ? null : LOOK.skin(v)),
     flow: (v) => (v === "live" || v === "still" ? v : "react"),                   // 流體怎麼動：有動作才流、一直流、不動
-    skinCustom: (v) => ({ h: num((v || {}).h, 250, 0, 360), c: num((v || {}).c, 45, 0, 100), a: num((v || {}).a, 265, 0, 360) }),
     accent: (v) => (PR.ACCENTS.some(([k]) => k === v) ? v : "violet"),
     paper: (v) => (PR.PAPERS.some(([k]) => k === v) ? v : "white"),
     backdrop: (v) => ((v === "image" && location.protocol !== "file:") || PR.BACKDROPS.some(([k]) => k === v) ? v : "auto"),
@@ -333,8 +315,6 @@ window.PR = window.PR || {};
   PR.applyLook = function () {
     const k = PR.look(), d = document.documentElement;
     if (k.skin) d.dataset.skin = k.skin; else delete d.dataset.skin;
-    if (k.skin === "custom") PR.customSkin(k.skinCustom).split(";").forEach((kv) => { const i = kv.indexOf(":"); d.style.setProperty(kv.slice(0, i), kv.slice(i + 1)); });
-    else Array.from(d.style).filter((n) => n.startsWith("--skc-")).forEach((n) => d.style.removeProperty(n));
     if (k.accent === "violet") delete d.dataset.accent; else d.dataset.accent = k.accent;
     if (k.paper === "white") delete d.dataset.paper; else d.dataset.paper = k.paper;
     if (k.uifont === "tech") delete d.dataset.type; else d.dataset.type = k.uifont;
@@ -356,11 +336,10 @@ window.PR = window.PR || {};
     if (!LOOK[key]) return;
     const v = LOOK[key](value), p = PR.ls.get("easyread-prefs", {}) || {};
     p[key] = v;
-    if (key === "skinCustom" || (key === "skin" && v === "custom")) p.skinVars = PR.customSkin(p.skinCustom);  // 每一頁一開頭直接套這一串（不用等 util.js）
     PR.ls.set("easyread-prefs", p);
     if (PR.prefs) PR.prefs[key] = v;
-    const slider = key === "tint" || key === "hl" || key === "skinCustom";
-    if (PR.savePrefs) PR.savePrefs("reader", Object.assign({ [key]: v }, p.skinVars && (key === "skinCustom" || key === "skin") ? { skinVars: p.skinVars } : {}), !slider);  // 滑桿拉的時候一直在變：等停了再存
+    const slider = key === "tint" || key === "hl";
+    if (PR.savePrefs) PR.savePrefs("reader", { [key]: v }, !slider);  // 滑桿拉的時候一直在變：等停了再存
     if (opts && opts.apply === false) return;  // 一次改好幾樣（換主題）：都寫好再一起套
     if (opts && opts.animate) PR.lookTransition(PR.applyLook); else PR.applyLook();
   };
@@ -572,7 +551,7 @@ window.PR = window.PR || {};
      - 系統外觀變了：主題是「跟隨系統」才重算，一樣不寫；明確選了淺色／深色的不理它；
      - 閱讀頁重新套用設定（applyPrefs）之前先 PR.pullShared()，記憶裡過期的值套不回去。
      scripts/theme_loop_check.cjs 會開外殼＋兩份文件實際換一遍，數有沒有在閃。 */
-  PR.SHARED_PREFS = ["surface", "corner", "tex", "tune", "pair", "skinL", "skinD", "looks", "lookV", "uifont", "flow", "theme", "skin", "skinCustom", "skinVars", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
+  PR.SHARED_PREFS = ["surface", "corner", "tex", "tune", "pair", "skinL", "skinD", "looks", "lookV", "uifont", "flow", "theme", "skin", "accent", "paper", "backdrop", "backdropV", "tint", "hl", "glass", "clear"];
   PR.sharedPrefs = function () {
     const s = PR.ls.get("easyread-prefs", {}) || {}, o = {};
     for (const k of PR.SHARED_PREFS) if (s[k] !== undefined) o[k] = s[k];

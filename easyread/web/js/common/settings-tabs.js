@@ -30,15 +30,6 @@
     const pct = Math.round(((val - min) / (max - min)) * 100);
     return '<input type="range" class="look-range" ' + attr + ' min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="--p:' + pct + '%">';
   }
-  /* 自訂主題：色調、濃淡、強調色三條滑桿（拉著就看得到） */
-  function customHtml(k) {
-    const c = k.skinCustom;
-    const r = (key, min, max, val, cls) => '<input type="range" class="look-range ' + cls + '" data-skin-custom="' + key + '" min="' + min + '" max="' + max + '" step="1" value="' + val + '" style="--p:' + Math.round(((val - min) / (max - min)) * 100) + "%;--h:" + c.h + ";--a:" + c.a + '">';
-    return '<div class="skin-custom">' +
-      '<div class="look-row"><span>' + PR.t("色調") + "</span>" + r("h", 0, 360, c.h, "hue") + "</div>" +
-      '<div class="look-row"><span>' + PR.t("濃淡") + "</span>" + r("c", 0, 100, c.c, "chroma") + "</div>" +
-      '<div class="look-row"><span>' + PR.t("強調色") + "</span>" + r("a", 0, 360, c.a, "hue accent-hue") + "</div></div>";
-  }
   T.look = {
     render(s) {
       const k = PR.look();
@@ -47,8 +38,6 @@
         '<div class="look-prev" aria-hidden="true"><div class="lp-canvas"><div class="lp-sheet"><div class="lp-top"><b>Finetuning with Sampling</b><i class="lp-ai">' + PR.icon("sparkle", "sm") + PR.t("問 AI") + "</i></div><p>" +
         HL_WORDS.map((w, i) => HL_TEXT[i] + '<mark class="hl c-' + PR.HL_COLORS[i][0] + '">' + w + "</mark>").join("") + HL_TEXT[8] + "</p></div></div></div>" +
         '<div class="lk-in">' + PR.styleBody() + "</div>" +
-        '<h4 class="set-h">' + PR.t("靜態") + '</h4><div class="skin-grid" role="radiogroup" aria-label="' + PR.esc(PR.t("靜態")) + '">' + PR.SKINS.map(([id, name]) => PR.skinCard(id, name, k)).join("") + "</div>" +
-        (k.skin === "custom" ? customHtml(k) : "") +
         '<div class="look-list">' +
         row(PR.t("背景"), '<div class="bds">' + PR.BACKDROPS.map(([v, name]) => '<button type="button" class="bdc bdc-' + v + (k.backdrop === v ? " on" : "") + '" data-backdrop-pick="' + v + '" title="' + name + '"></button>').join("") +
           (location.protocol === "file:" ? "" : (k.backdropV ? '<button type="button" class="bdc bdc-image' + (k.backdrop === "image" ? " on" : "") + '" data-backdrop-pick="image" title="' + PR.t("自選的圖片") + '" style="background-image:url(/backdrop-s.jpg?v=' + k.backdropV + ')"></button>' : "") +

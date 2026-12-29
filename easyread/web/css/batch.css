@@ -13,15 +13,9 @@
 .batch-tools[data-empty] { opacity: .55; }
 
 /* 勾选框：平时悬停才出现；多选时一直在 */
-.row .pick {
-  position: absolute; left: 4px; top: 8px; z-index: 1; width: 20px; height: 20px; border-radius: 6px;
-  display: grid; place-items: center; background: var(--surface); color: transparent; cursor: pointer;
-  box-shadow: 0 0 0 1.5px var(--rule-2), 0 1px 3px rgba(0, 0, 0, .12); opacity: 0; transition: opacity .12s;
-}
+.row .pick { position: absolute; left: 4px; top: 8px; z-index: 1; display: grid; place-items: center; color: transparent; cursor: pointer; opacity: 0; transition: opacity .12s; }
 .row .pick svg.i { width: 13px; height: 13px; stroke-width: 2.6; }
 .row:hover .pick, .list.picking .row .pick { opacity: 1; }
-.row .pick:hover { box-shadow: 0 0 0 1.5px var(--accent), 0 1px 3px rgba(0, 0, 0, .12); }
-.row.picked .pick { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff); box-shadow: 0 0 0 1.5px var(--accent); }
 .list.picking .row { cursor: pointer; }
 .row.picked { background: var(--accent-soft); }
 .list > .row.picked + .row.picked::before { display: none; }
