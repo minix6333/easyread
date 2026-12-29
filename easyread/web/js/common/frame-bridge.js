@@ -89,7 +89,7 @@
   /* 底下那片流體在外殼（flux.js）：這裡打字、捲動就請它停一下（別跟文件搶）；滑鼠在文獻庫上移動，附近的流體被輕輕推開。
      同源，直接叫，不用繞一圈訊息 */
   const flux = () => { try { return window.parent.PR && window.parent.PR.flux; } catch (e) { return null; } };
-  const hold = () => { const f = flux(); if (f && f.on) f.hold(700); };
+  const hold = PR.fluxHold = () => { const f = flux(); if (f && f.on) f.hold(700); };
   document.addEventListener("wheel", hold, { passive: true, capture: true });
   document.addEventListener("keydown", hold, true);
   document.addEventListener("scroll", hold, { passive: true, capture: true });

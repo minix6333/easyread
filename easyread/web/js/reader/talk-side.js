@@ -13,26 +13,41 @@
   const icon = (i) => PR.icon(i), btn = (k, i, l, x) => '<button type="button" data-sd="' + k + '" title="' + esc(l) + '" aria-label="' + esc(l) + '"' + (x || "") + ">" + ic(i) + "</button>";
   const TABS = () => [["chat", "chats", t("討論")], ["say", "l-quote", t("常用說法")]].concat(K.en() ? [["sound", "volume", t("發音")]] : [], [["page", "page", t("論文頁面")]], cur() && ((cur().fixes || []).length || cur().checked) ? [["fix", "check2", t("校對結果")]] : []);
 
+  /* 換分頁才整個重畫。已經在討論：只換上面的訊息，輸入框（打到一半的字、注音選字中）完全不動；離開討論時記著捲到哪裡 */
   function draw(b) {
     box = b; const tabs = TABS(); let s = S().side; if (!tabs.some((x) => x[0] === s)) s = S().side = "chat"; K.keep({ tab: s });
-    b.innerHTML = '<nav class="tlk-tabs">' + tabs.map(([k, i, l]) => '<button type="button" data-st="' + k + '" class="' + (k === s ? "on" : "") + '" title="' + l + '" aria-label="' + l + '">' + icon(i) + "</button>").join("") + '</nav><div class="tlk-sb" data-s="' + s + '"></div>';
-    ({ chat, say, sound, page: pageTab, fix }[s])(b.lastChild);
+    if (!b.querySelector(".tlk-sb")) b.innerHTML = '<nav class="tlk-tabs"></nav><div class="tlk-sb"></div>';
+    const n = b.lastChild, was = n.dataset.s, ms = n.querySelector(".tlk-ms"); K.put(b.firstChild, tabs.map(([k, i, l]) => '<button type="button" data-st="' + k + '" class="' + (k === s ? "on" : "") + '" title="' + l + '" aria-label="' + l + '">' + icon(i) + "</button>").join(""));
+    if (ms) S().chatAt = ms.scrollHeight - ms.scrollTop - ms.clientHeight < 40 ? null : ms.scrollTop;
+    if (was === s && s === "chat" && ms && n._doc === cur().id) return chatRows(n);
+    n.dataset.s = s; n._doc = cur().id; ({ chat, say, sound, page: pageTab, fix }[s])(n);
   }
   const redraw = () => { if (box && box.isConnected && S().side) draw(box); };
   const fly = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, width: Math.max(120, Math.min(240, r.width)), height: Math.max(56, Math.min(130, r.height)) }; };
 
   /* ---------- 討論 ---------- */
   const where = () => { const p = S().at && PR.talkFind(cur().parts, S().at); return p ? [p[0] + 1, p[1] + 1] : null; };
+  /* 這張卡現在的狀態：done 已經在講稿裡了、go 可以套用、空的是原本那一句不在了。看講稿的內容決定，復原、自己改掉之後也對 */
+  const stateOf = (o) => {
+    const was = o.at && K.find(o.at), have = (l) => K.lines(cur().parts).some((x) => PR.talkPlain(x.t) === PR.talkPlain(l.t));
+    if (o.op === "delete") return was ? "go" : o.at ? "done" : ""; if (!o.lines.length) return "";
+    if (o.op === "replace") return was ? (PR.talkPlain(was.t) === PR.talkPlain(o.lines[0].t) ? "done" : "go") : o.lines.every(have) ? "done" : "";
+    return o.lines.every(have) ? "done" : was ? "go" : "";
+  };
+  const blocks = new WeakMap(), blocksOf = (m) => { const c = blocks.get(m); if (c && c.a === m.a && c.map === m.map) return c.b; const b = PR.talkBlocks(m.a || "", m.map); blocks.set(m, { a: m.a, map: m.map, b }); return b; };
   function opCard(o, key) {
-    const was = o.at && K.find(o.at), same = was && o.op === "replace" && o.lines[0] && PR.talkPlain(was.t) === PR.talkPlain(o.lines[0].t), code = o.code || "", nth = code.split("-");
+    const was = o.at && K.find(o.at), st = o.open ? "" : stateOf(o), nth = (o.code || "").split("-");
     const head = { replace: t("修改第 {a} 段第 {b} 句", { a: nth[0], b: nth[1] }), after: t("加在第 {a} 段第 {b} 句之後", { a: nth[0], b: nth[1] }), before: t("加在第 {a} 段第 {b} 句之前", { a: nth[0], b: nth[1] }), delete: t("刪除第 {a} 段第 {b} 句", { a: nth[0], b: nth[1] }) }[o.op];
-    return '<div class="tlk-op' + (o.open ? " open" : "") + (same ? " done" : "") + '" data-op="' + key + '"><header><button type="button" data-sd="goto" data-id="' + (o.at || "") + '">' + head + "</button>" + (o.open ? '<i class="orb busy"></i>' : same ? "<span>" + ic("check2") + t("已套用") + "</span>" : was || o.op !== "replace" ? '<button type="button" class="go" data-sd="apply">' + t("套用") + "</button>" : "") + "</header>" +
-      ((o.op === "replace" || o.op === "delete") && was && !same ? "<s>" + esc(PR.talkPlain(was.t)) + "</s>" : "") + o.lines.map((l) => "<p" + (K.en() ? ' lang="en"' : "") + ">" + (K.en() ? PR.talkMarks(l.t) : esc(l.t)) + "</p>" + (l.z ? "<small>" + esc(l.z) + "</small>" : "")).join("") + "</div>";
+    return '<div class="tlk-op' + (o.open ? " open" : "") + (st === "done" ? " done" : "") + '" data-op="' + key + '"><header><button type="button" data-sd="goto" data-id="' + (o.at || "") + '">' + head + "</button>" + (o.open ? '<i class="orb busy"></i>' : st === "done" ? "<span>" + ic("check2") + t("已套用") + "</span>" : st ? '<button type="button" class="go" data-sd="apply">' + t("套用") + "</button>" : "") + "</header>" +
+      ((o.op === "replace" || o.op === "delete") && was && st === "go" ? "<s>" + esc(PR.talkPlain(was.t)) + "</s>" : "") + o.lines.map((l) => "<p" + (K.en() ? ' lang="en"' : "") + ">" + (K.en() ? PR.talkMarks(l.t) : esc(l.t)) + "</p>" + (l.z ? "<small>" + esc(l.z) + "</small>" : "")).join("") + "</div>";
   }
   const sayRow = (r, k) => '<div class="tlk-s" data-phrase="' + esc(r[0]) + '" data-z="' + esc(r[1] || "") + '" data-w="' + esc(r[2] || "") + '"><div><b' + (/[A-Za-z]{2}/.test(r[0]) && !/[㐀-鿿]/.test(r[0]) ? ' lang="en"' : "") + ">" + esc(r[0]) + "</b>" + (r[1] ? "<span>" + esc(r[1]) + "</span>" : "") + (r[2] ? "<em>" + esc(r[2]) + "</em>" : "") + "</div><nav>" + btn("hear", "speak", t("朗讀")) + btn("put", "plus", t("插入講稿")) + btn("card", "cards", t("加入字卡")) + "</nav></div>";
-  function answer(m, open) {
-    const bs = PR.talkBlocks(m.a || "", m.map), ops = bs.filter((b) => b.k === "op" && !b.open && b.at && !(b.op === "replace" && K.find(b.at) && b.lines[0] && PR.talkPlain(K.find(b.at).t) === PR.talkPlain(b.lines[0].t)));
-    return bs.map((b, i) => (b.k === "md" ? '<div class="md">' + PR.mdBlocks(b.t) + "</div>" : b.k === "op" ? opCard(b, m.id + "/" + i) : '<div class="tlk-sl">' + b.rows.map(sayRow).join("") + "</div>")).join("") + (ops.length > 1 && !open ? '<button type="button" class="btn line tlk-all" data-sd="applyall" data-m="' + m.id + '">' + ic("check2") + t("全部套用（{n}）", { n: ops.length }) + "</button>" : "");
+  const allBtn = (m) => { const n = blocksOf(m).filter((b) => b.k === "op" && !b.open && stateOf(b) === "go").length; return n > 1 ? '<button type="button" class="btn line tlk-all" data-sd="applyall" data-m="' + m.id + '">' + ic("check2") + t("全部套用（{n}）", { n }) + "</button>" : ""; };
+  const answer = (m, open) => blocksOf(m).map((b, i) => (b.k === "md" ? '<div class="md">' + PR.mdBlocks(b.t) + "</div>" : b.k === "op" ? opCard(b, m.id + "/" + i) : '<div class="tlk-sl">' + b.rows.map(sayRow).join("") + "</div>")).join("") + (open ? "" : '<div class="tlk-al">' + allBtn(m) + "</div>");
+  function ops() {  // 講稿改了：卡片上的「套用／已套用」跟著換（只換卡片，不整個重畫）
+    if (!box || !box.isConnected || !S() || S().side !== "chat") return;
+    box.querySelectorAll(".tlk-m .tlk-op").forEach((n) => { const o = opOf(n.dataset.op); if (!o) return; const h = opCard(o, n.dataset.op); if (n.outerHTML === h) return; const d = document.createElement("div"); d.innerHTML = h; if (d.innerHTML !== n.outerHTML) n.replaceWith(d.firstChild); });
+    box.querySelectorAll(".tlk-al").forEach((n) => { const m = (cur().chat || []).find((x) => x.id === n.closest(".tlk-m").dataset.m); if (m) K.put(n, allBtn(m)); });
   }
   const msg = (m, open) => '<article class="tlk-m" data-m="' + m.id + '"><p class="q">' + esc(m.q) + "</p>" + (m.a ? answer(m, open) : '<div class="tlk-dots"><i></i><i></i><i></i></div>') + (open ? "" : "<footer>" + btn("forget", "trash", t("刪除這則討論")) + (m.model ? "<em>" + esc(m.model) + "</em>" : "") + "</footer>") + "</article>";
   const ASK = {
@@ -54,15 +69,23 @@
     return L.map(([k, l]) => '<button type="button" data-sq="' + k + '">' + esc(l) + "</button>").join("");
   }
   function chat(b) {
-    const ms = cur().chat || [];
-    b.innerHTML = '<div class="tlk-ms">' + ms.map((m) => msg(m)).join("") + (live ? msg(live, true) : "") + '</div><div class="tlk-ask-b"><div class="tlk-qs">' + chips() + '</div><form class="tlk-qf"><span class="tlk-at"></span><textarea rows="1" maxlength="4000" placeholder="' + t("詢問怎麼講解、怎麼修改") + '"></textarea><footer><button type="button" data-sd="model" title="' + t("更換模型") + '">' + esc((PR.chatModel && PR.chatModel.label()) || "AI") + '</button><span class="grow"></span><button type="submit" class="go" title="' + (live ? t("停止") : t("送出")) + '">' + ic(live ? "stop" : "send") + "</button></footer></form></div>";
-    const l = b.querySelector(".tlk-ms"); l.scrollTop = l.scrollHeight; at();
+    b.innerHTML = '<div class="tlk-ms"></div><div class="tlk-ask-b"><div class="tlk-qs"></div><form class="tlk-qf"><span class="tlk-at"></span><textarea rows="1" maxlength="4000" placeholder="' + t("詢問怎麼講解、怎麼修改") + '">' + esc(S().typed) + '</textarea><footer><button type="button" data-sd="model" title="' + t("更換模型") + '"></button><span class="grow"></span><button type="submit" class="go"></button></footer></form></div>';
+    chatRows(b); if (S().typed) PR.autosize(b.querySelector("textarea"));
   }
-  const at = () => { const w = where(), n = box && box.querySelector(".tlk-at"); if (n) n.innerHTML = w ? "<b>" + t("第 {a} 段第 {b} 句", { a: w[0], b: w[1] }) + "</b>" + btn("noat", "x", t("取消選取")) : ""; const c = box && box.querySelector(".tlk-qs"); if (c && !live) c.innerHTML = chips(); };
+  function chatRows(b) {
+    const l = b.querySelector(".tlk-ms"), go = b.querySelector(".tlk-qf .go"); l.innerHTML = (cur().chat || []).map((m) => msg(m)).join("") + (live ? msg(live, true) : "");
+    K.put(b.querySelector('[data-sd="model"]'), esc((PR.chatModel && PR.chatModel.label()) || "AI")); K.put(go, ic(live ? "stop" : "send")); go.title = live ? t("停止") : t("送出");
+    l.scrollTop = S().chatAt == null ? l.scrollHeight : S().chatAt; at();
+  }
+  const at = () => {
+    if (!box || !S()) return; const w = where(), Q = S().quote, n = box.querySelector(".tlk-at"), c = box.querySelector(".tlk-qs");
+    if (n) K.put(n, Q || w ? "<b>" + (Q ? esc(Q.slice(0, 60)) + (Q.length > 60 ? "…" : "") : t("第 {a} 段第 {b} 句", { a: w[0], b: w[1] })) + "</b>" + btn("noat", "x", t("取消選取")) : "");
+    if (c && !live) K.put(c, chips());
+  };
   async function ask(text, quote) {
     if (live || !text.trim()) return;
     K.leave(); await K.flush();
-    const s = S(), x = cur(), c = new AbortController(); live = { id: "live", q: text.trim(), a: "", map: {}, c }; s.jobs.ask = c; redraw();
+    const s = S(), x = cur(), c = new AbortController(); live = { id: "live", q: text.trim(), a: "", map: {}, c }; s.jobs.ask = c; const qs = box && box.querySelector(".tlk-ms"); redraw(); if (qs) { s.chatAt = null; qs.scrollTop = qs.scrollHeight; }
     const paint = PR.throttle(() => { if (!live || !box || !box.isConnected || s.side !== "chat") return; const l = box.querySelector(".tlk-ms"), n = l && l.lastElementChild; if (!n) return; const low = l.scrollHeight - l.scrollTop - l.clientHeight < 90; n.outerHTML = msg(live, true); if (low) l.scrollTop = l.scrollHeight; }, 90);
     try {
       const row = await PR.aiJob(url + "/ask", { id: x.id, q: text.trim(), lines: s.at ? [s.at] : [], quote: quote || "", model: K.model() }, { signal: c.signal, on: (ev) => { if (!live) return; if (ev.map) live.map = ev.map; if (ev.t) { live.a += ev.t; paint(); } } });
@@ -70,7 +93,7 @@
     } catch (e) { if (e.name !== "AbortError") PR.toast(esc(e.message)); else if (live && live.a) x.chat = (x.chat || []).concat({ id: "tmp" + Date.now(), q: live.q, a: live.a, map: live.map }); }
     live = null; delete s.jobs.ask; if (S() === s && s.side === "chat") redraw();
   }
-  const opOf = (key) => { const [mid, i] = key.split("/"), m = (cur().chat || []).find((x) => x.id === mid); return m && PR.talkBlocks(m.a, m.map)[+i]; };
+  const opOf = (key) => { const [mid, i] = key.split("/"), m = (cur().chat || []).find((x) => x.id === mid); return m && blocksOf(m)[+i]; };
 
   /* ---------- 常用說法 ---------- */
   const CAT = () => ({ open: t("開場"), problem: t("帶出問題"), back: t("回扣前面"), move: t("換到下一段"), figure: t("看圖表"), arch: t("架構與式子"), example: t("舉例"), contrast: t("比較"), reason: t("說明原因"), simple: t("簡化說明"), meaning: t("結果的意義"), hedge: t("保留語氣"), critique: t("評論"), sum: t("總結"), answer: t("回答提問"), time: t("爭取思考時間"), clarify: t("確認問題"), unsure: t("表示不確定"), repair: t("更正與不同意見"), types: t("各類論文") });
@@ -109,9 +132,9 @@
 
   /* ---------- 校對結果 ---------- */
   function fix(b) {
-    const x = cur(), c = x.checked, K_ = { en: t("英文"), zh: t("說法"), fact: t("內容") };
-    b.innerHTML = '<header class="tlk-sh"><b>' + (x.fixes && x.fixes.length ? t("已修改 {n} 句", { n: x.fixes.length }) : t("沒有需要修改的句子")) + "</b>" + (c && c.model ? "<em>" + esc(c.model) + "</em>" : "") + '<span class="grow"></span>' + btn("recheck", "redo", t("重新校對")) + "</header>" +
-      (x.fixes || []).map((f, i) => '<div class="tlk-fx" data-fi="' + i + '"><header><i class="k-' + f.kind + '">' + (K_[f.kind] || "") + "</i><p>" + esc(f.why) + "</p></header><s" + (K.en() ? ' lang="en"' : "") + ">" + diff(f.was, f.t)[0] + "</s><b" + (K.en() ? ' lang="en"' : "") + ">" + diff(f.was, f.t)[1] + "</b><nav>" + btn("fgo", "target", t("移到這一句")) + btn("fundo", "undo2", t("改回原句")) + "</nav></div>").join("");
+    const x = cur(), c = x.checked, rows = K.fixed(x), K_ = { en: t("英文"), zh: t("說法"), fact: t("內容") };
+    b.innerHTML = '<header class="tlk-sh"><b>' + (rows.length ? t("已修改 {n} 句", { n: rows.length }) : t("沒有需要修改的句子")) + "</b>" + (c && c.model ? "<em>" + esc(c.model) + "</em>" : "") + '<span class="grow"></span>' + btn("recheck", "redo", t("重新校對")) + "</header>" +
+      rows.map((f) => '<div class="tlk-fx" data-fi="' + f.id + '"><header><i class="k-' + f.kind + '">' + (K_[f.kind] || "") + "</i><p>" + esc(f.why) + "</p></header><s" + (K.en() ? ' lang="en"' : "") + ">" + diff(f.was, f.t)[0] + "</s><b" + (K.en() ? ' lang="en"' : "") + ">" + diff(f.was, f.t)[1] + "</b><nav>" + btn("fgo", "target", t("移到這一句")) + (K.textOf(f.id).t === f.t ? btn("fundo", "undo2", t("改回原句")) : "") + "</nav></div>").join("");
   }
   /* 頭尾一樣的字淡掉，只看得到真的改的那一段 */
   function diff(a, b) {
@@ -122,7 +145,7 @@
 
   /* ---------- 選起來的字 ---------- */
   let pop = null, seq = 0;
-  const shut = () => { if (pop) { const p = pop; pop = null; p.classList.remove("on"); setTimeout(() => p.remove(), 160); } };
+  const shut = () => { if (!pop) return false; const p = pop; seq++; pop = null; p.classList.remove("on"); setTimeout(() => p.remove(), 160); return true; };
   function picked() {
     const g = getSelection(), s = g && !g.isCollapsed ? g.toString().replace(/\s+/g, " ").trim() : "", n = g && g.anchorNode && (g.anchorNode.nodeType === 1 ? g.anchorNode : g.anchorNode.parentElement);
     if (!s || !n || !K.el || !K.el.contains(n) || !n.closest(".tlk-t, .tlk-z, .tlk-m, .tlk-s, .tlk-q")) return null;
@@ -144,13 +167,18 @@
   }
 
   K.side = {
-    draw, here: at, part() { rect = null; pg = 0; if (box && S().side === "page") redraw(); },
+    draw, here: at, ops, part() { rect = null; pg = 0; if (box && S().side === "page") redraw(); },
     page(n, r) { pg = n; rect = r; redraw(); }, focus() { const x = box && box.querySelector(".tlk-qf textarea"); if (x) x.focus(); }, ask, hide: shut, beat,
   };
 
-  document.addEventListener("submit", (e) => { const f = e.target.closest && e.target.closest(".tlk-qf"); if (!f) return; e.preventDefault(); if (live) return live.c.abort(); const x = f.querySelector("textarea"), v = x.value; if (v.trim()) { x.value = ""; ask(v, f._quote); f._quote = ""; } });
-  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches(".tlk-qf textarea")) PR.autosize(e.target); });
-  document.addEventListener("keydown", (e) => { if (e.target.matches && e.target.matches(".tlk-qf textarea") && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } }, true);
+  document.addEventListener("submit", (e) => { const f = e.target.closest && e.target.closest(".tlk-qf"); if (!f) return; e.preventDefault(); if (live) return live.c.abort(); const x = f.querySelector("textarea"), v = x.value, Q = S().quote; if (v.trim()) { x.value = S().typed = S().quote = ""; PR.autosize(x); ask(v, Q); } });
+  document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches(".tlk-qf textarea")) { S().typed = e.target.value; PR.autosize(e.target); } });
+  /* 回答裡的「第 7 頁」「圖 2」：在右邊的論文頁面看，不去翻底下的閱讀頁。放在 window 最前面，才搶得在閱讀頁自己的處理之前 */
+  addEventListener("click", (e) => {
+    const a = K.el && K.el.contains(e.target) && e.target.closest && e.target.closest(".md a.pgref, .md a.xref"); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); if (PR.hidePopover) PR.hidePopover();
+    const L = (PR.state && PR.state.layout) || {}, id = a.dataset.anchor || ((PR.xindex || {})[a.dataset.kind] || {})[a.dataset.key], b = (PR.blockById || {})[id] || {}, n = +a.dataset.page || (L[id] || {}).page || b.page; if (!n) return;
+    if (S().mode !== "script") K.mode("script"); S().side = "page"; K.side_(); K.side.page(n, null);
+  }, true);
   document.addEventListener("mouseup", (e) => { if (!K.el || !K.el.contains(e.target) || (pop && pop.contains(e.target))) return; setTimeout(bubble, 0); });
   document.addEventListener("mousedown", (e) => { if (pop && !pop.contains(e.target)) { seq++; shut(); } else if (pop && !pop.classList.contains("big")) e.preventDefault(); });
   document.addEventListener("click", async (e) => {
@@ -162,23 +190,23 @@
     if (pn) { pg = +pn.dataset.pn; rect = null; return redraw(); }
     if (!a) return;
     const k = a.dataset.sd, s = c(".tlk-s"), wd = c(".tlk-wd"), w = wd && box.querySelector(".tlk-sb")._ws[+wd.dataset.i], fx = c(".tlk-fx"), op = c(".tlk-op");
-    if (k === "noat") { S().at = ""; K.qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); return at(); }
+    if (k === "noat") { if (S().quote) { S().quote = ""; return at(); } S().at = ""; K.qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); return at(); }
     if (k === "model") return PR.chatModel.menu(a);
     if (k === "goto") { if (a.dataset.id && K.find(a.dataset.id)) K.goLine(a.dataset.id); return; }
-    if (k === "apply") { const o = opOf(op.dataset.op); if (o) { const r = K.apply(o); if (r) redraw(); } return; }
-    if (k === "applyall") { const m = cur().chat.find((x) => x.id === a.dataset.m); let last = null; PR.talkBlocks(m.a, m.map).filter((b) => b.k === "op" && b.at && K.find(b.at)).forEach((b) => { last = K.apply(b, true) || last; }); if (last) K.shine(last.ids); return redraw(); }
+    if (k === "apply") { const o = opOf(op.dataset.op); if (o && stateOf(o) === "go") K.apply(o); return ops(); }
+    if (k === "applyall") { const m = cur().chat.find((x) => x.id === a.dataset.m); let last = null; blocksOf(m).forEach((b) => { if (b.k === "op" && stateOf(b) === "go") last = K.apply(b, true) || last; }); if (last) K.shine(last.ids); return ops(); }
     if (k === "forget") { const m = c(".tlk-m").dataset.m; cur().chat = cur().chat.filter((x) => x.id !== m); redraw(); return PR.api(url, { method: "POST", body: { op: "forget", id: cur().id, msg: m } }).catch(() => {}); }
     if (s) { const v = s.dataset.phrase; if (k === "hear") return K.sayList([{ t: v, en: !/[㐀-鿿]/.test(v) }]); if (k === "put") { const id = K.add(S().at && K.find(S().at) ? S().at : "", v, s.dataset.z); if (PR.flyTo) { const to = K.q('[data-l="' + id + '"]'); if (to) PR.flyTo(fly(s), to, { text: v, color: "#fff6cf" }); } return; } if (k === "card") return K.toCards([{ q: v, a: [s.dataset.z, s.dataset.w].filter(Boolean).join("\n\n") }], fly(s)); }
     if (w) { if (k === "wsay" || k === "wslow") return K.sayList([{ t: w.w, en: true }], { rate: k === "wslow" ? 0.55 : 0.9 }); if (k === "wcard") return K.toCards([wcard(w)], fly(wd)); if (k === "wgo") { const l = cur().parts.flatMap((p) => p.lines).find((x) => PR.talkPlain(x.t).toLowerCase().includes(w.w.toLowerCase())); if (l) K.goLine(l.id); return; } }
     if (k === "cardall") return K.toCards(box.querySelector(".tlk-sb")._ws.map(wcard), fly(a));
     if (k === "open") { const n = pg; PR.closeTalk(); if (PR.rememberPdfSpot) PR.rememberPdfSpot(); return PR.goToPage ? PR.goToPage(n) : PR.openPage(n); }
     if (k === "recheck") return K.q('[data-ta="check"]') && K.check();
-    if (fx) { const i = +fx.dataset.fi, f = cur().fixes[i]; if (k === "fundo") return K.unfix(i); if (k === "fgo") { const id = /:next$/.test(f.id) ? f.id : f.id; const n = K.q('[data-l="' + id + '"]'); if (n) K.shine([id]); return; } }
+    if (fx) { const id = fx.dataset.fi; if (k === "fundo") return K.unfix(id); if (k === "fgo") return K.shine([id]); }
     if (!pop) return; const p = pop._p;
     if (k === "psay") return K.sayList([{ t: p.s, en: p.en }]);
     if (k === "pword") return lookup(p);
     if (k === "pcard") { const l = p.line && K.find(p.line.dataset.l); shut(); return K.toCards([{ q: p.s, a: l ? [l.z, PR.talkPlain(l.t)].filter(Boolean).join("\n\n") : p.s, page: l && l.page }], { left: p.r.left, top: p.r.top, width: Math.max(120, p.r.width), height: 60 }); }
-    if (k === "pask") { if (p.line && !/:/.test(p.line.dataset.l)) S().at = p.line.dataset.l; S().side = "chat"; K.side_(); const f = box.querySelector(".tlk-qf"); f._quote = p.s; const n = box.querySelector(".tlk-at"); n.innerHTML = "<b>" + esc(p.s.slice(0, 60)) + (p.s.length > 60 ? "…" : "") + "</b>" + btn("noat", "x", t("取消選取")); shut(); return K.side.focus(); }
+    if (k === "pask") { if (p.line && !/:/.test(p.line.dataset.l)) S().at = p.line.dataset.l; S().side = "chat"; K.side_(); S().quote = p.s; at(); shut(); return K.side.focus(); }
     if (k === "lsay") return K.sayList([{ t: pop._w.w, en: true }], { rate: 0.8 });
     if (k === "lcard") { const x = pop._w, r = pop.getBoundingClientRect(); shut(); return K.toCards([{ q: x.w + "\n\n" + x.ipa, a: [x.z, t("念法：{s}", { s: x.say }), x.ex && x.ex + "\n" + x.ex_z, x.note].filter(Boolean).join("\n\n") }], { left: r.left, top: r.top, width: r.width, height: Math.min(130, r.height) }); }
   });

@@ -10,7 +10,7 @@
   PR.openTalk = async function (o) {
     if (!PR.canTalk()) return;
     try { await get(); } catch (e) { return PR.toast(PR.t("無法載入講稿")); }
-    [PR.closeSticky, PR.hidePopover, PR.closeMenu].forEach((f) => f && f());
+    [PR.closeSticky, PR.hidePopover, PR.closeMenu, PR.stopSpeak, PR.hideLoupe].forEach((f) => f && f());
     return PR.openTalkPage(o);
   };
   const hash = () => { if (!/^#talk\b/.test(location.hash)) return false; history.replaceState(history.state, "", location.pathname + location.search); return true; };

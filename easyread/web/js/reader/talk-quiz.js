@@ -36,7 +36,10 @@
   const note = (m) => '<div class="tlk-nt"><i class="sc" style="--v:' + m.score + '"><b>' + m.score + "</b></i><div>" + (m.good ? '<p class="g">' + ic("check2") + esc(m.good) + "</p>" : "") + (m.miss ? '<p class="m">' + ic("alertc") + esc(m.miss) + "</p>" : "") + (m.fix && m.fix.length ? '<ul>' + m.fix.map((f) => "<li><s>" + esc(f.from) + "</s><b>" + esc(f.to) + "</b><em>" + esc(f.why) + "</em></li>").join("") + "</ul>" : "") + (m.better ? '<div class="be"><p' + lang() + ">" + (K.en() ? PR.talkMarks(m.better) : md(m.better)) + "</p>" + (m.better_z && K.S.zh ? '<p class="z">' + esc(m.better_z) + "</p>" : "") + "</div>" : "") + (m.next ? '<button type="button" class="nx" data-qz="follow">' + ic("next") + "<span" + lang() + ">" + esc(PR.talkPlain(m.next)) + "</span>" + (m.next_z && K.S.zh ? "<small>" + esc(m.next_z) + "</small>" : "") + "</button>" : "") + "</div></div>";
   const now = () => list()[st().i];
   const redraw = () => { if (box && box.isConnected && K.S && K.S.mode === "quiz") draw(box); };
-  const swap = () => { const w = box.querySelector(".tlk-qs2"); if (w) w.innerHTML = card(now()); };
+  const swap = () => {  // 只換這張卡；正在打的回答，游標留在原地
+    const w = box.querySelector(".tlk-qs2"), a = document.activeElement, at = w && a && w.contains(a) && a.tagName === "TEXTAREA" ? [a.selectionStart, a.selectionEnd] : null; if (!w || !now()) return; w.innerHTML = card(now());
+    const n = w.querySelector(".tlk-my textarea"); if (n && n.value) PR.autosize(n); if (at && n) { n.focus({ preventScroll: true }); n.setSelectionRange(at[0], at[1]); }
+  };
 
   function play() { const x = now(); if (x) K.sayList([{ t: x.q, en: K.en() }]); }
   function go(i, dir) {
@@ -48,34 +51,34 @@
     c.animate([{ transform: p + "none", opacity: 1, easing: "cubic-bezier(.35,0,.8,.55)" }, { transform: p + "translate3d(" + -dir * innerWidth * 0.62 + "px,-40px,110px) rotateY(" + dir * 36 + "deg) rotateZ(" + -dir * 12 + "deg)", opacity: 0.9, offset: 0.92 }, { transform: p + "translate3d(" + -dir * innerWidth * 0.68 + "px,-36px,110px) rotateY(" + dir * 40 + "deg) rotateZ(" + -dir * 14 + "deg)", opacity: 0 }], { duration: 440, fill: "forwards" }).finished.then(() => c.remove(), () => c.remove());
   }
   async function make(more) {
-    if (K.S.jobs.quiz) return; const S = K.S, x = K.cur(), s = st(), c = new AbortController(); S.jobs.quiz = c; if (!more) x.quiz = []; const n0 = list().length; redraw();
+    if (K.S.jobs.quiz) return; const S = K.S, x = K.cur(), s = st(), c = new AbortController(); let fresh = false; S.jobs.quiz = c; if (!more) x.quiz = []; const n0 = list().length; redraw();
     try {
       await K.flush();
       const d = await PR.aiJob(url + "/quiz", { id: x.id, n: more ? 5 : s.n, focus: s.focus, more: !!more, model: K.model() }, { signal: c.signal, on: (ev) => { if (!ev.q || K.S !== S) return; x.quiz = (x.quiz || []).concat(ev.q); if (x.quiz.length === 1 || !box.querySelector(".tlk-dt")) redraw(); else dots(); } });
-      x.quiz = d; if (more) s.i = n0;
+      x.quiz = d; fresh = !!more;
     } catch (e) { if (e.name !== "AbortError") PR.toast(esc(e.message)); }
-    delete S.jobs.quiz; if (K.S === S) { if (box.querySelector(".tlk-my textarea") && document.activeElement === box.querySelector(".tlk-my textarea")) dots(); else redraw(); }
+    delete S.jobs.quiz; if (K.S !== S || K.cur() !== x) return; const n = box.querySelector(".tlk-my textarea");
+    if (n && document.activeElement === n) return dots(); if (fresh) { s.i = n0; s.open = s.see = false; } redraw();  // 正在這一題打回答：不要換題
   }
   function dots() { const d = box.querySelector(".tlk-dt"), h = document.createElement("div"); if (!d) return; const keep = st(); h.innerHTML = list().map((x, i) => '<button type="button" data-qi="' + i + '" class="' + (i === keep.i ? "on" : "") + (x.mine ? " done" : "") + '"' + (x.mine ? ' style="--v:' + x.mine.score + '"' : "") + ">" + (i + 1) + "</button>").join("") + (K.S.jobs.quiz ? '<i class="orb busy"></i>' : ""); d.replaceChildren(...h.childNodes); const n = box.querySelector('[data-qz="next"]'); if (n) n.disabled = keep.i >= list().length - 1; }
   async function judge() {
-    const x = now(), s = st(), v = (box.querySelector(".tlk-my textarea").value || "").trim(); if (v.length < 2) return PR.toast(t("請先輸入回答")); if (K.S.jobs.judge) return;
+    const x = now(), s = st(), n = box.querySelector(".tlk-my textarea"), v = ((n && n.value) || "").trim(); if (!x || !n) return; if (v.length < 2) return PR.toast(t("請先輸入回答")); if (K.S.jobs.judge) return;
     const S = K.S, c = new AbortController(); s.text[x.id] = v; S.jobs.judge = c; swap();
-    try { const d = await PR.aiJob(url + "/judge", { id: K.cur().id, q: x.id, text: v, model: K.model() }, { signal: c.signal }); x.mine = d; if (d.score >= 85 && PR.burst) setTimeout(() => { const n = box.querySelector(".tlk-nt .sc"); if (n) PR.burst(n); }, 260); } catch (e) { if (e.name !== "AbortError") PR.toast(esc(e.message)); }
-    delete S.jobs.judge; if (K.S === S && S.mode === "quiz" && now() === x) { swap(); dots(); }
+    try { const d = await PR.aiJob(url + "/judge", { id: K.cur().id, q: x.id, text: v, model: K.model() }, { signal: c.signal }), y = list().find((z) => z.id === x.id) || x; x.mine = y.mine = d; if (d.score >= 85 && PR.burst) setTimeout(() => { const n = box.querySelector(".tlk-nt .sc"); if (n) PR.burst(n); }, 260); } catch (e) { if (e.name !== "AbortError") PR.toast(esc(e.message)); }
+    delete S.jobs.judge; if (K.S === S && S.mode === "quiz" && now() && now().id === x.id) { swap(); dots(); }
   }
   function toggle() { const s = st(); s.open = !s.open; if (s.open) s.see = true; swap(); const a = box.querySelector(".tlk-ans"); if (s.open && a) a.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" }); }
   const rect = (n) => { const r = n.getBoundingClientRect(); return { left: r.left + r.width / 2 - 100, top: r.top - 20, width: 200, height: 120 }; };
 
   K.quiz = {
-    draw,
+    draw, judge,
     key(e) {
       if (!list().length || e.metaKey || e.ctrlKey || e.altKey) return false;
       if (e.key === "ArrowRight") go(st().i + 1); else if (e.key === "ArrowLeft") go(st().i - 1); else if (e.key === " ") toggle(); else if (e.key.toLowerCase() === "p") play(); else return false;
       return true;
     },
   };
-  document.addEventListener("input", (e) => { if (box && box.contains(e.target) && e.target.matches(".tlk-my textarea")) { PR.autosize(e.target); st().text[now().id] = e.target.value; } });
-  document.addEventListener("keydown", (e) => { if (e.target.matches && e.target.matches(".tlk-my textarea") && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); judge(); } }, true);
+  document.addEventListener("input", (e) => { if (box && box.contains(e.target) && e.target.matches(".tlk-my textarea")) { PR.autosize(e.target); st().text[e.target.closest(".tlk-q").dataset.q] = e.target.value; } });
   document.addEventListener("click", (e) => {
     if (!box || !box.contains(e.target) || !K.S || K.S.mode !== "quiz") return;
     const c = (s) => e.target.closest(s), a = c("[data-qz]"), i = c("[data-qi]"), h = c("[data-qh]"), an = c("[data-qa]"), v = c("[data-qc] [data-v]"), p = c("[data-qp]"), s = st();
@@ -86,7 +89,7 @@
     if (p) { K.S.side = "page"; K.mode("script"); return K.side.page(+p.dataset.qp, null); }
     if (!a) return; const k = a.dataset.qz, x = now();
     if (k === "make") return make(); if (k === "more") return make(true);
-    if (k === "redo") return PR.confirm({ title: t("重新產生題目"), body: t("目前的題目與回答會被取代。"), ok: t("重新產生"), at: a }).then((ok) => { if (ok) { K.cur().quiz = []; s.i = 0; s.text = {}; draw(box); } });
+    if (k === "redo") return PR.confirm({ title: t("重新產生題目"), body: t("目前的題目與回答會被取代。"), ok: t("重新產生"), at: a }).then((ok) => { if (ok) { if (K.S.jobs.quiz) K.S.jobs.quiz.abort(); K.cur().quiz = []; s.i = 0; s.text = {}; draw(box); } });
     if (k === "prev") return go(s.i - 1); if (k === "next") return go(s.i + 1);
     if (k === "play") return play(); if (k === "see") { s.see = true; return swap(); } if (k === "open") return toggle(); if (k === "judge") return judge();
     const A = x.a.find((y) => y.k === s.tab) || x.a[0];

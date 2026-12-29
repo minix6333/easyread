@@ -419,8 +419,8 @@
     }
     if (!paperOf(url)) return;
     // #page=12、#find=詞：只是「這次開到哪裡」（全文搜尋的結果、筆記裡的出處），不是這個分頁的位址——不記在分頁上，
-    // 不然下次開 App 又被帶回那一頁，而不是接著上次讀到的地方。#b-…（段落）照舊記著
-    const hash = url.includes("#") ? url.slice(url.indexOf("#") + 1) : "", jump = /(^|&)(page|find)=/.test(hash);
+    // 不然下次開 App 又被帶回那一頁，而不是接著上次讀到的地方（#talk 也是：只有這次要打開講稿）。#b-…（段落）照舊記著
+    const hash = url.includes("#") ? url.slice(url.indexOf("#") + 1) : "", jump = /(^|&)(page|find)=|^talk$/.test(hash);
     const tab = beside ? addBeside(jump ? url.split("#")[0] : url, title) : M.open(st, jump ? url.split("#")[0] : url, title);
     if (!tab) return;
     const f = frames[tab.id];

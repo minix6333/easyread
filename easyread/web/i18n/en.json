@@ -3273,5 +3273,12 @@
  "更正與不同意見": "Correcting and disagreeing",
  "各類論文": "By paper type",
  "{t} 的講稿": "Script for {t}",
- "朗讀語音": "Voice"
+ "朗讀語音": "Voice",
+ "刪除這一段": "Delete section",
+ "在後面新增一段": "Add section after",
+ "已刪除這一段": "Section deleted",
+ "改寫這一段": "Rewrite section",
+ "朗讀這一段": "Read section aloud",
+ "未命名": "Untitled",
+ "這一段": "Section"
 }

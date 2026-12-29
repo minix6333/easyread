@@ -137,6 +137,19 @@ class Keep(Base):
         self.assertEqual((back[0]["id"], len(back[0]["parts"]), back[0]["words"][0]["w"]), (t["id"], 2, "ablation"))
         self.assertEqual(len(json.loads((self.ws.root / "talk.json").read_text(encoding="utf-8"))["talks"]), 1)
 
+    def test_long_lines_and_empty_titles_are_kept(self):
+        t = self.made()
+        long = " ".join(["word"] * 900)
+        t["parts"][0]["lines"][0].update(t=long, z="字" * 3000)
+        t["parts"][0]["next"]["t"] = long
+        t["parts"][1]["t"] = ""
+        t["parts"][1]["lines"] = [{"id": f"l{i:05d}", "t": f"Line {i}."} for i in range(130)]
+        got = talk.save(self.ws, {"id": t["id"], "base": t["updated"], "talk": {"parts": t["parts"]}})["talk"]
+        self.assertEqual((got["parts"][0]["lines"][0]["t"], len(got["parts"][0]["lines"][0]["z"]), got["parts"][0]["next"]["t"]), (long, 3000, long))
+        self.assertEqual((len(got["parts"]), len(got["parts"][1]["lines"])), (2, 130))
+        self.assertTrue(got["parts"][1]["t"])
+        self.assertEqual(len(talk.restore(self.ws, got)["talks"][0]["parts"][1]["lines"]), 130)
+
     def test_bad_input(self):
         t = self.made()
         out = talk.save(self.ws, {"id": t["id"], "talk": {"parts": [{"t": "段", "lines": [{"t": ""}, "no", {"t": "x", "src": "??", "page": -3, "fig": {"p": 1, "r": [.5, 0, .2, 1]}}], "pages": "x", "sec": "abc"}]}})["talk"]["parts"][0]
@@ -216,10 +229,12 @@ class Talk(Base):
         self.assertEqual("".join(x["t"] for x in self.sent if "t" in x), row["a"])
         cur = talk.get(self.ws, t["id"])
         self.assertEqual((cur["chat"][0]["q"], cur["updated"]), ("怎麼接？", t["updated"]))  # 討論不算改講稿：頁面手上那份還能存
+        self.reply("[2-1] Look at Figure 2 first.")  # 沒照格式、直接寫代號：那張卡也要找得到是哪一句
+        self.assertEqual(self.run_(talk.ask, id=t["id"], q="直接改")["map"], {"2-1": t["parts"][1]["lines"][0]["id"]})
         self.reply("好")
         self.run_(talk.ask, id=t["id"], q="再來")
         self.assertIn("怎麼接？", self.asked[-1])
-        self.assertEqual(len(talk.forget(self.ws, {"id": t["id"], "msg": row["id"]})["talk"]["chat"]), 1)
+        self.assertEqual(len(talk.forget(self.ws, {"id": t["id"], "msg": row["id"]})["talk"]["chat"]), 2)
 
     def test_quiz_and_judge(self):
         t = self.made()
@@ -234,6 +249,8 @@ class Talk(Base):
         self.reply(pieces(rows[:1]))
         self.assertEqual(len(self.run_(talk.quiz, id=t["id"], more=True)), 3)  # 再出幾題：接在後面
         self.assertIn("已經問過", self.asked[-1])
+        self.reply(['{"q": "What about a 7" screen?", "short": "It ', 'works."}'])  # 只有一題，而且引號壞了：照樣收
+        self.assertEqual(self.run_(talk.quiz, id=t["id"])[0]["q"], 'What about a 7" screen?')
 
     def test_word(self):
         self.reply('{"w": "ablation", "ipa": "/əˈbleɪʃən/", "say": "a-BLAY-shun", "zh": "消融", "ex": "The ablation shows it.", "ex_zh": "消融顯示。", "note": ""}')
@@ -254,6 +271,31 @@ class Pure(unittest.TestCase):
 
     def test_length(self):
         self.assertEqual(talk.speak_len("這一塊是 MLP。"), 6)
+
+    def test_one_broken_quote_does_not_lose_the_rest(self):
+        rows = ['{"say": "One.", "zh": "一"}', '{"say": "It runs on a 13" laptop.", "zh": "在 13 吋筆電上跑", "page": 4}', '{"say": "Two.", "zh": "二"}', '{"say": "They call it the "best" one, $\\frac{a}{b}$.", "zh": "他們叫它"最好的""}', '{"say": "Three."}', '{"say": "The last 7" one."}']
+        got = [o for o, _ in talk.objects("\n".join(rows), last=True)]
+        self.assertEqual([o["say"] for o in got], ["One.", 'It runs on a 13" laptop.', "Two.", 'They call it the "best" one, $\\frac{a}{b}$.', "Three.", 'The last 7" one.'])
+        self.assertEqual((got[1]["zh"], got[1]["page"], got[3]["zh"]), ("在 13 吋筆電上跑", 4, '他們叫它"最好的"'))
+        text, at, seen = "\n".join(rows), 0, []  # 一小片一小片送來也一樣
+        for n in range(1, len(text) + 1):
+            for o, end in talk.objects(text[:n], at):
+                at = end
+                seen.append(o["say"])
+        seen += [o["say"] for o, _ in talk.objects(text, at, last=True)]
+        self.assertEqual(seen, [o["say"] for o in got])
+        nested = json.dumps([{"a": {"b": [{"c": 1}]}}, {"d": "x\ny"}], indent=2)  # 縮排排開的照樣讀
+        self.assertEqual([o for o, _ in talk.objects(nested, last=True)], [{"a": {"b": [{"c": 1}]}}, {"d": "x\ny"}])
+        self.assertEqual(list(talk.objects('{"say": "cut in the mid', last=True)), [])
+
+    def test_figure_numbers(self):
+        self.assertEqual([talk.number(x) for x in ("Figure 2", "Fig. 2", "圖 2", "圖2", "Table A.1", "表 3", "Figure 2(a)", "", "Algorithm 1", None)], ["f2", "f2", "f2", "f2", "ta.1", "t3", "f2", "", "", ""])
+        figs = [{"page": n, "rect": [0, 0, 1, 1], "label": f"Figure {n}"} for n in range(1, 8)] + [{"page": 9, "rect": [0, 0, 1, 1], "label": "Table A.1"}]
+        b = talk.Builder({"lang": "en", "parts": [], "words": []}, figs, 9, lambda s: s)
+        self.assertEqual([(b.figure(v) or {}).get("page") for v in ("B", "b", "(B)", "B: Figure 2", "Figure 2", "圖 6", "Table A.1", "Z", "", None, "Figure 99")], [2, 2, 2, 2, 2, 6, 9, None, None, None, None])
+        self.assertEqual(b._say("Look at Figure B and Table A.1.", 99), "Look at Figure 2 and Table A.1.")
+        b.figs = figs + [{"page": 8, "rect": [0, 0, 1, 1], "label": "Figure C"}]
+        self.assertEqual(b._say("Look at Figure C.", 99), "Look at Figure C.")
 
 
 if __name__ == "__main__":

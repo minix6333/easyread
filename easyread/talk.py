@@ -24,7 +24,8 @@ from .store import Workspace, now_iso
 
 KINDS = tuple(P.OUTLINES)
 SRC = ("paper", "authors", "me")
-LINE = 1200          # 一句最多幾個字（一到三句話）
+LINE = 4000          # 模型寫的一句最多幾個字（平常一到三句話）
+MINE = 20000         # 讀者自己打的：不截斷（貼一整段進來也要留著）
 KEEP_CHAT = 40       # 討論留幾則
 KEEP_FIXES = 60
 
@@ -68,14 +69,14 @@ def _fig(v) -> dict | None:
     return {"p": _int(v.get("p"), 1, 99999, 1), "r": r, "l": _s(v.get("l"), 40)} if r[2] > r[0] and r[3] > r[1] else None
 
 
-def line(d, en: bool, total: int = 99999) -> dict | None:
-    """一句（頁面存回來的、模型寫的都從這裡過）。"""
-    t = _s(d.get("t"), LINE) if isinstance(d, dict) else ""
+def line(d, en: bool, total: int = 99999, cap: int = LINE) -> dict | None:
+    """一句（頁面存回來的、模型寫的都從這裡過；頁面存回來的 cap 給 MINE）。"""
+    t = _s(d.get("t"), cap) if isinstance(d, dict) else ""
     if not t:
         return None
     out = {"id": _id(d.get("id"), "l"), "t": t, "src": d.get("src") if d.get("src") in SRC else "paper"}
-    if en and _s(d.get("z"), LINE):
-        out["z"] = _s(d["z"], LINE)
+    if en and _s(d.get("z"), cap):
+        out["z"] = _s(d["z"], cap)
     p = _int(d.get("page"), 0, 99999)
     if 1 <= p <= total:
         out["page"] = p
@@ -87,19 +88,20 @@ def line(d, en: bool, total: int = 99999) -> dict | None:
     return out
 
 
-def part(d, en: bool, total: int = 99999) -> dict | None:
-    if not isinstance(d, dict) or not _s(d.get("t"), 80):
+def part(d, en: bool, total: int = 99999, mine: bool = False) -> dict | None:
+    """一段。mine：讀者手上存回來的——不截斷，段名清空了也留著裡面的句子。"""
+    if not isinstance(d, dict) or not (_s(d.get("t"), 80) or (mine and d.get("lines"))):
         return None
-    nx = d.get("next") if isinstance(d.get("next"), dict) else {}
-    out = {"id": _id(d.get("id"), "p"), "t": _s(d["t"], 80), "ask": _s(d.get("ask"), 80), "sec": _int(d.get("sec"), 5, 3600, 60), "pages": _pages(d.get("pages"), total),
+    nx, name, cap = d.get("next") if isinstance(d.get("next"), dict) else {}, 300 if mine else 80, MINE if mine else 400
+    out = {"id": _id(d.get("id"), "p"), "t": _s(d.get("t"), name) or tr("未命名"), "ask": _s(d.get("ask"), 80), "sec": _int(d.get("sec"), 5, 3600, 60), "pages": _pages(d.get("pages"), total),
            "cue": [_s(x, 40) for x in (d.get("cue") if isinstance(d.get("cue"), list) else []) if _s(x, 40)][:6],
-           "lines": [x for x in (line(y, en, total) for y in (d.get("lines") if isinstance(d.get("lines"), list) else [])[:80]) if x]}
-    if en and _s(d.get("z"), 60):
-        out["z"] = _s(d["z"], 60)
+           "lines": [x for x in (line(y, en, total, MINE if mine else LINE) for y in (d.get("lines") if isinstance(d.get("lines"), list) else [])[:400]) if x]}
+    if en and _s(d.get("z"), name):
+        out["z"] = _s(d["z"], name)
     if d.get("cut"):
         out["cut"] = True
-    if _s(nx.get("t"), 400):
-        out["next"] = {"t": _s(nx["t"], 400), **({"z": _s(nx["z"], 400)} if en and _s(nx.get("z"), 400) else {})}
+    if _s(nx.get("t"), cap):
+        out["next"] = {"t": _s(nx["t"], cap), **({"z": _s(nx["z"], cap)} if en and _s(nx.get("z"), cap) else {})}
     return out
 
 
@@ -159,7 +161,7 @@ def save(ws: Workspace, body: dict) -> dict:
             clash.update(t)
             return
         en = t.get("lang") == "en"
-        parts = [x for x in (part(y, en) for y in (got.get("parts") if isinstance(got.get("parts"), list) else [])[:40]) if x]
+        parts = [x for x in (part(y, en, mine=True) for y in (got.get("parts") if isinstance(got.get("parts"), list) else [])[:80]) if x]
         if parts:
             t["parts"] = parts
         for k in FIELDS:
@@ -186,7 +188,7 @@ def delete(ws: Workspace, tid: str) -> dict:
 
 def restore(ws: Workspace, t: dict) -> dict:
     en, tid = t.get("lang") == "en", _id(t.get("id"), "t")
-    parts = [x for x in (part(y, en) for y in (t.get("parts") if isinstance(t.get("parts"), list) else [])[:40]) if x]
+    parts = [x for x in (part(y, en, mine=True) for y in (t.get("parts") if isinstance(t.get("parts"), list) else [])[:80]) if x]
     if not parts:
         raise ValueError(tr("找不到這份講稿"))
     keep = {k: t[k] for k in ("chat", "quiz", "fixes", "checked") if isinstance(t.get(k), (list, dict))}
@@ -240,11 +242,38 @@ def code_of(t: dict) -> tuple[str, dict, dict]:
     return "\n".join(rows).strip(), ids, {v: k for k, v in ids.items()}
 
 
-def objects(text: str, at: int = 0):
-    """從 at 往後，一個一個完整的 {…}：一行一個、包在陣列裡、縮排排開的都收。給 (物件, 結束的位置)。"""
+def loose(s: str) -> dict | None:
+    """一行壞掉的 JSON（句子裡的引號沒有跳脫，像 a 13" laptop）：照鍵的位置切開，還是讀得出來。"""
+    s = s.strip().rstrip(",").strip()
+    keys = list(re.finditer(r'(?:^\{|,)\s*"(\w+)"\s*:\s*', s)) if s[:1] == "{" and s[-1:] == "}" else []
+    if not keys or keys[0].start():
+        return None
+    out = {}
+    for m, after in zip(keys, [*keys[1:], None]):
+        v = s[m.end():after.start() if after else -1].strip()
+        if len(v) > 1 and v[0] == v[-1] == '"':
+            v = '"' + re.sub(r'(?<!\\)"', r'\\"', v[1:-1]) + '"'
+        got = aijson.first('{"v":' + v + "}", "{")  # 反斜線（TeX）也在那裡補
+        if isinstance(got, dict) and "v" in got:
+            out[m[1]] = got["v"]
+    return out or None
+
+
+def objects(text: str, at: int = 0, last: bool = False):
+    """從 at 往後，一個一個完整的 {…}：一行一個、包在陣列裡、縮排排開的都收。給 (物件, 結束的位置)。
+    句子裡有沒跳脫的引號時，引號會配錯、後面的整份都收不到：字串裡換行、下一行又是一個新的 {" 開頭，就是上一行壞了，救那一行再從這裡重來。
+    last：全部寫完了——最後一行壞掉的也救一次。"""
+    if last:
+        text += '\n{"'
     depth, start, quote, skip = 0, -1, False, False
     for i in range(at, len(text)):
         c = text[i]
+        if c == "\n" and quote and re.match(r'\s*,?\s*\{\s*"', text[i:i + 40]):
+            got = loose(text[start:i])
+            depth, quote, skip = 0, False, False
+            if got:
+                yield got, i
+            continue
         if skip:
             skip = False
         elif c == "\\":
@@ -261,7 +290,8 @@ def objects(text: str, at: int = 0):
             depth -= 1
             if depth == 0:
                 got = aijson.first(text[start:i + 1], "{")
-                if isinstance(got, dict):
+                got = got if isinstance(got, dict) else loose(text[start:i + 1])
+                if got:
                     yield got, i + 1
 
 
@@ -298,6 +328,12 @@ def make_prompt(d: Doc, body: dict, figs: list[dict], budget: int = 62000) -> st
     return d.local(head + P.ARRANGE + "\n【時間分配】\n" + shape + "\n" + (P.EN if en else P.ZH) + fmt) + d.local(list_) + d.local(P.TEXT) + d.body(budget)  # i18n-ok 提示詞
 
 
+def number(label) -> str:
+    """圖表的編號，比對用：Figure 2、Fig. 2、圖 2 都是 f2；Table A.1 是 ta.1。看不出來回空的。"""
+    m = re.match(r"\s*(fig(?:ure)?s?\b\.?|圖|tab(?:le)?s?\b\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)*|[A-Za-z]\b)", str(label or ""), re.I)  # i18n-ok 比對用
+    return ("f" if m[1][0] in "fF圖" else "t") + m[2].lower() if m else ""  # i18n-ok 比對用
+
+
 class Builder:
     """把模型一行一個送來的東西疊成一份講稿；每疊一個就回一個要送給頁面的事件。"""
 
@@ -309,10 +345,12 @@ class Builder:
 
     def _say(self, v, n: int) -> str:
         s = _s(v, n) if self.en else self._zh(v, n)
-        return re.sub(r"(?:\b(?:Figure|Table)\s|[圖表])([A-Z])(?![A-Za-z0-9])", self._label, s)  # 把代號當成編號念出來了：換成論文上的編號（i18n-ok）
+        return re.sub(r"(?:\b(?:Figure|Table)\s|[圖表])([A-Z])(?![A-Za-z0-9]|\.\d)", self._label, s)  # 把代號當成編號念出來了：換成論文上的編號；附錄的 Table A.1 不是代號（i18n-ok）
 
     def _label(self, m) -> str:
         k = ord(m[1]) - 65
+        if any(number(g.get("label")) == number(m[0]) for g in self.figs):  # 論文真的有 Figure A
+            return m[0]
         name = (self.figs[k].get("label") if k < len(self.figs) else "") or ""
         return " " + name + " " if name and not self.en else name or m[0]
 
@@ -353,9 +391,18 @@ class Builder:
             return {"line": x, "in": p["id"]}
         return None
 
+    def figure(self, v) -> dict | None:
+        """模型指的是哪一張圖：平常是代號（A、B…），有時候寫成論文上的編號（Figure 2）。"""
+        s = _s(v, 40)
+        m = re.match(r"[\[(]?([A-Za-z])(?![A-Za-z0-9]|\.\d)", s)
+        if m:
+            k = ord(m[1].upper()) - 65
+            return self.figs[k] if k < len(self.figs) else None
+        want = number(s)
+        return next((g for g in self.figs if want and number(g.get("label")) == want), None)
+
     def line(self, o: dict) -> dict | None:
-        k = ord(str(o.get("fig") or " ").strip()[:1].upper() or " ") - 65
-        g = self.figs[k] if 0 <= k < len(self.figs) else None
+        g = self.figure(o.get("fig"))
         return line({"t": self._say(o.get("say"), LINE), "z": self._zh(o.get("zh"), LINE), "src": o.get("src"), "page": o.get("page") or (g or {}).get("page"), "tip": self._zh(o.get("tip"), 120),
                      "fig": {"p": g["page"], "r": g["rect"], "l": g.get("label") or ""} if g else None}, self.en, self.total)
 
@@ -399,6 +446,10 @@ def make(ws: Workspace, body: dict, cancel, send) -> None:
                         began = True
                         send({"step": "write"})
                     send(ev)
+        for o, _end in objects(raw, at, last=True):
+            ev = b.take(o)
+            if ev:
+                send(ev)
     except engines.EngineError as e:  # 寫到一半斷線：已經寫好的那幾段先留著
         if len(talk["parts"]) < 2:
             raise
@@ -450,14 +501,14 @@ def check(ws: Workspace, body: dict, cancel, send) -> None:
     if cancel.is_set():
         return
     fixes = []
-    for o, _end in objects(raw):
-        n, s = _int(o.get("n"), 0, 99999), _s(o.get("t"), LINE)
+    for o, _end in objects(raw, last=True):
+        n, s = _int(o.get("n"), 0, 99999), _s(o.get("t"), MINE)
         if not 1 <= n <= len(back) or not s:
             continue
         lid, was = back[n - 1]
         s = s if en else d.fix(s)
         if plain(s) != plain(was):
-            fixes.append({"id": lid, "was": was, "t": s, "z": d.fix(_s(o.get("zh"), LINE)) if en else "", "why": d.fix(_s(o.get("why"), 160)), "kind": "fact" if o.get("kind") == "fact" else "en" if en else "zh"})
+            fixes.append({"id": lid, "was": was, "t": s, "z": d.fix(_s(o.get("zh"), MINE)) if en else "", "why": d.fix(_s(o.get("why"), 160)), "kind": "fact" if o.get("kind") == "fact" else "en" if en else "zh"})
     if only:  # 讀者自己改的句子：只回建議，要不要用由他決定
         send({"done": True, "data": {"fixes": fixes}})
         return
@@ -498,7 +549,7 @@ def edit(ws: Workspace, body: dict, cancel, send) -> None:
     if cancel.is_set():
         return
     b, out = Builder({"lang": t["lang"], "parts": [], "words": []}, [], len(docmap.page_texts(ws)), d.fix), []
-    for o, _end in objects(raw):
+    for o, _end in objects(raw, last=True):
         x = b.line(o) if "say" in o else None
         if x:
             out.append(x)
@@ -536,7 +587,7 @@ def ask(ws: Workspace, body: dict, cancel, send) -> None:
         if cancel.is_set():
             return
         raise ValueError(tr("AI 沒有回答"))
-    row = {"id": _new("m"), "q": q, "a": out if en else d.fix(out), "at": now_iso(), "map": {k: v for k, v in ids.items() if "@" in out and k in out}, "model": m.get("label") or ""}
+    row = {"id": _new("m"), "q": q, "a": out if en else d.fix(out), "at": now_iso(), "map": {k: v for k, v in ids.items() if re.search(rf"(?<!\d){k}(?!\d)", out)}, "model": m.get("label") or ""}
 
     def fn(cur):
         cur["chat"] = ((cur.get("chat") or []) + [row])[-KEEP_CHAT:]
@@ -577,6 +628,15 @@ def quiz(ws: Workspace, body: dict, cancel, send) -> None:
     ecfg, m = aistream.engine(body.get("model"), "low")
     send({"step": "write", "model": m.get("label") or chat_models.label(m)})
     raw, at, out, total = "", 0, [], len(docmap.page_texts(ws))
+
+    def take(o):
+        q, a = _s(o.get("q"), 600), _answers(o, en, d.fix)
+        if not q or not a:
+            return
+        p = _int(o.get("page"), 0, 99999)
+        x = {"id": _new("q"), "q": plain(q) if en else d.fix(q), "kind": o.get("kind") if o.get("kind") in P.ASKING else "", "why": d.fix(_s(o.get("why"), 80)), "a": a, **({"z": d.fix(_s(o.get("q_zh"), 600))} if en else {}), **({"page": p} if 1 <= p <= total else {})}
+        out.append(x)
+        send({"q": x})
     for piece in chat.stream(ecfg, prompt, ws.root, cancel, live={"tools": "", "system": d.local(P.SYSTEM)}):
         if cancel.is_set():
             return
@@ -585,13 +645,11 @@ def quiz(ws: Workspace, body: dict, cancel, send) -> None:
             continue
         for o, end in objects(raw, at):
             at = end
-            q, a = _s(o.get("q"), 600), _answers(o, en, d.fix)
-            if not q or not a:
-                continue
-            p = _int(o.get("page"), 0, 99999)
-            x = {"id": _new("q"), "q": plain(q) if en else d.fix(q), "kind": o.get("kind") if o.get("kind") in P.ASKING else "", "why": d.fix(_s(o.get("why"), 80)), "a": a, **({"z": d.fix(_s(o.get("q_zh"), 600))} if en else {}), **({"page": p} if 1 <= p <= total else {})}
-            out.append(x)
-            send({"q": x})
+            take(o)
+    for o, _end in objects(raw, at, last=True):
+        take(o)
+    if cancel.is_set():
+        return
     if not out:
         raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
 

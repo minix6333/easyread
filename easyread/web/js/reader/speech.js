@@ -67,7 +67,8 @@
     return voices().filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => rank(a) - rank(b));
   }
   PR.voiceFor = (lang) => voiceOf(lang);
-  PR.voicesOf = (lang) => options(lang);
+  const nice = (lang) => { const o = options(lang), good = o.filter((v) => !SILLY.test(v.name)); return good.length ? good : o; };  // 選單裡不列那些搞怪的聲音（Bad News、Bubbles…）
+  PR.voicesOf = nice;
   PR.setVoice = (lang, uri) => { st[lang] = uri; save(); };
   const voiceOf = (lang) => { const o = options(lang); return o.find((v) => v.voiceURI === st[lang]) || o[0] || null; };
 
@@ -204,7 +205,7 @@
     if (k === "prev" || k === "next") return next(k === "next" ? 1 : -1);
     if (k === "rate") return PR.menu(b, [0.75, 1, 1.15, 1.3, 1.5, 1.75, 2].map((r) => ({ label: r + "×", checked: st.rate === r, fn: () => { st.rate = r; save(); say(); } })));
     if (k === "voice") {
-      const s = list[i], lang = langOf(s ? s.text : ""), now = voiceOf(lang), opts = options(lang).filter((v, n) => n < 14 || v === now);
+      const s = list[i], lang = langOf(s ? s.text : ""), now = voiceOf(lang), opts = nice(lang).filter((v, n) => n < 14 || v === now);
       return PR.menu(b, [{ head: lang === "zh" ? PR.t("中文的聲音") : PR.t("英文的聲音") }].concat(opts.length ? opts.map((v) => ({ label: v.name.replace(/\s*\(.*?\)\s*$/, "") + (GOOD.test(v.name) ? " ✦" : ""), checked: v === now, fn: () => { st[lang] = v.voiceURI; save(); say(); } })) : [{ label: PR.t("系統裡沒有這個語言的聲音"), disabled: true }]));
     }
   }, true);

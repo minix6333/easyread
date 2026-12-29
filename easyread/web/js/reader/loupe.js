@@ -46,7 +46,7 @@
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && el) { e.preventDefault(); e.stopImmediatePropagation(); return PR.hideLoupe(); }
     if (e.key !== "Alt") { clearTimeout(wait); if (el && !lock) PR.hideLoupe(); return; }  // ⌥ 加別的鍵：是快捷鍵，不是要放大
-    if (e.repeat || held || !pdf()) return;
+    if (e.repeat || held || !pdf() || body.classList.contains("talk-on")) return;
     held = true; if (/Win/.test(navigator.platform)) e.preventDefault();  // 不要跳到選單列
     clearTimeout(wait); wait = setTimeout(show, 230);
   }, true);

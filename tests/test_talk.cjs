@@ -52,6 +52,35 @@ test("三方合併：兩邊改不同的句子都留著，同一句以自己的�
   m = copy(); t = copy(); m.reverse(); m[1].lines[1].t = "I edited this"; t[0].lines.splice(1, 1); assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p2:Three.", "p1:One.|I edited this"]);
   assert.deepEqual(PR.talkMerge(b, copy(), copy()), b);
 });
+test("三方合併：段落也能增減", () => {
+  const copy = () => JSON.parse(JSON.stringify(parts())), T = (p) => p.map((x) => x.id + ":" + x.lines.map((l) => l.t).join("|")), np = (id, t) => ({ id, t: "N", lines: [{ id: id + "l", t }] });
+  let b = copy(), m = copy(), t = copy(); m.splice(1, 0, np("mine", "m")); t.push(np("theirs", "t")); assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p1:One.|Two.", "mine:m", "p2:Three.", "theirs:t"]);
+  m = copy(); t = copy(); m.splice(1, 1); t[1].lines[0].t = "fixed there"; assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p1:One.|Two."], "我刪掉的段落不會被別處的校對帶回來");
+  m = copy(); t = copy(); t.splice(1, 1); assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p1:One.|Two."], "別處刪掉、我沒動過的跟著刪");
+  m = copy(); t = copy(); t.splice(1, 1); m[1].lines[0].t = "I edited"; assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p1:One.|Two.", "p2:I edited"], "別處刪掉、我剛改過的留著");
+  m = copy(); t = copy(); m[0].lines[1].t = "I edited"; t[0].lines.splice(1, 1); assert.deepEqual(T(PR.talkMerge(b, m, t)), ["p1:One.|I edited", "p2:Three."], "順序沒動過也一樣");
+});
+test("三方合併：隨便改兩千次，沒有重複、沒有弄丟", () => {
+  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; }; let n = 0;
+  const change = (ps) => { for (let k = rnd(5); k >= 0; k--) { const p = ps[rnd(ps.length)], j = rnd(p.lines.length + 1), what = rnd(7); n++; if (what < 2 && p.lines[j]) p.lines[j].t = "edit" + n; else if (what === 2 && p.lines[j]) p.lines.splice(j, 1); else if (what < 5) p.lines.splice(j, 0, { id: "x" + n, t: "new" + n }); else if (what === 5) ps.push(ps.splice(rnd(ps.length), 1)[0]); else if (rnd(2)) ps.splice(rnd(ps.length + 1), 0, { id: "q" + n, t: "P" + n, lines: [{ id: "ql" + n, t: "new" + n }] }); else if (ps.length > 2) ps.splice(rnd(ps.length), 1); } return ps; };
+  const L = (ps) => new Map(ps.flatMap((p) => p.lines.map((x) => [x.id, x.t])));
+  for (let r = 0; r < 2000; r++) {
+    const base = Array.from({ length: 4 }, (_, i) => ({ id: "p" + i, t: "T" + i, lines: Array.from({ length: 3 }, (_, j) => ({ id: "l" + i + j, t: "o" + i + j })) })), J = () => JSON.parse(JSON.stringify(base)), m = change(J()), t = change(J()), o = PR.talkMerge(base, m, t), B = L(base), M = L(m), O = L(o), Tt = L(t);
+    assert.equal(o.flatMap((p) => p.lines).length, O.size, "句子重複"); assert.equal(new Set(o.map((p) => p.id)).size, o.length, "段落重複");
+    for (const [id, x] of M) if (x !== B.get(id)) assert.equal(O.get(id), x, "自己改的、自己加的不見了");
+    for (const [id, x] of Tt) if (!B.has(id) && m.some((p) => t.find((y) => y.lines.some((z) => z.id === id)).id === p.id)) assert.equal(O.get(id), x, "別處加的不見了");
+    for (const id of B.keys()) if (!M.has(id)) assert.ok(!O.has(id), "自己刪掉的又回來了");
+    assert.deepEqual(PR.talkMerge(base, base, t), t, "自己沒動：就是別處的"); assert.deepEqual(L(PR.talkMerge(base, m, base)), M, "別處沒動：就是自己的"); assert.deepEqual(L(PR.talkMerge(base, m, m)), M);
+  }
+});
+test("改了幾個字：別的地方的停頓和重讀還在", () => {
+  const w = "So **this part** / is where the **new thing** is. / Look at **Figure 2**.";
+  assert.equal(PR.talkKeep(w, "So this part is where the new idea is. Look at Figure 2."), "So **this part** / is where the new idea is. / Look at **Figure 2**.");
+  assert.equal(PR.talkKeep(w, "So this part is really where the new thing is. Look at Figure 2."), "So **this part** / is really where the **new thing** is. / Look at **Figure 2**.");
+  assert.equal(PR.talkKeep(w, "So this small part is where the new thing is. Look at Figure 2."), "So **this small part** / is where the **new thing** is. / Look at **Figure 2**.");
+  assert.equal(PR.talkKeep(w, PR.talkPlain(w)), w); assert.equal(PR.talkKeep(w, "All new."), "All new."); assert.equal(PR.talkKeep("", "All new."), "All new."); assert.equal(PR.talkKeep("**a** and **b**, / then", "a or b, then"), "**a** or **b**, / then");
+  for (const s of PR.TALK_EN.flatMap((g) => g[1].map((x) => x[0]))) { const ws = s.split(" ").map((x, i) => (i % 5 === 2 ? "**" + x + "**" : x) + (i % 7 === 3 ? " /" : "")).join(" "), k = ws.split(" ").length >> 1; assert.equal(PR.talkPlain(PR.talkKeep(ws, s)), PR.talkPlain(s)); const cut = PR.talkPlain(ws).split(" ").filter((_, i) => i !== k).join(" "), out = PR.talkKeep(ws, cut); assert.equal(PR.talkPlain(out), PR.talkPlain(cut)); assert.equal((out.match(/\*\*/g) || []).length % 2, 0, out); }
+});
 test("存成筆記", () => {
   const md = PR.talkMd({ lang: "en", one: "一句話", parts: parts(), words: [{ w: "a|b", ipa: "/x/", say: "X", z: "甲" }] }, { id: "abc", words: "發音", head: ["字", "音標", "念法", "意思"] });
   assert.match(md, /^> 一句話\n\n## 1\. A\n\n\*1:00\*\n\nOne\. \[p\.3\]\(\/read\/abc#page=3\)\n\n> 一\n\nTwo\.\n\n→ Next\./);
@@ -75,11 +104,38 @@ test("英文常見錯誤抓得到，也給得出改法", () => {
   assert.equal(PR.talkLint("How to solve this problem?")[0].to, "");
   assert.equal(PR.talkLint(Array.from({ length: 30 }, (_, i) => "w" + i).join(" ") + ".")[0].n, 30);
 });
+const FIXED = {
+  "They discuss about the results.": "They discuss the results.", "I will introduce about the method.": "I will introduce the method.", "They emphasized about the speed.": "They emphasized the speed.",
+  "Although it's slow, but it works.": "Although it's slow, it works.", "Because the data is small, so they add noise.": "Because the data is small, they add noise.",
+  "In the Figure 3, we see two peaks.": "In Figure 3, we see two peaks.", "The Table 2 shows the result.": "Table 2 shows the result.", "Look at the Table 2.": "Look at Table 2.",
+  "This is a research on memory.": "This is a study on memory.", "Recent researches show this.": "Recent studies show this.", "Researches show that it works.": "Studies show that it works.",
+  "Let me explain it in details.": "Let me explain it in detail.", "It is lack of data.": "It lacks data.", "They are lack of data.": "They lack data.", "It was lack of data.": "It lacked data.", "There is lack of data.": "There is a lack of data.",
+  "The reason is because it's small.": "The reason is that it's small.", "From this figure, we can see that A is better.": "This figure shows that A is better.", "Let's see Figure 3.": "Let's look at Figure 3.", "Let me to explain this.": "Let me explain this.",
+  "Compare with the baseline, it's faster.": "Compared with the baseline, it's faster.", "It is consist of three parts.": "It consists of three parts.", "They are consist of two parts.": "They consist of two parts.", "It was consisted of three parts.": "It consisted of three parts.",
+  "It is depend on the size.": "It depends on the size.", "It's depend on the size.": "It depends on the size.", "The loss is base on this idea.": "The loss is based on this idea.",
+  "It is divided to three parts.": "It is divided into three parts.", "They divide it to two parts.": "They divide it into two parts.", "They divided the image to 16 patches.": "They divided the image into 16 patches.",
+  "It's similar with the last one.": "It's similar to the last one.", "It's different with ours.": "It's different from ours.", "It's superior than the baseline.": "It's superior to the baseline.", "It outperforms than BERT.": "It outperforms BERT.",
+  "That's the reason of this drop.": "That's the reason for this drop.", "The model was trained by ImageNet.": "The model was trained on ImageNet.", "It's trained in the dataset.": "It's trained on the dataset.", "They apply it on images.": "They apply it to images.",
+  "The answer is in page 6.": "The answer is on page 6.", "In page 6, they explain it.": "On page 6, they explain it.", "It's in the slide.": "It's on the slide.", "The curve is in the left.": "The curve is on the left.",
+  "By this way, it's faster.": "In this way, it's faster.", "In the other hand, it's slow.": "On the other hand, it's slow.", "They run in the same time.": "They run at the same time.", "The steps are as following: first, crop.": "The steps are as follows: first, crop.", "There are a lots of images.": "There are a lot of images.",
+  "At last, they test it.": "Finally, they test it.", "It can be able to run.": "It can run.", "It's more faster than BERT.": "It's faster than BERT.", "It uses less parameters.": "It uses fewer parameters.", "It uses much less parameters.": "It uses far fewer parameters.",
+  "This is one of the main reason.": "This is one of the main reasons.", "One of the limitation is speed.": "One of the limitations is speed.", "The speed is faster.": "The speed is higher.", "The speed is slower.": "The speed is lower.", "The cost is cheaper.": "The cost is lower.",
+  "We propose a new loss.": "They propose a new loss.", "We proposed a new loss.": "They proposed a new loss.", "Our method is simple.": "Their method is simple.",
+  "The experiment proves this.": "The experiment shows this.", "The experiments prove this.": "The experiments show this.", "Experiments proved this.": "Experiments showed this.", "Why they use two networks?": "Why do they use two networks?", "Why the authors freeze it?": "Why do the authors freeze it?",
+  "The model takes a image.": "The model takes an image.", "It's a in-context method.": "It's an in-context method.", "This is an new idea.": "This is a new idea.", "This is the the main idea.": "This is the main idea.",
+};
+const GOOD = ["It takes an hour to train an MLP.", "They use a one-shot setting and a unit test.", "This is a user study.", "They compare it with BERT.", "Because the dataset is small, they add noise.", "The panel in the left column shows this.", "They say that that part is new.",
+  "What the authors mention about memory is short.", "Nothing is mentioned about the cost.", "Although it's small, it works well on photos, but not on text.", "It fails because the data is small, so they add more.", "Because it's slow, so far nobody uses it.", "The Figure 3 results are clear.", "This is a research question.", "It's a research paper.",
+  "The two methods differ in details.", "They put the steps in the right order.", "You can read it in the right way.", "This is in the same time range.", "They run it on top of BERT.", "They applied the model on a GPU.", "It's similar with respect to size.", "The solution of the equation is short.", "They make it to reduce the cost.",
+  "There have been many attempts.", "There has been a lot of work on this.", "They use more smaller patches to see details.", "It lacks labels.", "One of the model parameters is fixed.", "One of the reasons is speed.", "An mlp and an rnn are used.", "It's an lstm.", "In panel a is the input, and in b is the output.", "It's a European dataset.", "It's a one-time cost.",
+  "It is very very small.", "They had had this problem before.", "Why is it faster?", "Why do they need two networks?", "How do they solve it?", "The next steps are as follows.", "It takes a lot of memory.", "It's less noisy.", "The more layers, the better.", "It's an honest mistake.", "She uses an SVM.", "It is an unusual case.", "This is a uniform prior.", "Let me explain.", "The results are based on this.", "This works on page 6.", "They depend on it."];
+test("英文檢查：改出來的每一句都對", () => {
+  for (const [s, want] of Object.entries(FIXED)) { const r = PR.talkLint(s).filter((x) => x.to); assert.equal(r.length, 1, s + " → " + JSON.stringify(PR.talkLint(s))); assert.equal(s.slice(0, r[0].at) + r[0].to + s.slice(r[0].at + r[0].len), want); assert.deepEqual(PR.talkLint(want), [], want); }
+  for (const s of ["Why it works?", "Why they can do this?", "How to solve this problem?", "On the contrary, BERT is large.", "Here has a problem.", "There have three parts.", "This so-called attention is simple.", "These evidences are weak."]) { const r = PR.talkLint(s); assert.equal(r.length, 1, s + JSON.stringify(r)); assert.equal(r[0].to, "", s); }
+});
 test("正確的句子不會被冤枉", () => {
-  const good = PR.TALK_EN.flatMap((g) => g[1].map((x) => x[0]));
-  const bad = good.map((s) => [s, PR.talkLint(s)]).filter((x) => x[1].length);
+  const bad = PR.TALK_EN.flatMap((g) => g[1].map((x) => x[0])).concat(GOOD).map((s) => [s, PR.talkLint(s)]).filter((x) => x[1].length);
   assert.deepEqual(bad, []);
-  for (const s of ["It takes an hour to train an MLP.", "They use a one-shot setting and a unit test.", "This is a user study.", "They compare it with BERT.", "Because the dataset is small, they add noise.", "The panel in the left column shows this.", "They say that that part is new.", "The speed is higher, and it's based on a UNet."]) assert.deepEqual(PR.talkLint(s), [], s);
 });
 test("資料：分類、欄位都齊", () => {
   assert.equal(PR.TALK_EN.flatMap((g) => g[1]).length, 137);
