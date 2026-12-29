@@ -112,7 +112,7 @@
   let load = null, slow = 0;
   function loader() {
     if (load) return load;
-    load = PR.el("div", { id: "xtload" }, '<div class="xl"><svg class="xl-r" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100"/></svg><i class="xt-mark"></i><b></b><small></small></div>');
+    load = PR.el("div", { id: "xtload" }, '<div class="xt-ld"><svg class="xt-lr" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100"/></svg><i class="xt-mark"></i><b></b><small></small></div>');
     body.append(load);
     requestAnimationFrame(() => load && load.classList.add("open"));
     return load;
@@ -139,9 +139,9 @@
   function fail(code, status, url) {
     done();
     const w = WHY[code] || WHY.open, h = host(url || "");
-    const card = PR.el("div", { class: "xt-fail" }, '<div class="xf"><span class="xf-ic">' + PR.icon(PR.hasIcon(w[0]) ? w[0] : "alertc") + "</span><h2>" + w[1] + (status ? " <em>" + status + "</em>" : "") + "</h2><p>" + (w[2] || (h ? PR.esc(h) : "")) + "</p>" +
-      (code === "password" ? '<form class="xf-pw"><input class="input" type="password" autocomplete="off" placeholder="' + t("密碼") + '"><button class="btn primary">' + t("打開") + "</button></form>" : "") +
-      '<div class="xf-a"><button class="btn' + (code === "password" ? "" : " primary") + '" data-xf="native">' + t("用瀏覽器打開") + '</button><button class="btn" data-xf="retry">' + t("再試一次") + '</button><button class="btn" data-xf="shelf">' + t("瀏覽紀錄") + "</button></div></div>");
+    const card = PR.el("div", { class: "xt-fail" }, '<div class="xt-bx"><span class="xt-bi">' + PR.icon(PR.hasIcon(w[0]) ? w[0] : "alertc") + "</span><h2>" + w[1] + (status ? " <em>" + status + "</em>" : "") + "</h2><p>" + (w[2] || (h ? PR.esc(h) : "")) + "</p>" +
+      (code === "password" ? '<form class="xt-bp"><input class="input" type="password" autocomplete="off" placeholder="' + t("密碼") + '"><button class="btn primary">' + t("打開") + "</button></form>" : "") +
+      '<div class="xt-ba"><button class="btn' + (code === "password" ? "" : " primary") + '" data-xf="native">' + t("用瀏覽器打開") + '</button><button class="btn" data-xf="retry">' + t("再試一次") + '</button><button class="btn" data-xf="shelf">' + t("瀏覽紀錄") + "</button></div></div>");
     $("#paper").replaceChildren();
     body.append(card);
     body.classList.add("xt-failed");
@@ -204,6 +204,6 @@
   document.addEventListener("keydown", (e) => {  // 只有程式才有的快捷鍵：不要按了沒反應
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) return;
     const a = PR.keyAction && PR.keyAction(e.key.toLowerCase());
-    if (["layout", "pages", "mode", "gist", "en", "edit", "redo", "copy"].includes(a)) { e.stopImmediatePropagation(); }
+    if (["layout", "pages", "mode", "gist", "en", "edit", "redo"].includes(a)) { e.stopImmediatePropagation(); }
   }, true);
 })(window.PR);

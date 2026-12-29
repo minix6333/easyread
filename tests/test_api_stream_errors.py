@@ -36,7 +36,7 @@ class APIStreamErrorsTest(unittest.TestCase):
 
     def test_chat_terminal_errors_and_unexpected_eof(self):
         first = {"choices": [{"delta": {"content": "部分回答"}}]}
-        for end, message in [({"choices": [{"finish_reason": "length"}]}, "截断"),
+        for end, message in [({"choices": [{"finish_reason": "length"}]}, "超過長度上限"),
                              ({"choices": [{"finish_reason": "content_filter"}]}, "过滤"),
                              ({"error": {"message": "quota exceeded"}}, "quota exceeded"),
                              (None, "提前结束")]:
@@ -47,7 +47,7 @@ class APIStreamErrorsTest(unittest.TestCase):
 
     def test_responses_terminal_errors_and_unexpected_eof(self):
         first = {"type": "response.output_text.delta", "delta": "部分回答"}
-        for end, message in [({"type": "response.incomplete", "response": {"incomplete_details": {"reason": "max_output_tokens"}}}, "截断"),
+        for end, message in [({"type": "response.incomplete", "response": {"incomplete_details": {"reason": "max_output_tokens"}}}, "超過長度上限"),
                              ({"type": "response.incomplete", "response": {"incomplete_details": {"reason": "content_filter"}}}, "未完成"),
                              ({"type": "response.failed", "response": {"error": {"message": "upstream failed"}}}, "upstream failed"),
                              ({"type": "error", "message": "bad request"}, "bad request"),

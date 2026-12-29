@@ -90,7 +90,7 @@ test("return restores category, query, sort and the visible paper through the re
   assert.ok(p.location.search.includes("library="));
   const r = page(p.location.href, p.storage);
   r.PR.libraryNav.readerBack("p6");
-  assert.equal(r.node("#backBtn").title, "返回“分类”");
+  assert.equal(r.node("#backBtn").title, "返回「分类」");
   const returned = page("http://127.0.0.1:8765" + r.node("#backBtn").href, p.storage).library(papers());
   await returned.boot();
   assert.equal(returned.PR.lib.tag, "分类");
@@ -110,7 +110,7 @@ test("opening from details or the sidebar preserves normal links and records the
     for (const fn of p.listeners.get("capture:" + event)) fn({ target });
     assert.ok(link.href.startsWith("/read/p4?library="));
     const r = page("http://127.0.0.1:8765" + link.href, p.storage);
-    r.PR.libraryNav.readerBack("p4"); assert.equal(r.node("#backBtn").title, "返回“分类”");
+    r.PR.libraryNav.readerBack("p4"); assert.equal(r.node("#backBtn").title, "返回「分类」");
   }
 });
 
@@ -130,8 +130,8 @@ test("new reading tabs retain separate sources through shared storage, and a fre
   const second = p.location.href;
   const a = page(first, p.storage), b = page(second, p.storage);
   a.PR.libraryNav.readerBack("p1"); b.PR.libraryNav.readerBack("p2");
-  assert.equal(a.node("#backBtn").title, "返回“分类”");
-  assert.equal(b.node("#backBtn").title, "返回“未读”");
+  assert.equal(a.node("#backBtn").title, "返回「分类」");
+  assert.equal(b.node("#backBtn").title, "返回「未读」");
   const home = page("http://127.0.0.1:8765/", p.storage).library(papers()); await home.boot();
   assert.equal(home.PR.lib.view, "all"); assert.equal(home.PR.lib.tag, null); assert.equal(home.PR.lib.selected, null);
 });

@@ -217,14 +217,6 @@
         for (const x of S.paper.blocks) { if (x.type === "heading") h = x; if (x.id === b.id) break; }
         PR.toast(h ? PR.t("上次读到「{sec}」", { sec: (h.num ? h.num + " " : "") + PR.plain(PR.textFor(h.id)) }) : PR.t("上次读到第 {page} 页", { page: b.page }),
           { label: PR.t("繼續閱讀"), fn: () => PR.jumpTo("b-" + b.id, { noBack: true }) }, 8000);
-      } else if (!PR.ls.get("easyread-hint-seen", false)) {
-        PR.ls.set("easyread-hint-seen", true);
-        const touch = matchMedia("(pointer: coarse)").matches;  // 手机上没有右键和键盘
-        const tip = S.demo ? PR.t("線上示範版本")
-          : pdfFirst ? PR.t("選取文字後可畫線、新增筆記或詢問 AI")
-          : touch ? PR.t("點選段落顯示操作列；長按選取文字可畫線與新增筆記。")
-          : PR.t("點選段落顯示操作列，右鍵開啟選單；選取文字可畫線與新增筆記。") + (PR.keysOn ? PR.t("<kbd>=</kbd> <kbd>-</kbd> 調整字體大小") : "");
-        setTimeout(() => PR.toast(tip, null, 9000), 800);
       }
     }
   }

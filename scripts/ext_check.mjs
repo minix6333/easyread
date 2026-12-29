@@ -92,9 +92,9 @@ check("在原本的分頁裡：網址不變", (await page.ev("location.href")) =
 check("目錄從 PDF 認出來", (await page.inner("fetch('/api/p/'+PR.pid+'/links').then(r=>r.json()).then(d=>(d.toc||[]).length)")) >= 0);
 await J("/api/p/" + pid + "/delete", {}).catch(() => {});  // 上次測到一半留下來的
 const spot = (n) => page.inner(`(()=>{const e=[...document.querySelectorAll('.pv-text span')].filter(x=>x.textContent.length>40)[${n}],r=e.getBoundingClientRect(),f=window.frameElement.getBoundingClientRect();return{x:f.left+r.left,y:f.top+r.top+r.height/2,w:r.width}})()`);
-const mark = async (n) => { const r = await spot(n); await page.drag(r.x + 3, r.y, r.x + r.w * 0.8, r.y); await page.inner("document.querySelector('#selbar [data-s=highlight]').click()"); await sleep(500); };
-await mark(1);
-check("沒開 FOLI 也能畫線", (await page.inner("fetch('/api/p/'+PR.pid+'/part/reader').then(r=>r.json()).then(d=>Object.values(d.data.notes).filter(n=>!n.deleted).length)")) === 1);
+const mark = async (n) => { const r = await spot(n); await page.drag(r.x + 3, r.y, r.x + r.w * 0.8, r.y); await page.until("document.querySelector('#selbar').classList.contains('open')", 3000); await page.inner("document.querySelector('#selbar [data-s=highlight]').click()"); await sleep(300); };
+await mark(1); let kept = 0; for (let i = 0; i < 12 && kept !== 1; i++) { await sleep(200); kept = await page.inner("fetch('/api/p/'+PR.pid+'/part/reader').then(r=>r.json()).then(d=>Object.values(d.data.notes).filter(n=>!n.deleted).length)"); }
+check("沒開 FOLI 也能畫線", kept === 1, kept);
 await page.inner("PR.toggleChat(true)"); await sleep(600); check("AI 面板說要打開 FOLI", await page.inner("!!document.querySelector('.xt-need')")); await page.inner("PR.toggleChat(false)");
 await page.inner("document.querySelector('#xtAdd').click()"); await sleep(900);
 check("先記著，等 FOLI 打開", await page.inner("document.querySelector('#xtAdd').classList.contains('pending')"), await page.inner("document.querySelector('#xtAdd').className"));

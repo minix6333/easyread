@@ -226,7 +226,7 @@ print(json.dumps({"errors": errors, "times": times, "status": location.status, "
     def test_mismatch_is_not_accepted(self):
         paper(self.src, "paper001")
         with patch("easyread.cloudlib.shutil.copy2", side_effect=lambda s, d: Path(d).write_bytes(b"bad")):
-            with self.assertRaisesRegex(ValueError, "核对失败"):
+            with self.assertRaisesRegex(ValueError, "複製驗證失敗"):
                 self.migrate()
         self.assertEqual(config.load()["library_dir"], str(self.src))
 

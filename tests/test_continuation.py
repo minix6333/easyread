@@ -320,7 +320,7 @@ class ContinuationPageTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertEqual([b["id"] for b in self.ws.load("paper")["blocks"]], ["p1-1", "p2-1"])
         log = (self.ws.root / "job.log").read_text(encoding="utf-8")
-        self.assertIn("再译一次", log)
+        self.assertIn("確認非上一段的續文後重新翻譯", log)
 
 
 if __name__ == "__main__":
