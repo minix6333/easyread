@@ -1,5 +1,5 @@
 /* 把筆記放映成投影片（更多選單、⌘⇧P）：每一頁、每個大標題（# ##）、每條分隔線都是新的一張；放不下會自己縮小。
-   → 空白鍵 下一步、← 上一步、S 一塊一塊出來、B 全黑、O 一覽、Esc 離開；滑鼠移到最下面有控制列。
+   → 空白鍵 下一步、← 上一步、S 一塊一塊出來、B 全黑、O 一覽、N 講稿（標題是「講稿」的收合框，不會出現在投影片上）、Esc 離開；滑鼠移到最下面有控制列。
    PR.slidesFrom(md, 標題) → [{title, md}] 是純函式（tests/test_slides.cjs）。 */
 (function (PR) {
   "use strict";
@@ -7,11 +7,12 @@
     const out = title ? [{ cover: true, title, md: "" }] : [];
     PR.pagesSplit(md).forEach((p, i, all) => {
       let cur = [], solid = false;
-      const flush = () => { if (cur.length) out.push({ md: PR.blocksSerialize(cur) }); cur = []; solid = false; };
+      let say = ""; const flush = () => { if (cur.length) out.push(Object.assign({ md: PR.blocksSerialize(cur) }, say ? { say } : {})); cur = []; solid = false; say = ""; };
       if (all.length > 1 && p.title) cur.push({ type: "heading", level: 1, text: p.title });
       for (const b of PR.blocksParse(p.md)) {
         if (b.type === "divider") { flush(); continue; }
         if (b.type === "auto") continue;
+        const sp = b.type === "callout" && b.kind === "toggle" && /^(?:講稿|讲稿|speaker notes)\s*(?:\n([\s\S]*))?$/i.exec(b.text || ""); if (sp) { say = (say ? say + "\n" : "") + (sp[1] || "").trim(); continue; }  // i18n-ok 比對
         if (b.type === "heading" && b.level < 3 && solid) flush();  // 大標題後面緊接著副標題：同一張
         cur.push(b);
         if (b.type !== "heading") solid = true;
@@ -25,7 +26,7 @@
   PR.presentNote = function (from) {
     const n = PR.note.st.note, S = PR.slidesFrom(PR.notePages.value(), n.title || t("未命名筆記"));
     if (S.length < 2) return PR.toast(t("沒有可放映的內容"));
-    const box = PR.el("div", { class: "sl", role: "dialog", "aria-label": t("放映"), tabindex: "-1" }, '<div class="sl-stage"></div><div class="sl-bar"><button type="button" data-s="prev">' + ic("back") + '</button><span class="sl-n"></span><button type="button" data-s="next">' + ic("next") + '</button><i class="sl-p"><i></i></i><time>0:00</time><button type="button" data-s="step" title="' + t("逐段顯示（S）") + '">' + ic("listplus") + '</button><button type="button" data-s="over" title="' + t("一覽（O）") + '">' + ic("grid") + '</button><button type="button" data-s="x" title="' + t("離開（Esc）") + '">' + ic("x") + "</button></div>");
+    const box = PR.el("div", { class: "sl", role: "dialog", "aria-label": t("放映"), tabindex: "-1" }, '<div class="sl-stage"></div><div class="sl-bar"><button type="button" data-s="prev">' + ic("back") + '</button><span class="sl-n"></span><button type="button" data-s="next">' + ic("next") + '</button><i class="sl-p"><i></i></i><time>0:00</time><button type="button" data-s="step" title="' + t("逐段顯示（S）") + '">' + ic("listplus") + '</button><button type="button" data-s="say" hidden title="' + t("講稿（N）") + '">' + ic("notepen") + '</button><button type="button" data-s="over" title="' + t("一覽（O）") + '">' + ic("grid") + '</button><button type="button" data-s="x" title="' + t("離開（Esc）") + '">' + ic("x") + "</button></div>");
     document.body.append(box);
     const stage = box.querySelector(".sl-stage"), t0 = Date.now(), W = 1180, H = 664;
     let i = 0, step = false, shown = 0, over = false, idle = 0;
@@ -57,7 +58,7 @@
       if (old) { old.classList.add("out"); if (calm || !dir) old.remove(); else old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(" + -dir * 60 + "px) scale(.985)" }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => old.remove(); }
       if (!calm) { if (dir) el.animate([{ opacity: 0, transform: "translateX(" + dir * 70 + "px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,1,.3,1)" }); if (!step) blocks(el).slice(0, 14).forEach((b, k) => b.animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: 60 + k * 45, fill: "backwards", easing: "cubic-bezier(.22,1,.3,1)" })); }
       shown = step ? (dir < 0 ? 1e4 : 1) : 1e4; reveal(el);
-      box.querySelector(".sl-n").textContent = i + 1 + " / " + S.length; box.querySelector(".sl-p i").style.width = (i + 1) / S.length * 100 + "%";
+      sayNow(); box.querySelector(".sl-n").textContent = i + 1 + " / " + S.length; box.querySelector(".sl-p i").style.width = (i + 1) / S.length * 100 + "%";
     }
     const reveal = (el, pop) => blocks(el).forEach((b, k) => { const on = k < shown; if (on && b.classList.contains("sl-h") && pop) b.animate([{ opacity: 0, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], { duration: 340, easing: "cubic-bezier(.22,1,.3,1)" }); b.classList.toggle("sl-h", !on); });
     const go = (d) => { const el = stage.querySelector(".sl-s:not(.out)"); if (d > 0 && step && shown < blocks(el).length) { shown++; return reveal(el, true); } const j = i + d; if (j < 0 || j >= S.length) { box.classList.remove("nudge"); void box.offsetWidth; box.classList.add("nudge"); return; } i = j; paint(d); };
@@ -70,10 +71,13 @@
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key; e.preventDefault(); e.stopImmediatePropagation();
       if (k === "Escape") { if (over) return overview(false); if (box.classList.contains("black")) return box.classList.remove("black"); return close(); }
-      if (k === "ArrowRight" || k === "ArrowDown" || k === " " || k === "PageDown" || k === "Enter") go(1); else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") go(-1); else if (k === "Home") { i = 0; paint(-1); } else if (k === "End") { i = S.length - 1; paint(1); } else if (/^[bB.]$/.test(k)) box.classList.toggle("black"); else if (/^[oO]$/.test(k)) overview(!over); else if (/^[sS]$/.test(k)) toggleStep();
+      if (k === "ArrowRight" || k === "ArrowDown" || k === " " || k === "PageDown" || k === "Enter") go(1); else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") go(-1); else if (k === "Home") { i = 0; paint(-1); } else if (k === "End") { i = S.length - 1; paint(1); } else if (/^[bB.]$/.test(k)) box.classList.toggle("black"); else if (/^[oO]$/.test(k)) overview(!over); else if (/^[sS]$/.test(k)) toggleStep(); else if (/^[nN]$/.test(k)) toggleSay();
     };
+    /* 講稿：底下一條，只有自己看得到的時候開（投影到大螢幕時按 N 收起來） */
+    let saying = false; const sayNow = () => { const b = box.querySelector('[data-s="say"]'), has = S.some((x) => x.say); b.hidden = !has; b.classList.toggle("on", saying); let e = box.querySelector(".sl-say"); if (!saying) { if (e) e.remove(); return; } if (!e) { e = PR.el("div", { class: "sl-say" }); box.append(e); } e.innerHTML = PR.md(S[i].say || ""); e.hidden = !S[i].say; };
+    const toggleSay = () => { if (!S.some((x) => x.say)) return; saying = !saying; sayNow(); };
     const toggleStep = () => { step = !step; box.querySelector('[data-s="step"]').classList.toggle("on", step); shown = step ? 1 : 1e4; reveal(stage.querySelector(".sl-s:not(.out)")); };
-    box.addEventListener("click", (e) => { const b = e.target.closest("[data-s]"), c = e.target.closest(".sl-oc"); if (c) { const k = +c.dataset.k, d = Math.sign(k - i); overview(false); i = k; return paint(d); } if (b) { const k = b.dataset.s; if (k === "prev") go(-1); else if (k === "next") go(1); else if (k === "x") close(); else if (k === "over") overview(!over); else if (k === "step") toggleStep(); return; } if (!over && !e.target.closest(".fc, a, .sl-bar")) go(e.clientX < innerWidth * 0.28 ? -1 : 1); });
+    box.addEventListener("click", (e) => { const b = e.target.closest("[data-s]"), c = e.target.closest(".sl-oc"); if (c) { const k = +c.dataset.k, d = Math.sign(k - i); overview(false); i = k; return paint(d); } if (b) { const k = b.dataset.s; if (k === "prev") go(-1); else if (k === "next") go(1); else if (k === "say") toggleSay(); else if (k === "x") close(); else if (k === "over") overview(!over); else if (k === "step") toggleStep(); return; } if (!over && !e.target.closest(".fc, a, .sl-bar")) go(e.clientX < innerWidth * 0.28 ? -1 : 1); });
     box.addEventListener("mousemove", () => { box.classList.add("live"); clearTimeout(idle); idle = setTimeout(() => box.classList.remove("live"), 2200); });
     let wh = 0; box.addEventListener("wheel", (e) => { if (over || e.target.closest(".tall .sl-in")) return; if (Date.now() - wh < 420 || Math.abs(e.deltaY) < 12) return; wh = Date.now(); go(e.deltaY > 0 ? 1 : -1); }, { passive: true });
     const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); box.querySelector("time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 1000);

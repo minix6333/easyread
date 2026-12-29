@@ -1,0 +1,28 @@
+/* 文獻地圖（js/library/atlas.js）：封面浮在一塊一塊的顏色上，拖著看、縮放 */
+.list.v-map { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; background: none; box-shadow: none; border-radius: 0; }
+.am { position: relative; flex: none; height: calc(100vh - var(--am-top, 92px)); min-height: 380px; overflow: hidden; outline: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
+.am.drag { cursor: grabbing; }
+.am > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.am-w { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.am-n { position: absolute; width: 0; height: 0; color: inherit; text-decoration: none; outline: 0; cursor: default; transition: opacity .22s; }
+.am-n i { position: absolute; left: -28px; top: -38px; width: 56px; height: 74px; rotate: var(--r); border-radius: 4px; background: #fff center top / cover; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), 0 1px 1px rgba(0, 0, 0, .12), 0 9px 16px -7px rgba(0, 0, 0, .55); transition: scale .34s var(--spring, cubic-bezier(.3, 1.4, .5, 1)), rotate .34s var(--spring, ease-out), box-shadow .25s; }
+.am-n.w i { left: -38px; top: -22px; width: 76px; height: 45px; }
+.am-n i u { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 4px 4px; overflow: hidden; background: rgba(0, 0, 0, .14); }
+.am-n i u::after { content: ""; position: absolute; inset: 0; transform-origin: 0 50%; scale: var(--p) 1; background: var(--accent-fill, var(--accent)); }
+.am-n b { position: absolute; left: -54px; top: 41px; width: 108px; font: 560 11px/1.32 var(--ui); text-align: center; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; transition: opacity .2s; }
+.am-n.w b { top: 28px; }
+.am.far .am-n b { opacity: 0; }
+.am-n:hover i, .am-n.held i, .am-n:focus-visible i { scale: 1.22; rotate: 0deg; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), 0 18px 28px -10px rgba(0, 0, 0, .7); }
+.am-n:hover, .am-n.held { z-index: 3; } .am-n:hover b { opacity: 1; }
+.am-n.on i { box-shadow: 0 0 0 2.5px var(--accent), 0 12px 22px -8px rgba(0, 0, 0, .6); }
+.am.lit .am-n:not(.lit) { opacity: .22; } .am.lit .am-n.lit i { scale: 1.1; rotate: 0deg; } .am.lit .am-n.lit:hover i, .am.lit .am-n.held i { scale: 1.26; } .am.lit .am-n.lit b { opacity: 1; }
+.am-n.off { opacity: .12 !important; pointer-events: none; }
+.am-g { position: absolute; translate: -50% -50%; padding: 5px 12px; border: 0; border-radius: 12px; background: none; font: 720 21px/1.2 var(--ui); letter-spacing: -.018em; white-space: nowrap; color: oklch(.46 .13 var(--h)); cursor: default; transition: opacity .22s, background .15s; }
+[data-theme="dark"] .am-g { color: oklch(.86 .09 var(--h)); }
+.am-g:hover { background: oklch(.62 .15 var(--h) / .16); } .am.far .am-g { scale: calc(.74 / var(--k, 1)); } .am.lit .am-g { opacity: .3; }
+.am.drag .am-w2 { display: none; }
+.am-w2 { position: absolute; translate: -50% -50%; scale: calc(1 / max(.9, var(--k, 1))); padding: 0 6px; border-radius: 6px; font: 600 9.5px/1.6 var(--ui); white-space: nowrap; color: var(--on-accent, #fff); background: var(--accent-fill, var(--accent)); pointer-events: none; animation: am-in .24s ease-out; }
+@keyframes am-in { from { opacity: 0; scale: .8; } }
+.am-z { position: absolute; right: 22px; bottom: 22px; display: flex; gap: 2px; padding: 4px; border-radius: 15px; background: var(--pop, var(--sheet)); box-shadow: 0 0 0 .5px var(--rule-2), 0 14px 30px -14px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); }
+.am-z button { display: grid; place-items: center; width: 36px; height: 34px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); } .am-z button:hover { background: var(--row-hover); color: var(--ink); } .am-z svg.i { width: 19px; height: 19px; }
+@media (prefers-reduced-motion: reduce) { .am-n i { transition: none; } .am-w2 { animation: none; } }

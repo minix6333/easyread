@@ -15,9 +15,9 @@
   PR.runAction = function (id) {
     // PDF 優先、譯文收著：沒有「當前段」，N 寫這一頁的筆記、Q 問 AI、J/K 翻頁；改譯文之類的不適用
     if (PR.pdfMain && PR.pdfMain() && !(PR.articleOpen && PR.articleOpen())) {
-      const p = { note: () => (PR.noteHere ? PR.noteHere() : PR.focusPageNote()), question: () => PR.toggleChat(true), next: () => PR.pageStep(1), prev: () => PR.pageStep(-1), mode: () => PR.toggleStar && PR.toggleStar(), copy: () => PR.toggleCircle && PR.toggleCircle() }[id];  // B：文章是單語／雙語，PDF 是書籤
+      const p = { note: () => (PR.noteHere ? PR.noteHere() : PR.focusPageNote()), question: () => PR.toggleChat(true), next: () => PR.pageStep(1), prev: () => PR.pageStep(-1), mode: () => PR.toggleStar && PR.toggleStar(), copy: () => PR.toggleCircle && PR.toggleCircle(), en: () => PR.toggleRelated && PR.toggleRelated() }[id];  // B：文章是單語／雙語，PDF 是書籤
       if (p) { p(); return true; }
-      if (["en", "edit", "redo", "page", "mode"].includes(id)) return false;
+      if (["edit", "redo", "page", "mode"].includes(id)) return false;
     }
     const g = {
       mode: () => PR.setPref("mode", PR.prefs.mode === "bi" ? "zh" : "bi"),

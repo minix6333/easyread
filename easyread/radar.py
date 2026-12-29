@@ -30,7 +30,7 @@ we you they also more most other both each all any some new novel propose propos
 performance state art however while where when how what why across without within towards toward through achieve achieves existing recent different various first two three one large high low better
 significantly github https code available project page effective efficient demonstrate experiments extensive outperforms improve improves improved provide address problem problems framework learning deep neural network networks analysis overview study survey toward
 during training-time machine computational overhead cost costs process computer artificial intelligence time number set real world end key early multiple single small order same both even still often well main full general complex simple specific important
-authors university department figure table section preprint appendix""".split())
+authors university department figure table section preprint appendix powerpoint presentation microsoft word slides lecture chapter homework assignment midterm final exam solution solutions note notes copy draft untitled""".split())
 SAY = (
     "用{lang}摘要這篇論文，讀者是同領域的研究生。分成四段，每段前以粗體標示：**研究問題**、**方法**、**結果**、**適用與限制**；"  # i18n-ok 提示詞
     "每段一到兩句，專有名詞保留英文。只根據摘要，摘要未提及的內容不要推測。" + aistream.STYLE + "\n\n標題：{t}\n摘要：{s}"  # i18n-ok 提示詞

@@ -75,5 +75,29 @@ class Gallery(unittest.TestCase):
         self.assertEqual(len(gallery._merge([[0, 0, .1, .1], [.105, 0, .2, .1], [.5, .5, .6, .6]], .01)), 2)
 
 
+
+class Tables(unittest.TestCase):
+    """有框線的表：範圍從題注到最後一條橫線；內文提到「Table 1 illustrates…」不算題注（gallery._find_page）。"""
+
+    @staticmethod
+    def line(t, y, x0=.1, x1=.9):
+        return {"t": t, "x0": x0, "x1": x1, "y0": y, "y1": y + .014}
+
+    def test_ruled_table(self):
+        lines = [self.line("Table 1 illustrates the evolution.", .1), self.line("Table 1: Evolution of models", .2, .3, .7)] + [self.line(f"row {i}", .235 + i * .02) for i in range(6)] + [self.line("This evolution shows rapid progress.", .38), self.line("More text follows here.", .4)]
+        rules = [[.1, y, .9, y + .001] for y in (.225, .25, .36)]
+        got = gallery._find_page(2, lines, [], [], "", rules)
+        self.assertEqual([g["label"] for g in got], ["Table 1"])
+        self.assertAlmostEqual(got[0]["rect"][3], .369, places=2)
+        self.assertAlmostEqual(got[0]["rect"][1], .192, places=2)
+
+    def test_stops_at_the_next_caption(self):
+        lines = [self.line("Table 8: A", .1, .3, .7)] + [self.line(f"r{i}", .13 + i * .02) for i in range(3)] + [self.line("Table 9: B", .2, .3, .7)] + [self.line(f"s{i}", .23 + i * .02) for i in range(3)]
+        rules = [[.1, y, .9, y + .001] for y in (.12, .14, .19, .22, .24, .3)]
+        got = {g["label"]: g["rect"] for g in gallery._find_page(1, lines, [], [], "", rules)}
+        self.assertLess(got["Table 8"][3], .205)
+        self.assertGreater(got["Table 9"][1], .185)
+
+
 if __name__ == "__main__":
     unittest.main()

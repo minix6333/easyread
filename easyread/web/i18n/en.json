@@ -3218,5 +3218,14 @@
  "縮小字體": "Smaller text",
  "翻譯時可先閱讀": "Read while translating",
  "字體大小": "Text size",
- "重新翻譯": "Retranslate"
+ "重新翻譯": "Retranslate",
+ "地圖": "Map",
+ "縮小": "Zoom out",
+ "相關段落": "Related passages",
+ "沒有相關段落": "No related passages",
+ "擷取圖表": "Extracting figures",
+ "無法產生簡報：{msg}": "Could not create slides: {msg}",
+ "產生大綱": "Writing outline",
+ "產生簡報": "Create slides",
+ "講稿（N）": "Speaker notes (N)"
 }

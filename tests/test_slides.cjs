@@ -14,3 +14,7 @@ test("好幾頁的筆記：頁名是那一張的標題；空的頁不出現", ()
   const s = S("<!-- page: 緒論 -->\n\n背景\n\n<!-- page:  -->\n\n<!-- page: 方法 -->\n\n## 架構\n\n圖", "");
   assert.deepEqual(s.map((x) => x.md), ["# 緒論\n\n背景", "# 方法\n\n## 架構\n\n圖"]);
 });
+test("講稿的收合框不放在投影片上，另外收著", () => {
+  const s = S("<!-- page: 甲 -->\n\n- 一\n\n> [!toggle] 講稿\n> 說明第一點。\n\n<!-- page: 乙 -->\n\n二\n\n> [!toggle] 補充\n> 這個留著", "");
+  assert.equal(s[0].md, "# 甲\n\n- 一"); assert.equal(s[0].say, "說明第一點。"); assert.ok(/補充/.test(s[1].md)); assert.equal(s[1].say, undefined);
+});

@@ -73,7 +73,7 @@ class Library:
         abstract = next((b.get("zh") or b.get("en") for b in paper.get("blocks", []) if b.get("role") == "abstract"), "") or meta.get("abstract_en", "")
         return {
             "id": ws.id,
-            "title_zh": meta.get("title_zh", ""), "title_en": meta.get("title_en", ""), "short_zh": meta.get("short_zh", ""), "target": meta.get("target", ""),
+            "title_zh": meta.get("title_zh", ""), "title_en": nice_title(meta.get("title_en", ""), meta.get("source", "")), "short_zh": meta.get("short_zh", ""), "target": meta.get("target", ""),
             "kind": meta.get("kind", ""),
             "authors": meta.get("authors", ""), "affiliation": meta.get("affiliation", ""),
             "year": meta.get("year") or _year(meta.get("date", "")), "date": meta.get("date", ""),
@@ -115,7 +115,8 @@ class Library:
         base_meta = {"title_zh": "", "title_en": "", "authors": "", "source": filename, "source_sha256": digest, "pdf": "source.pdf"}
         base_meta.update(meta or {})
         if not base_meta.get("title_en"):
-            base_meta["title_en"] = _pdf_title(ws.root / "source.pdf") or Path(filename).stem
+            pdf = ws.root / "source.pdf"
+            base_meta["title_en"] = nice_title(_pdf_title(pdf)) or nice_title(filename) or _page_title(pdf) or Path(filename).stem
         write_json_atomic(ws.paper_path, {
             "schema": SCHEMA, "meta": base_meta,
             "translation": {"scope": "未开始", "done_pages": [], "note": ""},  # i18n-ok 存进 paper.json
@@ -159,6 +160,50 @@ class Library:
 def _year(date: str) -> str:
     m = re.search(r"(19|20)\d{2}", date or "")
     return m.group(0) if m else ""
+
+
+_JUNK_TITLE = re.compile(r"^(?:(?:microsoft )?powerpoint(?: (?:presentation|簡報|演示文稿))?|(?:microsoft )?word(?: document)?|presentation\d*|slides?|document\d*|untitled.*|無標題.*|title|標題|new|temp|download|file|paper|pdf|\d+|\W*)$", re.I)  # i18n-ok 比對
+_MAKER = re.compile(r"^\s*microsoft (?:powerpoint|word|excel)\s*-\s*", re.I)
+_TAIL = re.compile(r"(?:\.(?:pdf|pptx?|docx?|key|dvi|tex|odp|odt))+$|\s*-\s*(?:copy|複製|副本)$|\s*\(\d+\)$", re.I)  # i18n-ok 比對
+
+
+def nice_title(title: str, filename: str = "") -> str:
+    """PDF 裡寫的標題常常是「PowerPoint 簡報」「Microsoft PowerPoint - L8.ppt」：前後多的拿掉，整個沒有意義就用檔名。"""
+    def trim(s: str) -> str:
+        s = _MAKER.sub("", " ".join(str(s or "").split()))
+        for _ in range(3):
+            s = _TAIL.sub("", s).strip()
+        return s
+    t = trim(title)
+    if t and not _JUNK_TITLE.match(t):
+        return t
+    return (trim(Path(filename).name.replace("_", " ")) or t) if filename else ""
+
+
+def _page_title(path: Path) -> str:
+    """第一頁最大的那行字：投影片、講義的標題多半就是它。"""
+    try:
+        import pypdfium2 as pdfium
+        doc = pdfium.PdfDocument(str(path))
+        tp = doc[0].get_textpage()
+        n = min(tp.count_chars(), 1500)
+        text, runs = tp.get_text_range(0, n), []
+        for i, ch in enumerate(text[:n]):
+            size = round(pdfium.raw.FPDFText_GetFontSize(tp.raw, i) * 2) / 2
+            if ch.isspace():
+                if runs:
+                    runs[-1][1] += " "
+                continue
+            if runs and abs(runs[-1][0] - size) <= 1:
+                runs[-1][1] += ch
+            else:
+                runs.append([size, ch])
+        doc.close()
+    except Exception:  # noqa: BLE001 —— 加密的、壞的：用檔名
+        return ""
+    good = [(s, " ".join(t.split())) for s, t in runs if sum(c.isalpha() for c in t) >= 4]
+    top = max(good, key=lambda r: r[0], default=(0, ""))
+    return top[1][:120] if 4 <= len(top[1]) <= 160 and top[0] >= 14 else ""
 
 
 def _pdf_title(path: Path) -> str:

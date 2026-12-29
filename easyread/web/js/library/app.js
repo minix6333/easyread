@@ -218,6 +218,7 @@
     if (notesView) el.innerHTML = (L.noteTagsHtml ? L.noteTagsHtml() : "") + (notes.length || !L.q.trim() ? L.noteCardsHtml(notes, !L.q.trim()) : emptyState("search", PR.t("沒有符合的筆記"), ""));
     else el.innerHTML = hero + chips + (notes.length ? '<div class="hn cat-n">' + notes.slice(0, 24).map((n) => L.noteTile(n)).join("") + "</div>" : "") +
       (list.length ? L.papersHtml(list) : notes.length ? "" : emptyHtml());
+    const slot = el.querySelector(".am-slot"); if (slot) L.mountAtlas(slot, list);
     if (L.selected && !L.byId(L.selected)) L.select(null);
     else PR.renderDetail && PR.renderDetail();
     rowsAfter(before);
@@ -272,7 +273,7 @@
   L.select = function (id) {
     L.selected = id;
     PR.$(".lib").classList.toggle("has-detail", !!id);
-    PR.$$(".row").forEach((r) => r.classList.toggle("on", r.dataset.id === id));
+    PR.$$(".row, .am-n").forEach((r) => r.classList.toggle("on", r.dataset.id === id));
     PR.renderDetail && PR.renderDetail();
   };
 

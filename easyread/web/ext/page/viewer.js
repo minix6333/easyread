@@ -37,7 +37,8 @@
     if (info && info.pending) return PR.menu(add, [{ label: t("開啟 FOLI 並加入"), icon: "linkout", fn: () => launch() }, { label: t("取消加入"), icon: "x", fn: async () => { await api("cancel", { key: key() }); refresh(); } }]);
     doAdd();
   });
-  function openApp(id) { const a = PR.el("a", { href: "easyread://open?id=" + id + "&page=" + ((PR.pdfPage && PR.pdfPage()) || 1) }); document.body.append(a); a.click(); a.remove(); }
+  function openApp(id, page) { const a = PR.el("a", { href: "easyread://open?id=" + id + "&page=" + (page || (PR.pdfPage && PR.pdfPage()) || 1) }); document.body.append(a); a.click(); a.remove(); }
+  X.openApp = openApp;  // 文獻庫裡的別份文件：在程式裡開（related.js）
   /* 打開 FOLI：連上之後 bg.js 會說一聲（{foli:"app"}） */
   let waiting = 0;
   function launch() {
@@ -204,6 +205,6 @@
   document.addEventListener("keydown", (e) => {  // 只有程式才有的快捷鍵：不要按了沒反應
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) return;
     const a = PR.keyAction && PR.keyAction(e.key.toLowerCase());
-    if (["layout", "pages", "mode", "gist", "en", "edit", "redo"].includes(a)) { e.stopImmediatePropagation(); }
+    if (["layout", "pages", "mode", "gist", "edit", "redo"].includes(a)) { e.stopImmediatePropagation(); }
   }, true);
 })(window.PR);

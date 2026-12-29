@@ -4,9 +4,9 @@
 (function (PR) {
   "use strict";
   const t = PR.t, esc = PR.esc, ic = (n) => PR.icon(n, "sm"), state = () => PR.settingsState;
-  const ARTICLE = new Set(["mode", "fontUp", "fontDown", "fontReset", "pages", "layout", "gist", "en", "edit", "redo", "page", "circle"]);
-  const ONPDF = { next: t("下一頁"), prev: t("上一頁"), note: t("本頁筆記"), question: t("詢問 AI"), copy: t("圈選") };  // 這幾個在 PDF 上做的是別的事（keys.js 的 runAction）
-  PR.KEY_ACTIONS = PR.KEY_ACTIONS.filter(([id]) => !ARTICLE.has(id)).map((x) => (ONPDF[x[0]] ? [x[0], ONPDF[x[0]], x[2], t("工具"), x[4]] : x));
+  const ARTICLE = new Set(["mode", "fontUp", "fontDown", "fontReset", "pages", "layout", "gist", "edit", "redo", "page", "circle"]);
+  const ONPDF = { next: t("下一頁"), prev: t("上一頁"), note: t("本頁筆記"), question: t("詢問 AI"), copy: t("圈選"), en: t("相關段落") };  // 這幾個在 PDF 上做的是別的事（keys.js 的 runAction）
+  PR.KEY_ACTIONS = PR.KEY_ACTIONS.filter(([id]) => !ARTICLE.has(id)).map((x) => (ONPDF[x[0]] ? [x[0], ONPDF[x[0]], x[2], t("工具")] : x));
   PR.FEATURES = PR.FEATURES.filter(([id]) => id === "chat");
   delete PR.settingsTabs.reading;  // 字級、版心那些只管文章；面板裡（Aa）留著頁面筆記、深淺色、夜間頁面
   const api = (act, b) => fetch("/api/ext/" + act, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then((r) => r.json());

@@ -17,8 +17,11 @@ from . import derive, paths, pdfwork
 from .log import log
 from .store import Workspace, read_json, write_json_atomic
 
-VERSION = 6
+VERSION = 7
 CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?)|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
+
+
+_TALK = re.compile(r"\s*(?:\([a-z]\)\s*)?[a-z]")  # 後面接小寫的是一句話（「Table 1 illustrates …」），題注是冒號、句點或大寫開頭
 
 
 def _sig(root: Path) -> str:
@@ -100,13 +103,40 @@ def _objects(pdf: Path) -> list[dict]:
                 pages.append({"imgs": imgs, "vecs": vecs})
     many = {k for k, v in seen.items() if v >= 3 and v >= .4 * len(pages)}
     for p in pages:
+        p["rules"] = [b for b in p["vecs"] if b[3] - b[1] < .008 and .012 < b[2] - b[0] < .99]  # 橫線：表格的框（找表的範圍用，_ruled）
         p["imgs"] = [b for b, k in p["imgs"] if k not in many and _area(b) < .9]
         # 整頁寬、整頁高的路徑多半是裁切框（畫面上看不到），不拿來撐大圖的範圍
         p["vecs"] = [b for b in p["vecs"] if not (b[0] <= .005 and b[2] >= .995) and not (b[1] <= .005 and b[3] >= .995) and _area(b) < .6 and not (b[2] - b[0] > .6 and b[3] - b[1] < .006) and not (b[3] - b[1] > .6 and b[2] - b[0] < .006)]
     return pages
 
 
-def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str) -> list[dict]:
+def _ruled(cap: list, vecs: list, lines: list[dict], lh: float) -> list | None:
+    """有橫線的表：從題注往下（題注在表下面的就往上），一條一條左右對齊的橫線連起來，到最後一條為止。內文不會被算進去。"""
+    rows: list[list[float]] = []
+    for v in sorted((v for v in vecs if v[3] - v[1] < .008 and v[2] - v[0] > .012), key=lambda v: (round(v[1], 3), v[0])):  # 一格一段的線先接成一整條
+        if rows and abs(rows[-1][1] - v[1]) < .003 and v[0] - rows[-1][2] < .012:
+            rows[-1] = [min(rows[-1][0], v[0]), min(rows[-1][1], v[1]), max(rows[-1][2], v[2]), max(rows[-1][3], v[3])]
+        else:
+            rows.append(list(v))
+    rows = [r for r in rows if r[2] - r[0] > .16 and min(r[2], cap[2]) > max(r[0], cap[0])]
+    heads = [ln["y0"] for ln in lines if CAPTION.match(ln["t"]) and abs(ln["y0"] - cap[1]) > lh * .5]
+    down = sorted((r for r in rows if r[1] >= cap[3] - lh * .6), key=lambda r: r[1])
+    up = sorted((r for r in rows if r[3] <= cap[1] + lh * .6), key=lambda r: -r[1])
+    for side, first, stop in ((down, lambda r: r[1] - cap[3], min((y for y in heads if y > cap[3]), default=9)), (up, lambda r: cap[1] - r[3], max((y for y in heads if y < cap[1]), default=-9))):
+        if not side or first(side[0]) > lh * 3.4:
+            continue
+        top = side[0]
+        same = [r for r in side if abs(r[0] - top[0]) < .03 and abs(r[2] - top[2]) < .03 and (r[1] < stop if side is down else r[1] > stop)]
+        for k in range(1, len(same)):  # 隔很遠才又出現的一條，多半是頁尾線、下一個表
+            if abs(same[k][1] - same[k - 1][1]) > .34:
+                same = same[:k]
+                break
+        if len(same) > 1 and abs(same[-1][1] - same[0][1]) > lh * 1.4:
+            return [min(cap[0], *(r[0] for r in same)), min(cap[1], *(r[1] for r in same)), max(cap[2], *(r[2] for r in same)), max(cap[3], *(r[3] for r in same))]
+    return None
+
+
+def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, rules: list = ()) -> list[dict]:
     body = sorted(ln["y1"] - ln["y0"] for ln in lines)
     lh = body[len(body) // 2] if body else .015
     groups = _merge(imgs, .012) + [g for g in _merge(vecs, .014) if g[2] - g[0] > .08 and g[3] - g[1] > .05]
@@ -114,7 +144,7 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str) ->
     out, used = [], set()
     for i, ln in enumerate(lines):
         m = CAPTION.match(ln["t"])
-        if not m:
+        if not m or _TALK.match(ln["t"][m.end():]) and not re.search(r"[:.|：]\s*$", m[0]):  # 內文剛好在這裡換行：「Table 1 illustrates …」
             continue
         kind = "table" if (m[2] or m[4] or "").lower() in ("table", "表") else "figure"  # i18n-ok 規則、標點
         label = (f"{'Figure' if (m[2] or '').lower() == 'fig' else m[2].title()} {m[3]}" if m[2] else f"{m[4]} {m[5]}")
@@ -128,7 +158,11 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str) ->
             continue  # 內文裡剛好換行到「Figure 3」：旁邊沒有圖就不是題注
         over = lambda g: min(g[2], cap[2]) - max(g[0], cap[0]) > .3 * min(g[2] - g[0], cap[2] - cap[0])  # noqa: E731,B023
         near = [(k, g) for k, g in enumerate(groups) if k not in used and over(g) and (abs(g[3] - cap[1]) < .1 or abs(g[1] - cap[3]) < .1 or (g[1] < cap[1] < g[3]))]
-        if near:
+        ruled = _ruled(cap, rules or vecs, lines, lh) if kind == "table" else None
+        if ruled:
+            box = ruled
+            used.update(k for k, g in near if g[1] >= box[1] - .02 and g[3] <= box[3] + .02)
+        elif near:
             near.sort(key=lambda kg: min(abs(kg[1][3] - cap[1]), abs(kg[1][1] - cap[3])))
             k, g = near[0]
             box = [min(g[0], cap[0]), min(g[1], cap[1]), max(g[2], cap[2]), max(g[3], cap[3])]
@@ -146,6 +180,10 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str) ->
                 continue
         else:
             continue
+        for q in lines:  # 下一個圖表的題注開始了：到那裡為止
+            if q["y0"] > cap[3] + lh and box[3] > q["y0"] and min(q["x1"], box[2]) > max(q["x0"], box[0]) and (k3 := CAPTION.match(q["t"])) and not _TALK.match(q["t"][k3.end():]):
+                box[3] = q["y0"] - .01
+                break
         box = [max(0, box[0] - .008), max(0, box[1] - .008), min(1, box[2] + .008), min(1, box[3] + .008)]
         out.append({"page": n, "rect": box, "kind": kind, "label": label, "text": re.sub(r"\s+", " ", text)[:400]})
     for k, g in enumerate(groups):
@@ -195,7 +233,7 @@ def items(ws: Workspace) -> list[dict]:
                 chars = []
             lines = _lines([c for c in chars if len(c) == 5])
             big = max(lines[:12], key=lambda ln: ln["y1"] - ln["y0"], default=None)
-            here = _find_page(i, lines, p["imgs"], p["vecs"], big["t"].strip()[:120] if big else "")
+            here = _find_page(i, lines, p["imgs"], p["vecs"], big["t"].strip()[:120] if big else "", p.get("rules") or [])
             if here:
                 _trim(root, i, here)
             found += here

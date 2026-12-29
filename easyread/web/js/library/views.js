@@ -69,6 +69,7 @@
   }
   L.papersHtml = function (list) {
     if (V.layout === "board") return board(list);
+    if (V.layout === "map" && L.mountAtlas) return '<div class="am-slot"></div>';
     const gs = V.groups(list, V.group, L.cats());
     if (V.layout === "table") return table(gs);
     const one = V.layout === "list" ? row : card;
@@ -92,7 +93,7 @@
       pop.innerHTML = sec("status", t("狀態"), ST) + sec("kind", t("類型"), kinds) + sec("year", t("年份"), years) + sec("has", t("剩餘"), ["star", "notes", "nonotes", "zh", "q", "nocat"]) + '<div class="lf-b"><button type="button" data-fd="clear"' + (V.empty(V.f) ? " disabled" : "") + ">" + t("清除") + '</button><span class="grow"></span><button type="button" data-fd="save" class="ok"' + (V.empty(V.f) ? " disabled" : "") + ">" + ic("folderplus") + t("儲存為智慧分類") + "</button></div>";
     } else {
       const seg = (attr, now, vs) => '<div class="lv-s">' + vs.map(([v, icon, l]) => '<button type="button" data-' + attr + '="' + v + '" class="' + (now === v ? "on" : "") + '">' + ic(icon) + "<span>" + l + "</span></button>").join("") + "</div>";
-      pop.innerHTML = seg("vl", V.layout, [["grid", "grid", t("格子")], ["list", "rows", t("清單")], ["table", "table", t("表格")], ["board", "kanban", t("看板")]]) + (V.layout === "grid" ? '<label class="lv-r">' + ic("image") + '<input type="range" min="150" max="380" step="2" value="' + V.size + '" aria-label="' + t("卡片大小") + '">' + PR.icon("image") + "</label>" : "") +
+      pop.innerHTML = seg("vl", V.layout, [["grid", "grid", t("格子")], ["list", "rows", t("清單")], ["table", "table", t("表格")], ["board", "kanban", t("看板")], ["map", "graph", t("地圖")]]) + (V.layout === "grid" ? '<label class="lv-r">' + ic("image") + '<input type="range" min="150" max="380" step="2" value="' + V.size + '" aria-label="' + t("卡片大小") + '">' + PR.icon("image") + "</label>" : "") +
         "<h4>" + t("分組") + '</h4><div class="lf-c">' + [["", t("不分組")], ["cat", t("分类")], ["status", t("狀態")], ["kind", t("類型")], ["year", t("年份")], ["month", t("月份")]].map(([v, l]) => '<button type="button" data-vg="' + v + '" class="' + (V.group === v ? "on" : "") + '">' + l + "</button>").join("") + "</div><h4>" + t("排序") + '<button type="button" class="lv-d" data-vd title="' + t("反向排序") + '">' + ic(V.desc ? "down" : "up") + '</button></h4><div class="lf-c">' + [["opened", t("最近打开")], ["added", t("最近添加")], ["title", t("标题")], ["year", t("年份")], ["progress", t("進度")], ["notes", t("筆記")], ["author", t("作者")]].map(([v, l]) => '<button type="button" data-vs="' + v + '" class="' + (L.sort === v ? "on" : "") + '">' + l + "</button>").join("") + "</div>";
     }
   }

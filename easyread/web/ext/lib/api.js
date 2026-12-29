@@ -67,7 +67,7 @@ async function cover(d) {  // 第一頁上面那一塊，縮成 640 寬
 }
 
 /* ---------- 一份文件 ---------- */
-const NEED = new Set(["closeup", "xray", "memo", "stars", "quick", "notehelp", "insight", "lexicon", "cards", "translate", "ask", "answer", "discussion_del", "brief", "gallery", "item", "handoff", "reveal", "cancel", "supp"]);  // 要程式才做得到的
+const NEED = new Set(["closeup", "related", "xray", "memo", "stars", "quick", "notehelp", "insight", "lexicon", "cards", "translate", "ask", "answer", "discussion_del", "brief", "gallery", "item", "handoff", "reveal", "cancel", "supp"]);  // 要程式才做得到的
 const EMPTY = { chat: { threads: [], messages: [] }, brief: {}, insight: { guide: {}, skim: {}, map: {}, gist: {} }, gallery: { items: [] }, lexicon: { items: [] }, cards: { cards: [] }, audio: { items: [] }, glance: {}, tours: { pages: {} }, xray: {}, memo: { pts: [], log: [], r: 0 } };
 const last = new Map(), extra = new Map();  // 編號 → 上次和程式對齊的時間；程式那邊的討論、版本
 

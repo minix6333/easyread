@@ -17,6 +17,7 @@
     ["circle", "circleask", PR.t("圈選"), () => PR.toggleCircle(), () => PR.circleMode && PR.circleMode(), () => PR.toggleCircle && pdf()],
     ["loupe", "zoomIn", PR.t("放大鏡"), () => PR.toggleLoupe(), () => PR.loupeOn && PR.loupeOn(), () => PR.toggleLoupe && pdf()],
     ["clip", "clip", PR.t("暫存頁面"), () => PR.clipPage(), () => PR.clips && PR.clips().some((c) => c.p === PR.pdfPage()), () => PR.clipPage && pdf()],
+    ["related", "layers", PR.t("相關段落"), () => PR.toggleRelated(), () => PR.relatedOn && PR.relatedOn(), () => PR.toggleRelated && server() && pdf()],
     ["skim", "highlighter", PR.t("AI 畫重點"), () => PR.toggleSkim(), () => PR.skimOn && PR.skimOn(), () => PR.toggleSkim && server()],
     ["gist", "summary", PR.t("精簡"), () => PR.toggleGist(), () => !!(PR.gistOn && PR.gistOn()), () => PR.toggleGist && server() && !pdf()],
     ["mind", "mind", PR.t("心智圖"), () => PR.openMind(), null, () => PR.openMind && server()],
@@ -32,10 +33,11 @@
     ["star", "mark", PR.t("書籤"), () => PR.toggleStar(), null, () => PR.toggleStar && pdf()],
     ["stars", "graph", PR.t("引用關係"), () => PR.openStars({ doc: PR.pid, title: PR.titles(PR.state.paper.meta || {}).main }), null, () => PR.openStars && server() && !/^(slides|notes)$/.test((PR.state.paper.meta || {}).kind || "")],
     ["quiz", "todo", PR.t("測驗"), () => PR.openExam({ docs: [PR.pid], title: PR.titles ? PR.titles(PR.state.paper.meta || {}).short : "" }), null, () => PR.openExam && PR.canChat && PR.canChat() && PR.feature("chat")],
+    ["deck", "l-presentation", PR.t("產生簡報"), () => PR.makeDeck(), () => PR.deckOn && PR.deckOn(), () => PR.makeDeck && PR.canChat && PR.canChat() && PR.feature("chat")],
     ["export", "exportfile", PR.t("匯出"), (el) => PR.exportMenu(el), null, () => PR.exportMenu && server()],
   ].filter((t) => t[5]());
   let box = null, at = -1;
-  const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
+  const key = (id) => { const k = PR.keyOf(id) || (id === "circle" ? PR.keyOf("copy") : id === "related" ? PR.keyOf("en") : ""); return k ? "<kbd>" + k + "</kbd>" : ""; };
   function tiles() {
     return TOOLS().map(([id, icon, name, , onNow, , big], i) => '<button class="tk-t' + (big ? " big" : "") + (onNow && onNow() ? " on" : "") + '" data-tk="' + id + '" style="--i:' + i + '"><span class="ic">' + PR.icon(icon) + "</span><span class=\"nm\">" + name + "</span>" + key(id) + "</button>").join("");
   }
