@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 from . import cloudsync, config, paths
@@ -30,6 +32,49 @@ _status: dict = {"enabled": False, "applied": 0, "last_remote_at": "", "last_pul
 
 def state_path() -> Path:
     return config.CACHE_DIR / "sync-state.json"
+
+
+_DUP = re.compile(r"([0-9a-f]{12})\s*\((\d+)\)")
+
+
+def mend(lib_root: Path) -> list[str]:
+    """雲端硬碟改過名字的資料夾：兩台電腦同時匯入同一份時，後到的那一個會變成「編號 (1)」。程式照編號找資料夾，
+    這樣的在清單上看得到、點了卻打不開。PDF 的內容和編號對得起來才動：
+    - 正確名字的那個不在：改回來。
+    - 兩個都在：(1) 裡多出來的（另一台寫的筆記日誌、圖、AI 做的內容）補過去，它自己移到垃圾桶，拿得回來。"""
+    from .library import sha256_bytes
+    root, done = Path(lib_root), []
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        m = _DUP.fullmatch(d.name)
+        if not m:
+            continue
+        own = root / m.group(1)
+        try:
+            if sha256_bytes((d / "source.pdf").read_bytes())[:12] != own.name:
+                continue
+            if not own.exists():
+                old, new = paths.cache_dir(d), paths.cache_dir(own)
+                d.rename(own)
+                if old.is_dir() and not new.exists():
+                    old.rename(new)
+            else:
+                for f in sorted(d.rglob("*")):
+                    rel = f.relative_to(d)
+                    if not f.is_file() or f.name.startswith("."):
+                        continue
+                    to = own / rel
+                    if rel.parts[0] == "sync" and to.exists():  # 同一台電腦的日誌兩邊都有：另存一份，合併時一樣會讀到
+                        to = to.with_name(f"{f.stem}-{m.group(2)}{f.suffix}")
+                    if not to.exists():
+                        to.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(f, to)
+                (root / ".trash").mkdir(exist_ok=True)
+                d.rename(root / ".trash" / f"{own.name}-{datetime.now():%Y%m%d%H%M%S}")
+            done.append(own.name)
+            log.info("雲端硬碟改過名字的資料夾修好了：%s", d.name)
+        except OSError as e:  # 還沒下載好、被占用：下次開程式再試
+            log.warning("資料夾的名字修不了 %s：%s", d.name, e)
+    return done
 
 
 def status() -> dict:
@@ -104,7 +149,8 @@ def _pull(lib_root: Path, state: dict | None = None) -> int:
                         break
                     if isinstance(batch, dict) and isinstance(batch.get("ops"), list):
                         ops_batches.append((pos, batch["ops"]))
-                        devices[dev] = {"at": batch.get("t") or "", "paper": ws_dir.name}
+                        if not re.search(r"-\d+$", dev):  # mend 另存的那一份不是另一台電腦
+                            devices[dev] = {"at": batch.get("t") or "", "paper": ws_dir.name}
                     else:
                         ops_batches.append((pos, []))
             if not ops_batches:
@@ -181,6 +227,10 @@ class Puller:
                 cloudsync.beat(self.lib_root)  # 一啟動就報到，別台馬上看得到這台在用這個資料夾
             except Exception:  # noqa: BLE001
                 log.exception("寫裝置心跳失敗")
+            try:
+                mend(self.lib_root)
+            except Exception:  # noqa: BLE001
+                log.exception("檢查改過名字的資料夾失敗")
             n = 0
             while not self.stopped.wait(INTERVAL if n else 0.2):
                 n += 1
