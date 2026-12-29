@@ -158,7 +158,7 @@ body.presenting { overflow: hidden; }
 .wl-b.star { color: #e7b93e; } .wl-b.k { color: var(--accent); }
 .wl-ck { position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: transparent; background: rgba(18, 18, 24, .34); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .94), 0 0 0 .5px rgba(0, 0, 0, .35); opacity: 0; transition: opacity .14s; }
 .wl-p:hover .wl-ck, .wall.picking .wl-ck { opacity: 1; }
-.wl-p.picked .wl-ck { background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3); }
+.wl-p.picked .wl-ck { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3); }
 .wl-ck svg.i { width: 15px; height: 15px; }
 .wl-act { position: absolute; left: 50%; bottom: 26px; translate: -50% 80px; display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 18px; border-radius: 17px; background: var(--pop-bg); box-shadow: var(--hi), var(--pop-shadow, 0 20px 50px -14px rgba(0, 0, 0, .7)), 0 0 0 .5px var(--line); transition: translate .34s var(--out); font: 500 13.5px var(--ui); }
 .wall.picking .wl-act { translate: -50% 0; }
@@ -227,7 +227,7 @@ body.zen:not(.zen-low) .pv-ai, body.zen:not(.zen-low) #pageview .pv-head { opaci
 ::highlight(say-w) { background-color: color-mix(in srgb, var(--accent) 52%, transparent); }
 .say-t { max-width: min(330px, 34vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px var(--ui); color: var(--ink); margin-right: 4px; }
 .say-w { display: inline-flex; align-items: center; gap: 2.5px; height: 18px; flex: none; }
-.say-w i { width: 3px; height: 5px; border-radius: 3px; background: var(--accent); transition: height .2s; }
+.say-w i { width: 3px; height: 5px; border-radius: 3px; background: var(--accent-fill, var(--accent)); transition: height .2s; }
 .say-w.on i { height: 18px; transform: scaleY(.3); animation: say-w 1s ease-in-out infinite; } .say-w.on i:nth-child(2) { animation-delay: -.7s; } .say-w.on i:nth-child(3) { animation-delay: -.35s; } .say-w.on i:nth-child(4) { animation-delay: -.85s; }
 @keyframes say-w { 0%, 100% { transform: scaleY(.3); } 30% { transform: scaleY(1); } 60% { transform: scaleY(.5); } }
 .say-bar .go { color: var(--metal-ink); background: var(--metal); box-shadow: var(--metal-edge); min-width: 36px; height: 34px; border-radius: 11px; }
@@ -303,7 +303,7 @@ body.ink-mode .sk-bar, body.speaking .sk-bar { bottom: 124px; }
 .sk-bar button:hover { background: var(--row-hover); color: var(--ink); } .sk-bar button:active { transform: scale(.94); }
 .sk-f i { width: 9px; height: 9px; border-radius: 3px; background: var(--fc); } .sk-f em { font: 500 11.5px var(--mono); color: var(--ink-3); } .sk-f.off { opacity: .42; } .sk-f.off i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fc); }
 .sk-bar s { width: 1px; height: 20px; margin: 0 4px; background: var(--rule-2); }
-.sk-w { display: inline-flex; } .sk-bar .sk-w button { min-width: 0; padding: 0 3px; } .sk-w i { width: 5px; border-radius: 3px; height: 8px; background: var(--ink-3); opacity: .5; } .sk-w button:nth-child(2) i { height: 13px; } .sk-w button:nth-child(3) i { height: 18px; } .sk-w .on i { background: var(--accent); opacity: 1; }
+.sk-w { display: inline-flex; } .sk-bar .sk-w button { min-width: 0; padding: 0 3px; } .sk-w i { width: 5px; border-radius: 3px; height: 8px; background: var(--ink-3); opacity: .5; } .sk-w button:nth-child(2) i { height: 13px; } .sk-w button:nth-child(3) i { height: 18px; } .sk-w .on i { background: var(--accent-fill, var(--accent)); opacity: 1; }
 body.pv-narrow .sk-f { font-size: 0; gap: 4px; padding: 0 6px; }
 
 /* ============ 八、心智圖 ============ */
@@ -322,7 +322,7 @@ body.pv-narrow .sk-f { font-size: 0; gap: 4px; padding: 0 6px; }
 .mi-n.d1 { padding: 10px 16px; border-radius: 14px; font: 600 15.5px/1.35 var(--ui); box-shadow: 0 0 0 1.75px var(--bc), var(--hi), 0 16px 34px -20px color-mix(in srgb, var(--bc) 80%, #000); }
 .mi-n:hover { box-shadow: 0 0 0 1.75px var(--bc), var(--hi), 0 14px 30px -14px color-mix(in srgb, var(--bc) 60%, #000); }
 .mi-w.sel .mi-n:not(.d0) { background: color-mix(in srgb, var(--bc) 24%, var(--pop-solid, var(--sheet))); box-shadow: 0 0 0 2px var(--bc), 0 0 34px -6px var(--bc); }
-.mi-w.here .mi-n::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px var(--pop-solid, var(--sheet)), 0 0 14px var(--accent); }
+.mi-w.here .mi-n::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 2.5px var(--pop-solid, var(--sheet)), 0 0 14px var(--accent); }
 .mi-w.dim { opacity: .24; } .mi-w.hit .mi-n { box-shadow: 0 0 0 2px var(--accent), 0 0 26px -4px var(--accent); }
 .mi-w.growing .mi-n::before { content: ""; position: absolute; inset: -3px; border-radius: 14px; background: conic-gradient(from var(--oa), transparent 40%, var(--bc)); z-index: -1; animation: orb 1.6s linear infinite; }
 .mi-x { position: absolute; right: -11px; top: 50%; translate: 0 -50%; min-width: 9px; height: 9px; border-radius: 9px; background: var(--bc); cursor: pointer; display: grid; place-items: center; font: 600 10.5px var(--mono); color: #0d0e14; font-style: normal; transition: scale .16s var(--out); } .mi-x::before { content: ""; position: absolute; inset: -9px; } .mi-x:hover { scale: 1.3; } .mi-x.shut { height: 19px; padding: 0 6px; right: -15px; }
@@ -409,7 +409,7 @@ body.pdf-main #bar { pointer-events: none; } body.pdf-main #bar > :not(.grow) { 
 .an-cols section { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 18px; background: var(--smoke, var(--sheet)); box-shadow: 0 0 0 .5px var(--line), var(--hi); overflow: hidden; animation: gl-in .4s var(--out) backwards; } .an-cols section:nth-child(2) { animation-delay: .06s; } .an-cols section:nth-child(3) { animation-delay: .12s; }
 .an-cols header { flex: none; display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 9px 0 16px; border-bottom: .5px solid var(--rule); } .an-cols header b { font: 600 14.5px var(--ui); color: var(--ink); } .an-cols .ai :is(img, .ltr) { width: 20px; height: 20px; border-radius: 6px; } .an-cols .ltr { display: grid; place-items: center; font: 600 11px var(--ui); font-style: normal; color: #fff; background: var(--tint, #777); }
 .an-cols header button { width: 31px; height: 31px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-3); } .an-cols header button:hover { background: var(--row-hover); color: var(--ink); }
-.an-cols .st { flex: 1; } .an-cols .st::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); vertical-align: 2px; } .an-cols .st.writing::before { background: var(--accent); animation: rec-dot 1.2s ease-in-out infinite; box-shadow: none; } .an-cols .st.done::before { background: #35c07d; }
+.an-cols .st { flex: 1; } .an-cols .st::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); vertical-align: 2px; } .an-cols .st.writing::before { background: var(--accent-fill, var(--accent)); animation: rec-dot 1.2s ease-in-out infinite; box-shadow: none; } .an-cols .st.done::before { background: #35c07d; }
 .an-b { flex: 1; overflow-y: auto; padding: 14px 20px 40px; font: 400 14.5px/1.8 var(--ui); color: var(--ink); overscroll-behavior: contain; } .an-b > :first-child { margin-top: 0; }
 
 /* ============ 十三、文章模式 ============ */

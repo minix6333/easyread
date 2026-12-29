@@ -126,6 +126,10 @@
   async function trashAll(at) {
     const its = pickedItems();
     if (!(await PR.confirm({ title: PR.t("把 {n} 篇移到回收站？", { n: its.length }), body: PR.t("随时可以在左侧“回收站”里恢复。"), ok: PR.t("移到回收站"), danger: true, at }))) return;
+    return L.trashItems(its);
+  }
+  L.trashItems = async function (its) {  // 直接丟（拖到側欄的垃圾桶）：做了可以按「撤銷」
+    if (!its.length) return;
     const names = [];
     let failed = 0;
     for (const i of its) {
@@ -134,13 +138,14 @@
       if (r && L.docsGone) L.docsGone([i.id]);  // 它開著的分頁一起關掉
     }
     if (L.fadeOut) await L.fadeOut(its.map((i) => '.row[data-id="' + i.id + '"]').join(",") || "#none");
-    L.endPick(); await L.load();
+    if (L.picking) L.endPick();
+    await L.load();
     const undo = async () => {
       for (const name of names) await PR.api("/api/trash", { method: "POST", body: { action: "restore", name } }).catch(() => {});
       await L.load(); PR.toast(PR.t("已恢复 {n} 篇", { n: names.length }));
     };
     PR.toast(PR.t("已把 {n} 篇移到回收站", { n: its.length - failed }) + (failed ? PR.t("，{n} 篇没删成", { n: failed }) : ""), names.length ? { label: PR.t("撤销"), fn: undo } : null);
-  }
+  };
 
   function run(act, at) {
     if (act === "cat") catMenu(at);

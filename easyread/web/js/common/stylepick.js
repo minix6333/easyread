@@ -60,12 +60,15 @@
   const thumbs = (k) => '<div class="scs">' + PR.FLUX.map(([id, name]) => '<button type="button" class="scn' + (k.skin === id ? " on" : "") + '" data-skin-pick="' + id + '"><span class="sk-scope" data-skin="' + id + '"></span><em>' + esc(name) + "</em></button>").join("") + "</div>";
   const slide = (key, l, min, max, v, cls) => '<label class="tu"><span>' + l + '</span><input type="range" class="look-range ' + (cls || "") + '" data-tune="' + key + '" min="' + min + '" max="' + max + '" value="' + v + '" style="--p:' + Math.round((v - min) / (max - min) * 100) + "%;--h:" + ((v + 360) % 360) + '"><b>' + (key === "h" ? v + "°" : v) + "</b></label>";
   const tiles = (attr, list, now, face) => '<div class="lk-g">' + list.map(([v, l]) => '<button type="button" data-lk="' + attr + '" data-v="' + v + '" class="' + (now === v ? "on" : "") + '">' + face(v) + "<em>" + l + "</em></button>").join("") + "</div>";
+  /* 強調色：一排液珠 */
+  PR.accentPick = (k) => '<div class="acs">' + PR.ACCENTS.map(([v, name]) => '<button type="button" class="ac-s' + (k.accent === v ? " on" : "") + '" data-accent-pick="' + v + '" aria-pressed="' + (k.accent === v) + '"><i></i><em>' + esc(name) + "</em></button>").join("") + "</div>";
   const sec = (id, title, body, extra) => '<section class="lk-s s-' + id + '"><h4>' + title + (extra || "") + "</h4>" + body + "</section>";
   PR.styleBody = function () {
     const k = PR.look(), p = PR.sharedPrefs(), mine = Array.isArray(p.looks) ? p.looks : [], u = k.tune, flux = /^flux-/.test(k.skin), dark = PR.isDark(p.theme), tuned = Object.keys(PR.TUNE0).some((x) => u[x] !== PR.TUNE0[x]);
     return sec("set", t("成套"), '<div class="scg">' + PR.LOOKSETS.map((s) => setCard(s, k)).join("") + "</div>" + (mine.length ? '<div class="scg mine">' + mine.map((s, i) => setCard(s, k, i)).join("") + "</div>" : ""),
       '<span class="grow"></span><button type="button" data-ld="save" title="' + t("把現在的樣子存起來") + '">' + PR.icon("download", "sm") + '</button><button type="button" data-ld="dice" title="' + t("擲骰子，隨機配一套") + '">' + PR.icon("l-dice-5", "sm") + "</button>") +
       sec("scene", t("場景"), thumbs(k)) +
+      sec("acc", t("強調色"), PR.accentPick(k)) +
       (flux ? sec("tune", t("微調"), '<div class="tus">' + slide("h", t("色相"), -180, 180, u.h, "hue") + slide("s", t("濃淡"), 0, 180, u.s) + slide("b", t("明暗"), 60, 130, u.b) + slide("z", t("遠近"), 55, 190, u.z) + slide("g", t("顆粒"), 0, 260, u.g) + slide("v", t("快慢"), 25, 250, u.v) + "</div>", tuned ? '<span class="grow"></span><button type="button" data-ld="untune" title="' + t("回到原來的樣子") + '">' + PR.icon("restore", "sm") + "</button>" : "") : "") +
       sec("mat", t("材質"), tiles("surface", PR.SURFACES, k.surface, (v) => '<i class="f-mat ' + v + '"><u></u></i>')) +
       sec("cor", t("邊角"), tiles("corner", PR.CORNERS, k.corner, (v) => '<i class="f-cor ' + v + '"></i>')) +
@@ -76,11 +79,12 @@
   };
   /* 點、拉、打開關：面板和設定共用。做了就回傳 true（呼叫的人重畫） */
   PR.styleClick = async function (e) {
-    const s = e.target.closest("[data-set]"), x = e.target.closest("[data-unset]"), k = e.target.closest("[data-skin-pick]"), l = e.target.closest("[data-lk]"), d = e.target.closest("[data-ld]"), p = PR.sharedPrefs(), mine = Array.isArray(p.looks) ? p.looks : [];
+    const s = e.target.closest("[data-set]"), x = e.target.closest("[data-unset]"), k = e.target.closest("[data-skin-pick]"), l = e.target.closest("[data-lk]"), a = e.target.closest("[data-accent-pick]"), d = e.target.closest("[data-ld]"), p = PR.sharedPrefs(), mine = Array.isArray(p.looks) ? p.looks : [];
     if (x) { e.stopPropagation(); PR.setLook("looks", mine.filter((_, i) => i !== +x.dataset.unset)); return true; }
     if (s) { const id = s.dataset.set, set = /^m\d+$/.test(id) ? mine[+id.slice(1)] : PR.LOOKSETS.find((q) => q.id === id); if (set) PR.applySet(set); return true; }
     if (k) { PR.setSkin(k.dataset.skinPick); return true; }
     if (l) { PR.setLook(l.dataset.lk, l.dataset.v, { animate: true }); return true; }
+    if (a) { PR.setLook("accent", a.dataset.accentPick, { animate: true }); return true; }
     if (PR.lookPick(e)) return true;
     if (!d || d.tagName === "INPUT") return false;
     if (d.dataset.ld === "dice") { dice(); if (PR.burst) PR.burst(d.getBoundingClientRect(), { n: 10 }); return true; }

@@ -21,7 +21,7 @@
 .bk-b.dragging { opacity: .4; }
 .bk-b.flash { animation: bk-flash 1.2s var(--ease); }
 @keyframes bk-flash { 0%, 35% { background: var(--accent-soft-2, var(--accent-soft)); } 100% { background: transparent; } }
-.bk-b.drop-before::before, .bk-b.drop-after::before { content: ""; position: absolute; left: var(--bk-gutter); right: 4px; height: 2px; border-radius: 2px; background: var(--accent); }
+.bk-b.drop-before::before, .bk-b.drop-after::before { content: ""; position: absolute; left: var(--bk-gutter); right: 4px; height: 2px; border-radius: 2px; background: var(--accent-fill, var(--accent)); }
 .bk-b.drop-before::before { top: -1px; }
 .bk-b.drop-after::before { bottom: -1px; }
 /* 左邊的槽：「＋」（下面加一塊）和把手（拖著搬、點一下開選單）。滑過去才出現 */
@@ -57,7 +57,7 @@
 .bk-mark.todo { width: 17px; height: 17px; margin: .32em 5px 0 0; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--rule-2); background: var(--surface); cursor: pointer; transition: background var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast) var(--ease-spring); }
 .bk-mark.todo:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .bk-mark.todo:active { transform: scale(.9); }
-.bk-mark.todo.on { background: var(--accent); box-shadow: none; position: relative; }
+.bk-mark.todo.on { background: var(--accent-fill, var(--accent)); box-shadow: none; position: relative; }
 .bk-mark.todo.on::after { content: ""; position: absolute; left: 5.5px; top: 2.5px; width: 4px; height: 8px; border: solid var(--accent-ink); border-width: 0 2px 2px 0; transform: rotate(42deg); }
 .bk-t.done { color: var(--ink-3); text-decoration: line-through; }
 .bk-b.in-1 { padding-left: calc(var(--bk-gutter) + 24px); } .bk-b.in-2 { padding-left: calc(var(--bk-gutter) + 48px); } .bk-b.in-3 { padding-left: calc(var(--bk-gutter) + 72px); } .bk-b.in-4 { padding-left: calc(var(--bk-gutter) + 96px); }
@@ -135,7 +135,7 @@
 .bk-mi b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-mi small { flex: none; font: 11px var(--mono); color: var(--ink-3); }
 .bk-mi.on, .bk-mi:hover { background: var(--select, var(--surface-2)); }
-.bk-mi.on .bk-mic { background: var(--accent); color: var(--accent-ink); }
+.bk-mi.on .bk-mic { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); }
 /* 選字工具列（像 Craft）：一排玻璃小鈕浮在那一塊上面，選了字才出現 */
 .bk-tools { position: absolute; z-index: 21; display: flex; gap: 1px; padding: 3px; border-radius: 999px; background: var(--lg-tint-2, var(--surface)); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
   box-shadow: inset 0 1px 0 var(--lg-spec, transparent), 0 0 0 .5px var(--lg-edge, var(--rule-2)), var(--lg-shadow-lg, var(--shadow-lg)); opacity: 0; pointer-events: none; transform: translateY(4px) scale(.96); transform-origin: bottom left; transition: opacity var(--dur-fast), transform var(--dur) var(--ease); }

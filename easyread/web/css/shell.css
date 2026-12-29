@@ -43,7 +43,7 @@ html.desktop #tabs .tab, html.desktop #tabs button { -webkit-app-region: no-drag
 .tab.loading .tc::after { content: ""; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--ink-2); border-right-color: transparent; animation: spin .7s linear infinite; }
 .tab.loading .tc.pic { background-image: none !important; background-color: transparent; box-shadow: none; }
 .tab.loading .tc > svg { display: none; }
-.tab.ai .tc::before, .tab.fresh .tc::before { content: ""; position: absolute; left: 24px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--mat); }
+.tab.ai .tc::before, .tab.fresh .tc::before { content: ""; position: absolute; left: 24px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 1.5px var(--mat); }
 .tab.ai .tc::before { animation: tab-ai 1.3s ease-in-out infinite; }
 @keyframes tab-ai { 50% { opacity: .3; transform: scale(.75); } }
 /* 新開的長出來、關掉的縮回去；一開場（.booting）上次留下來的直接就在那裡 */
@@ -65,7 +65,7 @@ body.dragging-tab #frames iframe, body.dragging-tab .dock-view { pointer-events:
 #tabs .btn.icon { position: relative; width: 32px; height: 28px; border-radius: 8px; color: var(--ink-2); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #tabs .btn.icon:hover { background: var(--row-hover); color: var(--ink); }
 #tabs .btn.icon.on { background: var(--row-on); color: var(--ink); }
-.far-dot { position: absolute; right: 6px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.far-dot { position: absolute; right: 6px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-fill, var(--accent)); }
 
 /* ---------------- 所有分頁（overview.js，⌘⇧A）：開著的、別台電腦開著的、最近關掉的 ---------------- */
 #ov { position: fixed; z-index: 34; inset: var(--tabs-h) 0 0 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px max(28px, calc(50vw - 560px)) 60px; background: color-mix(in srgb, var(--mat) 94%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: ov-in .2s var(--out); }
@@ -95,9 +95,9 @@ body.dragging-tab #frames iframe, body.dragging-tab .dock-view { pointer-events:
 :root { --dock-w: 0px; }
 #panes { position: fixed; inset: var(--tabs-h) var(--dock-w) 0 0; display: flex; pointer-events: none; }
 .pane { position: relative; flex: 1 1 0; min-width: 160px; }
-body.split .pane.on::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent); opacity: .6; z-index: 2; }
+body.split .pane.on::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--accent-fill, var(--accent)); opacity: .6; z-index: 2; }
 .gap { flex: none; width: 5px; margin: 0 -1px; cursor: col-resize; background: var(--rule); pointer-events: auto; z-index: 3; transition: background var(--dur-fast); }
-.gap:hover, body.sizing .gap { background: var(--accent); }
+.gap:hover, body.sizing .gap { background: var(--accent-fill, var(--accent)); }
 #frames iframe { position: fixed; border: 0; background: var(--bg); }
 #frames iframe.hidden { visibility: hidden; pointer-events: none; }
 /* 新開的分頁還沒畫好：透明地排在那一格上（原來的分頁在底下蓋著），畫好了淡入（shell.js 的 revealed） */
@@ -106,7 +106,7 @@ body.split .pane.on::before { content: ""; position: absolute; inset: 0 0 auto 0
 body.sizing { cursor: col-resize; }
 body.sizing #frames iframe { pointer-events: none; opacity: .92; }
 /* 拖分隔線時跟著滑鼠走的那條線；放開才真的重排兩邊 */
-.gap-ghost { position: fixed; z-index: 9; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 1px var(--bg); pointer-events: none; }
+.gap-ghost { position: fixed; z-index: 9; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 1px var(--bg); pointer-events: none; }
 
 /* ---------------- 右邊的外部工具欄（dock.js）：嵌 ChatGPT 之類的網頁 ---------------- */
 #dock { position: fixed; top: var(--tabs-h); right: 0; bottom: 0; width: var(--dock-w); z-index: 5; display: none; flex-direction: column; background: var(--surface); border-left: 1px solid var(--rule); }
@@ -119,7 +119,7 @@ body.dock-open #dock { display: flex; }
 .dock-app { position: relative; flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--ink-2); }
 .dock-app:hover { background: var(--surface-2); }
 .dock-app.on { background: var(--accent-soft); }
-.dock-app.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--accent); }
+.dock-app.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--accent-fill, var(--accent)); }
 .dock-app img { width: 18px; height: 18px; border-radius: 4px; }
 .dock-app .ltr { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 600 11.5px/1 var(--ui); font-style: normal; color: var(--accent); background: var(--accent-soft-2, var(--accent-soft)); }
 .dock-app.loading img, .dock-app.loading .ltr { animation: dock-pulse 1s ease-in-out infinite; }
@@ -237,7 +237,7 @@ body.sizing .df-view { pointer-events: none; }
 @media (prefers-reduced-transparency: reduce) { .pal { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); } }
 /* 外部 AI：正在寫、答完了（dock-watch.js） */
 .dock-app { position: relative; }
-.dock-app.writing::after, .dock-app.done::after, #tabs [data-act="dock"].done::after { content: ""; position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--canvas, #111); pointer-events: none; }
+.dock-app.writing::after, .dock-app.done::after, #tabs [data-act="dock"].done::after { content: ""; position: absolute; right: 1px; top: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 2px var(--canvas, #111); pointer-events: none; }
 .dock-app.writing::after { animation: dk-write 1.1s ease-in-out infinite; } @keyframes dk-write { 50% { transform: scale(.45); opacity: .5; } }
 .dock-app.done::after, #tabs [data-act="dock"].done::after { background: #35c07d; box-shadow: 0 0 0 2px var(--canvas, #111), 0 0 12px #35c07d; animation: dk-done .5s cubic-bezier(.3, 1.8, .5, 1); } @keyframes dk-done { from { transform: scale(0); } }
 #tabs [data-act="dock"] { position: relative; }

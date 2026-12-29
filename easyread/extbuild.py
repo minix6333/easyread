@@ -126,7 +126,7 @@ def build(dest: Path, lang: str | None = None) -> Path:
         for f in ("shelf.html", "popup.html", "away.html"):  # 書架、彈出面板、「這一頁在程式裡」：一樣要有文字的翻譯
             (tmp / f).write_text(i18n.inject((EXT / f).read_text(encoding="utf-8"), lang), encoding="utf-8")
         (tmp / "web/js/kit.js").write_text(_bundle(["js/common/i18n.js", "js/common/util.js", "js/common/tips.js", "js/common/motion.js", "js/common/fx.js", "js/common/art.js", "js/common/flux.js", "js/common/icons-extra.js", "js/common/confirm.js"]), encoding="utf-8")
-        (tmp / "web/css/kit.css").write_text("\n".join((WEB / c).read_text(encoding="utf-8") for c in ("css/fonts.css", "css/base.css", "css/craft.css", "css/foli.css", "css/fx.css", "css/themes.css", "css/flux.css", "css/looks.css")), encoding="utf-8")
+        (tmp / "web/css/kit.css").write_text("\n".join((WEB / c).read_text(encoding="utf-8") for c in ("css/fonts.css", "css/base.css", "css/craft.css", "css/foli.css", "css/fx.css", "css/icons.css", "css/themes.css", "css/flux.css", "css/looks.css", "css/accent.css")), encoding="utf-8")
         (tmp / "manifest.json").write_text(json.dumps(manifest(), ensure_ascii=False, indent=2), encoding="utf-8")
         _swap(tmp, dest)
     except BaseException:

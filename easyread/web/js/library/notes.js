@@ -10,6 +10,7 @@
   const ui = { open: false };
   const byId = (id) => L.notes.find((n) => n.id === id);
   const titleOf = (n) => n.title || PR.t("未命名筆記");
+  L.noteTitle = titleOf;
   const has = (n) => PR.hasIcon(n);
 
   let lastKey = "", noteSeq = 0, noteDone = 0;
@@ -158,7 +159,7 @@
   /* ---------- 側欄「筆記」那一段 ---------- */
   const more = '<span class="more" data-more title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</span>";
   function sideRow(n) {
-    return '<a class="srow note" href="/note/' + PR.esc(n.id) + '" data-note="' + PR.esc(n.id) + '" draggable="true" title="' + PR.esc(n.preview || "") + '">' + PR.tintIcon(n.icon, n.color, has("notes") ? "notes" : "notebook") +
+    return '<a class="srow note" href="/note/' + PR.esc(n.id) + '" data-note="' + PR.esc(n.id) + '" draggable="true" title="' + PR.esc(n.preview || "") + '"><span class="sd-i pg"' + (n.color ? ' data-c="' + PR.esc(n.color) + '"' : "") + ">" + PR.icon(n.icon && has("l-" + n.icon) ? "l-" + n.icon : "doc") + "</span>" +
       '<span class="t">' + PR.esc(titleOf(n)) + "</span>" + (n.star ? '<span class="st">' + PR.icon("star", "sm") + "</span>" : "") + more + "</a>";
   }
   L.sideNotesHtml = function (sec) {

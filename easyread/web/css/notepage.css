@@ -18,7 +18,7 @@ body.nw-live .note-main { transition: none; }
 .nw-grip { position: absolute; top: 18px; bottom: 18px; width: 16px; z-index: 4; cursor: ew-resize; touch-action: none; outline: none; }
 .nw-grip.nw-l { left: -8px; }
 .nw-grip.nw-r { right: -8px; }
-.nw-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 2px; border-radius: 2px; background: var(--accent); opacity: 0; transform: scaleY(.6); transition: opacity .18s ease-out, transform .32s var(--spring); }
+.nw-grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 2px; border-radius: 2px; background: var(--accent-fill, var(--accent)); opacity: 0; transform: scaleY(.6); transition: opacity .18s ease-out, transform .32s var(--spring); }
 @media (hover: hover) and (pointer: fine) { .nw-grip:hover::after { opacity: .5; transform: none; } }
 body.nw-dragging .nw-grip::after, .nw-grip:focus-visible::after { opacity: .85; transform: none; }
 body.nw-dragging, body.nw-dragging * { cursor: ew-resize !important; user-select: none; }

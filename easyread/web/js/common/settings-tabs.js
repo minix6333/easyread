@@ -53,7 +53,7 @@
         row(PR.t("背景"), '<div class="bds">' + PR.BACKDROPS.map(([v, name]) => '<button type="button" class="bdc bdc-' + v + (k.backdrop === v ? " on" : "") + '" data-backdrop-pick="' + v + '" title="' + name + '"></button>').join("") +
           (location.protocol === "file:" ? "" : (k.backdropV ? '<button type="button" class="bdc bdc-image' + (k.backdrop === "image" ? " on" : "") + '" data-backdrop-pick="image" title="' + PR.t("自選的圖片") + '" style="background-image:url(/backdrop-s.jpg?v=' + k.backdropV + ')"></button>' : "") +
             '<button type="button" class="bdc bdc-add" data-backdrop-add title="' + PR.t("挑一張圖片當背景…") + '">' + PR.icon("plus", "sm") + '</button><input type="file" accept="image/*" data-backdrop-file hidden>') + "</div>") +
-        row(PR.t("強調色"), '<div class="swatches">' + PR.ACCENTS.map(([v, name]) => '<button type="button" class="sw sw-' + v + (k.accent === v ? " on" : "") + '" data-accent-pick="' + v + '" title="' + name + '"></button>').join("") + "</div>") +
+        row(PR.t("強調色"), PR.accentPick(k), "acc-row") +
         row(PR.t("紙張"), '<div class="papers">' + PR.PAPERS.map(([v, name]) => '<button type="button" class="pp pp-' + v + (k.paper === v ? " on" : "") + '" data-paper-pick="' + v + '" title="' + name + '">Aa</button>').join("") + "</div>") +
         row(PR.t("視窗染色"), range('data-look="tint"', 0, 100, 5, k.tint)) +
         (PR.setGlass ? row(PR.t("視窗透明"), range("data-clear-level", 0, 100, 5, PR.clearLevel()), "clear-field") + row(PR.t("玻璃折射"), range("data-glass-level", 0, 100, 5, PR.glassLevel())) : "") +

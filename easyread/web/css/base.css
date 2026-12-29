@@ -150,9 +150,10 @@ button { background: none; border: 0; padding: 0; cursor: default; }
 a { color: inherit; }
 ::selection { background: rgba(94, 91, 209, .22); }
 :root[data-theme="dark"] ::selection { background: rgba(141, 137, 243, .32); }
-/* 圖示：細線（像 SF Symbols 的 regular），顏色跟著文字 */
-svg.i { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-svg.i.sm { width: 15px; height: 15px; }
+/* 圖示（Solar，scripts/gen_icons.cjs）：兩層——線條 .o 跟著文字的顏色；雙色的實心 .f 平常不畫，滑過、選起來才出現（css/icons.css） */
+svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.sm { width: 16px; height: 16px; }
+svg.i .d { fill: currentColor; stroke: none; } svg.i .f { display: none; stroke: none; fill: var(--ic, currentColor); }
 
 /* 頂欄：透明的，內容從底下捲過去；控制項一顆顆是玻璃（glass.js 接上折射）；底下沒有線，只有一段越往下越淡的模糊（.scroll-edge） */
 .topbar {

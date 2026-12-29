@@ -196,7 +196,7 @@ html[data-backdrop] body, html[data-backdrop].desktop.framed body { background: 
 .topbar > .job-state { padding: 0 12px; font-size: 12.5px; }
 
 .gap { background: transparent; }
-.gap:hover, body.sizing .gap { background: var(--accent); }
+.gap:hover, body.sizing .gap { background: var(--accent-fill, var(--accent)); }
 /* 外部工具欄（右邊嵌的網頁）：和文件區並排的另一塊畫布——上緣對齊、同樣的大圓角、一樣通到視窗底。
    最上面一排和閱讀頁那排鈕在同一條線上：左邊是工具的分頁（目前這個展開寫出名字），右邊一組導覽鈕；收起用分頁列右上那顆。
    底下嵌的網頁是畫布上的一張紙（和 PDF 的頁一樣是圓角的卡）。還沒放東西時沒有紙，起始頁（網址列＋常用網站）直接擺在畫布上。 */
@@ -240,7 +240,7 @@ body.dock-open #dock { animation: dock-in .34s cubic-bezier(.2, .8, .2, 1) backw
 .df-body { background: var(--sheet); border-radius: var(--r-sheet); box-shadow: 0 0 0 .5px var(--line); }
 #dock.empty .dock-body { background: transparent; box-shadow: none; }
 .dock-view { background: var(--sheet); }
-.dock-body::before { content: ""; position: absolute; z-index: 3; left: 0; top: 0; width: 36%; height: 2px; border-radius: 2px; background: var(--accent); opacity: 0; pointer-events: none; }
+.dock-body::before { content: ""; position: absolute; z-index: 3; left: 0; top: 0; width: 36%; height: 2px; border-radius: 2px; background: var(--accent-fill, var(--accent)); opacity: 0; pointer-events: none; }
 #dock.loading .dock-body::before { opacity: 1; animation: dock-load 1.15s cubic-bezier(.4, 0, .2, 1) infinite; }
 @keyframes dock-load { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
 .dock-state, #dock.drop-on .dock-state { padding: 20px 18px; background: var(--sheet); box-shadow: none; }
@@ -525,7 +525,7 @@ body.side-open:not(.insp-col) .panel-grip { top: var(--bar-h); }
 .in-row a { color: var(--accent); text-decoration: none; }
 .in-row a:hover { text-decoration: underline; }
 .in-prog { height: 5px; border-radius: 3px; background: var(--fill-2); overflow: hidden; }
-.in-prog i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s cubic-bezier(.2, .8, .2, 1); }
+.in-prog i { display: block; height: 100%; border-radius: 3px; background: var(--accent-fill, var(--accent)); transition: width .3s cubic-bezier(.2, .8, .2, 1); }
 .in-note { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .in-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .in-chips button { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 10px; font: 500 12.5px var(--ui); color: var(--ink); background: var(--row-hover); transition: background var(--dur-fast), transform .1s ease-out; }
@@ -804,7 +804,7 @@ input[type=range].look-range::-webkit-slider-runnable-track { height: 5px; borde
 input[type=range].look-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 4px rgba(0, 0, 0, .3); transition: transform .12s ease-out; }
 input[type=range].look-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 input[type=range].look-range::-moz-range-track { height: 5px; border-radius: 3px; background: var(--fill-2); }
-input[type=range].look-range::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
+input[type=range].look-range::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent-fill, var(--accent)); }
 input[type=range].look-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 4px rgba(0, 0, 0, .3); }
 input[type=range].look-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 6px; }
 #settings .row.slider .look-range { flex: 1 1 auto; min-width: 90px; }
@@ -1127,7 +1127,7 @@ body.drawer-open #drawer { visibility: visible; transition: transform var(--dur)
 /* ---------- 格子卡片：讀到哪裡是封面底邊的一條細線（library/app.js 的 .cv-prog），下面那一排只剩狀態、譯了幾頁、筆記數 ---------- */
 .thumb .cv-prog { display: none; }
 .list.grid .thumb { position: relative; }
-.list.grid .thumb .cv-prog { display: block; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--accent); border-radius: 0 3px 3px 0; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--accent) 40%, transparent); }
+.list.grid .thumb .cv-prog { display: block; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--accent-fill, var(--accent)); border-radius: 0 3px 3px 0; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--accent) 40%, transparent); }
 .list.grid .row .side-info .meter { display: none; }
 .list.grid .row .side-info { justify-content: flex-start; }
 .list.grid .row .side-info > .pill { margin-right: auto; }
@@ -1170,7 +1170,7 @@ body.drawer-open #drawer { visibility: visible; transition: transform var(--dur)
 #selbar .dots button { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .18); transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
 #selbar .dots.pen-underline button { height: 4px; border-radius: 2px; box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { #selbar .dots button:hover { transform: scale(1.22); } }
-#selbar > button.primary { width: 34px; margin-left: 5px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
+#selbar > button.primary { --ic: currentColor; --ic-h: currentColor; width: 34px; margin-left: 5px; border-radius: 10px; background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
 @media (hover: hover) and (pointer: fine) { #selbar > button.primary:hover { background: color-mix(in srgb, var(--accent) 86%, #000); } }
 
 /* ---- 便利貼、頁邊卡片正在寫的時候：不畫彩色外框，上緣一道細色帶說它是什麼顏色 ---- */
@@ -1187,7 +1187,7 @@ body.drawer-open #drawer { visibility: visible; transition: transform var(--dur)
 .card .kinds .dots { gap: 7px; }
 .card .kinds .dots button { width: 15px; height: 15px; }
 .card .kinds > .ask-model { height: 28px; padding: 0 10px; border-radius: 9px; }
-.card .kinds > .send { width: 30px; height: 30px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #fff); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform .1s ease-out, background var(--dur-fast); }
+.card .kinds > .send { --ic: currentColor; --ic-h: currentColor; width: 30px; height: 30px; border-radius: 10px; background: var(--accent-fill, var(--accent)); color: var(--accent-ink, #fff); box-shadow: 0 5px 14px -6px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform .1s ease-out, background var(--dur-fast); }
 .card .kinds > .send:active { transform: scale(.92); }
 /* 快速提問：一顆顆有圖示的淡底小鈕（解釋、舉例、解題、推導、圖解、翻譯） */
 .card .qchips { gap: 6px; margin-top: 10px; }
@@ -1351,7 +1351,7 @@ body.side-swap .side-panel { transition: none !important; }
 .card .kseg button svg.i { width: 15px; height: 15px; }
 .card.mine > .hd > .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .card.mine.pending > .hd > .ic { position: relative; }
-.card.mine.pending > .hd > .ic::after { content: ""; position: absolute; right: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--note-bg); }
+.card.mine.pending > .hd > .ic::after { content: ""; position: absolute; right: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill, var(--accent)); box-shadow: 0 0 0 1.5px var(--note-bg); }
 .card.mine.asking > .hd > .ic { animation: ic-pulse 1.1s ease-in-out infinite; }
 @keyframes ic-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .card.mine.asking > .hd > .ic { animation: none; } }

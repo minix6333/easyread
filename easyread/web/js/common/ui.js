@@ -47,6 +47,7 @@
 
   /* ---------- 側欄的選中墊 ---------- */
   function sideKnob(side) {
+    if (side.dataset.liquid !== undefined) return;  // 文獻庫的側欄自己有會流動的那一塊（library/side-liquid.js）
     let k = side.querySelector(":scope > .side-knob");
     const on = side.querySelector(".srow.on, button.on");
     if (!k) { k = document.createElement("i"); k.className = "side-knob still"; side.prepend(k); }

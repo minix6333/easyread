@@ -1,0 +1,71 @@
+/* 這個檔是 scripts/gen_accent.cjs 產生的，不要手改。
+   FOLI · 強調色：一個顏色是三個停點的漸層（--acc-a、b、c），像會流動的液體；--accent 是同一個顏色、拿來寫字和畫線的；--accent-ink 是漸層上面的字。
+   面用 --accent-fill，發光用 --accent-glow，圖示選起來用 --ic（SVG 漸層 #icg，util.js 放進每一頁）。
+   底圖各有自己的（SCENE）；設定裡另外挑了就用挑的（data-accent）；原本的主題、自訂的色調從它的 --accent 推出來。這個檔排在每一頁最後。 */
+[data-skin="flux-metal"] { --sk-a: #4a35ff; --sk-b: #0a5cff; --sk-c: #0077b3; --sk-accent: #0b55f0; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-metal"], [data-theme="dark"] [data-skin="flux-metal"], .sk-scope[data-skin="flux-metal"][data-mode="dark"] { --sk-a: #7a86ff; --sk-b: #38b4ff; --sk-c: #80f5e4; --sk-accent: #66c8ff; --sk-i: #06101c; }
+[data-skin="flux-silk"] { --sk-a: #8a22e8; --sk-b: #5a26f0; --sk-c: #2340e0; --sk-accent: #6524e2; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-silk"], [data-theme="dark"] [data-skin="flux-silk"], .sk-scope[data-skin="flux-silk"][data-mode="dark"] { --sk-a: #e08cff; --sk-b: #9f7bff; --sk-c: #6f8bff; --sk-accent: #bd97ff; --sk-i: #120822; }
+[data-skin="flux-spectrum"] { --sk-a: #c92570; --sk-b: #7a3df0; --sk-c: #0b6fc0; --sk-accent: #6a38dc; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-spectrum"], [data-theme="dark"] [data-skin="flux-spectrum"], .sk-scope[data-skin="flux-spectrum"][data-mode="dark"] { --sk-a: #ff8fc4; --sk-b: #a79bff; --sk-c: #6fe6ff; --sk-accent: #c9b2ff; --sk-i: #120d1f; }
+[data-skin="flux-dots"] { --sk-a: #e2ff52; --sk-b: #b4f03e; --sk-c: #5fe0a2; --sk-accent: #3b7600; --sk-i: #0d1400; }
+[data-theme="dark"][data-skin="flux-dots"], [data-theme="dark"] [data-skin="flux-dots"], .sk-scope[data-skin="flux-dots"][data-mode="dark"] { --sk-a: #e6ff4f; --sk-b: #a6f23c; --sk-c: #3fe0a0; --sk-accent: #c3f53c; --sk-i: #0d1400; }
+[data-skin="flux-ember"] { --sk-a: #ffbd45; --sk-b: #ff7a42; --sk-c: #ff5c80; --sk-accent: #bd340d; --sk-i: #1f0a04; }
+[data-theme="dark"][data-skin="flux-ember"], [data-theme="dark"] [data-skin="flux-ember"], .sk-scope[data-skin="flux-ember"][data-mode="dark"] { --sk-a: #ffc24a; --sk-b: #ff7a45; --sk-c: #ff4d7a; --sk-accent: #ff9163; --sk-i: #1f0a04; }
+[data-skin="flux-caustic"] { --sk-a: #5ff0dc; --sk-b: #2fc2e6; --sk-c: #7d9dff; --sk-accent: #006d88; --sk-i: #04141a; }
+[data-theme="dark"][data-skin="flux-caustic"], [data-theme="dark"] [data-skin="flux-caustic"], .sk-scope[data-skin="flux-caustic"][data-mode="dark"] { --sk-a: #7dfbe6; --sk-b: #2cc4e0; --sk-c: #5b8dff; --sk-accent: #58d3e8; --sk-i: #04141a; }
+[data-skin="flux-dawn"] { --sk-a: #ffb79a; --sk-b: #ff8073; --sk-c: #ee74ab; --sk-accent: #c22f45; --sk-i: #1f0b0b; }
+[data-theme="dark"][data-skin="flux-dawn"], [data-theme="dark"] [data-skin="flux-dawn"], .sk-scope[data-skin="flux-dawn"][data-mode="dark"] { --sk-a: #ffc3a6; --sk-b: #ff8276; --sk-c: #ee6fa8; --sk-accent: #ff9c90; --sk-i: #1f0b0b; }
+[data-skin="flux-rays"] { --sk-a: #e4f5ff; --sk-b: #abdcff; --sk-c: #93b2ff; --sk-accent: #1866ab; --sk-i: #0a121c; }
+[data-theme="dark"][data-skin="flux-rays"], [data-theme="dark"] [data-skin="flux-rays"], .sk-scope[data-skin="flux-rays"][data-mode="dark"] { --sk-a: #ffffff; --sk-b: #b9e2ff; --sk-c: #8fb0ff; --sk-accent: #b7dcff; --sk-i: #0a121c; }
+[data-skin="flux-aurora"] { --sk-a: #93f1c6; --sk-b: #45d8c8; --sk-c: #83a8ff; --sk-accent: #006e5c; --sk-i: #04150f; }
+[data-theme="dark"][data-skin="flux-aurora"], [data-theme="dark"] [data-skin="flux-aurora"], .sk-scope[data-skin="flux-aurora"][data-mode="dark"] { --sk-a: #a4f7cf; --sk-b: #45dcc4; --sk-c: #6f9bff; --sk-accent: #6fe6c6; --sk-i: #04150f; }
+[data-skin="flux-reed"] { --sk-a: #2746ff; --sk-b: #7a2ff0; --sk-c: #c71c57; --sk-accent: #bd2058; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-reed"], [data-theme="dark"] [data-skin="flux-reed"], .sk-scope[data-skin="flux-reed"][data-mode="dark"] { --sk-a: #8a9dff; --sk-b: #c08cff; --sk-c: #ff8fa6; --sk-accent: #ffa6b6; --sk-i: #0d0b1c; }
+[data-skin="flux-pearl"] { --sk-a: #bd3c79; --sk-b: #953bbb; --sk-c: #4a63c9; --sk-accent: #9a3681; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-pearl"], [data-theme="dark"] [data-skin="flux-pearl"], .sk-scope[data-skin="flux-pearl"][data-mode="dark"] { --sk-a: #ffc2d4; --sk-b: #dfb0ff; --sk-c: #a5d4ff; --sk-accent: #f0b9e6; --sk-i: #1a0f1a; }
+[data-skin="flux-ink"] { --sk-a: #43506a; --sk-b: #1f2633; --sk-c: #56657f; --sk-accent: #2f4460; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-ink"], [data-theme="dark"] [data-skin="flux-ink"], .sk-scope[data-skin="flux-ink"][data-mode="dark"] { --sk-a: #f5f1e8; --sk-b: #c3d0e0; --sk-c: #8a9cb8; --sk-accent: #cbd8e8; --sk-i: #0e1116; }
+[data-skin="flux-threads"] { --sk-a: #2f4bff; --sk-b: #0067d6; --sk-c: #00787f; --sk-accent: #0a5fc4; --sk-i: #fff; }
+[data-theme="dark"][data-skin="flux-threads"], [data-theme="dark"] [data-skin="flux-threads"], .sk-scope[data-skin="flux-threads"][data-mode="dark"] { --sk-a: #6f96ff; --sk-b: #3cc4ff; --sk-c: #8effd8; --sk-accent: #7fd0ff; --sk-i: #06101c; }
+[data-skin="flux-contour"] { --sk-a: #cdf08f; --sk-b: #74da93; --sk-c: #43c4b4; --sk-accent: #266c43; --sk-i: #07160d; }
+[data-theme="dark"][data-skin="flux-contour"], [data-theme="dark"] [data-skin="flux-contour"], .sk-scope[data-skin="flux-contour"][data-mode="dark"] { --sk-a: #d6f7a8; --sk-b: #7fe3a0; --sk-c: #3fc5b4; --sk-accent: #9ce2b2; --sk-i: #07160d; }
+
+:root, :root[data-theme="dark"], .sk-scope {
+  --acc-a: var(--sk-a, oklch(from var(--accent) l c calc(h - 26))); --acc-b: var(--sk-b, var(--accent)); --acc-c: var(--sk-c, oklch(from var(--accent) l c calc(h + 30)));
+  --accent-fill: linear-gradient(118deg, var(--acc-a), var(--acc-b) 52%, var(--acc-c)); --accent-line: linear-gradient(90deg, var(--acc-a), var(--acc-b) 50%, var(--acc-c));
+  --accent-glow: color-mix(in srgb, var(--acc-b) 46%, transparent); --on-accent: var(--accent-ink); --ic: url(#icg); --ring: var(--accent);
+  --ia: var(--acc-a); --ib: var(--acc-b); --id: var(--acc-c);
+}
+:root[data-skin^="flux-"][data-skin][data-skin]:not([data-accent]), .sk-scope[data-skin^="flux-"] { --accent-ink: var(--sk-i); }
+/* 微調底圖的顏色：強調色跟著轉（looks.css 轉 --accent，這裡轉漸層） */
+:root[data-tune][data-skin^="flux-"]:not([data-accent]) { --acc-a: oklch(from var(--sk-a) l calc(c * var(--acc-s, 1)) calc(h + var(--acc-h, 0))); --acc-b: oklch(from var(--sk-b) l calc(c * var(--acc-s, 1)) calc(h + var(--acc-h, 0))); --acc-c: oklch(from var(--sk-c) l calc(c * var(--acc-s, 1)) calc(h + var(--acc-h, 0))); }
+html[data-accent="blue"], .ac-s[data-accent-pick="blue"] { --acc-a: #4a35ff; --acc-b: #0a5cff; --acc-c: #0077b3; --accent: #0b55f0; --accent-ink: #fff; }
+html[data-accent="blue"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="blue"] { --acc-a: #7a86ff; --acc-b: #38b4ff; --acc-c: #80f5e4; --accent: #66c8ff; --accent-ink: #06101c; }
+html[data-accent="teal"], .ac-s[data-accent-pick="teal"] { --acc-a: #5ff0dc; --acc-b: #2fc2e6; --acc-c: #7d9dff; --accent: #006d88; --accent-ink: #04141a; }
+html[data-accent="teal"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="teal"] { --acc-a: #7dfbe6; --acc-b: #2cc4e0; --acc-c: #5b8dff; --accent: #58d3e8; --accent-ink: #04141a; }
+html[data-accent="green"], .ac-s[data-accent-pick="green"] { --acc-a: #8df3c4; --acc-b: #38d79c; --acc-c: #35c4c0; --accent: #007358; --accent-ink: #04150f; }
+html[data-accent="green"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="green"] { --acc-a: #a4f7cf; --acc-b: #3fdca0; --acc-c: #22b5b0; --accent: #5fe3b0; --accent-ink: #04150f; }
+html[data-accent="orange"], .ac-s[data-accent-pick="orange"] { --acc-a: #ffbd45; --acc-b: #ff7a42; --acc-c: #ff5c80; --accent: #bd340d; --accent-ink: #1f0a04; }
+html[data-accent="orange"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="orange"] { --acc-a: #ffc24a; --acc-b: #ff7a45; --acc-c: #ff4d7a; --accent: #ff9163; --accent-ink: #1f0a04; }
+html[data-accent="pink"], .ac-s[data-accent-pick="pink"] { --acc-a: #d81468; --acc-b: #b81ea8; --acc-c: #7a34f5; --accent: #c9166a; --accent-ink: #fff; }
+html[data-accent="pink"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="pink"] { --acc-a: #ff7aa8; --acc-b: #ff5fd0; --acc-c: #b07bff; --accent: #ff86bf; --accent-ink: #1d0616; }
+html[data-accent="red"], .ac-s[data-accent-pick="red"] { --acc-a: #ffb79a; --acc-b: #ff8073; --acc-c: #ee74ab; --accent: #c22f45; --accent-ink: #1f0b0b; }
+html[data-accent="red"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="red"] { --acc-a: #ffc3a6; --acc-b: #ff8276; --acc-c: #ee6fa8; --accent: #ff9c90; --accent-ink: #1f0b0b; }
+html[data-accent="graphite"], .ac-s[data-accent-pick="graphite"] { --acc-a: #565c68; --acc-b: #2a2d35; --acc-c: #636a78; --accent: #32363f; --accent-ink: #fff; }
+html[data-accent="graphite"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="graphite"] { --acc-a: #ffffff; --acc-b: #c3c9d4; --acc-c: #8b93a3; --accent: #dfe3ea; --accent-ink: #101216; }
+html[data-accent="acid"], .ac-s[data-accent-pick="acid"] { --acc-a: #e2ff52; --acc-b: #b4f03e; --acc-c: #5fe0a2; --accent: #3b7600; --accent-ink: #0d1400; }
+html[data-accent="acid"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="acid"] { --acc-a: #e6ff4f; --acc-b: #a6f23c; --acc-c: #3fe0a0; --accent: #c3f53c; --accent-ink: #0d1400; }
+html[data-accent="gold"], .ac-s[data-accent-pick="gold"] { --acc-a: #ffe9a8; --acc-b: #f3bf58; --acc-c: #e59f4a; --accent: #855200; --accent-ink: #1c1202; }
+html[data-accent="gold"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="gold"] { --acc-a: #fff0b8; --acc-b: #f4bf58; --acc-c: #d98a3a; --accent: #f2c877; --accent-ink: #1c1202; }
+html[data-accent="ice"], .ac-s[data-accent-pick="ice"] { --acc-a: #e4f5ff; --acc-b: #abdcff; --acc-c: #93b2ff; --accent: #1866ab; --accent-ink: #0a121c; }
+html[data-accent="ice"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="ice"] { --acc-a: #ffffff; --acc-b: #b9e2ff; --acc-c: #8fb0ff; --accent: #b7dcff; --accent-ink: #0a121c; }
+html[data-accent="iris"], .ac-s[data-accent-pick="iris"] { --acc-a: #c92570; --acc-b: #7a3df0; --acc-c: #0b6fc0; --accent: #6a38dc; --accent-ink: #fff; }
+html[data-accent="iris"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="iris"] { --acc-a: #ff8fc4; --acc-b: #a79bff; --acc-c: #6fe6ff; --accent: #c9b2ff; --accent-ink: #120d1f; }
+html[data-accent="uv"], .ac-s[data-accent-pick="uv"] { --acc-a: #8a22e8; --acc-b: #5a26f0; --acc-c: #2340e0; --accent: #6524e2; --accent-ink: #fff; }
+html[data-accent="uv"][data-theme="dark"], [data-theme="dark"] .ac-s[data-accent-pick="uv"] { --acc-a: #e08cff; --acc-b: #9f7bff; --acc-c: #6f8bff; --accent: #bd97ff; --accent-ink: #120822; }
+/* 圖示：淺色底上亮的漸層看不清楚，改用寫字的那個顏色推出來 */
+:root[data-theme="light"], .sk-scope[data-mode="light"] { --ia: oklch(from var(--accent) l c calc(h - 24)); --ib: var(--accent); --id: oklch(from var(--accent) l c calc(h + 28)); }
+/* 選字、游標也用同一個顏色 */
+:root ::selection, :root[data-theme="dark"] ::selection { background: color-mix(in srgb, var(--acc-b) 34%, transparent); }
+:is(input, textarea, [contenteditable]) { caret-color: var(--accent); }

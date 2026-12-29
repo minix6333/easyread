@@ -1,8 +1,10 @@
-/* 文献库左侧栏，学 Claude / ChatGPT 的侧栏：
+/* 文献库左侧栏（互動的部分——會流動的選取塊、翻封面的架子、攤開資料夾、收成一條——在 library/side-liquid.js，樣子在 css/side.css）：
+   - 最上面六格圖示磚：今天、文件、筆記、要做的、複習、統計。
    - 置顶：单篇论文和分类都能置顶，放最上面。
    - 分类：“全部”固定；在读 / 未读 / 已读 / 星标是内置分类，可以隐藏；自己建的分类可以改名、删除。
      点“＋”新建；右键或“⋯”打开菜单；把论文拖到分类上就放进去（拖到在读 / 未读 / 已读是改状态，拖到星标是加星标）。一篇论文可以在好几个分类里（存在论文的 tags 里）。
-   - 最近阅读：默认 5 篇，展开最多 10 篇；显示短标题。置顶了的论文、分类只出现在“置顶”里，不在下面重复。
+   - 每個分類是一個真的會打開的資料夾：裡面露出來的是最近讀的三份的封面。
+   - 最近阅读：一架封面，滑鼠帶過去一張張翻；置顶了的论文、分类只出现在“置顶”里，不在下面重复。
    - 侧栏右边缘可以拖动调宽度。
    侧栏的设置（自建分类的顺序、隐藏、置顶）存在 prefs.json 的 library 里。
    分類（資料夾）可以自訂圖示和顏色（選單的「圖示與顏色…」），存在文獻庫裡（L.catStyle，見 library/notes.js、notes.py）；
@@ -22,8 +24,8 @@
     ["translating", PR.t("翻译中"), "sparkle", (i) => i.job && ["queued", "running"].includes(i.job.state)],
   ];
   L.VIEWS = BUILTIN.concat(AUTO);
-  const RECENT_SHORT = 5, RECENT_MAX = 10;
-  const ui = { adding: false, renaming: null, recentOpen: false };
+  const RECENT_MAX = 12;
+  const ui = { adding: false, renaming: null };
 
   /* ---------- 侧栏设置 ---------- */
   L.side = Object.assign({ cats: [], hidden: [], pinned: [], smart: [] }, PR.ls.get("easyread-lib-side", {}));
@@ -115,24 +117,43 @@
   /* ---------- 画面 ---------- */
   const count = (fn) => L.items.filter(fn).length;
   const more = '<span class="more" data-more title="' + PR.t("更多") + '">' + PR.icon("more", "sm") + "</span>";
+  const coverOf = (i) => (i.cover || i.thumb || "").replace(/["'()\\]/g, encodeURIComponent);
+  const byOpened = (a, b) => String(b.last_opened || b.added || "").localeCompare(String(a.last_opened || a.added || ""));
+  const box34 = (inner, c) => '<span class="sd-i"' + (c ? ' data-c="' + c + '"' : "") + ">" + inner + "</span>";
+  /* 資料夾：後片、裡面三張（最近讀的封面；只有筆記的就是白紙）、前片上壓著挑的圖示。點它：攤開（side-liquid.js） */
+  L.inCat = (c) => L.items.filter((i) => (i.tags || []).includes(c)).sort(byOpened);
+  L.folderHtml = function (c) {
+    const st = (L.catStyle || {})[c] || {}, its = L.inCat(c), ns = (L.notes || []).filter((n) => n.folder === c).length, pp = its.slice(0, 3).map((i) => "<i class=\"fd-p\" style=\"background-image:url('" + coverOf(i) + "')\"></i>");
+    while (pp.length < Math.min(3, its.length + ns)) pp.push('<i class="fd-p fd-n"></i>');
+    return '<span class="fd' + (pp.length ? "" : " mt") + '" data-fan title="' + PR.t("攤開看看") + '"' + (st.color ? ' data-c="' + PR.esc(st.color) + '"' : "") + '><i class="fd-b"></i>' + pp.reverse().join("") + '<i class="fd-f">' + (st.icon && PR.hasIcon("l-" + st.icon) ? PR.icon("l-" + st.icon) : "") + "</i></span>";
+  };
   function viewRow(v, pinnedRow) {
     const [k, label, icon, fn] = v;
-    return '<div class="srow' + (L.view === k && !L.tag ? " on" : "") + '" data-view="' + k + '"' + (pinnedRow ? " data-pinrow" : "") + ">" + PR.icon(icon, "sm") + "<span class=\"t\">" + label +
+    return '<div class="srow" data-view="' + k + '"' + (pinnedRow ? " data-pinrow" : "") + ' data-c="' + ({ starred: "yellow", reading: "blue", done: "green", questions: "orange", translating: "purple" }[k] || "") + '">' + box34(PR.icon(icon)) + "<span class=\"t\">" + label +
       '</span><span class="n">' + count(fn) + "</span>" + (k === "all" && !pinnedRow ? "" : more) + "</div>";
   }
   function catRow(c, pinnedRow) {
-    if (ui.renaming === c && !pinnedRow) return '<div class="srow editing">' + L.catIcon(c) + '<input class="side-input" data-rename="' + PR.esc(c) + '" value="' + PR.esc(c) + '" maxlength="30"></div>';
-    return '<div class="srow' + (L.tag === c ? " on" : "") + '" data-cat="' + PR.esc(c) + '"' + (pinnedRow ? " data-pinrow" : "") + ">" + L.catIcon(c) +
+    if (ui.renaming === c && !pinnedRow) return '<div class="srow cat editing">' + L.folderHtml(c) + '<input class="side-input" data-rename="' + PR.esc(c) + '" value="' + PR.esc(c) + '" maxlength="30"></div>';
+    return '<div class="srow cat" data-cat="' + PR.esc(c) + '"' + (pinnedRow ? " data-pinrow" : "") + ">" + L.folderHtml(c) +
       '<span class="t">' + PR.esc(c) + '</span><span class="n">' + (count((i) => (i.tags || []).includes(c)) + (L.notes || []).filter((n) => n.folder === c).length) + "</span>" + more + "</div>";
   }
   /* 侧栏放短标题（PR.titles 里定：翻译时起的短标题，或主标题冒号前那半句） */
   const shortTitle = (i) => PR.titles(i).short;
+  const pct = (i) => (i.progress > 0.02 ? Math.round(i.progress * 100) + "%" : "");
+  const full = (i) => PR.esc(PR.titles(i).main) + (i.last_opened ? PR.t("（{time}打开）", { time: PR.esc(PR.relTime(i.last_opened)) }) : "");
   function paperRow(i, pinnedRow) {
-    const title = PR.titles(i).main;
-    return '<a class="srow paper" href="/read/' + i.id + '" data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + PR.esc(title) + (i.last_opened ? PR.t("（{time}打开）", { time: PR.esc(PR.relTime(i.last_opened)) }) : "") + '">' +
-      (pinnedRow ? PR.icon("pin", "sm") : "") + '<span class="t">' + PR.esc(shortTitle(i)) + "</span>" + (i.progress > 0.02 ? "<em>" + Math.round(i.progress * 100) + "%</em>" : "") + more + "</a>";
+    return '<a class="srow paper" href="/read/' + i.id + '" data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + full(i) + '"><i class="mc" style="background-image:url(\'' + coverOf(i) + '\')"></i><span class="t">' + PR.esc(shortTitle(i)) + "</span>" + (pct(i) ? "<em>" + pct(i) + "</em>" : "") + more + "</a>";
   }
+  /* 最近讀的：一架封面 */
+  const crate = (list) => '<div class="crate" data-crate style="--n:' + list.length + '">' + list.map((i) => '<a class="cr" href="/read/' + i.id + '" data-paper="' + i.id + '" data-t="' + PR.esc(shortTitle(i)) + '" data-p="' + pct(i) + '" aria-label="' + PR.esc(shortTitle(i)) + '" style="background-image:url(\'' + coverOf(i) + '\')"' + '></a>').join("") + '</div><div class="cr-t"><b>' + PR.esc(shortTitle(list[0])) + "</b><em>" + pct(list[0]) + "</em></div>";
 
+  /* 現在在哪：畫面沒變就不重畫，只換這個記號（封面不會閃，選取塊滑過去） */
+  function mark(box) {
+    const now = L.smart ? '[data-smart="' + CSS.escape(L.smart) + '"]' : L.tag ? '[data-cat="' + CSS.escape(L.tag) + '"]' : L.view === "trash" ? "[data-trash]" : '[data-view="' + L.view + '"]', side = box.parentNode, on = PR.$(now + ":not([data-pinrow])", side) || PR.$(now, side);
+    PR.$$(".on[data-view], .on[data-cat], .on[data-smart], .on[data-trash]", side).forEach((x) => x !== on && x.classList.remove("on"));
+    if (on) on.classList.add("on");
+    if (L.sideMoved) L.sideMoved(on);
+  }
   PR.renderSide = function () {
     let box = PR.$("#side > .side-in");
     if (!box) { box = PR.el("div", { class: "side-in" }); PR.$("#side").append(box); }
@@ -145,28 +166,25 @@
       const view = L.VIEWS.find((x) => x[0] === v);
       return view ? viewRow(view, true) : "";
     }).join("");
-    const fold = PR.ls.get("foli-side-fold", { recent: true, notes: true }) || {};  // 收著哪幾段
-    const sec = (k, label, body, add) => '<h3 class="' + (fold[k] ? "shut" : "") + '"><button type="button" class="h-t" data-fold="' + k + '">' + label + PR.icon("chevron", "sm") + "</button>" + (add || "") + "</h3>" + (fold[k] ? "" : '<div class="sgroup"' + (k === "cats" ? " data-drop-zone" : k === "notes" ? " data-notes-zone" : "") + ">" + body + "</div>");
-    const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav' + (L.view === k && !L.tag && !L.smart ? " on" : "") + '" data-view="' + k + '">' + PR.icon(icon, "sm") + '<span class="t">' + label + "</span>" + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
+    const fold = PR.ls.get("foli-side-fold2", { notes: true }) || {};  // 收著哪幾段
+    const sec = (k, label, body, add) => '<h3 class="' + (fold[k] ? "shut" : "") + '"><button type="button" class="h-t" data-fold="' + k + '">' + label + PR.icon("chevron", "sm") + "</button>" + (add || "") + "</h3>" + (fold[k] ? "" : '<div class="sgroup g-' + k + '"' + (k === "cats" ? " data-drop-zone" : k === "notes" ? " data-notes-zone" : "") + ">" + body + "</div>");
+    const nav = (k, icon, label, n, cls) => '<button type="button" class="srow nav" data-view="' + k + '" title="' + label + '">' + PR.icon(icon) + '<span class="t">' + label + "</span>" + (n ? '<span class="n' + (cls ? " " + cls : "") + '">' + n + "</span>" : "") + "</button>";
     const now = new Date(), today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"), td = L.allTodos ? L.allTodos() : [], late = td.filter((x) => x.due && x.due <= today).length;
-    let h = '<div class="sgroup side-nav">' + nav("today", "l-home", PR.t("今天")) + nav("all", "book", PR.t("全部文件"), L.items.length) + nav("notes", "notes", PR.t("全部筆記"), (L.notes || []).length) + nav("todos", "checks", PR.t("要做的"), td.length, late ? "due" : "") + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("stats", "chart", PR.t("統計")) + "</div>";
+    let h = '<div class="sgroup side-nav">' + nav("today", "home", PR.t("今天")) + nav("all", "pages", PR.t("文件"), L.items.length) + nav("notes", "notes", PR.t("筆記"), (L.notes || []).length) + nav("todos", "todo", PR.t("要做的"), late || td.length, late ? "due" : "") + (L.sideReviewHtml ? L.sideReviewHtml() : "") + nav("stats", "chart", PR.t("統計")) + "</div>";
     if (pinned) h += sec("pin", PR.t("置顶"), pinned);
     const smart = L.side.smart || [];
     h += sec("cats", PR.t("分类"), BUILTIN.filter(([k]) => k !== "all" && !L.side.hidden.includes(k) && !isPinned("v:" + k)).map((v) => viewRow(v)).join("") +
       AUTO.filter(([k, , , fn]) => count(fn) && !L.side.hidden.includes(k)).map((v) => viewRow(v)).join("") +
       cats.filter((c) => !isPinned("c:" + c) && !L.side.hidden.includes("c:" + c)).map((c) => catRow(c)).join("") +
-      (ui.adding ? '<div class="srow editing">' + PR.icon("folder", "sm") + '<input class="side-input" data-new placeholder="' + PR.t("分类名，回车") + '" maxlength="30"></div>' : "") +
-      (!ui.adding && !cats.length ? '<button class="srow hint-row" data-add>' + PR.icon("plus", "sm") + '<span class="t">' + PR.t("新建分类") + "</span></button>" : ""), '<button class="h-add" data-add title="' + PR.t("新建分类") + '">' + PR.icon("plus", "sm") + "</button>");
-    if (smart.length) h += sec("smart", PR.t("智慧分類"), smart.map((x) => '<div class="srow' + (L.smart === x.id ? " on" : "") + '" data-smart="' + PR.esc(x.id) + '">' + PR.icon("filter", "sm") + '<span class="t">' + PR.esc(x.name) + '</span><span class="n">' + L.items.filter((i) => (!x.tag || (i.tags || []).includes(x.tag)) && L.V.match(i, x.f)).length + "</span>" + more + "</div>").join(""));
-    const recent = L.items.filter((i) => i.last_opened && !isPinned("p:" + i.id)).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened)));
-    if (recent.length) {
-      const shown = recent.slice(0, ui.recentOpen ? RECENT_MAX : RECENT_SHORT);
-      h += sec("recent", PR.t("最近阅读"), shown.map((i) => paperRow(i)).join("") +
-        (recent.length > RECENT_SHORT ? '<button class="srow toggle-more" data-recent>' + (ui.recentOpen ? PR.t("收起") : PR.t("展开更多（{n}）", { n: Math.min(recent.length, RECENT_MAX) - RECENT_SHORT })) + "</button>" : ""));
-    }
+      (ui.adding ? '<div class="srow cat editing"><span class="fd mt"><i class="fd-b"></i><i class="fd-f"></i></span><input class="side-input" data-new placeholder="' + PR.t("分类名，回车") + '" maxlength="30"></div>' : "") +
+      (!ui.adding && !cats.length ? '<button class="srow hint-row" data-add>' + box34(PR.icon("plus")) + '<span class="t">' + PR.t("新建分类") + "</span></button>" : ""), '<button class="h-add" data-add title="' + PR.t("新建分类") + '">' + PR.icon("plus", "sm") + "</button>");
+    if (smart.length) h += sec("smart", PR.t("智慧分類"), smart.map((x) => '<div class="srow" data-smart="' + PR.esc(x.id) + '">' + box34(PR.icon("filter")) + '<span class="t">' + PR.esc(x.name) + '</span><span class="n">' + L.items.filter((i) => (!x.tag || (i.tags || []).includes(x.tag)) && L.V.match(i, x.f)).length + "</span>" + more + "</div>").join(""));
+    const recent = L.items.filter((i) => i.last_opened && !isPinned("p:" + i.id)).sort(byOpened).slice(0, RECENT_MAX);
+    if (recent.length) h += sec("recent", PR.t("最近阅读"), crate(recent));
     h += L.sideNotesHtml(sec);  // 獨立筆記那一段（library/notes.js）
-    if (L.trashCount) h += '<div class="sgroup side-trash"><button class="srow" data-trash>' + PR.icon("trash", "sm") + '<span class="t">' + PR.t("回收站") + '</span><span class="n">' + L.trashCount + "</span></button></div>";
-    box.innerHTML = h;
+    if (box._h !== h) { box._h = h; box.innerHTML = h; if (L.sideDrawn) L.sideDrawn(box); }
+    L.binState && L.binState(L.trashCount || 0);
+    mark(box);
     const inp = PR.$(".side-input", box);
     if (inp) { inp.focus(); inp.select(); }
   };
@@ -225,8 +243,8 @@
     if (m && row) { e.preventDefault(); e.stopPropagation(); return rowMenu(row, m); }
     if (e.target.closest("[data-add]")) { ui.adding = true; return L.render(); }
     const fd = e.target.closest("[data-fold]");
-    if (fd) { const f = PR.ls.get("foli-side-fold", { recent: true, notes: true }) || {}; f[fd.dataset.fold] = !f[fd.dataset.fold]; PR.ls.set("foli-side-fold", f); return PR.renderSide(); }
-    if (e.target.closest("[data-recent]")) { ui.recentOpen = !ui.recentOpen; return L.render(); }
+    if (fd) { const f = PR.ls.get("foli-side-fold2", { notes: true }) || {}; f[fd.dataset.fold] = !f[fd.dataset.fold]; PR.ls.set("foli-side-fold2", f); PR.renderSide(); if (L.sideUnfold && !f[fd.dataset.fold]) L.sideUnfold(fd.dataset.fold); return; }
+    if (row && e.target.closest("[data-fan]") && L.fan && L.fan(row)) return;
     if (!row) return;
     if (row.dataset.smart) return L.goSmart(row.dataset.smart);
     if (row.dataset.view) { if (L.smart) { L.smart = null; L.V.f = {}; } L.goView(row.dataset.view); }
@@ -234,7 +252,7 @@
     // 论文行是链接，直接打开
   });
   side.addEventListener("contextmenu", (e) => {
-    const row = e.target.closest(".srow[data-view], .srow[data-cat], .srow[data-paper], .srow[data-smart]");
+    const row = e.target.closest(".srow[data-view], .srow[data-cat], .srow[data-paper], .srow[data-smart], .cr[data-paper]");
     if (!row || row.classList.contains("nav") || row.dataset.view === "notes") return;
     e.preventDefault();
     rowMenu(row, { x: e.clientX, y: e.clientY });
@@ -289,32 +307,16 @@
   });
   side.addEventListener("click", (e) => { if (sorted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
-  /* 侧栏宽度：右边缘拖动，记在本机 */
-  const lib = PR.$(".lib");
-  // --side-open-w：欄自己的寬度（收起來時欄是 0，側欄還是這麼寬，疊在內容上滑出去）
-  const setW = (w) => { const v = Math.max(180, Math.min(420, w)) + "px"; lib.style.setProperty("--side-w", v); lib.style.setProperty("--side-open-w", v); };
-  setW(PR.ls.get("easyread-side-w", 248));
-  const grip = PR.el("div", { class: "side-grip", title: PR.t("拖动调整侧栏宽度（双击恢复）") });
-  lib.appendChild(grip);
-  grip.addEventListener("mousedown", (e) => {
-    e.preventDefault();
-    document.body.classList.add("resizing");
-    const move = (ev) => setW(ev.clientX);
-    const up = () => { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); document.body.classList.remove("resizing"); PR.ls.set("easyread-side-w", parseInt(lib.style.getPropertyValue("--side-w"), 10)); };
-    document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
-  });
-  grip.addEventListener("dblclick", () => { setW(248); PR.ls.set("easyread-side-w", 248); });
-
   /* 把论文从列表拖到侧栏的分类上 */
   let dragId = null;
   document.addEventListener("dragstart", (e) => { const r = e.target.closest && e.target.closest(".row[data-id]"); if (r) { dragId = r.dataset.id; e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "copy"; side.classList.add("dragging"); } });
-  document.addEventListener("dragend", () => { dragId = null; side.classList.remove("dragging"); PR.$$(".srow.drop", side).forEach((x) => x.classList.remove("drop")); });
+  document.addEventListener("dragend", () => { dragId = null; side.classList.remove("dragging"); PR.$$(".drop", side).forEach((x) => x.classList.remove("drop")); });
   /* 能放的地方：自建分类、在读 / 未读 / 已读（改状态）、星标、“新建分类” */
   const STATUS = { reading: PR.t("在读"), unread: PR.t("未读"), done: PR.t("已读") };
-  const dropTarget = (e) => dragId && e.target.closest(".srow[data-cat], .srow[data-view='starred'], .srow[data-view='reading'], .srow[data-view='unread'], .srow[data-view='done'], .srow[data-add]");
+  const dropTarget = (e) => dragId && e.target.closest(".srow[data-cat], .srow[data-view='starred'], .srow[data-view='reading'], .srow[data-view='unread'], .srow[data-view='done'], .srow[data-add], [data-trash]");
   side.addEventListener("dragover", (e) => {
     const row = dropTarget(e);
-    PR.$$(".srow.drop", side).forEach((x) => x !== row && x.classList.remove("drop"));
+    PR.$$(".drop", side).forEach((x) => x !== row && x.classList.remove("drop"));
     if (!row) return;
     e.preventDefault(); row.classList.add("drop");
   });
@@ -327,6 +329,8 @@
     // 多选时拖的是勾着的一篇，就把勾着的全部一起放过去
     const its = (L.picking && L.picked.has(dragId) ? Array.from(L.picked) : [dragId]).map(L.byId).filter(Boolean);
     const v = row.dataset.view, c = row.dataset.cat, n = its.length;
+    if (row.dataset.trash !== undefined) return L.trashItems(its);
+    if (L.swallow) L.swallow(row, its);  // 資料夾把它吃進去
     if (v === "starred") { L.patchMany(its.filter((i) => !i.starred).map((i) => [i.id, { starred: true }])); PR.toast(n > 1 ? PR.t("{n} 篇已加星标", { n }) : PR.t("已加星标")); }
     else if (STATUS[v]) { L.patchMany(its.filter((i) => i.status !== v).map((i) => [i.id, { status: v }])); PR.toast(n > 1 ? PR.t("{n} 篇已标为{status}", { n, status: STATUS[v] }) : PR.t("已标为{status}", { status: STATUS[v] })); }
     else {

@@ -170,7 +170,7 @@
     }
     const sk = e.target.closest("[data-skin-pick]");
     if (sk) { PR.setSkin(sk.dataset.skinPick); return render(); }  // 換主題：整套一起換（強調色、背景跟著主題），畫面淡入淡出
-    if (pick("data-accent-pick", (v) => PR.setLook("accent", v))) return;
+    if (pick("data-accent-pick", (v) => PR.setLook("accent", v, { animate: true }))) return;
     if (pick("data-paper-pick", (v) => PR.setLook("paper", v))) return;
     if (pick("data-backdrop-pick", (v) => PR.setLook("backdrop", v))) return;
     if (e.target.closest("[data-backdrop-add]")) { PR.$("[data-backdrop-file]", dlg()).click(); return; }

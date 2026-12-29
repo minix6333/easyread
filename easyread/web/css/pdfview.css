@@ -34,11 +34,11 @@ body.pdf-main .jump-back { left: calc(var(--pdf-w) + 20px); }
 .split-grip { display: none; position: fixed; top: var(--bar-h); bottom: 0; left: calc(var(--pdf-w-live, var(--pdf-w)) - 4px); width: 9px; cursor: col-resize; z-index: 46; }
 body.pdf-main.art-open .split-grip { display: block; }
 .split-grip::after { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: var(--rule-2); transition: background .15s, width .15s, left .15s; }
-.split-grip:hover::after, body.resizing .split-grip::after { left: 3px; width: 3px; background: var(--accent); }
+.split-grip:hover::after, body.resizing .split-grip::after { left: 3px; width: 3px; background: var(--accent-fill, var(--accent)); }
 /* 右側面板的把手也一直看得見、任何寬度都能拖（side-resize.js） */
 body.side-open .panel-grip { display: block; }
 .panel-grip::after { content: ""; position: absolute; left: 2px; top: 0; bottom: 0; width: 1px; background: transparent; transition: background .15s; }
-.panel-grip:hover::after, body.resizing .panel-grip::after { left: 1px; width: 3px; background: var(--accent); }
+.panel-grip:hover::after, body.resizing .panel-grip::after { left: 1px; width: 3px; background: var(--accent-fill, var(--accent)); }
 .panel-grip:hover, body.resizing .panel-grip { background: none; }
 @media (max-width: 760px) { .panel-grip, .split-grip { display: none !important; } }
 
@@ -138,8 +138,8 @@ body.pdf-main .pv-fabs { display: flex; }
 .fab { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); border: 1px solid var(--rule-2); box-shadow: var(--shadow); transition: transform .12s, background .12s, color .12s; }
 .fab:hover { background: var(--surface-2); transform: translateY(-1px); }
 .fab.on { color: var(--accent); border-color: var(--accent); }
-.fab.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent), var(--shadow); }
-.fab.primary:hover, .fab.primary.on { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); }
+.fab.primary { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent), var(--shadow); }
+.fab.primary:hover, .fab.primary.on { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); filter: brightness(1.1); }
 .fab.has-note::after { content: ""; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--mine); box-shadow: 0 0 0 2px var(--surface); }
 .fab svg.i { width: 19px; height: 19px; }
 

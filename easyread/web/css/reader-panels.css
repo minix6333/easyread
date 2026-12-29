@@ -120,8 +120,8 @@ body.pv-open .blk.pv-pair::before { background: var(--pair-ring); opacity: 1; }
 #blockbar, #selbar { display: flex; align-items: center; padding: 4px; gap: 1px; border-radius: 999px; }
 #blockbar button, #selbar > button { height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; transition: background .12s, color .12s; }
 #blockbar button:hover, #selbar > button:hover { background: var(--surface-2); color: var(--ink); }
-#selbar > button.primary { background: var(--accent); color: var(--accent-ink); margin-left: 4px; padding: 0 12px; font-weight: 500; }
-#selbar > button.primary:hover { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); }
+#selbar > button.primary { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); margin-left: 4px; padding: 0 12px; font-weight: 500; }
+#selbar > button.primary:hover { --ic: currentColor; --ic-h: currentColor; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); filter: brightness(1.1); }
 #selbar .pens { border-radius: 999px; margin-right: 4px; }
 #selbar .pens button { border-radius: 999px; }
 #selbar .dots { padding: 0 8px 0 4px; margin: 0 4px 0 0; border-right: 1px solid var(--rule); height: 20px; }
@@ -143,7 +143,7 @@ body.pv-open .blk.pv-pair::before { background: var(--pair-ring); opacity: 1; }
    更早還加過 min-height: 60vh：投影片那種扁的頁載入前比載入後高，圖一到整份往上縮一截，捲的時候一跳一跳 */
 
 /* 跳转后的“返回刚才读的地方” */
-.jump-back { position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: inline-flex; align-items: center; gap: 7px; max-width: min(420px, calc(100vw - 40px)); height: 38px; padding: 0 14px 0 11px; border-radius: 19px; font-size: 13px; color: var(--accent-ink); background: var(--accent); box-shadow: var(--shadow); }
+.jump-back { --ic: currentColor; --ic-h: currentColor; position: fixed; left: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: inline-flex; align-items: center; gap: 7px; max-width: min(420px, calc(100vw - 40px)); height: 38px; padding: 0 14px 0 11px; border-radius: 19px; font-size: 13px; color: var(--accent-ink); background: var(--accent-fill, var(--accent)); box-shadow: var(--shadow); }
 .jump-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jump-back em { font-style: normal; font-size: 11px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: rgba(255,255,255,.25); text-align: center; }
 .jump-back:hover { filter: brightness(1.08); }

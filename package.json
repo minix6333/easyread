@@ -13,11 +13,13 @@
     "dist": "npm run build:backend && npm run build:native && electron-builder --publish never"
   },
   "devDependencies": {
+    "@iconify-json/solar": "^1.2.18",
     "electron": "^44.5.1",
     "electron-builder": "^26.15.3",
     "lucide-static": "^1.55.0",
     "png-to-ico": "^3.0.2",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "svgo": "^4.1.0"
   },
   "build": {
     "publish": [

@@ -1,0 +1,20 @@
+/* FOLI · 圖示的互動（圖示本身由 scripts/gen_icons.cjs 產生：線條一層 .o、雙色的實心一層 .f；最基本的樣式在 base.css 的 svg.i）
+   平常只有線。滑過去：顏色像液體從底下灌上來，線還在。選起來：線不見，換成整顆實心的雙色漸層（--ic，漸層的顏色在 accent.css）。
+   小動作（轉、搖、寫、彈）在 fx.css。 */
+:is(button, a, label, summary, .mi, .srow, .pal-row, .tab, [role="button"]) { --ic-h: var(--accent); }
+:is(.btn.primary, .btn.accent, .fab, .danger, .im-go, .bad) { --ic-h: currentColor; --ic: currentColor; }
+@media (hover: hover) {
+  :is(button, a, label, summary, .mi, .srow, .pal-row, .tab, [role="button"]):not(:disabled):hover > svg.i .f { display: block; opacity: .42; fill: var(--ic-h); animation: ic-pour .5s cubic-bezier(.3, .6, .3, 1) both; }
+}
+/* 選起來的：整顆實心 */
+:is(.on, .cur, .kb-on, .starred, .active, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) > svg.i:has(> .f) > .o { display: none; }
+:is(.on, .cur, .kb-on, .starred, .active, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) > svg.i > .f { display: block; opacity: 1; fill: var(--ic, currentColor); animation: none; }
+:is(.on, .cur, .starred, .active, [aria-pressed="true"], [aria-selected="true"]):hover > svg.i > .f { opacity: 1; fill: var(--ic, currentColor); animation: ic-pour .5s cubic-bezier(.3, .6, .3, 1) both; }
+/* 灌上來：上緣是一道會晃的水面 */
+@keyframes ic-pour {
+  0% { clip-path: polygon(0 100%, 20% 100%, 40% 100%, 60% 100%, 80% 100%, 100% 100%, 100% 100%, 0 100%); }
+  34% { clip-path: polygon(0 74%, 20% 63%, 40% 60%, 60% 69%, 80% 78%, 100% 72%, 100% 100%, 0 100%); }
+  68% { clip-path: polygon(0 24%, 20% 35%, 40% 40%, 60% 31%, 80% 21%, 100% 26%, 100% 100%, 0 100%); }
+  100% { clip-path: polygon(0 -8%, 20% -8%, 40% -8%, 60% -8%, 80% -8%, 100% -8%, 100% 100%, 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) { svg.i .f { animation: none !important; } }

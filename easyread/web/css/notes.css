@@ -75,7 +75,7 @@ html[lang="en"] .card .q::before { content: "Q  "; }
 .card .kinds > .ask-model { display: inline-flex; align-items: center; gap: 3px; height: 24px; max-width: 150px; padding: 0 8px; border-radius: 999px; font: 12px var(--ui); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-2); }
 .card .ask-model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .ask-model svg { width: 12px; height: 12px; }
-.card .kinds > .send { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.card .kinds > .send { --ic: currentColor; --ic-h: currentColor; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); }
 .card .kinds > .send:hover { filter: brightness(1.1); }
 .inline-notes .card { margin: 0 0 10px; }
 /* 顏色圓點：用實色，深色模式也看得清 */
@@ -428,7 +428,7 @@ body:not(.pdf-main) [data-act="find"] { display: none; }
 .nai-model { display: inline-flex; align-items: center; gap: 3px; height: 26px; max-width: 120px; padding: 0 8px; border-radius: 8px; font: 12px var(--ui); color: var(--ink-3); flex: none; }
 .nai-model > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nai-model:hover { background: var(--surface-2); color: var(--ink); }
-.nai-send { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); transition: transform var(--dur-fast) var(--ease-spring), filter var(--dur-fast); }
+.nai-send { --ic: currentColor; --ic-h: currentColor; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill, var(--accent)); color: var(--accent-ink); transition: transform var(--dur-fast) var(--ease-spring), filter var(--dur-fast); }
 .nai-send:hover { filter: brightness(1.08); }
 .nai-send:active { transform: scale(.92); }
 .nai-send.stop { background: var(--ink); color: var(--bg); }

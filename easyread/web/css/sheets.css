@@ -46,7 +46,7 @@ html:not([data-flux]) body.sheets:not(.float) { background: var(--canvas-c, var(
 .sh .bk-mark { width: 20px; margin: 0; line-height: 30px; text-align: left; } .sh .bk-mark.b::before { margin: 0 0 2px 3px; width: 5.5px; height: 5.5px; }
 .sh .bk-mark.todo { width: 17px; height: 17px; margin: 6.5px 10px 0 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--ink-2) 75%, transparent); }
 .sh .bk-mark.todo:hover { box-shadow: inset 0 0 0 1.6px var(--accent); }
-.sh .bk-mark.todo.on { background: var(--accent); box-shadow: none; } .sh .bk-mark.todo.on::after { left: 6px; top: 3px; border-color: var(--accent-ink); }
+.sh .bk-mark.todo.on { background: var(--accent-fill, var(--accent)); box-shadow: none; } .sh .bk-mark.todo.on::after { left: 6px; top: 3px; border-color: var(--accent-ink); }
 .sh .bk-b.in-1 { padding-left: 24px; } .sh .bk-b.in-2 { padding-left: 48px; } .sh .bk-b.in-3 { padding-left: 72px; }
 .sh .bk-quote { padding: 0 0 0 13px; } .sh .bk-callout { padding: 5px 12px; margin: 2px 0; }
 .sh .bk-hr { margin: 14.5px 0; } .sh .bk-b.t-image { padding: 4px 0; } .sh img { border-radius: 8px; max-width: 100%; }
@@ -71,12 +71,12 @@ html:not([data-flux]) body.sheets:not(.float) { background: var(--canvas-c, var(
 #desk.in #bar { translate: -50% 0; opacity: 1; transition-delay: .16s; }
 .dk-b, .dk-d { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 20px; background: var(--smoke, var(--pop-solid)); box-shadow: 0 0 0 .5px var(--line, var(--rule-2)), var(--hi), 0 22px 54px -22px rgba(0, 0, 0, .55); transition: opacity .2s, scale .3s cubic-bezier(.2, 1.3, .4, 1); }
 .dk-b > i { width: 1px; height: 20px; margin: 0 5px; background: var(--rule-2); }
-#bar .big { width: 44px; border-radius: 14px; color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); } #bar .big:hover { color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); filter: brightness(1.08); }
+#bar .big { --ic: currentColor; --ic-h: currentColor; width: 44px; border-radius: 14px; color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); } #bar .big:hover { --ic: currentColor; --ic-h: currentColor; color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); filter: brightness(1.08); }
 #bar .thin { width: 22px; margin-left: -1px; } #bar .thin svg { width: 13px; height: 13px; rotate: 180deg; }
 #bar .btn.icon { position: relative; } #bar em { position: absolute; top: 3px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; font: 650 9.5px/14px var(--ui); font-style: normal; text-align: center; color: var(--ink); background: var(--fill-3, var(--row-on)); box-shadow: 0 0 0 1.5px var(--pop-solid); }
 .dk-d { position: absolute; left: 50%; bottom: 0; translate: -50% 0; opacity: 0; scale: .9; pointer-events: none; gap: 8px; padding: 8px; white-space: nowrap; }
 .dk-d span { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 16px; border-radius: 14px; font: 600 13.5px/1 var(--ui); color: var(--ink-2); background: var(--fill); transition: background .15s, color .15s, scale .25s cubic-bezier(.2, 1.5, .4, 1); }
-.dk-d span.on { color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); scale: 1.07; } .dk-d span[data-d="bin"].on { color: #fff; background: #e5484d; }
+.dk-d span.on { --ic: currentColor; --ic-h: currentColor; color: var(--accent-ink, #fff); background: var(--accent-fill, var(--accent)); scale: 1.07; } .dk-d span[data-d="bin"].on { color: #fff; background: #e5484d; }
 #desk.dragging .dk-b { opacity: 0; scale: .94; pointer-events: none; } #desk.dragging .dk-d { opacity: 1; scale: 1; pointer-events: auto; }
 
 /* ---------- 挑紙、抽屜 ---------- */

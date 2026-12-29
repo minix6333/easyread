@@ -53,7 +53,7 @@
 .row .t3 .chip { height: 20px; font-size: 11.5px; }
 .row .side-info { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; min-width: 120px; padding-top: 3px; }
 .meter { width: 96px; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-.meter i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.meter i { display: block; height: 100%; background: var(--accent-fill, var(--accent)); border-radius: 2px; }
 .row .stat { font-size: 12px; color: var(--ink-3); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .row .stat.job { color: var(--accent); }
 .row .stat.err { color: var(--danger); }
@@ -93,7 +93,7 @@
 .linkish { font-size: 12.5px; color: var(--accent); margin-top: 4px; }
 .jobbox { padding: 12px 14px; border-radius: 10px; background: var(--bg); font-size: 13px; color: var(--ink-2); }
 .jobbox .bar { height: 4px; border-radius: 2px; background: var(--rule); margin: 8px 0 10px; overflow: hidden; }
-.jobbox .bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+.jobbox .bar i { display: block; height: 100%; background: var(--accent-fill, var(--accent)); transition: width .4s; }
 .jobbox .row2 { display: flex; gap: 6px; flex-wrap: wrap; }
 .jobbox .err { color: var(--danger); font-size: 12.5px; margin: 6px 0; word-break: break-all; }
 .counts { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); }
@@ -268,14 +268,14 @@ body.resizing { cursor: col-resize; user-select: none; }
 
 /* 新版本提示（js/library/update.js） */
 .update-chip { color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-.update-chip .dot { background: var(--accent); }
+.update-chip .dot { background: var(--accent-fill, var(--accent)); }
 .update-notes { max-height: 52vh; overflow: auto; margin: 6px 0 10px; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.65; }
 .update-notes h4 { margin: 10px 0 4px; }
 .update-notes p { margin: 6px 0; }
 .update-notes ul { margin: 4px 0; padding-left: 20px; }
 .up-status { margin: 0 0 12px; }
 .up-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-bottom: 6px; }
-.up-bar i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.up-bar i { display: block; height: 100%; background: var(--accent-fill, var(--accent)); transition: width .3s; }
 .up-foot { align-items: center; }
 .up-foot .hint { margin: 0 auto 0 0; }
 .up-err { color: var(--danger, #c0392b); }
