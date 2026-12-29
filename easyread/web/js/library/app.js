@@ -103,12 +103,12 @@
   };
   /* 拖曳：把紙從卡片裡拿起來，一疊跟著游標走（拿不起來——沒有顯示卡、減少動態——就用瀏覽器原本的拖曳影子）。
      e：dragstart 事件；items：[{el, img, text}]；回 {drop(to)}，放開時叫；沒放到地方的，dragend 會自己飛回去 */
-  const blank = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
-  let hand = null;
+  let hand = null, blank = null;
   L.lift = function (e, items) {
     hand = null;
     const h = PR.flight && PR.flight.ok && PR.flight.carry(items.slice(0, 5).map((x) => ({ img: x.img, text: x.text, title: true, whole: true, from: x.el ? PR.paperRect(x.el) : null })), { x: e.clientX, y: e.clientY });
     if (!h) return null;
+    blank = blank || Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
     e.dataTransfer.setDragImage(blank, 0, 0);
     const els = items.map((x) => x.el).filter(Boolean), tag = items.length > 1 ? PR.el("b", { class: "hand-n" }, String(items.length)) : null;
     requestAnimationFrame(() => els.forEach((el) => el.classList.add("taken")));  // 等瀏覽器拍完拖曳影子才把卡片裡的紙拿掉
