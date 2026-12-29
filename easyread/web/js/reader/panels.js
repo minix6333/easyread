@@ -75,16 +75,16 @@
   PR.renderSettings = function () {
     const ic = (n) => PR.icon(n, "sm"), page = "<u><s></s><s></s><s></s></u>";
     PR.$("#settings").innerHTML =
-      '<div class="row view-row-narrow">' + PR.viewSegHtml(true) + "</div>" +
-      '<div class="aa-now" aria-hidden="true"><p>' + PR.t("讀得舒服，才讀得久。") + "</p><p>Reading should feel effortless.</p></div>" +
+      (PR.viewSegHtml ? '<div class="row view-row-narrow">' + PR.viewSegHtml(true) + "</div>" : "") +
+      (PR.xt ? "" : '<div class="aa-now" aria-hidden="true"><p>' + PR.t("讀得舒服，才讀得久。") + "</p><p>Reading should feel effortless.</p></div>" +
       '<div class="aa-b">' + drag("fs", '<em style="font-size:12px">A</em>', '<em style="font-size:19px">A</em>', PR.t("字号"), 13, 28, 1, " px") + drag("measure", ic("shrink"), ic("wide"), PR.t("版心"), 26, 50, 1, PR.t(" 字")) + drag("lh", ic("alignl"), ic("rows"), PR.t("行距"), 1.5, 2.4, 0.05, "") + "</div>" +
       tiles("font", "f", [["sans", PR.t("永") + "a", PR.t("黑体")], ["round", PR.t("永") + "a", PR.t("圓體")], ["serif", PR.t("永") + "a", PR.t("宋体")]]) +
-      "<h5>" + PR.t("版面") + "</h5>" + tiles("layout", "two", [["pdf", ic("page"), PR.t("PDF 優先")], ["article", ic("origtext"), PR.t("文章優先")]]) +
+      "<h5>" + PR.t("版面") + "</h5>" + tiles("layout", "two", [["pdf", ic("page"), PR.t("PDF 優先")], ["article", ic("origtext"), PR.t("文章優先")]])) +  // 瀏覽器裡沒有文章模式：字級、版心、版面那幾塊不出現
       "<h5>" + PR.t("頁面筆記") + "</h5>" + tiles("noteView", "", [["flags", ic("tag"), PR.t("標籤")], ["cards", ic("sticky"), PR.t("卡片")], ["dots", ic("spot"), PR.t("圓點")]]) +
       "<h5>" + PR.t("外觀") + "</h5>" + tiles("theme", "", [["light", ic("sun"), PR.t("浅色")], ["dark", ic("moon"), PR.t("深色")], ["auto", ic("contrast"), PR.t("跟随系统")]]) +
       (document.documentElement.dataset.theme === "dark" ? "<h5>" + PR.t("夜間頁面") + "</h5>" + tiles("night", "n", [["invert", page, PR.t("反相")], ["dim", page, PR.t("調暗")], ["none", page, PR.t("原色")]]) : "") +
-      '<div class="row hintrow"><button class="linkish" data-reset-type>' + PR.t("恢复默认") + '</button><span class="grow"></span>' +
-      (PR.store.mode === "server" ? '<button class="linkish" data-open-settings="reading">' + PR.t("更多设置…") + "</button>" : "") + "</div>";
+      '<div class="row hintrow">' + (PR.xt ? "" : '<button class="linkish" data-reset-type>' + PR.t("恢复默认") + "</button>") + '<span class="grow"></span>' +
+      (PR.store.mode === "server" ? '<button class="linkish" data-open-settings="' + (PR.xt ? "web" : "reading") + '">' + PR.t("更多设置…") + "</button>" : "") + "</div>";
   };
   function syncSettings() {
     PR.$$("#settings [data-r]").forEach((r) => { r.value = PR.prefs[r.dataset.r]; r.style.setProperty("--p", pct(r.value, +r.min, +r.max) + "%"); });

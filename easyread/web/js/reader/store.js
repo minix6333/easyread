@@ -100,7 +100,9 @@
       serverReader = applyOps(JSON.parse(JSON.stringify(serverReader || {})), batch);
       serverReader.rev = res.rev;
       // 只认 reader 的新版本：paper / layout 等要由轮询去取内容，这里提前记上版本号，轮询就以为没变、不再重画
-      if (res.versions && res.versions.reader) S.versions.reader = res.versions.reader;
+      // reader 也一樣：寫之前的版本要就是我們看過的那一版，才算「這裡已經是最新的」。中間別人也寫過（問 AI 的小視窗、電腦上的 AI、
+      // 瀏覽器擴充功能、另一台）就不記，讓輪詢把它拿回來——以前一律記上，剛好在捲動（送進度）時，那則筆記就一直不出現
+      if (res.versions && res.versions.reader && (res.before === undefined || res.before === S.versions.reader)) S.versions.reader = res.after || res.versions.reader;
       rebuildReader();
       retryMs = 1500;
       if (outbox.length) scheduleFlush(50); else statusIdle();

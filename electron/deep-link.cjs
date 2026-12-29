@@ -22,6 +22,9 @@ function openPath(link) {
   return query.has("sha256") || query.has("id") ? `/open?${query}` : null;
 }
 
+// easyread://show：只是要把 FOLI 叫出來（瀏覽器擴充功能要用 AI、要加進文獻庫的時候）
+const isShow = (link) => { try { const u = new URL(link); return u.protocol === `${SCHEME}:` && (u.hostname || u.pathname.replace(/^\/+/, "")) === "show"; } catch { return false; } };
+
 // Windows / Linux 把链接放在命令行参数里（首次启动和 second-instance 都是）
 function fromArgv(argv) {
   const link = (argv || []).find(arg => typeof arg === "string" && arg.toLowerCase().startsWith(`${SCHEME}:`));
@@ -38,4 +41,4 @@ function register(app, proc) {
   }
 }
 
-module.exports = { SCHEME, openPath, fromArgv, register };
+module.exports = { SCHEME, openPath, isShow, fromArgv, register };

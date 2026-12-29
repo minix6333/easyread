@@ -150,6 +150,7 @@
     PR.applyPrefs(true);  // 先照瀏覽器記的畫出來（不存：見 panels.js）
     try { await PR.load(); } catch (e) {
       loaded();
+      PR.loadError = e; PR.emit("load-failed", e);  // 瀏覽器擴充功能：換成看得懂的卡片（ext/page/viewer.js）
       PR.$("#paper").innerHTML = '<div class="pending">' + PR.t("读不到论文：{msg}。", { msg: PR.esc(e.message) }) + '<a href="/">' + PR.t("回文献库") + "</a></div>";
       if (e.status === 404 && PR.docMissing) PR.docMissing();  // 已經刪掉的文件（分頁是上次留下來的）：請外殼把這個分頁收掉
       return;

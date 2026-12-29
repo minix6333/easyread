@@ -65,6 +65,8 @@ def scan_js(path: Path, keys: set, raw: list):
         before = code[max(0, m.start() - 6):m.start()]
         if re.search(r"\bt\(\s*$", before) and not lit.startswith("`"):
             keys.add(_unquote(lit))
+        elif path.name == "site.js" and re.search(r"\bT\(\s*$", before):
+            continue  # 放進別人網頁的那一支不帶整本詞典：英文直接寫在旁邊 T("中文", "English")
         else:
             raw.append(f"{path.relative_to(ROOT)}:{line_no}: {lit[:70]}")
 
@@ -118,7 +120,10 @@ def collect():
     for path in sorted((WEB / "js").rglob("*.js")):
         if path.name != "i18n.js":
             scan_js(path, keys, raw)
-    for path in sorted(WEB.glob("*.html")):
+    for path in sorted((WEB / "ext").rglob("*.js")):  # 瀏覽器擴充功能（engine 是別人的程式）
+        if "engine" not in path.parts:
+            scan_js(path, keys, raw)
+    for path in sorted(WEB.glob("*.html")) + sorted((WEB / "ext").glob("*.html")):
         parser = _Html()
         parser.feed(path.read_text(encoding="utf-8"))
         keys.update(parser.found)

@@ -63,3 +63,10 @@
 .wx-a { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; } .wx-a:empty { display: none; } .wx-a .btn { gap: 6px; }
 .wx-n { margin: 14px 2px 0; font: 13px/1.6 var(--ui); color: var(--ink-2); }
 @media (max-width: 820px) { .wx-l { grid-template-columns: 1fr; } .wx-l li { flex-direction: row; align-items: center; padding-left: 50px; } .wx-p { flex: none; padding: 8px; } }
+/* 擴充功能自己的設定（ext/page/settings.js） */
+.xs-g { margin-top: 14px; }
+.xs-f { display: flex; gap: 8px; margin: 0 0 10px; } .xs-f .input { flex: 1; } .xs-f .btn { gap: 5px; }
+.xs-l { display: flex; flex-wrap: wrap; gap: 7px; }
+.xs-c { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 5px 0 12px; border-radius: 10px; font: 500 13px/1 var(--ui); color: var(--ink); background: var(--fill-2); }
+.xs-c button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; color: var(--ink-3); } .xs-c button:hover { color: var(--ink); background: var(--fill-3, var(--fill-2)); } .xs-c svg { width: 12px; height: 12px; }
+.xs-u { display: flex; align-items: center; gap: 22px; padding: 14px 16px; border-radius: 16px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--rule-2); font: 13px/1.4 var(--ui); color: var(--ink-3); } .xs-u b { margin-right: 5px; font: 650 17px/1 var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; } .xs-u i { flex: 1; }

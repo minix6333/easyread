@@ -24,7 +24,7 @@ from pathlib import Path
 from . import paths, pdfwork
 from .log import log
 
-VERSION = 3
+VERSION = 4
 MAX_PER_PAGE = 600  # 一頁最多記幾個連結（有的 PDF 每個字都是連結，記太多沒有意義）
 
 _guard = threading.Lock()
@@ -38,7 +38,8 @@ _REFS_HEAD = re.compile(r"^\s*(?:[0-9]+\.?|[ivxIVX]+\.)?\s*(references?|bibliogr
 # 內文提到圖表：Figure 3、Fig. 3a、Figs. 2、Table 2、Tab. 2、Algorithm 1、圖 3、表 2
 _MENTION = re.compile(r"(?<![A-Za-z])(Fig(?:ure)?s?\.?|Tab(?:le)?s?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})(?![\d.]\d)", re.I)  # i18n-ok
 # 題注：一行的開頭就是「Figure 3:」「Figure 3.」「Table 2 |」「圖 3：」，後面接著說明
-_CAPTION = re.compile(r"^\s*(Fig(?:ure)?\.?|Tab(?:le)?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})\s*(?:[:：.|]|\s+[A-Z(])", re.I)  # i18n-ok
+# 題注：「Figure 3:」「Figure 3.」「Figure 3 The …」。行首剛好是「Figure 3 shows …」的內文不算（後面是小寫）
+_CAPTION = re.compile(r"^\s*(Fig(?:ure)?\.?|Tab(?:le)?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})\s*([:：|]|\.|(?<=\s)(?-i:[A-Z(]))", re.I)  # i18n-ok
 
 
 def _kind(word: str) -> str:
@@ -390,12 +391,16 @@ def _appendix_start(lines: dict[int, list[dict]], refs: dict | None) -> dict | N
 def _mentions(lines: dict[int, list[dict]]) -> dict[int, list[dict]]:
     """沒有內部連結時：內文提到 Figure 3，就連到「Figure 3:」開頭的題注。"""
     captions: dict[str, tuple[int, float]] = {}
+    best: dict[str, int] = {}  # 同一張圖有好幾行像題注：冒號的最像，再來是句點，最後才是大寫開頭
     for n in sorted(lines):
         for ln in lines[n]:
             m = _CAPTION.match(ln["t"])
             if m:
                 key = _kind(m.group(1)) + " " + m.group(2)
-                captions.setdefault(key, (n, round(ln["b"][1], 4)))
+                rank = 0 if m.group(3) in ":：|" else 1 if m.group(3) == "." else 2  # i18n-ok
+                if rank < best.get(key, 9):
+                    best[key] = rank
+                    captions[key] = (n, round(ln["b"][1], 4))
     if not captions:
         return {}
     out: dict[int, list[dict]] = {}

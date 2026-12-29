@@ -33,14 +33,18 @@ async function enter(u) {
 /* ---------- 閱讀頁叫的：要動到分頁、視窗的 ---------- */
 Object.assign(api.acts, {
   async native(b) { const kv = b.url ? b : await db.get("kv", "url:" + b.key), rec = b.id && (await docs.record(b.id)), url = b.url || (rec && rec.url) || (kv && kv.url), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); if (url && tab) await nav.native(b.tab || tab.id, url); },
-  async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); } return nav.settings(); },
+  async settings(b) { if (b.set) { await chrome.storage.local.set(b.set); await nav.apply(); if (b.set.embed) await nav.embeds(); } return nav.settings(); },
+  clean: async () => { let n = 0; for (const d of await db.all("docs")) if (!d.pending && d.url && (await db.hasPdf(d.id))) { await db.dropPdf(d.id); n++; } return { n }; },  // PDF 檔清掉（打開時照網址再抓），筆記留著
   async skip(b) { const s = await nav.settings(), h = b.host; await chrome.storage.local.set({ skip: b.on ? [...new Set([...s.skip, h])] : s.skip.filter((x) => x !== h) }); await nav.apply(); return nav.settings(); },
   embed: (b) => nav.allowEmbed(b.host),
   async aiwindow(b) {  // 外部 AI 開成旁邊的一個視窗（嵌不進來的網站）；記著是哪一頁開的，那個視窗裡的 guest.js 才連得回來
-    const w = await chrome.windows.getCurrent(), W = Math.round(Math.min(560, Math.max(420, w.width * 0.36)));
-    if (w.state === "maximized" || w.state === "fullscreen") await chrome.windows.update(w.id, { state: "normal" });
-    await chrome.windows.update(w.id, { width: w.width - W });
-    const x = await chrome.windows.create({ type: "popup", url: b.url, left: w.left + w.width - W, top: w.top, width: W, height: w.height });
+    let w = await chrome.windows.get((await chrome.tabs.get(b.viewer).catch(() => null) || {}).windowId || chrome.windows.WINDOW_ID_CURRENT);
+    if (w.state === "maximized" || w.state === "fullscreen") w = await chrome.windows.update(w.id, { state: "normal" }).then(() => chrome.windows.get(w.id));
+    // 兩個視窗並排，都不超出螢幕（瀏覽器不准開在看不到的地方，會整個開不成）
+    const s = b.screen || { l: w.left, t: w.top, w: w.width, h: w.height }, L = Math.max(s.l, Math.min(w.left, s.l + s.w - 760)), T0 = Math.max(s.t, w.top), right = Math.min(s.l + s.w, Math.max(L + 900, w.left + w.width)), all = right - L, H = Math.min(w.height, s.t + s.h - T0);
+    const W = Math.round(Math.min(560, Math.max(400, all * 0.36)));
+    await chrome.windows.update(w.id, { left: L, top: T0, width: all - W, height: H }).catch(() => {});
+    const at = { left: right - W, top: T0, width: W, height: H }, x = await chrome.windows.create({ type: "popup", url: b.url, ...at }).catch(() => chrome.windows.create({ type: "popup", url: b.url, width: W, height: H }));
     const tab = x.tabs && x.tabs[0] && x.tabs[0].id, wins = (await chrome.storage.session.get("wins")).wins || {};
     wins[tab] = b.viewer;
     await chrome.storage.session.set({ wins });

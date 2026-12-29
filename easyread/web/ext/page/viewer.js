@@ -20,7 +20,7 @@
     home.replaceWith(b);
     b.addEventListener("click", (e) => { e.stopPropagation(); homeMenu(b); });
   }
-  const add = PR.el("button", { class: "btn xt-add", id: "xtAdd" }, '<span class="xt-ic">' + ic("folderplus") + '</span><span class="xt-tx">' + t("加入 FOLI") + "</span>");
+  const add = PR.el("button", { class: "btn xt-add", id: "xtAdd" }, '<i class="xt-ic">' + ic("folderplus") + '</i><span class="xt-tx">' + t("加入 FOLI") + "</span>");
   const dock = PR.el("button", { class: "btn icon", id: "xtDock", title: t("外部 AI：ChatGPT、Claude、Gemini…") }, PR.icon("globe"));
   const group = $(".topbar .bar-group");
   group.before(add);
@@ -72,7 +72,7 @@
     const map = { "": ["folderplus", t("加入 FOLI"), t("加進文獻庫，畫的線和筆記一起帶過去")], busy: ["spin", t("加入中"), ""], library: ["check2", t("在文獻庫"), t("這一份已經在 FOLI：這裡畫的、寫的會同步過去")], pending: ["clock", t("等 FOLI 打開"), t("FOLI 打開後會自動加進文獻庫")] }[s];
     add.className = "btn xt-add" + (s ? " " + s : "");
     add.title = map[2];
-    add.innerHTML = '<span class="xt-ic">' + (map[0] === "spin" ? '<i class="spin"></i>' : ic(map[0])) + '</span><span class="xt-tx">' + map[1] + "</span>";
+    add.innerHTML = '<i class="xt-ic">' + (map[0] === "spin" ? '<i class="spin"></i>' : ic(map[0])) + '</i><span class="xt-tx">' + map[1] + "</span>";
   }
   async function refresh(force) {
     const r = await api("info", { key: key(), force: !!force }).catch(() => null);
@@ -151,18 +151,14 @@
       await api("retry", { key: X.key }); window.top.location.reload();
     });
     const f = card.querySelector("form");
-    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return window.top.location.reload(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); f.querySelector("input").select(); }); }
+    if (f) { f.querySelector("input").focus(); f.addEventListener("submit", async (e) => { e.preventDefault(); const r = await api("password", { key: X.key, password: f.querySelector("input").value }); if (r.ok) return window.top.location.reload(); f.classList.remove("no"); void f.offsetWidth; f.classList.add("no"); card.querySelector("p").textContent = t("密碼不對，再試一次"); f.querySelector("input").select(); }); }
   }
-  /* 閱讀頁自己讀不到時只會寫一行字：換成看得懂的卡片 */
-  const load0 = PR.load;
-  PR.load = async function () {
-    try { const r = await load0(); done(); return r; } catch (e) {
-      const r = await fetch("/api/p/" + X.key + "/state", { cache: "no-store" }).then((x) => x.json()).catch(() => ({}));
-      const j = await api("job", { key: X.key }).catch(() => ({}));
-      setTimeout(() => fail(r.code || (j.error && j.error.code) || "open", r.status || (j.error && j.error.status) || 0, j.url || r.url), 0);
-      throw e;
-    }
-  };
+  /* 閱讀頁自己讀不到時只會寫一行字：換成看得懂的卡片。這支比 main.js 晚跑，可能在這之前就已經失敗了 */
+  async function why() {
+    const r = await fetch("/api/p/" + X.key + "/state", { cache: "no-store" }).then((x) => x.json()).catch(() => ({})), j = await api("job", { key: X.key }).catch(() => ({}));
+    fail(r.code || (j.error && j.error.code) || "open", r.status || (j.error && j.error.status) || 0, j.url || r.url);
+  }
+  if (PR.loadError) why(); else PR.on("load-failed", why);
 
   /* ---------- AI 要開著 FOLI ---------- */
   function gate(on) {
@@ -195,7 +191,7 @@
     if (m.id && m.id !== PR.pid) return;
     if (m.foli === "meta") return title(m.meta);
     if (m.foli === "remote") return PR.poll && PR.poll();
-    if (m.foli === "where") return refresh();
+    if (m.foli === "where") { const was = info && info.pending; return refresh().then(() => { if (was && info && info.where === "library") { if (PR.burst) PR.burst(add); PR.toast(t("加進文獻庫了，筆記也帶過去了"), { label: t("在 FOLI 打開"), fn: () => openApp(key()) }, 6000); } }); }  // 先記著的那一份，FOLI 打開後加進去了
     if (m.foli === "app") { gate(m.on); if (m.on) refresh(true); }
   };
   PR.on("pages-built", () => { setTimeout(() => refresh(), 60); });

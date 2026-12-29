@@ -30,7 +30,13 @@ export function linesOf(chars) {
 const REFS = /^\s*(?:[0-9]+\.?|[ivxIVX]+\.)?\s*(references?|bibliography|literature cited|works cited|參考文獻|参考文献|引用文獻)\s*$/i;  // i18n-ok
 const APPX = /^\s*(?:(?:appendix|appendices|supplementary (?:material|materials|information))\b|[A-H](?:\.\d+)?\s{1,3}[A-Z][A-Za-z])/i;
 const MENTION = /(?<![A-Za-z])(Fig(?:ure)?s?\.?|Tab(?:le)?s?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})(?![\d.]\d)/gi;  // i18n-ok
-const CAPTION = /^\s*(Fig(?:ure)?\.?|Tab(?:le)?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})\s*(?:[:：.|]|\s+[A-Z(])/i;  // i18n-ok
+/* 題注：「Figure 3:」「Figure 3.」「Figure 3 The …」。行首剛好是「Figure 3 shows …」的內文不算。同一張圖有好幾行像：冒號的最像（0），再來句點（1），最後大寫開頭（2） */
+function caption(t) {
+  const m = /^\s*(Fig(?:ure)?\.?|Tab(?:le)?\.?|Alg(?:orithm)?\.?|圖|表)\s?(\d{1,3})(\s*)(\S)/i.exec(t);  // i18n-ok
+  if (!m) return null;
+  const rank = /[:：|]/.test(m[4]) ? 0 : m[4] === "." ? 1 : m[3] && /[A-Z(]/.test(m[4]) ? 2 : -1;  // i18n-ok
+  return rank < 0 ? null : { word: m[1], key: kind(m[1]) + " " + m[2], rank };
+}
 const kind = (w) => (/^fig|圖/i.test(w) ? "figure" : /^tab|表/i.test(w) ? "table" : "algorithm");  // i18n-ok
 const pagesOf = (lines) => Object.keys(lines).map(Number).sort((a, b) => a - b);
 
@@ -101,10 +107,10 @@ export function slideTitles(lines) {
 /* PDF 自己沒有內部連結：內文的「Figure 3」連到「Figure 3:」那一行題注 */
 export function mentions(lines) {
   const caps = {}, out = {};
-  for (const n of pagesOf(lines)) for (const l of lines[n]) { const m = CAPTION.exec(l.t); if (m) { const k = kind(m[1]) + " " + m[2]; if (!caps[k]) caps[k] = [n, r4(l.b[1])]; } }
+  for (const n of pagesOf(lines)) for (const l of lines[n]) { const c = caption(l.t); if (c && (!caps[c.key] || c.rank < caps[c.key][2])) caps[c.key] = [n, r4(l.b[1]), c.rank]; }
   if (!Object.keys(caps).length) return out;
   for (const n of pagesOf(lines)) for (const l of lines[n]) {
-    const cap = CAPTION.exec(l.t), at = cap ? l.t.indexOf(cap[1]) : -1;
+    const cap = caption(l.t), at = cap ? l.t.indexOf(cap.word) : -1;
     for (const m of l.t.matchAll(MENTION)) {
       if (cap && m.index === at) continue;  // 題注自己
       const k = kind(m[1]) + " " + m[2], boxes = l.i.slice(m.index, m.index + m[0].length);

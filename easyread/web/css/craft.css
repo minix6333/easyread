@@ -450,9 +450,6 @@ body.pdf-main .pv-scroll { padding-top: calc(var(--bar-h) + 6px); border-radius:
 body.ch-open .pv-ai, html.chat-only .pv-ai, html.notes-only .pv-ai { display: none; }
 .pv-ai .fab.primary { position: relative; width: auto; height: 40px; padding: 0 15px 0 12px; border-radius: 13px; display: inline-flex; align-items: center; gap: 7px; border: 0;
   background: var(--lg-tint-2); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ctl-line), 0 8px 28px -10px rgba(0, 0, 0, .35); font: 600 13px var(--ui); transition: transform .12s ease-out, background var(--dur-fast); }
-.pv-ai .fab.primary::after { content: "問 AI"; }
-html[lang="zh-CN"] .pv-ai .fab.primary::after { content: "问 AI"; }
-html[lang="en"] .pv-ai .fab.primary::after { content: "Ask AI"; }
 .pv-ai .fab.primary svg.i { width: 16px; height: 16px; color: var(--accent); }
 .pv-ai .fab.primary:hover { background: var(--ctl-hover); filter: none; transform: none; }
 .pv-ai .fab.primary:active { transform: scale(.96); }

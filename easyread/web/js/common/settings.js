@@ -6,7 +6,7 @@
   "use strict";
   const dlg = () => PR.$("#settingsDlg");
   const ALL_TABS = [["chat", PR.t("模型")], ["apps", PR.t("外部 AI")], ["web", PR.t("瀏覽器")], ["look", PR.t("外觀")], ["reading", PR.t("阅读")], ["library", PR.t("侧边栏")], ["cloud", PR.t("云文献库")], ["keys", PR.t("快捷键")]];
-  const tabs = () => ALL_TABS.filter(([k]) => PR.settingsTabs[k] && !(PR.xt && ["web", "cloud", "library", "apps"].includes(k)));  // “侧边栏”页只在文献库页面有
+  const tabs = () => ALL_TABS.filter(([k]) => PR.settingsTabs[k] && !(PR.xt && ["cloud", "library", "apps"].includes(k)));  // “侧边栏”页只在文献库页面有
   PR.settingsTabs = PR.settingsTabs || {};
   const st = (PR.settingsState = { tab: "chat", cfg: null, presets: [], groups: [], found: null, chat: null, ui: null });
 

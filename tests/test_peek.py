@@ -1,4 +1,5 @@
 """peek.py：PDF 自己帶的連結（內部跳轉、網址）、參考文獻和附錄從哪裡開始、沒有連結時從文字找「Figure 2」。"""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,6 +104,27 @@ class PeekLinks(unittest.TestCase):
         self.assertTrue(cached.exists())
         (root / "source.pdf").write_bytes(_pdf([[(72, 700, 12, "Hello")]], {0: ["<< /Type /Annot /Subtype /Link /Rect [72 690 120 712] /A << /S /URI /URI (https://a.b/) >> >>"]}))
         self.assertEqual(peek.links(root)["pages"]["1"][0]["u"], "https://a.b/")
+
+
+
+class SamePaperBothSides(unittest.TestCase):
+    """瀏覽器擴充功能（ext/lib/lines.js）有同一套規則的 JavaScript 版：同一份字元，兩邊算出來要一樣（另一半在 test_ext.cjs）。"""
+    def test_matches_the_shared_sample(self):
+        d = json.loads((Path(__file__).parent / "fixtures/small_paper_chars.json").read_text(encoding="utf-8"))
+        lines = {int(n): peek.lines_of(c) for n, c in d["chars"].items()}
+        refs = peek._refs_start(lines)
+        want = d["expect"]
+        self.assertEqual({str(n): [x["t"] for x in v] for n, v in lines.items()}, want["text"])
+        self.assertEqual(refs, want["refs"])
+        self.assertEqual(peek._appendix_start(lines, refs), want["appendix"])
+        self.assertEqual(peek._sections(lines, refs), want["sections"])
+        self.assertEqual(peek._slide_titles(lines), want["titles"])
+        self.assertEqual({str(k): v for k, v in peek._mentions(lines).items()}, want["mentions"])
+
+    def test_a_sentence_starting_with_figure_is_not_a_caption(self):
+        row = lambda y, t: {"t": t, "b": [0.1, y, 0.9, y + 0.01], "i": [[0.1, y, 0.11, y + 0.01]] * len(t)}  # noqa: E731
+        m = peek._mentions({1: [row(0.1, "Figure 1 shows the pipeline."), row(0.2, "as in Figure 1 above")], 2: [row(0.3, "Figure 1: The pipeline.")]})
+        self.assertEqual([(x["to"], x["y"]) for x in m[1]], [(2, 0.3), (2, 0.3)])
 
 
 if __name__ == "__main__":

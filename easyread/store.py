@@ -296,6 +296,7 @@ class Workspace:
     def apply_reader_ops(self, ops: list[dict], client: str = "", journal: bool = True) -> dict:
         """journal=False：這批是從別台電腦的日誌讀進來的（sync.py），不要再寫回自己的日誌。"""
         with dir_lock(paths.lock_dir(self.root)):
+            before = file_version(self.reader_path)
             reader = self.load("reader")
             applied = apply_ops(reader, ops)
             if applied:
@@ -304,7 +305,8 @@ class Workspace:
                 write_json_atomic(self.reader_path, reader)
                 if journal and paths.is_synced(self.root.parent):
                     paths.sync_append(self.root, ops)
-            return {"rev": reader.get("rev", 0), "applied": applied}
+            # before／after：寫之前、之後的版本。瀏覽器擴充功能靠它知道中間有沒有別人也寫過（有的話要再對一次，不然會漏掉）
+            return {"rev": reader.get("rev", 0), "applied": applied, "before": before, "after": file_version(self.reader_path)}
 
     def _journal(self, ops, client):
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)  # 同步模式下在本機快取，上層目錄可能還沒建

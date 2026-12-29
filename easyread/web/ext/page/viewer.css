@@ -1,7 +1,7 @@
 /* 擴充功能的閱讀頁：多出來的（加入 FOLI、標誌選單、載入、出錯、AI 沒連上），和收起來用不到的。
    顏色、圓角、玻璃都用程式共用的變數，換風格時跟著換。 */
 /* 收起來：譯文／文章、術語、最近、說明、複習卡 */
-.is-web :is([data-act="layout"], .bar-group > [data-act="pages"], .view-seg, .job-state, .drawer-tabs [data-tab="terms"], .drawer-tabs [data-tab="recent"], .drawer-tabs [data-tab="about"], .save-state) { display: none !important; }
+.is-web :is([data-act="layout"], .view-seg, .job-state, .drawer-tabs [data-tab="terms"], .drawer-tabs [data-tab="recent"], .drawer-tabs [data-tab="about"], .save-state) { display: none !important; }
 .is-web .xt-mark { display: block; width: 19px; height: 19px; background: currentColor; -webkit-mask: url(/web/logo-glyph.svg) center / contain no-repeat; mask: url(/web/logo-glyph.svg) center / contain no-repeat; }
 .is-web .xt-mark.lg { width: 34px; height: 34px; }
 /* 加入 FOLI */
@@ -48,3 +48,4 @@
 .xt-need h3 { margin: 0; font: 650 17px/1.4 var(--ui); color: var(--ink); }
 .xt-need p { max-width: 260px; margin: 0 0 10px; font: 13.5px/1.6 var(--ui); color: var(--ink-2); }
 .xt-need .btn { min-width: 190px; justify-content: center; gap: 7px; }
+.is-web body.pdf-main #bar [data-act="pages"] { display: none !important; } /* 沒有文章模式，不用切換；craft.css 用 #bar 打開它，這裡要一樣重 */

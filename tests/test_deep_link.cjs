@@ -12,3 +12,11 @@ test("open links keep the document, page and phrase, and drop anything else", ()
   assert.equal(d.openPath("easyread://delete?id=4cf6b1e1a402"), null);
   assert.equal(d.fromArgv(["FOLI.exe", "easyread://open?id=abcd1234&page=2"]), "/open?id=abcd1234&page=2");
 });
+
+test("easyread://show 只把視窗叫出來，不帶任何路徑", () => {
+  assert.equal(d.isShow("easyread://show"), true);
+  assert.equal(d.isShow("easyread://show/"), true);
+  assert.equal(d.isShow("easyread://open?id=abcd1234"), false);
+  assert.equal(d.isShow("https://show"), false);
+  assert.equal(d.openPath("easyread://show"), null);
+});

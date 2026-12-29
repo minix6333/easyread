@@ -18,7 +18,7 @@ import subprocess
 import sys
 import urllib.request
 
-from . import VERSION, config, derive, docmap, handoff, pagevision, search
+from . import VERSION, config, derive, docmap, handoff, pagevision, search, webext
 from .library import Library
 from .log import log
 from .store import Workspace, read_json

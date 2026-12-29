@@ -98,7 +98,7 @@
   /* 瀏覽器擴充功能裡看過、還沒加進來的：點了在瀏覽器接著看，「＋」加進文獻庫（那邊畫的線、寫的筆記會跟著過來） */
   function wWeb() {
     const list = ((H && H.web) || []).slice(0, 12);
-    if (!list.length) return '<div class="hm-0">' + PR.art("inbox", "sm") + "<span>" + t("裝了瀏覽器擴充功能，在網頁上看過的論文會出現在這裡") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("裝起來") + "</button></div>";
+    if (!list.length) return '<div class="hm-0 row">' + PR.art("inbox", "sm") + "<span>" + t("裝了瀏覽器擴充功能，在網頁上看過的論文會出現在這裡") + '</span><button type="button" class="btn sm" data-h="websetup">' + t("裝起來") + "</button></div>";
     return '<div class="hx">' + list.map((d) => '<div class="hx-c" data-web="' + esc(d.id) + '"><a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="hx-i">' + (d.thumb ? '<img alt="" loading="lazy" src="/api/web/thumb?id=' + esc(d.id) + '">' : "") + "</span><b>" + esc(d.title || d.url) + "</b><small>" + [esc(String(d.authors || "").split(",")[0]), esc(d.year || "")].filter(Boolean).join(" · ") + "</small></a>" + (d.notes ? '<em>' + ic("note") + d.notes + "</em>" : "") + '<button type="button" data-h="webadd" title="' + t("加進文獻庫") + '">' + ic("folderplus") + "</button></div>").join("") + "</div>";
   }
   const W = { web: wWeb, cont: wCont, goal: wGoal, todo: wTodo, review: wReview, notes: wNotes, quote: wQuote, heat: wHeat, week: wWeek, cats: wCats, added: wAdded };

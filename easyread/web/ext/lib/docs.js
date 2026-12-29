@@ -193,18 +193,23 @@ export async function whereIs(id, force) {
 export async function align(id, versions) {
   const v = versions && versions.reader;
   if (!v || seen.get(id) === v) return false;
-  const remote = (await link.json("/api/p/" + id + "/part/reader")).data || {};
+  const remote = (await link.json("/api/p/" + id + "/part/reader")).data || {}, had = await reader(id);
+  const news = asOps(had).filter((o) => (o.op === "note" ? ((remote.notes || {})[o.note.id] || {}).updated || "" : o.op === "note_del" ? ((remote.notes || {})[o.id] || {}).updated || "~" : o.op === "page_note" ? ((remote.page_notes || {})[o.page] || {}).at || "" : o.op === "paper_note" ? (remote.paper_note || {}).at || "" : "~") < (o.at || ""));
+  seen.set(id, v);
+  if (news.length) { try { knew(id, await link.json("/api/p/" + id + "/ops", { ops: news, client: "web" })); } catch (e) { seen.delete(id); throw e; } }  // 沒送到：下次再對一次
+  // 等回答的時候使用者可能又畫了一筆：拿現在的這一份來合，不要用剛才那一份蓋回去
   const mine = await reader(id), both = merge(mine, remote), changed = JSON.stringify([both.notes, both.page_notes, both.paper_note]) !== JSON.stringify([mine.notes, mine.page_notes, mine.paper_note]);
-  const news = asOps(mine).filter((o) => (o.op === "note" ? ((remote.notes || {})[o.note.id] || {}).updated || "" : o.op === "note_del" ? ((remote.notes || {})[o.id] || {}).updated || "~" : o.op === "page_note" ? ((remote.page_notes || {})[o.page] || {}).at || "" : o.op === "paper_note" ? (remote.paper_note || {}).at || "" : "~") < (o.at || ""));
-  if (news.length) { const r = await link.json("/api/p/" + id + "/ops", { ops: news, client: "web" }); seen.set(id, (r.versions || {}).reader || v); } else seen.set(id, v);
   if (changed) { both.rev = (mine.rev || 0) + 1; await saveReader(id, both); }
   return changed;
 }
+/* 送過去之後，程式那邊的版本變了。中間沒有別人寫過（寫之前就是我們看過的那一版）才算看過新的；不然忘掉，下次對齊會再整份看一次。
+   （以前直接當作看過：在瀏覽器裡一捲動就送一次進度，程式那邊剛寫的筆記就這樣被跳過，一直不出現。） */
+function knew(id, r) { if (r && r.after && r.before === seen.get(id)) seen.set(id, r.after); else seen.delete(id); }
 /* 剛改的送過去；送不到就先記著，下次連上時 align 會補 */
 export async function push(id, ops) {
   const rec = await db.get("docs", id);
   if (!rec || !rec.where || !(await link.hello())) return;
-  try { const r = await link.json("/api/p/" + id + "/ops", { ops, client: "web" }); if (r.versions && r.versions.reader) seen.set(id, r.versions.reader); } catch (e) { seen.delete(id); }
+  try { knew(id, await link.json("/api/p/" + id + "/ops", { ops, client: "web" })); } catch (e) { seen.delete(id); }
 }
 const b64 = (o) => { const s = new TextEncoder().encode(JSON.stringify(o)); let t = ""; for (const x of s) t += String.fromCharCode(x); return btoa(t); };
 const metaOf = (rec) => Object.assign({}, rec.meta, { source_url: rec.url });
@@ -224,7 +229,7 @@ export function give(id) {
       await update(id, (x) => { x.where = d.where; });
       await sendClips(id);
       const ops = asOps(await reader(id)).filter((o) => o.op !== "note_del");
-      if (ops.length) { const o = await link.json("/api/p/" + id + "/ops", { ops, client: "web" }); seen.set(id, (o.versions || {}).reader); }
+      if (ops.length) knew(id, await link.json("/api/p/" + id + "/ops", { ops, client: "web" }));
       say({ foli: "where", id, where: d.where });
     }
     return true;

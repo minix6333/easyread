@@ -44,6 +44,7 @@
       clearTimeout(silent);
       el.classList.add("live");
       if (win) el.classList.add("out");
+      slim();
       p.onMessage.addListener((m) => {
         if (m.id) { const f = wait.get(m.id); wait.delete(m.id); if (f) f(m); return; }
         if (m.ev === "say") return emit("console-message", { message: m.m });
@@ -53,14 +54,15 @@
         if (m.title) emit("page-title-updated", { title: m.title });
         if (m.icon && m.ev === "ready") emit("page-favicon-updated", { favicons: [m.icon] });
       });
-      p.onDisconnect.addListener(() => { if (port !== p) return; port = null; el._foli = false; el.classList.remove("live"); wait.clear(); if (win) setTimeout(async () => { if (!port && !(await chrome.tabs.get(win).catch(() => null))) { win = 0; el.classList.remove("out"); card(); } }, 400); });
+      p.onDisconnect.addListener(() => { if (port !== p) return; port = null; el._foli = false; el.classList.remove("live"); wait.clear(); if (win) setTimeout(async () => { if (!port && !(await chrome.tabs.get(win).catch(() => null))) { win = 0; el.classList.remove("out"); card(); slim(); } }, 400); });
     };
     el._tab = () => win;
+    el._front = async () => { const t = win && (await chrome.tabs.get(win).catch(() => null)); if (t) chrome.windows.update(t.windowId, { focused: true }); };
 
     function load(u) {
       url = u;
       emit("did-start-loading");
-      if (alone()) { if (win && port) return call("go", [u]).catch(() => {}); if (frame) { frame.remove(); frame = null; } card(); setTimeout(() => emit("did-stop-loading"), 0); return Promise.resolve(); }
+      if (alone()) { if (win && port) return call("go", [u]).catch(() => {}); if (frame) { frame.remove(); frame = null; } setTimeout(() => { card(); emit("did-stop-loading"); }, 0); return Promise.resolve(); }  // 等 dock.js 把名字接上（_app）再畫
       if (!frame) { frame = make("iframe"); frame.setAttribute("allow", "clipboard-read; clipboard-write; microphone; fullscreen"); frame.addEventListener("load", () => { emit("did-stop-loading"); clearTimeout(silent); if (AI.test(host())) silent = setTimeout(() => { if (!port) refused(); }, 7000); }); el.replaceChildren(frame); }
       api("embed", { host: host() }).catch(() => {}).then(() => { frame.src = u; });
       return Promise.resolve();
@@ -76,10 +78,12 @@
         PR.esc(on ? PR.t("在那邊問就會附上這一頁；回答裡的頁碼點得回來。") : tried ? PR.t("這個網站沒有放進這一欄。貼在旁邊開，一樣讀得到你正在看的這一頁。") : PR.t("會貼在這個視窗右邊，一樣讀得到你正在看的這一頁。")) + '</p><button class="btn primary">' + PR.esc(on ? PR.t("叫到前面") : PR.t("貼在旁邊打開")) + "</button>";
       c.querySelector("button").addEventListener("click", async () => {
         if (win) { const t = await chrome.tabs.get(win).catch(() => null); if (t) return chrome.windows.update(t.windowId, { focused: true }); }
-        const r = await api("aiwindow", { url, viewer: me });
-        win = r.tab || 0;
+        const r = await api("aiwindow", { url, viewer: me, screen: { l: screen.availLeft || 0, t: screen.availTop || 0, w: screen.availWidth, h: screen.availHeight } });
+        if (!r.tab) return PR.toast ? PR.toast(PR.t("開不了旁邊的視窗：{msg}", { msg: PR.esc(r.error || "") })) : null;
+        win = r.tab;
         el.classList.add("out");
         card();
+        slim();
       });
       el.replaceChildren(c);
     }
@@ -115,6 +119,19 @@
     obs.observe(el, { attributes: true, attributeFilter: ["class"] });  // dock.js 會整個換掉 class
     return el;
   }
+  /* 現在這個 AI 開在旁邊的視窗：右欄不用再佔一半，縮成一條，只留換哪個 AI、附上第幾頁、常用的提問；點它的圖示把視窗叫到前面 */
+  function slim() {
+    const v = [...views.values()].find((x) => x.isConnected && x.classList.contains("on")), on = !!(v && v._tab() && PR.dock && PR.dock.isOpen());
+    if (document.body.classList.contains("xv-slim") === on) return;
+    document.body.classList.toggle("xv-slim", on);
+    if (PR.shellLayout) PR.shellLayout();
+  }
+  document.addEventListener("click", (e) => {
+    const b = document.body.classList.contains("xv-slim") && e.target.closest(".dock-app.on"); if (!b || e.target.closest("[data-x]")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const v = [...views.values()].find((x) => x.classList.contains("on")); if (v) v._front();
+  }, true);
+  setTimeout(() => { if (PR.on) PR.on("dock-changed", slim); }, 0);
   document.createElement = function (tag, o) { return String(tag).toLowerCase() === "webview" ? view() : make(tag, o); };
 
   /* 網站裡的 guest.js 連過來：嵌在這一頁裡的（同一個分頁），或這一頁開出去的視窗 */

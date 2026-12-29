@@ -3,7 +3,7 @@
 const VIEW = () => chrome.runtime.getURL("open") + "?";
 const PDF = ["^https?://[^?#]+\\.pdf(\\?.*)?$", "^https?://(www\\.|export\\.)?arxiv\\.org/pdf/.+", "^https?://openreview\\.net/(pdf|attachment)\\?.+", "^https?://dl\\.acm\\.org/doi/(pdf|pdfdirect)/.+",
   "^https?://[a-z0-9.-]*(onlinelibrary\\.wiley\\.com|tandfonline\\.com|sagepub\\.com|pubs\\.acs\\.org)/doi/(pdf|pdfdirect)/.+", "^https?://[a-z0-9.-]*hal\\.science/.+/document$"];
-export async function settings() { const s = await chrome.storage.local.get(["auto", "skip", "chips"]); return { auto: s.auto !== false, skip: s.skip || [], chips: s.chips !== false }; }
+export async function settings() { const s = await chrome.storage.local.get(["auto", "skip", "chips", "embed"]); return { auto: s.auto !== false, skip: s.skip || [], chips: s.chips !== false, embed: s.embed || [] }; }
 
 export async function apply() {
   const s = await settings(), old = await chrome.declarativeNetRequest.getDynamicRules(), rules = [];

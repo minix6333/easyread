@@ -283,7 +283,8 @@ def take(app, pid: str) -> dict:
 
 
 def show(what: str) -> bool:
-    """打開擴充功能的資料夾，或瀏覽器的「擴充功能」頁。找不到那個瀏覽器回 False（前端改成複製網址）。"""
+    """打開擴充功能的資料夾，或叫出瀏覽器（一個新視窗，游標已經在網址列）。找不到那個瀏覽器回 False。
+    chrome://extensions 只能自己在網址列打：從外面給的網址，瀏覽器會擋掉，變成空白分頁——所以前端先把它放進剪貼簿。"""
     import os
     import subprocess
     import sys
@@ -293,7 +294,6 @@ def show(what: str) -> bool:
         reveal(home())
         return True
     edge = what == "edge"
-    url = ("edge" if edge else "chrome") + "://extensions/"
     if sys.platform == "darwin":
         exe = Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" if edge else "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
         tries = [exe, Path.home() / str(exe).lstrip("/")]
@@ -306,7 +306,7 @@ def show(what: str) -> bool:
         tries = [Path(hit)] if hit else []
     for p in tries:
         if p.exists():
-            subprocess.Popen([str(p), url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen([str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
             return True
     return False
 

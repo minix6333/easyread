@@ -230,6 +230,15 @@ function stopBackend() {
   }
 }
 
+// 叫到最前面（瀏覽器擴充功能的「打開 FOLI」：easyread://show）
+function front() {
+  if (!app.isReady()) return;  // 還在啟動：等一下自己會開
+  if (!mainWindow) return void createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
 // 視窗還在啟動時先記下，後端就緒後 createWindow 直接開啟這篇
 function openLink(target) {
   if (!target) return;
@@ -506,7 +515,8 @@ if (!app.requestSingleInstanceLock()) {
   // macOS 用 open-url 傳連結，可能早於 ready
   app.on("open-url", (event, link) => {
     event.preventDefault();
-    openLink(deepLink.openPath(link));
+    const target = deepLink.openPath(link);
+    if (target) openLink(target); else if (deepLink.isShow(link)) front();
   });
   app.whenReady().then(() => {
     setupEmbedSession();
@@ -541,10 +551,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", (_event, argv) => {
     const target = deepLink.fromArgv(argv);
     if (target) return void openLink(target);
-    if (!mainWindow) return void createWindow();
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
+    front();
   });
   process.on("exit", stopBackend);
 }
