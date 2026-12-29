@@ -96,6 +96,9 @@
       if (r.conflict) { join(x, n.parts); Object.assign(x, { updated: n.updated, fixes: n.fixes, checked: n.checked, chat: n.chat, quiz: n.quiz }); mine.dirty.add(id); if (S === mine && cur() === x) { repaint(); rail(); side(); } return true; }  // 合併好的再存一次
       x.updated = n.updated; x._base = sent; mine.bad = false; if (!mine.dirty.has(id)) undraft(id); return true;
     } catch (e) {
+      if (e.status >= 400 && e.status < 500) {  // 別的視窗、另一台把這份刪了，這裡還在改：留著改的，放回去
+        try { const y = (await PR.api(url, { method: "POST", body: { op: "restore", talk: x } })).talks.find((z) => z.id === id); if (y) { x.updated = y.updated; x._base = sent; mine.bad = false; if (!mine.dirty.has(id)) undraft(id); return true; } } catch (_) { /* 放不回去：照下面的說 */ }
+      }
       mine.dirty.add(id); if (!mine.bad) PR.toast(t("無法儲存：{msg}", { msg: esc(e.message) })); mine.bad = true;
       if (S === mine && !(e.status >= 400 && e.status < 500)) { clearTimeout(saveT); saveT = setTimeout(flush, 8000); } return false;  // 連不上：過一會兒再試
     }
@@ -250,6 +253,8 @@
     if (l) { qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); l.classList.add("at"); if (!/:/.test(l.dataset.l)) { if (S.at !== l.dataset.l) S.quote = ""; S.at = l.dataset.l; } if (PR.tlk.side) PR.tlk.side.here(); }
     if (/^n?t$/.test(f) && !en()) { const x = textOf(S.edit.id); if (x && /\$/.test(x.t)) { n.textContent = x.t; S.edit.was = x.t.trim(); } }
   }
+  /* 講稿裡現在記的是什麼字（和畫面上顯示的同一種寫法） */
+  const kept = (n) => { const f = n.dataset.f, l = n.closest("[data-l]"), o = f[0] === "p" ? cur().parts.find((x) => x.id === n.closest("[data-p]").dataset.p) : textOf(l.dataset.l), v = (o && o[f.slice(-1)]) || ""; return en() && /^n?t$/.test(f) ? PR.talkPlain(v) : v.replace(/\s+/g, " ").trim(); };
   function leave(force) {  // 游標離開：改過的收進講稿。force：空的那一句一定要拿掉（在空的地方再按一次退格）
     if (!S) return; const e = S.edit; S.edit = null; if (S.stale) { S.stale = false; soon(); }
     if (!e || !cur() || cur().id !== e.doc) return;
@@ -292,7 +297,8 @@
   function split() {  // Enter：在游標的地方分成兩句；在最後面就是加一句空的，在最前面就加在上面
     const e = S.edit; if (!e) return; if (!getSelection().isCollapsed) document.execCommand("delete");
     const [a, b] = halves(e.n), o = find(e.id), was = o && o.t, keep_ = o ? Object.assign({ src: o.src }, o.page ? { page: o.page } : {}) : {};
-    if (!a.trim() && b.trim()) return add(e.id, "", "", { before: true });
+    if (!a.trim() && !b.trim()) return;  // 本來就是空的一句：等著打字
+    if (!a.trim()) return add(e.id, "", "", { before: true });
     if (!b.trim()) return add(e.id);
     e.n.textContent = a.trim(); const id = add(e.id, en() ? PR.talkKeep(was, b.trim()) : b.trim(), "", { more: keep_ }); spot(id, 0);
   }
@@ -523,6 +529,7 @@
   });
   document.addEventListener("wheel", (e) => { if (S && S.making && inside(e) && e.target.closest(".tlk-doc")) { const d = q(".tlk-doc"); S.making.follow = e.deltaY > 0 && d.scrollHeight - d.scrollTop - d.clientHeight < 60; } }, { passive: true });  // 自己捲了就不再跟；捲回最底下再繼續跟
   document.addEventListener("focusin", (e) => { if (inside(e) && e.target.dataset && e.target.dataset.f) { if (S.edit && S.edit.n !== e.target) leave(); enter(e.target); } });
+  document.addEventListener("input", (e) => { if (!inside(e) || !e.target.dataset || !e.target.dataset.f || !ready() || (S.edit && S.edit.n === e.target)) return; enter(e.target); S.edit.was = kept(e.target); }, true);  // 保險：正在打字卻沒記著在改哪一句（剛存過檔、游標沒離開）
   document.addEventListener("focusout", (e) => { if (inside(e) && S && S.edit && S.edit.n === e.target) setTimeout(() => { if (S && S.edit && S.edit.n === e.target && document.activeElement !== e.target) leave(); }, 0); });
   document.addEventListener("submit", (e) => { if (!inside(e) || !e.target.closest(".tlk-form")) return; e.preventDefault(); const p = S.form; p.extra = q(".tlk-form textarea").value.trim(); keep({ set: p }); make({ lang: p.lang, min: p.min, read: p.read, kind: p.kind, extra: p.extra }); });
   document.addEventListener("click", (e) => {
@@ -588,7 +595,7 @@
       if (typing && (!f || (S.edit && raw(S.edit.n) !== S.edit.was))) return own();  // 正在打的字：瀏覽器自己的復原
       done(); return step(k === "z" && !e.shiftKey);
     }
-    if (M && !e.altKey && !e.shiftKey && k === "s") { done(); leave(); return void flush().then(() => S && !S.dirty.size && PR.toast(t("已儲存"), null, 1200)); }
+    if (M && !e.altKey && !e.shiftKey && k === "s") { done(); leave(); if (f && n.isConnected && document.activeElement === n) enter(n); return void flush().then(() => S && !S.dirty.size && PR.toast(t("已儲存"), null, 1200)); }
     if (f && !M && !e.altKey) {
       own();
       if (k === "enter") {
