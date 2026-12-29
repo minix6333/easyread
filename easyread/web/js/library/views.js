@@ -137,8 +137,7 @@
   }, true);
   /* 看板：拖到別欄就改狀態、類型、分類 */
   let dragId = null;
-  box.addEventListener("dragstart", (e) => { const r = e.target.closest && e.target.closest(".lb .row"); dragId = r ? r.dataset.id : null; if (r) setTimeout(() => r.classList.add("moving"), 0); });
-  box.addEventListener("dragend", () => { dragId = null; PR.$$(".lb .moving, .lb .into").forEach((x) => x.classList.remove("moving", "into")); });
+  box.addEventListener("dragstart", (e) => { const r = e.target.closest && e.target.closest(".lb .row"); dragId = r ? r.dataset.id : null; if (!r) return; setTimeout(() => r.classList.add("moving"), 0); L.dragEnd(e, () => { dragId = null; PR.$$(".lb .moving, .lb .into").forEach((x) => x.classList.remove("moving", "into")); }); });
   box.addEventListener("dragover", (e) => { const s = dragId && e.target.closest && e.target.closest(".lb section"); if (!s) return; e.preventDefault(); PR.$$(".lb .into").forEach((x) => x !== s && x.classList.remove("into")); s.classList.add("into"); });
   box.addEventListener("drop", (e) => {
     const s = dragId && e.target.closest && e.target.closest(".lb section"); if (!s) return;

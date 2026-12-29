@@ -110,7 +110,7 @@
       L.render();
       if (L.docsGone) L.docsGone([id]);  // 它開著的分頁一起關掉
       if (r.trash) undoToast(r.trash, titleOf(n));
-    } catch (e) { PR.$$(".leaving").forEach((el) => el.classList.remove("leaving")); PR.toast(PR.t("刪除失敗：{msg}", { msg: PR.esc(e.message) })); }
+    } catch (e) { L.render(); PR.toast(PR.t("刪除失敗：{msg}", { msg: PR.esc(e.message) })); }
   }
   /* 筆記頁自己刪掉的（note/panels.js 記在 sessionStorage）：回到文獻庫時補一顆「復原」 */
   function checkTrashed() {
@@ -219,8 +219,9 @@
   /* 拖筆記到側欄的分類上：放進那個分類（拖到「全部筆記」＝拿出分類） */
   let dragNote = null;
   document.addEventListener("dragstart", (e) => {
-    const r = e.target.closest && e.target.closest("[data-note]");
+    dragNote = null; const r = e.target.closest && e.target.closest("[data-note]");
     if (!r) return;
+    L.dragEnd(e, () => { dragNote = null; PR.$("#side").classList.remove("dragging"); PR.$$(".srow.drop, [data-trash].drop", PR.$("#side")).forEach((x) => x.classList.remove("drop")); });
     dragNote = r.dataset.note;
     e.dataTransfer.effectAllowed = "move";
     try { e.dataTransfer.setData("text/plain", location.origin + "/note/" + dragNote); } catch (err) { /* 有些環境不給設 */ }
@@ -228,12 +229,11 @@
     const n = byId(dragNote) || {}, body = (r.innerText || "").trim().split("\n").slice(1).join("\n");
     if (L.lift && !r.closest("#side")) L.lift(e, [{ el: r, img: PR.paperOf(r).img, text: (n.title || PR.t("未命名筆記")) + "\n" + body }]);
   });
-  document.addEventListener("dragend", () => { if (!dragNote) return; dragNote = null; PR.$("#side").classList.remove("dragging"); PR.$$(".srow.drop", PR.$("#side")).forEach((x) => x.classList.remove("drop")); });
-  const target = (e) => dragNote && e.target.closest && e.target.closest('#side .srow[data-cat], #side .srow[data-view="notes"]');
+  const target = (e) => dragNote && e.target.closest && e.target.closest('#side .srow[data-cat], #side .srow[data-view="notes"], #side [data-trash]');
   document.addEventListener("dragover", (e) => {
     if (!dragNote) return;
     const row = target(e);
-    PR.$$(".srow.drop", PR.$("#side")).forEach((x) => x !== row && x.classList.remove("drop"));
+    PR.$$(".srow.drop, [data-trash].drop", PR.$("#side")).forEach((x) => x !== row && x.classList.remove("drop"));
     if (!row) return;
     e.preventDefault(); row.classList.add("drop");
   });
@@ -242,6 +242,7 @@
     if (!row || !id) return;
     e.preventDefault(); e.stopPropagation();
     row.classList.remove("drop");
+    if (row.dataset.trash !== undefined) { const h = L.inHand && L.inHand(); if (h) { h.drop(row); L.tossed = true; } return remove(id); }  // 丟進垃圾桶（可以復原）
     if (L.inHand && L.inHand()) L.inHand().drop(row.querySelector(".fd, .sd-i, svg.i") || row);
     const to = row.dataset.cat || "", n = byId(id);
     if (!n || (n.folder || "") === to) return;

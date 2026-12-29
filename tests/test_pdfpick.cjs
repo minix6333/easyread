@@ -105,3 +105,19 @@ test("spaces marked by the PDF itself are used even when the gap is narrow", () 
   a.splice(i, 0, [" ", a[i - 1][3], 0.214, a[i][1], 0.214]);
   assert.equal(PR.pdfLines(a)[0].text, "Prateek Mittal");
 });
+
+test("a superscript stuck to a word is not part of the word", () => {
+  const small = (cs, up) => cs.map(([c, x0, y0, x1, y1]) => { const h = (y1 - y0) * 0.69, b = y1 - (y1 - y0) * up; return [c, x0, b - h, x1, b]; });
+  const join = (...parts) => { let x = 0.1; const out = []; for (const [t, up] of parts) { let cs = line(t, x, 0.2); x = cs[cs.length - 1][3]; if (up != null) cs = small(cs, up); out.push(...cs); } return out; };
+  const L = page(join(["Sen Tao", null], ["1,2,3", 0.49], [" and ", null], ["4", 0.5], ["University of Science", null])), pick = (w, n = 0) => text(L, P.wordAt(L, P.glyphAt(L, ...mid(L.chars[find(L, w) + n]))));
+  assert.equal(pick("Tao"), "Tao"); assert.equal(pick("Tao", 2), "Tao"); assert.equal(pick("University"), "University"); assert.equal(pick("University", 9), "University");
+  assert.equal(pick("1,2,3"), "1"); assert.equal(pick("4University"), "4");
+  // 下標、小型大寫字、序數的 st、正常大小的數字：還是同一個詞
+  const M = page(join(["loss x", null], ["i", -0.1], [" the 1", null], ["st", 0.45], [" step of GPT2 model", null])), p2 = (w, n = 0) => text(M, P.wordAt(M, P.glyphAt(M, ...mid(M.chars[find(M, w) + n]))));
+  assert.equal(p2("GPT2"), "GPT2"); assert.equal(p2("1st"), "1st"); assert.equal(p2("xi"), "xi");
+  // 拖到詞尾：不會把後面的註腳編號吸進來；少一個字母還是會補齊
+  const pos = (w, n) => { const i = find(L, w) + n; if (L.chars[i]) return P.posOf(L, i); const [k, q] = P.posOf(L, i - 1); return [k, q + 1]; };
+  assert.equal(text(L, P.tidy(L, pos("Sen", 0), pos("Tao", 3))), "Sen Tao"); assert.equal(text(L, P.tidy(L, pos("Sen", 0), pos("Tao", 2))), "Sen Tao"); assert.equal(text(L, P.tidy(L, pos("University", 1), pos("Science", 7))), "University of Science");
+  const C = page(join(["I", null], ["NTRODUCTION", 0.06]));
+  assert.equal(text(C, P.wordAt(C, P.glyphAt(C, ...mid(C.chars[3])))), "INTRODUCTION");
+});

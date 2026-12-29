@@ -106,10 +106,10 @@
     const k = setInterval(() => { if (go()) clearInterval(k); }, 80);
   }
   const acts = () => [
-    { title: t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", about: t("空白的一份，開成分頁"), run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
-    { title: t("快速記事"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("一句話記下來，寫在今天的那張紙上"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
+    { title: t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", about: t("在新分頁開啟空白筆記"), run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
+    { title: t("快速記事"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("新增一則到今天的快速記事"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok
     { title: t("导入论文"), icon: "upload", words: "import pdf arxiv doi 匯入 新增 文件", about: t("PDF、連結、arXiv 編號、DOI、論文標題"), run: () => inLib((P) => P.openImport()) },  // i18n-ok
-    { title: t("今天"), icon: "l-home", words: "home today dashboard 主頁 首頁", about: t("繼續讀、要做的、複習、目標"), run: () => inLib((P, L) => L.goView("today")) },  // i18n-ok
+    { title: t("今天"), icon: "l-home", words: "home today dashboard 主頁 首頁", about: t("閱讀進度、待辦、複習、目標"), run: () => inLib((P, L) => L.goView("today")) },  // i18n-ok
     { title: t("全部文件"), icon: "folder", words: "library all papers 文獻庫", run: () => inLib((P, L) => L.goView("all")), quiet: true },  // i18n-ok
     { title: t("全部筆記"), icon: "notebook", words: "notes all", run: () => inLib((P, L) => L.goView("notes")), quiet: true },
     { title: t("待辦"), icon: "todo", words: "todo task 待辦 期限", run: () => inLib((P, L) => L.goView("todos")), quiet: true },  // i18n-ok
@@ -120,9 +120,9 @@
     { title: t("回收站"), icon: "trash", words: "trash bin deleted 垃圾桶 刪掉 還原", run: () => inLib((P, L) => L.openTrash()), quiet: true },  // i18n-ok
     { title: t("關聯圖"), icon: "graph", words: "graph links relation 連結", run: () => inLib((P) => P.openGraph && P.openGraph({})), quiet: true },  // i18n-ok
     { title: t("快速記事"), icon: "sheets", kbd: PR.kbd("⌘J"), words: "sheet paper quick note meeting 紙 開會 記一下 便條", run: () => PR.sheets1 && PR.sheets1.open(), quiet: true },  // i18n-ok 關鍵字
-    { title: t("新的一張紙"), icon: "plus", words: "new sheet paper meeting 開會 記一下", run: () => PR.sheets1 && PR.sheets1.open({ fresh: true }) },  // i18n-ok 關鍵字
+    { title: t("新增一張記事"), icon: "plus", words: "new sheet paper meeting 開會 記一下", run: () => PR.sheets1 && PR.sheets1.open({ fresh: true }) },  // i18n-ok 關鍵字
     { title: t("所有分頁"), icon: "layers", kbd: PR.kbd("⌘⇧A"), words: "tabs overview 總覽", run: () => PR.overview && PR.overview.open(), quiet: true },  // i18n-ok
-    { title: t("分割視窗"), icon: "panel", kbd: PR.kbd("⌘\\"), words: "split 並排 分割", about: t("左右並排兩份、三份"), run: () => S.split() },  // i18n-ok
+    { title: t("分割視窗"), icon: "panel", kbd: PR.kbd("⌘\\"), words: "split 並排 分割", about: t("並排顯示兩到三份文件"), run: () => S.split() },  // i18n-ok
     { title: dark() ? t("淺色模式") : t("深色模式"), icon: dark() ? "sun" : "moon", words: "theme dark light 主題 外觀 深色 淺色", run: () => PR.toggleTheme && PR.toggleTheme() },  // i18n-ok
     ...(PR.FLUX || []).map(([id, name]) => ({ title: t("換風格：{name}", { name }), icon: "sparkle", words: "style theme 風格 主題 流體 外觀 " + id, skin: [id, name], run: () => PR.setSkin(id), quiet: true })),  // i18n-ok
     { title: t("设置"), icon: "gear", words: "settings preferences 設定 偏好 模型", run: () => inLib((P) => P.openSettings()) },  // i18n-ok

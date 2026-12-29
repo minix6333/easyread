@@ -20,13 +20,14 @@
     if (op.op === "paper_note") return { op: "paper_note", body: (R.paper_note || {}).body || "" };
     return null;
   }
-  /* 只是內容在變（打字）：同一條、樣子沒換 */
+  /* 只是內容在變（打字）：同一條，樣子、畫到哪裡都沒換。畫線的範圍拉長了是自己的一步，不然復原會連那條線一起拿掉 */
+  const where = (n) => JSON.stringify([n.rects, n.quote, n.block, n.start, n.end, n.page, n.at]);
   function textOnly(op) {
     if (op.op === "paper_note") return true;
     if (op.op === "page_note") return !!op.star === !!(((S.reader || {}).page_notes || {})[op.page] || {}).star;
     if (op.op !== "note") return false;
     const cur = noteNow(op.note.id);
-    return !!cur && cur.kind === op.note.kind && cur.color === op.note.color && cur.style === op.note.style && (cur.ink || []).length === (op.note.ink || []).length;  // 手繪：一筆是一步
+    return !!cur && cur.kind === op.note.kind && cur.color === op.note.color && cur.style === op.note.style && where(cur) === where(op.note) && (cur.ink || []).length === (op.note.ink || []).length;  // 手繪：一筆是一步
   }
   let replaying = false;
   PR.commit = function (op) {

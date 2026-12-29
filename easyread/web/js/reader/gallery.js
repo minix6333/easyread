@@ -66,7 +66,7 @@
     if (k === "close") return shut();
     if (k === "go") { shut(); close(); if (PR.rememberPdfSpot) PR.rememberPdfSpot(); return PR.pdfMain && PR.pdfMain() ? PR.pdfGoto(x.page, x.rect[1]) : PR.openPage(x.page); }
     if (k === "ask") { shut(); close(); return PR.chatAsk({ anchor: "", page: x.page, region: x.rect, quote: "", draft: PR.t("說明這張圖的內容與判讀方式。") }); }
-    if (k === "outer") { shut(); close(); return window.parent.PR.dockAI.giveClip(x.page, x.rect, (x.label ? x.label + "：" : "") + PR.t("這張圖在說什麼？要先看哪裡？") + PR.t("（第 {p} 頁）", { p: x.page })); }  // i18n-ok 標點
+    if (k === "outer") { shut(); close(); return window.parent.PR.dockAI.giveClip(x.page, x.rect, (x.label ? x.label + "：" : "") + PR.t("說明這張圖的內容，以及閱讀的順序。") + PR.t("（第 {p} 頁）", { p: x.page })); }  // i18n-ok 標點
     if (k === "copy") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blobOf(x) })]); PR.toast(PR.t("已複製圖片"), null, 1600); } catch (e) { PR.toast(PR.t("複製失敗：{msg}", { msg: PR.esc(e.message) })); } }
     if (k === "save") { const a = PR.el("a", { href: URL.createObjectURL(await blobOf(x)), download: ((x.label || "p" + x.page) + " " + x.text.replace(x.label, "")).replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 60) + ".png" }); body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   }

@@ -7,6 +7,7 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
+const { EN, T1 } = require("./talk_sample.cjs");
 const base = opt("--base", "http://localhost:8765"), ALL = ["metal", "silk", "spectrum", "aurora", "dots", "ember", "reed", "pearl", "ink", "threads", "caustic", "dawn", "rays", "contour"], surface = opt("--surface", "glass"), only = opt("--only", ALL.join(",")).split(","), themes = opt("--themes", "dark,light").split(","), pick2 = opt("--views", "").split(",").filter(Boolean);
 const [doc, note] = argv.filter((a, i) => !a.startsWith("--") && !["--base", "--only", "--themes", "--surface", "--views"].includes(argv[i - 1]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,6 +56,7 @@ app.whenReady().then(async () => {
     ["垃圾桶", () => show("library"), /\/library/, async (f) => f.executeJavaScript("PR.lib.setLayout('grid');PR.lib.openTrash();1")],
     ["工具面板", () => show(doc), D, async (f) => { await f.executeJavaScript("PR.closeXray&&PR.closeXray();PR.toggleInspector(false);PR.toggleToolkit(true);1"); await sleep(300); }, "#toolkit"],
     ...[["see", "概覽"], ["new", "比對"], ["field", "脈絡"]].map(([k, name]) => ["論文分析 " + name, () => show(doc), D, async (f) => { await f.executeJavaScript(`PR.toggleToolkit(false);PR.closeXray();new Promise(r=>setTimeout(()=>{PR.openXray({doc:PR.pid,tab:'${k}'});r(1)},340))`); await sleep(900); }, "#xray"]),
+    ...[["chat", "討論"], ["say", "說法"], ["sound", "發音"], ["fix", "校對"], ["", "模擬提問", "quiz"], ["", "計時練習", "drill"], ["", "新增", "new"]].map(([k, name, m]) => ["講稿 " + name, () => show(doc), D, async (f) => { await f.executeJavaScript(`(async()=>{PR.closeXray&&PR.closeXray();PR.toggleToolkit&&PR.toggleToolkit(false);if(!(await PR.api('/api/p/'+PR.pid+'/talk')).talks.some(x=>x.id==='${T1}'))await PR.api('/api/p/'+PR.pid+'/talk',{method:'POST',body:{op:'restore',talk:${JSON.stringify(EN)}}});if(PR.tlk&&PR.talkIsOpen())PR.closeTalk();PR.ls.set('foli-talk',{last:{[PR.pid]:'${T1}'},side:'${k || "chat"}',tab:'${k || "chat"}'});await new Promise(r=>setTimeout(r,300));await PR.openTalk();const x=PR.tlk.cur();x.chat=[{id:'m1',q:'怎麼接下一段',a:'可以先回到例子。\\n\\n\x60\x60\x60script\\n@replace 2-2\\nThe deep one is worse.\\n= 深的比較差。\\n\x60\x60\x60\\n\\n\x60\x60\x60say\\nLet us go back. | 回到例子。 | 重複使用時\\n\x60\x60\x60',map:{'2-2':'lcheck04'},model:'test'}];PR.tlk.side_();${m === "new" ? "document.querySelector('[data-ta=\"pick\"]').click();[...document.querySelectorAll('#ctxmenu .menu-list button')].pop().click();" : m ? "PR.tlk.mode('" + m + "');" + (m === "quiz" ? "document.querySelector('[data-qz=\"open\"]').click();" : "") : ""}return 1})()`); await sleep(1100); }, "#talk"]),
   ].filter((v) => !pick2.length || pick2.some((x) => v[0].includes(x)));
   let bad = 0;
   for (const theme of themes) for (const scene of only) {
@@ -89,6 +91,7 @@ app.whenReady().then(async () => {
     console.log((pick.length ? "FAIL  " : "ok    ") + theme + " " + scene + "  " + worst.length + " 處，最低 " + (worst[0] ? worst[0].v : "-") + "，低於 4.5 的占 " + Math.round((worst.filter((w) => w.v < 4.5).length / Math.max(1, worst.length)) * 100) + "%");
     for (const w of pick.slice(0, 8)) console.log("        " + w.v + "  " + w.view + " ." + w.k + "（" + w.s + "px，t=" + w.t + "）" + w.text);
   }
+  if (VIEWS.some((v) => /^講稿/.test(v[0]))) await frame(D).executeJavaScript(`PR.closeTalk&&PR.closeTalk();PR.api('/api/p/'+PR.pid+'/talk',{method:'POST',body:{op:'delete',id:'${T1}'}}).catch(()=>0)`);
   await js(`(()=>{const p=JSON.parse(localStorage.getItem("easyread-prefs")||"{}");Object.assign(p,${was});localStorage.setItem("easyread-prefs",JSON.stringify(p));return 1})()`);
   app.exit(bad ? 1 : 0);
 });

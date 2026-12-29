@@ -788,7 +788,7 @@
     PR.flux.mount(document.body);
     const sync = (first) => { const k = PR.look(); PR.flux.mode(k.flow); PR.flux.tune(root.dataset.tune ? k.tune : null); PR.flux.set(root.dataset.flux || "", root.dataset.theme === "dark", { instant: first === true || !PR.vtFree() }); };
     sync(true);
-    new MutationObserver(() => sync()).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-flux", "data-tune"] });  // 換主題、換深淺：不管是哪一格改的，最後都落在 <html> 上
+    new MutationObserver(() => sync()).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-flux", "data-tune"] }); new MutationObserver(() => PR.flux.veil()).observe(root, { attributes: true, attributeFilter: ["data-surface"] });  // 材質換了：紗的濃淡跟著變。換主題、換深淺：不管是哪一格改的，最後都落在 <html> 上
     addEventListener("storage", (e) => { if (e.key === "easyread-prefs") PR.flux.mode(PR.look().flow); });
     const setLook = PR.setLook;
     PR.setLook = function (key) { setLook.apply(PR, arguments); if (key === "flow") sync(); };

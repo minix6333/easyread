@@ -92,7 +92,8 @@
   L.fadeOut = function (sel) {
     const els = PR.$$(sel), bin = PR.$("#side [data-trash]"), side = PR.$("#side"), r = side && side.getBoundingClientRect();
     const to = bin && bin.offsetParent ? bin : r && r.width > 60 && r.left >= 0 ? { left: r.left + 14, top: r.bottom - 76, width: 40, height: 30 } : null;  // 垃圾桶本來是空的：側欄還沒有那一列，先往左下角飛
-    if (hand && bin) { hand.drop(bin); els.forEach((el) => { el.style.transition = "opacity .16s"; el.style.opacity = "0"; }); return new Promise((done) => setTimeout(done, 200)); }  // 拿在手上丟進來的
+    const tossed = L.tossed; L.tossed = false;
+    if (tossed || (hand && bin)) { if (hand) hand.drop(bin); els.forEach((el) => { el.style.transition = "opacity .16s"; el.style.opacity = "0"; }); return new Promise((done) => setTimeout(done, 200)); }  // 拿在手上丟進來的
     if (PR.flight && PR.flight.ok && to && els.length) {  // 揉成一團丟進垃圾桶
       const list = els.slice(0, 8).map((el) => { return Object.assign({ from: PR.paperRect(el) }, PR.paperOf(el)); }), p = PR.flight.crush(list, to);
       if (p) { els.forEach((el) => { el.style.transition = "opacity .16s"; el.style.opacity = "0"; }); if (bin) p.then(() => bin.animate([{ scale: 1 }, { scale: 1.2, offset: 0.35 }, { scale: 0.95, offset: 0.7 }, { scale: 1 }], { duration: 420, easing: "ease-out" })); return new Promise((done) => setTimeout(done, 330)); }
@@ -104,8 +105,11 @@
   /* 拖曳：把紙從卡片裡拿起來，一疊跟著游標走（拿不起來——沒有顯示卡、減少動態——就用瀏覽器原本的拖曳影子）。
      e：dragstart 事件；items：[{el, img, text}]；回 {drop(to)}，放開時叫；沒放到地方的，dragend 會自己飛回去 */
   let hand = null, blank = null;
+  /* 拖曳結束，一定會叫到一次。放下之後清單重畫、被拖的那一列已經不在頁面上時，dragend 傳不到 document：所以也掛在那一列自己身上。
+     沒有這個，「正在拖哪一篇」會留到下一次拖曳，下一次就會動到上一篇 */
+  L.dragEnd = function (e, fn) { const el = e.target, end = () => { el.removeEventListener("dragend", end); document.removeEventListener("dragend", end); fn(); }; el.addEventListener("dragend", end); document.addEventListener("dragend", end); };
   L.lift = function (e, items) {
-    hand = null;
+    if (hand) hand.drop(null);
     const h = PR.flight && PR.flight.ok && PR.flight.carry(items.slice(0, 5).map((x) => ({ img: x.img, text: x.text, title: true, whole: true, from: x.el ? PR.paperRect(x.el) : null })), { x: e.clientX, y: e.clientY });
     if (!h) return null;
     blank = blank || Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
@@ -120,11 +124,11 @@
       keep() { me.mine = true; setTimeout(() => { if (!me.done) me.drop(null); }, 900); },  // 放好了，等清單重畫完才知道落在哪：dragend 先不要送回原位
       drop(to, o) { if (me.done) return Promise.resolve(); me.done = true; if (hand === me) hand = null; if (tag) tag.remove(); if (to && !(o && o.land)) back(); return h.drop(to, o).then(back, back); },
     };
+    L.dragEnd(e, () => { if (!me.mine) me.drop(null); });
     return me;
   };
   document.addEventListener("dragover", (e) => { if (!hand) return; e.preventDefault(); hand.move(e.clientX, e.clientY); }, { passive: false, capture: true });  // 哪裡都算「放得下」：macOS 才不會等拖曳影子慢慢滑回去才通知
   document.addEventListener("drop", (e) => { if (hand) e.preventDefault(); });
-  document.addEventListener("dragend", () => { if (hand && !hand.mine) hand.drop(null); });
   L.inHand = () => hand;
   /* 新匯入的：從放開的地方（或視窗上緣）落到清單上自己的那張卡 */
   L.arrive = function (ids, at) {
@@ -142,7 +146,7 @@
     const bin = PR.$("#side [data-trash]") || PR.$("#side");
     if (!PR.flight || !PR.flight.ok || !bin) return;
     requestAnimationFrame(() => ids.slice(0, 5).forEach((x, i) => {
-      const id = String(x).split(/[-_.\s]/)[0], el = PR.$('.row[data-id="' + CSS.escape(id) + '"]') || PR.$('[data-note="' + CSS.escape(id) + '"]'), r = el && el.getBoundingClientRect();
+      const id = String(x).replace(/^note-/, "").split(/[-_.\s]/)[0], el = PR.$('.row[data-id="' + CSS.escape(id) + '"]') || PR.$('[data-note="' + CSS.escape(id) + '"]'), r = el && el.getBoundingClientRect();
       if (!r || r.bottom < 0 || r.top > innerHeight) return;
       const c = el.querySelector(".cv") || el, b = bin.getBoundingClientRect(), it = L.byId && L.byId(id), pic = it && (it.cover || it.thumb);
       const im = Array.from(c.querySelectorAll("img")).pop(), laid = !im || im.complete ? Promise.resolve() : Promise.race([new Promise((r) => im.addEventListener("load", r, { once: true })), new Promise((r) => setTimeout(r, 260))]);  // 封面排好了才知道紙在卡片的哪裡

@@ -9,7 +9,7 @@
   if (!PR.$ || !PR.$(".pv-scroll")) return;
   const body = document.body, D = 236, KEY = "foli-loupe", still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let el = null, img = null, at = null, k = PR.ls.get(KEY, 2.4), wait = 0, raf = 0, page = 0, lock = false, held = false;
-  const pdf = () => PR.pdfMain && PR.pdfMain(), busy = () => (PR.inkMode && PR.inkMode()) || (PR.regionMode && PR.regionMode()) || (PR.circleNow && PR.circleNow()) || body.classList.contains("circling");
+  const pdf = () => PR.pdfMain && PR.pdfMain(), busy = () => (PR.inkMode && PR.inkMode()) || (PR.regionMode && PR.regionMode()) || (PR.circleNow && PR.circleNow()) || body.classList.contains("circling") || body.classList.contains("pv-picking");  // 正在選字時按 ⌥ 是「完全跟著游標」
   function build() {
     el = PR.el("div", { id: "loupe", "aria-hidden": "true" }, '<div class="lp-g"><img alt="" draggable="false"></div><i class="lp-r"></i><b class="lp-k"></b>');
     img = el.querySelector("img"); body.append(el);

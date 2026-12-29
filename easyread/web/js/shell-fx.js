@@ -40,7 +40,7 @@
     const f = fly;
     fly = null;
     const fr = frameFor(f.path), pg = fr && pageIn(fr);
-    if (pg) f.h.to(pg.rect); else f.h.stop();
+    if (pg) f.h.to(pg.rect, pg.im); else f.h.stop();
   });
   /* 關掉：那一頁縮回文獻庫的那張卡片（看得到的話），不然收進分頁列。關的動作照樣馬上做完，紙只是飛在上面 */
   PR.on("tab-closing", (m) => {

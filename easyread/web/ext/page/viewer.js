@@ -66,8 +66,6 @@
       if (r.pending) return PR.toast(t("已排入佇列，FOLI 開啟後自動加入"), { label: t("打開 FOLI"), fn: launch }, 7000);
       if (PR.burst) PR.burst(add);
       const tagsLeft = tagItems();
-      const at = PR.pageNodes && PR.pageNodes()[(PR.pdfPage ? PR.pdfPage() : 1) - 1];
-      if (at && PR.flyTo) PR.flyTo(at.node, add);  // 眼前這一頁飛進按鈕
       PR.toast(r.new === false ? t("文獻庫已有這份文件，筆記已合併") : t("已加入文獻庫"), { label: tagsLeft.length ? t("加入分類…") : t("在 FOLI 開啟"), fn: () => (tagsLeft.length ? PR.menu(add, tagItems()) : openApp(key())) }, 6000);
     } catch (e) { state(""); PR.toast(t("加入失敗：{msg}", { msg: PR.esc(e.message === "FOLI_OFF" ? t("FOLI 未執行") : e.message) })); refresh(); }
   }

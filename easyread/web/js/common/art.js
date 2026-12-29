@@ -80,7 +80,7 @@
     if (!el) return null;
     const c = face(el);
     const a = (pic(c) || pic(c, true) || c).getBoundingClientRect(), b = c.getBoundingClientRect(), left = Math.max(a.left, b.left), top = Math.max(a.top, b.top);  // 卡片只露出紙的上半截：算露出來的那一塊
-    return { left, top, width: Math.min(a.right, b.right) - left, height: Math.min(a.bottom, b.bottom) - top };
+    const right = Math.min(a.right, b.right), bottom = Math.min(a.bottom, b.bottom); return { left, top, right, bottom, width: right - left, height: bottom - top };
   };
   const gulp = (to) => { if (to && to.animate) to.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 0.985 }, { scale: 1 }], { duration: 380, easing: "ease-out" }); };
   /* 目的地在外殼的分頁列上："library"（文獻庫）、"note:代號"（那份筆記開著的分頁，沒開就是文獻庫）。回 [那顆, 換算成這一格座標的位置] */

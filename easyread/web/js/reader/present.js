@@ -86,7 +86,7 @@
     if (!box) return;
     if (p === n && stage.querySelector(".ps-page")) { bump(dir); return; }
     settle();
-    const from = n, old = stage.querySelector(".ps-page:not(.out)"), el = PR.el("div", { class: "ps-page", "data-n": String(p) }, '<img alt="" draggable="false">');
+    const from = n, el = PR.el("div", { class: "ps-page", "data-n": String(p) }, '<img alt="" draggable="false">');
     const back = dir != null ? dir < 0 : p < n;
     const zoomed = zoom > 1;
     n = p; setZoom(1);
@@ -97,6 +97,8 @@
     if (PR.inkMount) PR.inkMount(el, p);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const enter = () => {
+      if (!box || n !== p) { if (PR.inkUnmount) PR.inkUnmount(el); el.remove(); return; }  // 圖還沒載好就又翻走了：這一頁不用上場
+      const up = PR.$$(".ps-page:not(.out):not(.wait)", stage).filter((x) => x !== el), old = up.pop(); up.forEach((x) => { if (PR.inkUnmount) PR.inkUnmount(x); x.remove(); });
       if (old) { old.classList.add("out"); if (PR.inkUnmount) PR.inkUnmount(old); }
       if (!still && !zoomed && turn(old, el, back, from)) { keepSheets(); return; }
       keepSheets();
@@ -105,7 +107,7 @@
         if (old) old.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(" + (back ? 2 : -2) + "%) scale(.99)" }], { duration: 220, easing: "ease-out", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
       } else if (old) old.remove();
     };
-    if (img.complete) enter(); else { el.style.opacity = "0"; const go = () => { el.style.opacity = ""; enter(); }; img.decode().then(go, go); }
+    if (img.complete) enter(); else { el.classList.add("wait"); el.style.opacity = "0"; const go = () => { el.classList.remove("wait"); el.style.opacity = ""; enter(); }; img.decode().then(go, go); }
     [p + 1, p - 1, p + 2].forEach((i) => { if (pages()[i - 1]) new Image().src = src(i); });  // 前後幾頁先載好
     paint();
   }

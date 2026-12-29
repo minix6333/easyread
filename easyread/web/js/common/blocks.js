@@ -272,16 +272,16 @@
     { k: "code", icon: ["codeblock", "template"], g: "media", label: t("程式碼"), hint: "\x60\x60\x60", kw: "code" },
     { k: "math", icon: ["formula", "sigma"], g: "media", label: t("公式"), hint: "$$", kw: "math tex latex" },
     { k: "table", icon: ["table", "panel"], g: "media", label: t("表格"), hint: t("三欄的表"), kw: "table" },
-    { k: "image", icon: ["image", "image"], g: "media", label: t("圖片"), hint: t("可以一次選好幾張"), kw: "image picture photo 相片 照片" },  // i18n-ok 關鍵字
+    { k: "image", icon: ["image", "image"], g: "media", label: t("圖片"), hint: t("可一次選取多張"), kw: "image picture photo 相片 照片" },  // i18n-ok 關鍵字
     { k: "board", icon: ["draw", "pen"], g: "media", label: t("白板"), hint: t("手寫、畫圖、便利貼"), kw: "board whiteboard draw 手寫 畫圖" },  // i18n-ok 關鍵字
-    { k: "audio", icon: ["mic", "volume"], g: "media", label: t("錄音"), hint: t("邊講邊記"), kw: "audio record voice 語音" },  // i18n-ok 關鍵字
-    { k: "doc", icon: ["pdf", "pdf"], g: "media", label: t("文件的一頁"), hint: t("把那一頁放進來"), kw: "pdf page paper 論文 投影片" },  // i18n-ok 關鍵字
+    { k: "audio", icon: ["mic", "volume"], g: "media", label: t("錄音"), hint: t("錄音時同步記錄"), kw: "audio record voice 語音" },  // i18n-ok 關鍵字
+    { k: "doc", icon: ["pdf", "pdf"], g: "media", label: t("文件頁面"), hint: t("插入文件中的一頁"), kw: "pdf page paper 論文 投影片" },  // i18n-ok 關鍵字
     { k: "cols2", icon: ["cols2", "panel"], g: "layout", label: t("兩欄"), hint: t("左右並排"), kw: "columns two 並排 分欄" },  // i18n-ok 關鍵字
     { k: "cols3", icon: ["cols3", "panel"], g: "layout", label: t("三欄"), hint: "", kw: "columns three 並排 分欄" },  // i18n-ok 關鍵字
     { k: "toc", icon: ["outline", "list"], g: "layout", label: t("目錄"), hint: t("依標題自動更新"), kw: "toc contents" },
     { k: "progress", icon: ["progress", "check"], g: "layout", label: t("待辦進度"), hint: t("本頁完成進度"), kw: "progress todo" },
-    { k: "chart", icon: ["chart", "stats"], g: "data", label: t("圖表"), hint: t("長條、折線、圓餅"), kw: "chart bar line pie 長條 折線" },  // i18n-ok 關鍵字
-    { k: "cards", icon: ["cards", "layers"], g: "data", label: t("翻卡"), hint: t("正面問、背面答"), kw: "flashcards quiz 背誦 問答" },  // i18n-ok 關鍵字
+    { k: "chart", icon: ["chart", "stats"], g: "data", label: t("圖表"), hint: t("長條圖、折線圖、圓餅圖"), kw: "chart bar line pie 長條 折線" },  // i18n-ok 關鍵字
+    { k: "cards", icon: ["cards", "layers"], g: "data", label: t("翻卡"), hint: t("正面為題目，背面為答案"), kw: "flashcards quiz 背誦 問答" },  // i18n-ok 關鍵字
     { k: "timeline", icon: ["timeline", "history"], g: "data", label: t("時間軸"), hint: "", kw: "timeline history 年表" },  // i18n-ok 關鍵字
     { k: "kanban", icon: ["kanban", "cols3"], g: "data", label: t("看板"), hint: t("待辦、進行中、完成"), kw: "kanban board tasks" },
     { k: "compare", icon: ["compare", "table"], g: "data", label: t("比較表"), hint: t("優點、缺點"), kw: "compare pros cons 優缺點" },  // i18n-ok 關鍵字

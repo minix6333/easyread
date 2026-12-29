@@ -158,7 +158,7 @@
       clear() { for (const b of Array.from(live)) { drop(b); b.tw.forEach((w) => w.ok()); } },  // 手上這些全部收掉（連續翻頁：不等上一張）
       end() { live.clear(); hold = 0; cancelAnimationFrame(raf); raf = 0; if (cv) { cv.remove(); const gl = G && cv.getContext("webgl2"), x = gl && gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); } G = null; },
       fly(o) {
-        if (!able() || !o || !box(o.from)) { if (G === undefined) load(); return null; }
+        if (!able() || !o || !box(o.from) || (!box(o.to) && !o.hold)) { if (G === undefined) load(); return null; }  // 沒有要去的地方（那張卡剛好不在畫面上）：不飛
         const from = box(o.from), ratio = o.ratio || clampRatio(from);
         let b = null, goal = box(o.to), dead = false, told = false, landed;
         const land = new Promise((r) => (landed = r));
@@ -182,7 +182,8 @@
           wake();
         };
         if (o.im || o.img) skin(o, base).then(begin); else begin(null);
-        return { to(r) { goal = box(r); told = true; if (b) head(goal, 0); }, land, stop() { dead = true; if (b) fade(b, 0.3); landed(false); } };
+        /* 換目的地；im：到了那裡真正要看的那張圖（打開文件：卡片上是封面，落下去是上次讀到的那一頁），在半空中就換好 */
+        return { to(r, im) { goal = box(r); told = true; if (b) head(goal, 0); if (im) skin({ im }, 900).then((bm) => { if (bm && b && live.has(b) && able()) { G.tex(bm, b.tex); b.h = b.w * bm.height / bm.width; if (goal) head(goal, 0); wake(); } if (bm) bm.close(); }); }, land, stop() { dead = true; if (b) fade(b, 0.3); landed(false); } };
       },
       crush(list, to) {
         if (!able() || !list || !list.length) { if (G === undefined) load(); return null; }
@@ -276,7 +277,7 @@
   const each = (list) => list.map((x) => Object.assign({}, x, { from: conv(x.from) }));
   PR.flight = {
     get ok() { const p = P(); return !!(p && p.ok); },
-    fly(o) { const p = P(), h = p && p.fly(Object.assign({}, o, { from: conv(o.from), to: conv(o.to) })); return h ? { to: (r) => h.to(conv(r)), land: h.land, stop: h.stop } : null; },
+    fly(o) { const p = P(), h = p && p.fly(Object.assign({}, o, { from: conv(o.from), to: conv(o.to) })); return h ? { to: (r, im) => h.to(conv(r), im), land: h.land, stop: h.stop } : null; },
     crush(list, to) { const p = P(); return p ? p.crush(each(list), conv(to)) : null; },
     unfold(o) { const p = P(); return p ? p.unfold(Object.assign({}, o, { from: conv(o.from), to: conv(o.to) })) : null; },
     carry(list, at) {

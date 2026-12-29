@@ -293,7 +293,7 @@
   scroller.addEventListener("scrollend", () => { programmaticUntil = 0; });
   // Switching back to the text must immediately return control to that pane.
   ["wheel", "pointerdown", "touchstart", "keydown"].forEach(type => document.addEventListener(type, (e) => {
-    if (e.target.closest("#pageview")) return;
+    if (e.target.closest && e.target.closest("#pageview")) return;
     panelInput = false;
     holdUntil = 0;
   }, { passive: true, capture: true }));

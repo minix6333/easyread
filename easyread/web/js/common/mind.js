@@ -190,7 +190,7 @@
         g.fillText(t, n.x + (n.depth ? 13 : 22), n.y + n.h / 2, n.w - (n.node.p ? 44 : 20));
         if (n.node.p) { g.font = "500 11px " + (css.getPropertyValue("--mono") || "monospace"); g.globalAlpha = 0.6; g.textAlign = "right"; g.fillText(String(n.node.p), n.x + n.w - 11, n.y + n.h / 2); g.textAlign = "left"; g.globalAlpha = 1; }
       });
-      c.toBlob((b) => { const a = PR.el("a", { href: URL.createObjectURL(b), download: (o.title || root.t || "mind").replace(/[\\/:*?"<>|]/g, " ").slice(0, 60) + ".png" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); PR.toast(PR.t("存成圖片了"), null, 1600); }, "image/png");
+      c.toBlob((b) => { const a = PR.el("a", { href: URL.createObjectURL(b), download: (o.title || root.t || "mind").replace(/[\\/:*?"<>|]/g, " ").slice(0, 60) + ".png" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); PR.toast(PR.t("已存成圖片"), null, 1600); }, "image/png");
     }
     function close() {
       if (view !== me) return;

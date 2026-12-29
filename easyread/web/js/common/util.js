@@ -584,7 +584,7 @@ window.PR = window.PR || {};
     PR.pullShared();
     if (tucked()) { PR.lookStale = true; try { const top = topWin(); if (top.PR.lookLater) top.PR.lookLater(window.frameElement); } catch (x) { PR.freshLook(); } PR.emit && PR.emit("shared-prefs", s); return; }
     const dark = PR.isDark(s.theme);
-    const big = root.dataset.theme !== (dark ? "dark" : "light") || (root.dataset.skin || "") !== (s.skin || "");  // 深淺、主題換了：跟著淡入淡出；拉滑桿那種一直在變的直接套
+    const big = root.dataset.theme !== (dark ? "dark" : "light") || (root.dataset.skin || "") !== ((PR.look ? PR.look().skin : s.skin) || "");  // 深淺、主題換了（要比對應過的：白天晚上各一款、舊主題的名字，存的和真正套上去的不一樣）：跟著淡入淡出；拉滑桿那種一直在變的直接套
     const go = () => { PR.applyTheme(s.theme); if (PR.applyLook) PR.applyLook(); };
     if (big && PR.lookTransition) PR.lookTransition(go); else go();
     PR.emit && PR.emit("shared-prefs", s);  // 閱讀頁的 Aa 開著的話，選中的那一格跟上

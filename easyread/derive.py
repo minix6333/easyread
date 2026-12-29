@@ -135,8 +135,9 @@ def tidy(root: Path, gate=None) -> bool:
                 with _lock(root):
                     (pages / f"page-{n:03d}.webp").unlink(missing_ok=True)
                 page_image(root, n)
-                for f in pages.glob(f"w*/page-{n:03d}.*"):
-                    f.unlink(missing_ok=True)
+                for size in ("w*", "x*"):  # 照尺寸縮過的兩種
+                    for f in pages.glob(f"{size}/page-{n:03d}.*"):
+                        f.unlink(missing_ok=True)
             (pages / pdfwork.PLAIN).touch()
             if hits:
                 log.info("%s：%d 頁的連結外框拿掉了", root.name, len(hits))  # i18n-ok 終端機記錄

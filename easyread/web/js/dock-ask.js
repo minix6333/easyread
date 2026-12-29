@@ -80,7 +80,7 @@
     } finally { running = false; paint(true); }
   }
   async function edit(p) {
-    const text = await PR.promptText({ title: p ? PR.t("改「{name}」要說的話", { name: p.name }) : PR.t("新的快速提問：要說什麼"), value: p ? p.text.replace(/\{what\}/g, "{對象}") : "", ok: PR.t("儲存"), max: 800, at: bar, body: PR.t("可以寫 {對象}（這一頁或選的字）、{頁}、{標題}") });  // i18n-ok 使用者寫的代號
+    const text = await PR.promptText({ title: p ? PR.t("編輯「{name}」的內容", { name: p.name }) : PR.t("新增快速提問"), value: p ? p.text.replace(/\{what\}/g, "{對象}") : "", ok: PR.t("儲存"), max: 800, at: bar, body: PR.t("可用代號：{對象}（目前頁面或選取的文字）、{頁}、{標題}") });  // i18n-ok 使用者寫的代號
     if (!text || !text.trim()) return;
     const s = store();
     if (p && !p.mine) s.edit[p.id] = text.trim();

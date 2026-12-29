@@ -73,10 +73,10 @@
     const p = Math.min(1, w / g);
     ring.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="v" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="' + p * 100 + ' 100"/></svg><span>' + w + " / " + g + "</span>";
     ring.classList.toggle("full", p >= 1);
-    if (p >= 1 && !done) { done = true; ring.classList.add("party"); setTimeout(() => ring.classList.remove("party"), 1600); PR.toast(t("寫到目標了：{n} 字", { n: w }), null, 3000); } else if (p < 1) done = false;
+    if (p >= 1 && !done) { done = true; ring.classList.add("party"); setTimeout(() => ring.classList.remove("party"), 1600); PR.toast(t("已達目標字數：{n} 字", { n: w }), null, 3000); } else if (p < 1) done = false;
   }
   N.askGoal = async function (at) {
-    const cur = goals()[N.id] || "", v = await PR.promptText({ title: t("這份要寫幾個字？"), value: String(cur), ok: t("設定"), at: at || $("#noteMore"), empty: true });
+    const cur = goals()[N.id] || "", v = await PR.promptText({ title: t("設定目標字數"), value: String(cur), ok: t("設定"), at: at || $("#noteMore"), empty: true });
     if (v == null) return;
     const g = goals(), n = Math.round(+String(v).replace(/[^\d.]/g, "")); if (n > 0) g[N.id] = Math.min(n, 1e6); else delete g[N.id];
     PR.ls.set("foli-goals", g); done = n > 0 && total() >= n; count();

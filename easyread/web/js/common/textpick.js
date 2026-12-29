@@ -50,7 +50,8 @@
         if (n.nodeType === 3) { if (n.data) { parts.push({ n, at: t.length }); t += n.data; } }
         else if (n.nodeType === 1) {
           if (n.tagName === "BR") t += "\n";
-          else if (n.matches(".katex, button, [contenteditable='false'], svg, img, canvas") || !inline(n)) t += "\uFFFC";
+          else if (n.matches(".katex, button, [contenteditable='false'], svg, img, canvas") || !inline(n)) { parts.push({ el: n, at: t.length, math: n.matches(".katex, .katex-display") || !!n.querySelector(":scope > .katex") }); t += "\uFFFC"; }
+          else if (n.tagName === "SUP") { t += "\uFFFC"; walk(n); t += "\uFFFC"; }  // 上標（註腳的編號）和前面的詞分開
           else walk(n);
         }
       }
@@ -58,9 +59,11 @@
     walk(block);
     return { t, parts };
   }
+  const len = (p) => (p.el ? 1 : p.n.data.length);
   const place = (f, i, end) => {  // 字串的第 i 個位置 → [文字節點, 位移]；end：當作結尾（留在前一截的尾巴）
     let hit = null;
-    for (const p of f.parts) { const a = p.at, b = a + p.n.data.length; if (end ? i > a && i <= b : i >= a && i < b) { hit = p; break; } }
+    for (const p of f.parts) { const a = p.at, b = a + len(p); if (end ? i > a && i <= b : i >= a && i < b) { hit = p; break; } }
+    if (hit && hit.el) { const q = hit.el.parentNode, k = Array.prototype.indexOf.call(q.childNodes, hit.el); return [q, k + (end ? 1 : 0)]; }  // 公式：整塊選起來
     return hit ? [hit.n, i - hit.at] : null;
   };
   /* 指著的那個字：{n 文字節點, i 第幾個}；公式回 {el}；空白的地方回 null */
@@ -91,10 +94,10 @@
     if (!part) return null;
     const at = part.at + g.i;
     let r = null;
-    if (mode === "para") { r = [0, f.t.length]; while (r[0] < r[1] && /[\s\uFFFC]/.test(f.t[r[0]])) r[0]++; while (r[1] > r[0] && /[\s\uFFFC]/.test(f.t[r[1] - 1])) r[1]--; }
+    if (mode === "para") { const skip = (i) => /\s/.test(f.t[i]) || (f.t[i] === "\uFFFC" && !f.parts.some((p) => p.el && p.at === i && p.math)); r = [0, f.t.length]; while (r[0] < r[1] && skip(r[0])) r[0]++; while (r[1] > r[0] && skip(r[1] - 1)) r[1]--; }  // 頭尾的空白、按鈕、圖不算，公式算
     else if (mode === "sent") {
       const snt = g.n.parentElement.closest(".snt");  // 文章的原文、譯文已經一句一句對好
-      if (snt && block.contains(snt)) { const inside = f.parts.filter((p) => snt.contains(p.n)); if (inside.length) { const last = inside[inside.length - 1]; r = [inside[0].at, last.at + last.n.data.length]; } }
+      if (snt && block.contains(snt)) { const inside = f.parts.filter((p) => snt.contains(p.n || p.el)); if (inside.length) { const last = inside[inside.length - 1]; r = [inside[0].at, last.at + len(last)]; } }
       r = r || sentence(f.t, at);
     } else r = word(f.t, at);
     const a = place(f, r[0]), b = place(f, r[1], true);

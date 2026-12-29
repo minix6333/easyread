@@ -153,10 +153,23 @@
     return out;
   }
   /* 那個字所在的詞、句子、段落：[從, 到] 兩個位置 */
+  /* 上標（註腳的 1、作者單位的 1,2,3）黏在詞的前後：不算同一個詞。c 比旁邊的字 r 小一截、底線（字框底往上兩成二）也抬高了；
+     下標（x 的 i）和詞裡面的小型大寫字底線沒有抬高，不算 */
+  const tall = (c) => c[3] - c[2], raised = (c, r) => tall(c) < tall(r) * 0.86 && r[3] - c[3] - 0.22 * (tall(r) - tall(c)) > tall(r) * 0.1;
+  function apart(L, f, a, b, i) {
+    const box = (j) => { const m = f.map[j]; return m && cells(L, m[0])[m[1]]; }, top = Math.max(...f.map.slice(a, b).map((m) => (m ? tall(cells(L, m[0])[m[1]]) : 0))), flag = [];
+    for (let j = a; j < b; j++) {  // 和同一行裡最近的那個正常大小的字比
+      const c = box(j); flag[j] = false; if (!c || tall(c) >= top * 0.86) continue;
+      for (let d = 1; d < b - a; d++) { const r = [j - d, j + d].filter((u) => u >= a && u < b && f.map[u] && f.map[u][0] === f.map[j][0]).map(box).find((q) => tall(q) >= top * 0.86); if (r) { flag[j] = raised(c, r); break; } }
+    }
+    for (let j = a, k; j < b; j = k) { k = j + 1; if (!flag[j]) continue; while (k < b && flag[k]) k++; if (/^[A-Za-z]{2,}$/.test(f.t.slice(j, k))) flag.fill(false, j, k); }  // 1st、2nd 的 st、nd 是同一個詞
+    let x = i, y = i + 1; const go = (u) => flag[u] === flag[i] && (!flag[i] || WORD.test(f.t[u])); while (x > a && go(x - 1)) x--; while (y < b && go(y)) y++;
+    return [x, y];
+  }
   function wordAt(L, g) {
     const [p0, p1] = paraAt(L, g[0]), f = flowOf(L, Math.max(p0, g[0] - 1), Math.min(p1, g[0] + 1)), i = indexIn(f.map, g);
     if (i < 0) return [g, [g[0], g[1] + 1]];
-    const [a, b] = wordIn(f.t, i);
+    const [a, b] = apart(L, f, ...wordIn(f.t, i), i);
     return span(f.map, a, b);
   }
   function sentAt(L, g) {
@@ -167,7 +180,10 @@
 
   /* 拖動時差一個字母：對齊整個詞。兩頭在同一個詞裡就照選的 */
   function tidy(L, a, b) {
-    const at = ([k, q]) => { const n = L.segs[k].items.length; let l = q, r = q; while (l > 0 && LATIN.test(chOf(L, k, l - 1))) l--; while (r < n && LATIN.test(chOf(L, k, r))) r++; return [l, r]; };
+    const at = ([k, q]) => {  // 上標不算：拖到詞尾才不會把後面的註腳編號也吸進來
+      const n = L.segs[k].items.length, C = cells(L, k), same = (u, v) => u < 0 || v >= n || !(raised(C[u], C[v]) || raised(C[v], C[u])); let l = q, r = q;
+      while (l > 0 && LATIN.test(chOf(L, k, l - 1)) && same(l - 1, l)) l--; while (r < n && LATIN.test(chOf(L, k, r)) && same(r - 1, r)) r++; return [l, r];
+    };
     const wa = at(a), wb = at(b);
     if (a[0] === b[0] && wa[0] === wb[0] && wa[1] === wb[1]) return [a, b];
     const fix = ([k, q], [l, r]) => { if (r - l < 3 || q === l || q === r) return [k, q]; if (q - l === 1) return [k, l]; if (r - q === 1) return [k, r]; return [k, q]; };

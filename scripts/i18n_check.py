@@ -55,16 +55,18 @@ def scan_js(path: Path, keys: set, raw: list):
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     code = _strip_js_comments(text)
+    # 正規式裡的引號會讓底下一個一個配對的掃描對不齊（markup.js、note/write.js）：t("…") 另外直接找一次
+    keys.update(_unquote(m[1]) for m in re.finditer(r'\bt\(\s*("(?:[^"\\\n]|\\.)*")', code) if CJK.search(m[1]))
     for m in re.finditer(_JS_STR, code, re.S):
         lit = m[0]
         if not CJK.search(lit):
             continue
         line_no = code.count("\n", 0, m.start()) + 1
-        if "i18n-ok" in lines[line_no - 1]:
-            continue
         before = code[max(0, m.start() - 6):m.start()]
         if re.search(r"\bt\(\s*$", before) and not lit.startswith("`"):
-            keys.add(_unquote(lit))
+            keys.add(_unquote(lit))  # 標了 i18n-ok 的那一行也一樣：經過 t() 的就要有英文（那個記號只管同一行裡沒套的中文）
+        elif "i18n-ok" in lines[line_no - 1]:
+            continue
         elif path.name == "site.js" and re.search(r"\bT\(\s*$", before):
             continue  # 放進別人網頁的那一支不帶整本詞典：英文直接寫在旁邊 T("中文", "English")
         else:
@@ -79,7 +81,7 @@ def scan_py(path: Path, keys: set, raw: list):
         if s.count('"""') % 2 == 1:
             in_doc = not in_doc
             continue
-        if in_doc or s.startswith("#") or s.startswith('"""') or "i18n-ok" in line:
+        if in_doc or s.startswith("#") or s.startswith('"""'):
             continue
         code = line.split("  #")[0]
         for m in re.finditer(r"(f?)(" + _PY_STR + ")", code):
@@ -88,7 +90,7 @@ def scan_py(path: Path, keys: set, raw: list):
                 continue
             if re.search(r"\btr\(\s*$", code[:m.start()]) and not m[1]:
                 keys.add(_unquote(lit))
-            elif not re.search(r"\blog\.\w+\(\s*$", code[:m.start()]):  # 日志给人排查用，不翻
+            elif "i18n-ok" not in line and not re.search(r"\blog\.\w+\(\s*$", code[:m.start()]):  # 日志给人排查用，不翻
                 raw.append(f"{path.relative_to(ROOT)}:{no}: {m[0][:70]}")
 
 

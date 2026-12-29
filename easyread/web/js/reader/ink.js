@@ -141,7 +141,7 @@
   const MARKS = { check: '<path d="M6.800 12.400l3.500 3.500 7-7.400"/>', cross: '<path d="M8 8l8 8M16 8l-8 8"/>', ask: '<path d="M9.100 9.300a3 3 0 1 1 4.500 2.700c-1 .6-1.600 1.200-1.600 2.300M12 17.300v.1"/>', bang: '<path d="M12 6.600v6.600M12 17.200v.1"/>' };
   const SOLID = { star: STAR, heart: HEART, flag: FLAG, bulb: BULB, fire: FIRE };
   PR.INK_STAMPS = [["star", PR.t ? PR.t("星星") : ""], ["check", PR.t ? PR.t("勾選") : ""], ["cross", PR.t ? PR.t("叉號") : ""], ["ask", PR.t ? PR.t("說明") : ""], ["bang", PR.t ? PR.t("注意") : ""], ["bulb", PR.t ? PR.t("想法") : ""],
-    ["heart", PR.t ? PR.t("喜歡") : ""], ["fire", PR.t ? PR.t("重要") : ""], ["flag", PR.t ? PR.t("旗子") : ""], ["num", PR.t ? PR.t("編號：一直點就 1、2、3…") : ""], ["t:考", PR.t ? PR.t("會考") : ""], ["t:背", PR.t ? PR.t("要背") : ""]];  // i18n-ok 印章上的字
+    ["heart", PR.t ? PR.t("喜歡") : ""], ["fire", PR.t ? PR.t("重要") : ""], ["flag", PR.t ? PR.t("旗標") : ""], ["num", PR.t ? PR.t("編號（依序遞增）") : ""], ["t:考", PR.t ? PR.t("考試重點") : ""], ["t:背", PR.t ? PR.t("需背誦") : ""]];  // i18n-ok 印章上的字
   /* 印章的內容：24×24 的一塊 */
   function glyph(k) {
     if (SOLID[k]) return '<path class="solid" d="' + SOLID[k] + '"/>';

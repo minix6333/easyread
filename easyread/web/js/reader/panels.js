@@ -60,7 +60,7 @@
     PR.prefs[k] = v;
     if (k === "theme" && PR.lookTransition) {  // 深淺色：只換顏色（版面沒變，不用整套重排），整個視窗一起換
       if (PR.store.mode === "server") PR.savePrefs("reader", { theme: v });
-      PR.lookTransition(() => { PR.applyTheme(v); PR.applyLook(); });
+      PR.lookTransition(() => { PR.applyTheme(v); PR.applyLook(); if (!quiet) PR.renderSettings(); });  // 夜間頁面那幾格看的是現在是深是淺：換好了再畫一次
       if (shared) PR.flushPrefs();
       if (!quiet) PR.renderSettings(); else syncSettings();
       return;
