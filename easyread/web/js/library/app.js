@@ -249,7 +249,12 @@
     const el = PR.$("#list");
     if (el && el.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 170, easing: "ease-out" });
   };
+  /* 被別的分頁蓋住的時候不重畫（每 15 秒的輪詢、打開一份文件都會叫到這裡，剛好和打開的動畫搶時間）：記著，切回來再畫 */
+  let behind = false;
+  PR.on && PR.on("shown", () => { if (behind) L.render(); });
   L.render = function () {
+    if (L.spot != null && PR.tucked && PR.tucked()) { behind = true; return; }
+    behind = false;
     const before = rowsBefore();
     PR.renderSide();
     // 「全部筆記」只列筆記；點了某個分類，那個分類裡的筆記排在論文前面（library/notes.js）

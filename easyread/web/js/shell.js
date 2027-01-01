@@ -392,7 +392,7 @@
       const r = i >= 0 ? slots[i] : cur;
       if (!r) continue;
       Object.assign(f.style, { left: Math.round(r.left) + "px", top: Math.round(r.top) + "px", width: Math.round(r.width) + "px", height: Math.round(r.height) + "px" });
-      if (i >= 0 && f.classList.contains("hidden")) { try { f.contentWindow.PR.freshLook(); } catch (e) { /* 還在載 */ } }  // 藏著的時候換過主題：先換好再出來
+      if (i >= 0 && f.classList.contains("hidden")) { try { const w = f.contentWindow.PR; w.freshLook(); if (w.emit) setTimeout(() => w.emit("shown"), 0); } catch (e) { /* 還在載 */ } }  // 藏著的時候換過主題：先換好再出來
       f.classList.toggle("hidden", i < 0);
       rest(t.id, i < 0);
     }

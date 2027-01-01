@@ -437,7 +437,7 @@ window.PR = window.PR || {};
     settle(window);
   };
   PR.lookLater = (f) => { if (f && !late.includes(f)) late.push(f); clearTimeout(lateT); lateT = setTimeout(catchUp, 900); };
-  const tucked = () => { try { const f = window.frameElement; return !!f && f.classList.contains("hidden"); } catch (e) { return false; } };  // 這一格是藏著的分頁
+  const tucked = () => { try { const f = window.frameElement; return !!f && f.classList.contains("hidden"); } catch (e) { return false; } }; PR.tucked = tucked;  // 這一格是藏著的分頁
   PR.setAccent = (a) => PR.setLook("accent", a);
   /* 自選背景圖：在瀏覽器裡先縮好再送——大的那張最長邊 2560，小的那張 72（放大就是糊的，材質那一層用） */
   PR.uploadBackdrop = async function (file) {
