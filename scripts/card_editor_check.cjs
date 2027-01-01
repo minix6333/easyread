@@ -23,7 +23,7 @@ app.whenReady().then(async () => {
   step = "load";
   await win.loadURL(base + "/read/" + id).catch(() => {});
   for (let i = 0; i < 80 && !(await js("!!(window.PR && PR.pageNodes && PR.pageNodes().length && PR.mountCardEditor)").catch(() => false)); i++) await sleep(200);
-  await js("PR.sideMotion = false; PR.toggleInspector && PR.toggleInspector(false); PR.openPage(1, null, { instant: true }); 1"); await sleep(1500);
+  await js("PR.sideMotion = false; PR.toggleInspector && PR.toggleInspector(false); PR.jumpedAt = Date.now(); PR.openPage(1, null, { instant: true }); 1"); await sleep(1500);
   wc.focus();
   step = "sticky";
   // 選「learning」→ 工具列的「筆記」

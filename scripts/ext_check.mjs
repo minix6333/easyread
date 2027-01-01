@@ -89,6 +89,7 @@ const page = await attach((await send("Target.createTarget", { url: "about:blank
 let t = Date.now(); await page.go(S + "/a.pdf"); check("點 PDF 的網址直接用 FOLI 開", await page.until(READY)); const first = Date.now() - t;
 await sleep(500); await page.shot("ext-1"); const pid = await page.inner("PR.pid");
 check("在原本的分頁裡：網址不變", (await page.ev("location.href")) === S + "/a.pdf", await page.ev("location.href")); check("分頁的標題換成論文的", /Extension Check Paper/.test(await page.ev("document.title")), await page.ev("document.title"));
+check("滑鼠的上一頁、下一頁不攔：照瀏覽器原本的回上一個網頁", (await page.inner("[3,4].every(b=>['mousedown','mouseup','auxclick'].every(k=>{const e=new MouseEvent(k,{button:b,bubbles:true,cancelable:true});document.body.dispatchEvent(e);return !e.defaultPrevented}))")) === true);
 check("目錄從 PDF 認出來", (await page.inner("fetch('/api/p/'+PR.pid+'/links').then(r=>r.json()).then(d=>(d.toc||[]).length)")) >= 0);
 await J("/api/p/" + pid + "/delete", {}).catch(() => {});  // 上次測到一半留下來的
 const spot = (n) => page.inner(`(()=>{const e=[...document.querySelectorAll('.pv-text span')].filter(x=>x.textContent.length>40)[${n}],r=e.getBoundingClientRect(),f=window.frameElement.getBoundingClientRect();return{x:f.left+r.left,y:f.top+r.top+r.height/2,w:r.width}})()`);
