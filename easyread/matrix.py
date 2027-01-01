@@ -90,7 +90,7 @@ def prompt(ws: Workspace, columns: list[dict]) -> str:
     spec = "\n".join(f"{i}. {c['name']}" + (f"：{c['ask']}" if c.get("ask") else "") for i, c in enumerate(columns, 1))  # i18n-ok 提示詞
     keys = ", ".join(json.dumps(c["name"], ensure_ascii=False) for c in columns)
     text = (f"你在帮读者做文献比较表。下面是一份{noun}的资料。按每一栏的问题，从这份{noun}里找出答案。\n"  # i18n-ok 提示詞
-            f"要求：用{lang}；每栏一到两句，具体（写出方法名、数据集、数字），不要空泛；附上依据所在的页码（这份文件自己的页码）。"  # i18n-ok
+            f"要求：用{lang}；每栏一到两句，白话、具体（写出怎么做、数据集、数字），没读过的人也看得懂，不要空泛、不要堆术语；附上依据所在的页码（这份文件自己的页码）。"  # i18n-ok
             "文件里没写的，text 写「未提及」、pages 留空，不要猜。\n"  # i18n-ok
             "只输出一个 JSON 对象，不要别的文字、不要代码块：\n"  # i18n-ok
             '{"栏名": {"text": "…", "pages": [页码, …]}, …}\n'  # i18n-ok

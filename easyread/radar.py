@@ -33,7 +33,7 @@ during training-time machine computational overhead cost costs process computer 
 authors university department figure table section preprint appendix powerpoint presentation microsoft word slides lecture chapter homework assignment midterm final exam solution solutions note notes copy draft untitled""".split())
 SAY = (
     "用{lang}摘要這篇論文，讀者是同領域的研究生。分成四段，每段前以粗體標示：**研究問題**、**方法**、**結果**、**適用與限制**；"  # i18n-ok 提示詞
-    "每段一到兩句，專有名詞保留英文。只根據摘要，摘要未提及的內容不要推測。" + aistream.STYLE + "\n\n標題：{t}\n摘要：{s}"  # i18n-ok 提示詞
+    "每段一到兩句，讓沒看過摘要的人也懂，專有名詞保留英文。只根據摘要，摘要未提及的內容不要推測。" + aistream.STYLE + "\n\n標題：{t}\n摘要：{s}"  # i18n-ok 提示詞
 )
 
 

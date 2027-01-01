@@ -24,33 +24,38 @@ WHATS = ("see", "new", "field")
 SYSTEM = "你是協助研究者整理論文的助理：只根據提供的內容，不誇大，只輸出要求的 JSON，不要其他文字或程式碼區塊。"  # i18n-ok 提示詞
 SEE = (
     "整理{noun}《{title}》的內容，用{lang}，讀者是同領域的研究生。輸出：\n"  # i18n-ok 提示詞
-    "{{\"one\": 一句話摘要（四十五字以內：處理什麼問題、用什麼方法、得到什麼結果）,\n"  # i18n-ok 提示詞
-    " \"stuck\": 既有方法的瓶頸（四十字以內）,\n"  # i18n-ok 提示詞
-    " \"old\": 既有方法的三到五個步驟 [{{\"t\": 步驟名稱（八字以內，用領域慣用的說法）, \"s\": 這一步的作用（二十五字以內）}}],\n"  # i18n-ok 提示詞
+    "{{\"one\": 這篇在做什麼，一到兩句（七十字以內：先說要解決的事，再說他們怎麼做；不放數字，不用論文自訂的名稱）,\n"  # i18n-ok 提示詞
+    " \"stuck\": 以前的做法卡在哪裡（六十字以內）,\n"  # i18n-ok 提示詞
+    " \"old\": 既有方法的三到五個步驟 [{{\"t\": 步驟名稱（八字以內，用領域慣用的說法）, \"s\": 這一步在做什麼（三十字以內）}}],\n"  # i18n-ok 提示詞
     " \"now\": 本篇方法的三到六個步驟 [{{\"t\", \"s\", \"new\": 是否為本篇新增或取代的步驟（true／false）, \"p\": 頁碼}}]；與既有方法相同的步驟，名稱必須和 old 完全一致；新的步驟一到三個,\n"  # i18n-ok 提示詞
-    " \"key\": 核心改動與有效的原因（七十字以內）,\n"  # i18n-ok 提示詞
+    " \"key\": 最關鍵的改動是什麼、為什麼有用（一百一十字以內，講到沒讀過的人看得懂）,\n"  # i18n-ok 提示詞
     " \"got\": 主要結果 [{{\"t\": 指標或資料集（十四字以內）, \"from\": 先前最佳數值, \"to\": 本篇數值, \"unit\": 單位, \"up\": 數值越大越好則為 true, \"p\": 頁碼}}] 最多三個，數字必須取自內文；沒有數字則為空陣列,\n"  # i18n-ok 提示詞
-    " \"cost\": 限制或未解決的問題 [三十字以內] 最多三個,\n"  # i18n-ok 提示詞
-    " \"beats\": 論文結構 [{{\"t\": 段落名稱（六字以內，例如「研究問題」「相關研究」「核心想法」「方法」「實驗」「限制」）, \"s\": 該段落的重點（三十字以內）, \"p\": 起始頁碼}}] 五到七段，依頁碼排序}}\n"  # i18n-ok 提示詞
+    " \"cost\": 限制或未解決的問題 [四十字以內] 最多三個,\n"  # i18n-ok 提示詞
+    " \"beats\": 論文結構 [{{\"t\": 段落名稱（六字以內，例如「研究問題」「相關研究」「核心想法」「方法」「實驗」「限制」）, \"s\": 該段落的重點（四十字以內）, \"p\": 起始頁碼}}] 五到七段，依頁碼排序}}\n"  # i18n-ok 提示詞
     + aistream.STYLE + "\n"
+    "寫得像這樣（另一篇論文，只學說話的方式）：\n"  # i18n-ok 提示詞
+    "  one：「讓影像分類網路自己判斷哪些 channel 重要。做法是在每一層後面多加一個小模組，看過整張圖再決定每個 channel 要放大還是壓低。」\n"  # i18n-ok 提示詞
+    "  stuck：「一般的卷積把每個 channel 當成一樣重要，不管這張圖裡有什麼，都直接往下一層送。」\n"  # i18n-ok 提示詞
+    "  key：「先把每個 channel 整張圖平均成一個數字，這個數字就代表整張圖的狀況；再用兩層很小的網路算出每個 channel 的權重，乘回原本的特徵。因為大小沒變，可以直接插進現有的網路。」\n"  # i18n-ok 提示詞
+    "  步驟的 s：「把整張圖平均成一個數字，每個 channel 一個」\n"  # i18n-ok 提示詞
 )
 CLAIMS = (
     "以下是{what}。列出二到四個主要貢獻（具體的方法或觀點，不含「進行實驗」這類項目），並為每一個貢獻提供兩到三組英文搜尋詞，用於尋找較早發表、方法相同或相近的論文。\n"  # i18n-ok 提示詞
-    "輸出 {{\"claims\": [{{\"c\": 用{lang}描述貢獻（四十字以內，說明具體做法，不使用論文自訂的名稱）, \"q\": [三到七個英文字的搜尋詞，使用領域通用術語]}}]}}\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
+    "輸出 {{\"claims\": [{{\"c\": 用{lang}描述貢獻（五十字以內，說明具體怎麼做，不使用論文自訂的名稱）, \"q\": [三到七個英文字的搜尋詞，使用領域通用術語]}}]}}\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 JUDGE = (
     "以下是{what}的主要貢獻，以及學術資料庫中較早發表的論文（代號、年份、標題、摘要）。逐項比對既有研究的涵蓋程度，用{lang}。\n"  # i18n-ok 提示詞
-    "輸出 {{\"verdict\": 結論（五十字以內：說明哪些部分較新、哪些部分已有研究）, \"claims\": [照順序，每一個 {{\"lv\": \"new\"（名單中沒有相同做法）、\"part\"（部分已有研究）或 \"known\"（已有幾乎相同的研究）, "  # i18n-ok 提示詞
-    "\"why\": 判斷依據（六十字以內，指出具體方法）, \"near\": 最相近的一到三篇 [{{\"id\": 代號, \"same\": 相同處（二十五字以內）, \"diff\": 差異（二十五字以內）}}]}}], "  # i18n-ok 提示詞
+    "輸出 {{\"verdict\": 結論（九十字以內：先說這篇的做法其實就是什麼——用領域裡通用的名稱，點出最早或最像的那一篇和年份；再說真正不同的是哪一點）, \"claims\": [照順序，每一個 {{\"lv\": \"new\"（名單中沒有相同做法）、\"part\"（部分已有研究）或 \"known\"（已有幾乎相同的研究）, "  # i18n-ok 提示詞
+    "\"why\": 判斷依據（八十字以內，指出是哪一篇、怎麼做的）, \"near\": 最相近的一到三篇 [{{\"id\": 代號, \"same\": 相同處（三十字以內）, \"diff\": 差異（三十字以內）}}]}}], "  # i18n-ok 提示詞
     "\"line\": 此研究方向的發展歷程 [{{\"id\": 代號, \"w\": 該篇的貢獻（十六字以內）}}] 二到五篇，由早到晚}}\n"  # i18n-ok 提示詞
-    "只能使用名單中的代號。標題相似但摘要顯示做法不同者，不可視為相同。資料不足以判斷時，說明名單中未見相同做法，不可宣稱為首創。\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
+    "id 只能填名單中的代號；verdict、why、same、diff 裡提到論文時寫它的簡稱和年份（例如「RepVGG（2021）」），不要寫代號。標題相似但摘要顯示做法不同者，不可視為相同。資料不足以判斷時，說明名單中未見相同做法，不可宣稱為首創。\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
 FIELD = (
     "以《{title}》（{year}）為起點，整理所屬研究領域的發展脈絡，用{lang}。以下是它的參考文獻、引用它的論文與相關論文（代號、年份、被引用次數、標題、摘要開頭）。輸出：\n"  # i18n-ok 提示詞
     "{{\"q\": 這個領域的核心問題（三十字以內，直述句）,\n"  # i18n-ok 提示詞
-    " \"lines\": 三到五個研究方向 [{{\"n\": 方向名稱（十字以內，使用領域慣用術語）, \"s\": 主要方法與優缺點（四十五字以內）, \"st\": [{{\"id\": 代號, \"w\": 該篇的主要進展（十六字以內）}}] 三到七篇，由早到晚}}]，同一篇可同時屬於兩個方向,\n"  # i18n-ok 提示詞
-    " \"here\": 《{title}》所屬的方向（從 0 起算，最多兩個） [數字], \"w\": 本篇的貢獻（二十字以內）,\n"  # i18n-ok 提示詞
-    " \"path\": 建議閱讀順序 [{{\"id\": 代號, \"why\": 閱讀理由（二十四字以內）}}] 四到六篇，由基礎到進階,\n"  # i18n-ok 提示詞
+    " \"lines\": 三到五個研究方向 [{{\"n\": 方向名稱（十字以內，使用領域慣用術語）, \"s\": 這一派怎麼做、好處和代價（六十字以內）, \"st\": [{{\"id\": 代號, \"w\": 該篇的主要進展（十六字以內）}}] 三到七篇，由早到晚}}]，同一篇可同時屬於兩個方向,\n"  # i18n-ok 提示詞
+    " \"here\": 《{title}》所屬的方向（從 0 起算，最多兩個） [數字], \"w\": 本篇在這個方向上多做了什麼（三十字以內）,\n"  # i18n-ok 提示詞
+    " \"path\": 建議閱讀順序 [{{\"id\": 代號, \"why\": 為什麼先讀這篇（三十字以內）}}] 四到六篇，由基礎到進階,\n"  # i18n-ok 提示詞
     " \"open\": 待解問題 [三十字以內，直述句] 最多三個}}\n"  # i18n-ok 提示詞
     "只能使用名單中的代號，不可自行加入論文；排除與此領域無關的項目（資料集、工具、其他主題）。\n" + aistream.STYLE + "\n\n"  # i18n-ok 提示詞
 )
@@ -219,6 +224,19 @@ def _rows(nodes: list[dict], n: int) -> str:
     return "\n".join(f"{x['id']}｜{x.get('y') or '?'}｜{x['t']}｜{(x.get('abs') or '')[:n]}" for x in nodes)  # i18n-ok 標點
 
 
+def _named(s: str, pool: dict) -> str:
+    """文字裡漏出來的資料庫代號（W3167976421）換成看得懂的名字：冒號前面的簡稱，沒有就用標題前幾個字，加上年份。"""
+    def name(m):
+        n = pool.get(m.group(1))
+        if not n:
+            return ""
+        head = re.split(r"[:：]\s", n.get("t") or "", maxsplit=1)[0]  # i18n-ok 標點
+        head = head if len(head) <= 28 else " ".join(head.split()[:5])
+        return f"{head}（{n['y']}）" if n.get("y") else head  # i18n-ok 標點
+    s = re.sub(r"\b(W\d{6,})\b(?:\s*[（(]\d{4}[)）])?", name, s)  # i18n-ok 標點
+    return re.sub(r"（(?:、|,|\s)*）", "", s).strip()  # i18n-ok 標點
+
+
 def parse_judge(text: str, claims: list[dict], pool: dict[str, dict], fix) -> dict:
     g = aijson.first(text, "{")
     if not isinstance(g, dict) or not isinstance(g.get("claims"), list):
@@ -232,14 +250,16 @@ def parse_judge(text: str, claims: list[dict], pool: dict[str, dict], fix) -> di
                 near.append({"id": x["id"], "same": _s(x.get("same"), 70, fix), "diff": _s(x.get("diff"), 70, fix)})
                 used[x["id"]] = pool[x["id"]]
         lv = r.get("lv") if r.get("lv") in ("new", "part", "known") else "part"
-        out.append({"c": c["c"], "q": c["q"], "lv": "new" if lv == "known" and not near else lv, "why": _s(r.get("why"), 160, fix), "near": near[:3]})  # 說有人做過卻指不出哪一篇：不算
+        out.append({"c": c["c"], "q": c["q"], "lv": "new" if lv == "known" and not near else lv, "why": _s(r.get("why"), 200, fix), "near": near[:3]})  # 說有人做過卻指不出哪一篇：不算
     line = []
     for x in g.get("line") or []:
         if isinstance(x, dict) and x.get("id") in pool and x["id"] not in {y["id"] for y in line}:
             line.append({"id": x["id"], "w": _s(x.get("w"), 50, fix)})
             used[x["id"]] = pool[x["id"]]
     line.sort(key=lambda x: pool[x["id"]].get("y") or 0)
-    return {"verdict": _s(g.get("verdict"), 160, fix), "claims": out, "line": line[:5], "works": used, "n": len(pool)}
+    for c in out:
+        c["why"] = _named(c["why"], pool)
+    return {"verdict": _named(_s(g.get("verdict"), 220, fix), pool), "claims": out, "line": line[:5], "works": used, "n": len(pool)}
 
 
 def _slim(n: dict) -> dict:

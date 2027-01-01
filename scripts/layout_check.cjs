@@ -1,5 +1,5 @@
 // 開發用：版面有沒有壞掉。每個畫面、每個面板，用幾種視窗大小（和 Windows 的樣子：那邊的捲軸、125%／150% 縮放）走一遍，自動抓——
-//   直排：字被擠成一個字一行　　斷字：一個英文單字被從中間切開　　字超出框／切掉：字比框大　　圖變形、圖示變形、圓變形：被拉寬或壓扁
+//   直排：字被擠成一個字一行　　長句切碎：整段說明只在標點換行（按鈕裡的短標籤才該這樣）　　斷字：一個英文單字被從中間切開　　字超出框／切掉：字比框大　　圖變形、圖示變形、圓變形：被拉寬或壓扁
 //   超出視窗：跑到看不到的地方　　重疊：並排的按鈕疊在一起　　橫向捲動：整頁可以左右捲
 //   node_modules/.bin/electron scripts/layout_check.cjs [--base http://localhost:8765] [--size 1470x900,1024x700] [--win] [--scale 1.25] [--theme dark] [--only 設定,講稿] [--group lib|read|note|pop] [--shots 資料夾] <論文 id> <筆記 id>
 // 每個問題印一行（同一個地方只印一次）。結束碼 0＝沒有問題。一種大小約 50 秒，幾種大小分開跑。
@@ -27,6 +27,7 @@ const FIND = `(() => {
     const rows = [...new Set(rs.map((r) => Math.round(r.top / 3)))].length, wide = Math.max(...rs.map((r) => r.width)), han = (t.match(/[\\u3400-\\u9fff]/g) || []).length;
     if (rows >= 2 && wide < fs * 1.7 && t.length > 1) add("直排", e, t, rows + " 行，寬 " + Math.round(wide));
     else if (rows >= 4 && wide < fs * 3.2 && t.length / rows < 3.4) add("直排", e, t, rows + " 行，寬 " + Math.round(wide));
+    if (t.length >= 16 && c.wordBreak === "keep-all" && han > t.length * .6 && (rows >= 2 || e.scrollWidth > e.clientWidth + 2)) add("長句切碎", e, t, rows + " 行，只在標點換行");
     if (rows >= 2 && c.hyphens !== "auto") for (const m of n.data.matchAll(/[A-Za-z]{3,16}(?![A-Za-z./_:@-])/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const v = Array.from(q.getClientRects()).filter((r) => r.width > 1); if (v.length > 1 && Math.abs(v[0].top - v[v.length - 1].top) > fs * .6) { add("斷字", e, m[0]); break; } }
     // 字超出自己的框：有底色或框線的那一層
     for (let x = e, k = 0; x && x !== document.body && k < 3; x = x.parentElement, k++) { const d = cs(x), box = x.getBoundingClientRect(); if (d.display === "inline" && x !== e) break; if (d.webkitLineClamp !== "none" || d.overflowX !== "visible" && d.textOverflow === "ellipsis") break; if (d.overflowX === "auto" || d.overflowX === "scroll" || d.overflowY === "auto" || d.overflowY === "scroll") break;
