@@ -152,6 +152,16 @@ func handle(_ line: String) {
   }
 }
 
+// --paste：送一次 ⌘V 給前面的程式就結束（桌面精靈的「取代原文」）。沒有輔助使用權限就什麼都不做
+if CommandLine.arguments.contains("--paste") {
+  guard AXIsProcessTrusted(), let src = CGEventSource(stateID: .combinedSessionState),
+        let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true), let up = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false) else { exit(1) }
+  down.flags = .maskCommand; up.flags = .maskCommand
+  down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap)
+  usleep(60_000)
+  exit(0)
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)  // 沒有 Dock 圖示、不會搶到前面
 

@@ -11,6 +11,16 @@ from tests.test_translate import make_ws
 
 
 class TwTest(unittest.TestCase):
+    def test_words_that_need_their_neighbours(self):
+        """顯存、內存這種詞：前後的字湊成別的詞時不能動。"""
+        def run(x):
+            g = tw.Stream(True)
+            return g.feed(x) + g.flush()
+        self.assertEqual(run("這張 GPU 的顯存總容量。"), "這張 GPU 的顯示記憶體總容量。")
+        self.assertEqual(run("內存不足，清掉緩存再打印到屏幕。"), "記憶體不足，清掉快取再列印到螢幕。")
+        for same in ("兩者明顯存在差異。", "這段區間內存在一個解。", "利率下降減緩存款流失。", "文字符號要對齊。", "突顯存在感。"):
+            self.assertEqual(run(same), same)
+
     def test_to_tw_only_touches_han(self):
         self.assertEqual(tw.to_tw("软件的数据在服务器上"), "軟體的資料在伺服器上")
         self.assertEqual(tw.to_tw("台湾、平台"), "台灣、平台")  # 不寫「臺」

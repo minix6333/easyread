@@ -593,6 +593,7 @@
   function key(k, shift, m) {
     const low = String(k).toLowerCase();
     if (low === "back" || low === "forward") return void travel(low === "back" ? -1 : 1);  // 滑鼠側鍵、觸控板手勢（electron/main.cjs 送來的）
+    if (low === "settings") { if (PR.settingsFrom) PR.settingsFrom((m && m.tab) || ""); return; }  // 桌面精靈按了「精靈設定」
     if (low === "sheets") { if (PR.sheets1) PR.sheets1.open(m && m.id ? { id: m.id } : {}); return; }  // 浮著的那張按了「回桌面」（electron/sheet-float.cjs）
     if (low === "w" && !shift) {
       const cur = M.focused(st).tab;

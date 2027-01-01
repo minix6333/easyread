@@ -5,8 +5,8 @@
 (function (PR) {
   "use strict";
   const dlg = () => PR.$("#settingsDlg");
-  const ALL_TABS = [["chat", PR.t("模型")], ["apps", PR.t("外部 AI")], ["web", PR.t("瀏覽器")], ["look", PR.t("外觀")], ["reading", PR.t("阅读")], ["library", PR.t("侧边栏")], ["cloud", PR.t("云文献库")], ["keys", PR.t("快捷键")]];
-  const tabs = () => ALL_TABS.filter(([k]) => PR.settingsTabs[k] && !(PR.xt && ["cloud", "library", "apps"].includes(k)));  // “侧边栏”页只在文献库页面有
+  const ALL_TABS = [["chat", PR.t("模型")], ["apps", PR.t("外部 AI")], ["web", PR.t("瀏覽器")], ["sprite", PR.t("桌面精靈")], ["look", PR.t("外觀")], ["reading", PR.t("阅读")], ["library", PR.t("侧边栏")], ["cloud", PR.t("云文献库")], ["keys", PR.t("快捷键")]];
+  const tabs = () => ALL_TABS.filter(([k]) => PR.settingsTabs[k] && !(PR.xt && ["cloud", "library", "apps", "sprite"].includes(k)));  // “侧边栏”页只在文献库页面有
   PR.settingsTabs = PR.settingsTabs || {};
   const st = (PR.settingsState = { tab: "chat", cfg: null, presets: [], groups: [], found: null, chat: null, ui: null });
 
@@ -49,10 +49,10 @@
       '<div class="set-body">' + (t ? t.render(st) : "") + "</div>" +
       '<div class="actions set-foot"><span class="grow"></span>' +
       // 模型那一頁自己會存、外觀那一頁點了就生效：前者只有「關閉」，後者只有「完成」（順便把別頁還沒存的一起存了）；其他頁是取消／儲存
-      (st.tab === "look" ? '<button class="btn" data-look-reset>' + PR.t("恢復預設外觀") + "</button>" : '<button class="btn" id="setCancel">' + (st.tab === "chat" ? PR.t("关闭") : PR.t("取消")) + "</button>") +
-      (st.tab === "chat" ? "" : '<button class="btn primary" id="setSave">' + (st.tab === "look" ? PR.t("完成") : PR.t("保存")) + "</button>") + "</div></section>";
+      (st.tab === "look" ? '<button class="btn" data-look-reset>' + PR.t("恢復預設外觀") + "</button>" : '<button class="btn" id="setCancel">' + (st.tab === "chat" || st.tab === "sprite" ? PR.t("关闭") : PR.t("取消")) + "</button>") +
+      (st.tab === "chat" || st.tab === "sprite" ? "" : '<button class="btn primary" id="setSave">' + (st.tab === "look" ? PR.t("完成") : PR.t("保存")) + "</button>") + "</div></section>";
   }
-  const TAB_ICON = { chat: "sparkle", apps: "globe", web: "browser", look: "palette", reading: "book", library: "panel", cloud: "cloud", keys: "typewriter" };
+  const TAB_ICON = { chat: "sparkle", apps: "globe", web: "browser", sprite: "sprite", look: "palette", reading: "book", library: "panel", cloud: "cloud", keys: "typewriter" };
   /* 找設定：把每一頁的標題、欄位名翻一遍，點了跳過去、那一列亮一下 */
   function hits(q) {
     const out = [], words = q.toLowerCase().split(/\s+/).filter(Boolean);

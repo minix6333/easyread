@@ -8,7 +8,7 @@
 (function (PR) {
   "use strict";
   const t = (s, v) => PR.t(s, v), esc = (s) => PR.esc(String(s == null ? "" : s)), KEY = "easyread-speak", synth = window.speechSynthesis, CJK = /[぀-ヿ㐀-鿿豈-﫿]/g;
-  const NEURAL = [["af_heart", "Heart", () => t("美式・女聲")], ["af_bella", "Bella", () => t("美式・女聲")], ["am_michael", "Michael", () => t("美式・男聲")], ["am_fenrir", "Fenrir", () => t("美式・男聲")], ["bf_emma", "Emma", () => t("英式・女聲")], ["bm_george", "George", () => t("英式・男聲")]];
+  const NEURAL = [["af_heart", "Heart", () => t("美式·女聲")], ["af_bella", "Bella", () => t("美式·女聲")], ["am_michael", "Michael", () => t("美式·男聲")], ["am_fenrir", "Fenrir", () => t("美式·男聲")], ["bf_emma", "Emma", () => t("英式·女聲")], ["bm_george", "George", () => t("英式·男聲")]];
   const pref = () => Object.assign({ rate: 1, zh: "", en: "" }, PR.ls.get(KEY, null) || {}), keep = (o) => PR.ls.set(KEY, Object.assign(pref(), o));
   const V = PR.voice = { state: null, pref, keep };
   const isEn = (s) => ((String(s).match(CJK) || []).length <= String(s).length * 0.12);

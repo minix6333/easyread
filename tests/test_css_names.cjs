@@ -2,9 +2,12 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 
 const DIR = path.join(__dirname, "..", "easyread", "web", "css");
-const NEW = ["atlas.css", "stats.css", "notebook.css", "closeup.css", "exam.css", "stars.css", "radar.css", "xray.css", "sheets.css", "side.css"];
+const NEW = ["atlas.css", "stats.css", "notebook.css", "closeup.css", "exam.css", "stars.css", "radar.css", "xray.css", "sheets.css", "side.css", "kelvin.css"];
 const EXT = path.join(__dirname, "..", "easyread", "web", "ext", "page");
 const SHARED = new Set(["bar-side", "lib", "side-grip", "srow", "list"]);  // 本來就是在改同一個元件的
+
+// 桌面精靈的小視窗是獨立的頁面，不會和程式其他的樣式載在一起（角色本身的 kelvin.css 設定頁會載入，照樣要檢查）
+const ALONE = new Set(["sprite.css", "spritepanel.css"]);
 
 const own = (file, dir = DIR) => {
   const s = fs.readFileSync(path.join(dir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), out = new Set();
@@ -13,13 +16,13 @@ const own = (file, dir = DIR) => {
 };
 
 test("新的樣式檔用自己的類別名稱", () => {
-  const all = Object.fromEntries(fs.readdirSync(DIR).filter((f) => f.endsWith(".css")).map((f) => [f, own(f)])), bad = [];
+  const all = Object.fromEntries(fs.readdirSync(DIR).filter((f) => f.endsWith(".css") && !ALONE.has(f)).map((f) => [f, own(f)])), bad = [];
   for (const f of NEW.filter((x) => all[x])) for (const [g, names] of Object.entries(all)) if (g !== f) for (const n of all[f]) if (names.has(n) && !SHARED.has(n)) bad.push(`.${n}：${f} 和 ${g}`);
   assert.deepEqual(bad, []);
 });
 
 test("擴充功能的閱讀頁和程式共用樣式：自己的類別也不能撞名", () => {
-  const all = Object.fromEntries(fs.readdirSync(DIR).filter((f) => f.endsWith(".css")).map((f) => [f, own(f)])), bad = [];
+  const all = Object.fromEntries(fs.readdirSync(DIR).filter((f) => f.endsWith(".css") && !ALONE.has(f)).map((f) => [f, own(f)])), bad = [];
   for (const n of own("viewer.css", EXT)) for (const [g, names] of Object.entries(all)) if (names.has(n)) bad.push(`.${n}：viewer.css 和 ${g}`);
   assert.deepEqual(bad, []);
 });
@@ -29,7 +32,7 @@ test("擴充功能的閱讀頁和程式共用樣式：自己的類別也不能�
    下面這幾個看過了，是同一個元件在不同地方微調。新的撞名要嘛改名字，要嘛確定是同一個東西再加進來。 */
 const SAME = new Set("badge bk btn card cd-row chip cv dialog dots due en field gb-cap grid2 input kv lib main nai orb pv-r row sc scn seg set-h side spin switch td td-c thumb topbar".split(" "));
 test("同一個類別名稱不會在別的地方被當成另一個東西", () => {
-  const files = fs.readdirSync(DIR).filter((f) => f.endsWith(".css")), WEB = path.join(DIR, ".."), BOX = /(?:^|;)\s*(padding|display|position|width|height|min-width|border-radius|background|box-shadow|margin|opacity|visibility)\s*:/;
+  const files = fs.readdirSync(DIR).filter((f) => f.endsWith(".css") && !ALONE.has(f)), WEB = path.join(DIR, ".."), BOX = /(?:^|;)\s*(padding|display|position|width|height|min-width|border-radius|background|box-shadow|margin|opacity|visibility)\s*:/;
   const rules = Object.fromEntries(files.map((f) => [f, Array.from(fs.readFileSync(path.join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)).flatMap((m) => m[1].split(/,(?![^(]*\))/).map((x) => [x.trim().replace(/\s+/g, " "), m[2]]))]));
   const src = []; const walk = (p) => fs.readdirSync(p, { withFileTypes: true }).forEach((e) => { const q = path.join(p, e.name); if (e.isDirectory()) { if (!/^(vendor|fonts|i18n|ext)$/.test(e.name)) walk(q); } else if (/\.(js|html)$/.test(e.name)) src.push(fs.readFileSync(q, "utf8")); }); walk(WEB);
   const bare = {}, bad = [];

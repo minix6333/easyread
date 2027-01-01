@@ -18,7 +18,7 @@ const BASE = {
 };
 const UI = {
   grip: "grip-vertical", h1: "lucide:heading-1", h2: "lucide:heading-2", h3: "lucide:heading-3", bullets: "list-unordered-minimalistic", numbers: "list-ordered-minimalistic", todo: "checklist-minimalistic",
-  toggle: "chevrons-up-down", caret: "play", callout: "chat-square-quote", table: "table", codeblock: "code-square", formula: "variable-square", divider: "minus", minus: "minus", browser: "window-frame", home: "home-2", sheets: "notes", send: "plain", wifioff: "wi-fi-off",
+  toggle: "chevrons-up-down", caret: "play", callout: "chat-square-quote", table: "table", codeblock: "code-square", formula: "variable-square", divider: "minus", minus: "minus", browser: "window-frame", home: "home-2", sheets: "notes", sprite: "own:sprite", send: "plain", wifioff: "wi-fi-off",
   flow: "workflow", up: "arrow-up", down: "arrow-down", top: "arrow-up-to-line", bottom: "arrow-down-to-line", cut: "scissors", duplicate: "copy-plus",
   newdoc: "document-add", indent: "list-indent-increase", outdent: "list-indent-decrease", pilcrow: "paragraph", highlighter: "highlighter", outline: "list-down-minimalistic",
   exportfile: "file-download", movefolder: "move-to-folder", palette: "palette-2", rename: "text-field-focus", wand: "magic-stick-3", smile: "smile-circle",
@@ -41,6 +41,8 @@ const UI = {
 };
 /* 自己畫的（兩套裡都沒有的）：[線條, 實心] */
 const OWN = {
+  // 桌面精靈（自己畫的圓底燒瓶）
+  sprite: ['<path d="M9.5 3h5M10.25 3v5.1a7 7 0 1 0 3.5 0V3"/><path d="M5.3 13.6c2.200-1.300 4.400 1.300 6.700 0s4.500-1.300 6.700 0"/><path d="M9.700 16.600h.01M14.300 16.600h.01"/>', '<path opacity=".5" d="M9.500 2.250a.75.75 0 0 0 0 1.500v3.900a7.750 7.750 0 1 0 5 0v-3.900a.75.75 0 0 0 0-1.500z"/><path d="M4.300 14.200c2.500-1.700 5 1.100 7.700 0s5.200-1.700 7.700 0A7.750 7.750 0 0 1 4.300 14.200Z"/>'],
   talk: ['<path d="M4 10c0-3.770 0-5.660 1.170-6.830S8.230 2 12 2s5.660 0 6.830 1.170S20 6.230 20 10v4c0 3.770 0 5.660-1.170 6.830S15.770 22 12 22s-5.660 0-6.830-1.170S4 17.770 4 14z"/><path d="M8 10.500v3"/><path d="M12 7.500v9"/><path d="M16 9.500v5"/>', '<path opacity=".5" d="M4 10c0-3.770 0-5.660 1.170-6.830S8.230 2 12 2s5.660 0 6.830 1.170S20 6.230 20 10v4c0 3.770 0 5.660-1.170 6.830S15.770 22 12 22s-5.660 0-6.830-1.170S4 17.770 4 14z"/><path d="M8.750 10.500a.75.75 0 0 0-1.500 0v3a.75.75 0 0 0 1.500 0zM12.750 7.500a.75.75 0 0 0-1.500 0v9a.75.75 0 0 0 1.500 0zM16.750 9.500a.75.75 0 0 0-1.500 0v5a.75.75 0 0 0 1.500 0z"/>'],
   circleask: ['<path d="M20.4 11.4c0 3.700-3.900 6.500-8.600 6.500S3 15 3 11s3.900-7.200 8.700-7.200c1.300 0 2.500.2 3.600.6"/><path d="M8.200 17.400c-1.700.9-2.500 2-1.900 3.100"/><path class="d" d="m19 1.900.95 2.650 2.650.95-2.650.95L19 9.100l-.95-2.650-2.650-.95 2.650-.95z"/>', '<path opacity=".5" d="M11.700 3.800C6.900 3.800 3 7 3 11s4.100 6.900 8.800 6.900 8.600-2.800 8.600-6.500c0-1.200-.3-2.300-.9-3.300L19 9.600l-1.500-3.900-3.200-1.200c-.8-.4-1.700-.7-2.600-.7"/><path d="m19 1.900.95 2.650 2.650.95-2.650.95L19 9.100l-.95-2.650-2.650-.95 2.650-.95z"/>'],
 };

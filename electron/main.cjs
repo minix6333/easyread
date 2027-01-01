@@ -1,5 +1,5 @@
-const { app, BrowserWindow, dialog, Menu, shell, ipcMain, session, nativeTheme, webContents, globalShortcut, screen } = require("electron");
-const { execFileSync, spawn } = require("child_process");
+const { app, BrowserWindow, dialog, Menu, shell, ipcMain, session, nativeTheme, webContents, globalShortcut, screen, clipboard, systemPreferences, powerMonitor, desktopCapturer } = require("electron");
+const { execFileSync, spawn, execFile } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -12,6 +12,7 @@ const deepLink = require("./deep-link.cjs");
 const { createNativeDock } = require("./native-dock.cjs");
 const embedBridge = require("./embed-bridge.cjs");
 const { createSheetFloat } = require("./sheet-float.cjs");
+const { createSprite } = require("./sprite.cjs");
 
 // 視窗快取等放 %APPDATA%\EasyRead（預設會用 package.json 的 name，叫 easyread-desktop）。
 // 論文和設定不放這裡：打包後的後端預設用 ~/EasyRead，和 pip 安裝版同一個位置，使用者找得到、好備份。
@@ -257,6 +258,38 @@ ipcMain.handle("easyread:sheet-float", (event, action, arg) => {
   return false;
 });
 
+// 桌面精靈（sprite.cjs）：在任何程式裡選字翻譯、解釋；自己的小視窗，主視窗關了也可以留著
+const helper = () => (app.isPackaged ? path.join(process.resourcesPath, "native", "easyread-winhelper") : path.join(projectRoot(), "build", "native", "easyread-winhelper"));
+const sprite = createSprite({
+  app, BrowserWindow, globalShortcut, screen, clipboard, systemPreferences, powerMonitor, shell, desktopCapturer, execFile, preload: path.join(__dirname, "sprite-preload.cjs"),
+  getUrl: () => backendUrl, quit: () => app.quit(),
+  hookOf: () => { const Hook = require("selection-hook"); return new Hook(); },  // 抓別的程式裡選取的文字；用到才載入
+  // FOLI 自己的視窗在前面：選取的字閱讀頁已經回報給後端（/api/focus），獨立視窗直接問它
+  mainSelection: async (win) => {
+    if (win !== mainWindow) return win.webContents.executeJavaScript("String(getSelection())").catch(() => "");
+    return fetch(backendUrl + "/api/focus").then((r) => r.json()).then((d) => (d.focus || d).sel || "").catch(() => "");
+  },
+  openMain: (to) => {
+    if (/^\/(read|note)\//.test(to)) return void openLink(to);
+    front(); if (to && mainWindow) mainWindow.webContents.send("easyread:shell-key", to === "sheet" ? { key: "sheets" } : { key: "settings", tab: to });
+  },
+  // 送一次「貼上」給前面的程式：macOS 用自己的小幫手（要輔助使用權限），Windows 用系統內建的 SendKeys
+  pasteKey: () => new Promise((done) => {
+    const [cmd, args] = process.platform === "darwin" ? [helper(), ["--paste"]] : ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^v')"]];
+    execFile(cmd, args, { windowsHide: true, timeout: 6000 }, (err) => done(!err));
+  }),
+});
+ipcMain.handle("easyread:sprite", (event, action, arg) => {
+  if (sprite.mine(event.sender)) return sprite.handle(event, action, arg);
+  trustedWindow(event);
+  if (action === "status") return sprite.status();
+  if (action === "set") return sprite.set(arg || {});
+  if (action === "try") { sprite.wake(); return sprite.open({ mode: String((arg && arg.mode) || "translate"), text: String((arg && arg.text) || "") }); }
+  if (action === "wake") { sprite.wake(); return true; }
+  if (action === "access" || action === "screen") return sprite.permit(action);
+  return null;
+});
+
 // 視窗還在啟動時先記下，後端就緒後 createWindow 直接開啟這篇
 function openLink(target) {
   if (!target) return;
@@ -379,7 +412,7 @@ app.on("web-contents-created", (_event, contents) => {
 const MIN_WINDOW = [960, 680];
 const nativeDock = createNativeDock({
   platform: process.platform,
-  helperPath: app.isPackaged ? path.join(process.resourcesPath, "native", "easyread-winhelper") : path.join(projectRoot(), "build", "native", "easyread-winhelper"),
+  helperPath: helper(),
   getWindow: () => mainWindow,
   minSize: MIN_WINDOW,
   dry: process.env.EASYREAD_WINHELPER_DRY === "1",
@@ -483,6 +516,7 @@ async function createWindow() {
   });
   mainWindow.on("closed", () => {
     mainWindow = undefined;
+    if (!sprite.stays()) sprite.dispose();  // 沒有要留在桌面：跟著主視窗一起收掉（Windows 才會照常結束）
     for (const w of Array.from(chatWindows)) { try { w.close(); } catch (_) { /* 已經關了 */ } }
   });
   try {
@@ -498,6 +532,7 @@ async function createWindow() {
     await openingWindow.loadURL(first);
     openingWindow.webContents.navigationHistory.clear();  // 啟動時的載入畫面不留在歷史裡：滑鼠的上一頁會退回那裡，停住出不來
     startup.mark(app, "library-loaded");
+    sprite.start();
   } catch (error) {
     if (mainWindow !== openingWindow || quitting) return;
     startup.mark(app, "startup-failed");
@@ -554,12 +589,16 @@ if (!app.requestSingleInstanceLock()) {
         if (mainWindow) { await mainWindow.loadURL(url); mainWindow.webContents.navigationHistory.clear(); }
       },
     });
+    // 開機時自動開的：只請精靈出來，不打開主視窗（要用的時候點它兩下）
+    const quiet = process.argv.includes("--sprite") || (process.platform === "darwin" && app.getLoginItemSettings && app.getLoginItemSettings().wasOpenedAtLogin);
+    if (quiet && sprite.stays() && !pendingOpen) return startBackend().then(() => sprite.start(), () => createWindow());
     return createWindow();
   });
   app.on("before-quit", event => {
     nativeDock.restoreNow();
     nativeDock.dispose();
     sheetFloat.dispose();
+    sprite.dispose();
     if (quitting) return;
     quitting = true;
     if (!backend) return;
@@ -570,7 +609,7 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== "darwin") app.quit();
   });
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (!mainWindow) createWindow();  // 桌面精靈、浮著的記事還開著，也要能從 Dock 把主視窗叫回來
   });
   app.on("second-instance", (_event, argv) => {
     const target = deepLink.fromArgv(argv);

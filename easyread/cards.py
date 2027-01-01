@@ -109,9 +109,13 @@ def change(ws: Workspace, body: dict) -> list[dict]:
 
 def due(ws: Workspace, now: datetime | None = None) -> list[dict]:
     """到期（或還沒複習過）的卡。"""
+    return due_of(items(ws), now)
+
+
+def due_of(cs: list[dict], now: datetime | None = None) -> list[dict]:
     now = now or datetime.now(timezone.utc)
     out = []
-    for c in items(ws):
+    for c in cs:
         s = c.get("srs")
         if not s:
             out.append(c)
@@ -142,6 +146,13 @@ def overview(lib) -> dict:
         docs.append({"id": ws.id, "title": meta.get("title_en") or meta.get("title_zh") or ws.id, "cards": len(cs), "due": len(d)})
         total += len(cs)
         waiting += len(d)
+    from . import words
+    mine = words.items(lib.root)  # 桌面精靈收的單字（words.py）：自己一疊
+    if mine:
+        d = due_of(mine)
+        docs.append({"id": words.PID, "title": tr("單字"), "cards": len(mine), "due": len(d)})
+        total += len(mine)
+        waiting += len(d)
     return {"docs": docs, "cards": total, "due": waiting}
 
 
@@ -156,6 +167,9 @@ def queue(lib, ids=None) -> list[dict]:
         meta = (ws.load("paper") or {}).get("meta") or {}
         title = meta.get("title_en") or meta.get("title_zh") or ws.id
         out += [{**c, "pid": ws.id, "doc": title} for c in due(ws)]
+    from . import words
+    if not ids or words.PID in ids:
+        out += [{**c, "pid": words.PID, "doc": tr("單字")} for c in words.due(lib.root)]
     return out
 
 

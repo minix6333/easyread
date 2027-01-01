@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld("easyreadDesktop", {
   sheetFloat: (r) => ipcRenderer.invoke("easyread:sheet-float", "open", r),
   sheetKey: (key) => ipcRenderer.invoke("easyread:sheet-float", "key", key),
   sheetAct: (action, arg) => ipcRenderer.invoke("easyread:sheet-float", action, arg),
+  // 桌面精靈（sprite.cjs）：設定頁讀狀態、改開關、試一下；精靈設定那顆泡泡會叫主視窗打開設定
+  sprite: (action, arg) => ipcRenderer.invoke("easyread:sprite", action, arg),
   updateState: () => ipcRenderer.invoke("easyread:update-state"),
   downloadUpdate: () => ipcRenderer.invoke("easyread:update-download"),
   installUpdate: () => ipcRenderer.invoke("easyread:update-install"),

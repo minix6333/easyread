@@ -105,6 +105,7 @@
     if (go()) return;
     const k = setInterval(() => { if (go()) clearInterval(k); }, 80);
   }
+  PR.settingsFrom = (tab) => inLib((P) => P.openSettings(tab || undefined));  // 外殼打開設定的某一頁（桌面精靈的「精靈設定」）
   const acts = () => [
     { title: t("新筆記"), icon: "plus", words: "new note 新增 建立 筆記", about: t("在新分頁開啟空白筆記"), run: newNote },  // i18n-ok 搜尋用的關鍵字，不顯示
     { title: t("快速記事"), icon: "l-zap", words: "capture quick memo 隨手 快速 記事", about: t("新增一則到今天的快速記事"), run: () => inLib((P, L) => { L.goView("today"); setTimeout(() => { const i = P.$(".hm-q input, .hm-q textarea"); if (i) i.focus(); }, 260); }) },  // i18n-ok

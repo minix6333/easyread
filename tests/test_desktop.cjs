@@ -5,6 +5,9 @@ const vm = require("node:vm");
 const { EventEmitter } = require("node:events");
 const { test } = require("node:test");
 
+// 桌面精靈（sprite.cjs）自己有測試（test_sprite.cjs）：這裡只看主程式怎麼叫它
+const calls = [];
+const d_sprite = { start: () => calls.push("start"), stays: () => false, dispose: () => calls.push("dispose"), mine: () => false, wake() {}, status: () => ({ on: false }), set: (p) => p, open: () => true, permit: () => true };
 async function desktop(platform = "darwin", lock = true, ready = true, argv = []) {
   const app = new EventEmitter();
   Object.assign(app, {
@@ -62,6 +65,7 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
     : name === "./native-dock.cjs" ? require("../electron/native-dock.cjs")
     : name === "./embed-bridge.cjs" ? require("../electron/embed-bridge.cjs")
     : name === "./sheet-float.cjs" ? require("../electron/sheet-float.cjs")
+    : name === "./sprite.cjs" ? { createSprite: () => d_sprite }
     : name === "electron-updater" ? { autoUpdater: {} }
     : name === "./window-state.cjs" ? { options: () => ({ opts: { width: 1440, height: 960 }, maximized: false }), track() {} }
     : require(name);

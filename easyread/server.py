@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, voice, webext, webimg, webtools, wsock, xray, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, sprite, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, voice, webext, webimg, webtools, words, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -23,6 +23,7 @@ from .store import now_iso, write_json_atomic
 from .reader_files import refresh_layout as _refresh_layout, warm as _warm, reveal as _reveal, _warming
 
 WEB = config.WEB
+SPRITE_PAGES = {"/sprite": "sprite.html", "/sprite/panel": "spritepanel.html", "/sprite/region": "spriteregion.html"}
 mimetypes.add_type("image/webp", ".webp")
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("text/javascript", ".js")
@@ -531,6 +532,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._page(WEB / "note.html")
         if path == "/sheets":  # 快速記事的桌面（外殼上面的一層，或一張浮在最上面的小視窗；web/js/sheets）
             return self._page(WEB / "sheets.html")
+        if path in SPRITE_PAGES:  # 桌面精靈：角色、面板、框選畫面（electron/sprite.cjs 開的小視窗）
+            return self._page(WEB / SPRITE_PAGES[path])
+        if path == "/api/sprite":
+            return self._json(200, sprite.state(app))
+        if path == "/sprite/char":  # 自己的圖當角色
+            return self._file(sprite.char_path(), cache=True)
         if path == "/api/sheets":
             v = sheets.version(lib.root)
             if parse_qs(url.query).get("v") == [v]:
@@ -896,6 +903,14 @@ class Handler(BaseHTTPRequestHandler):
             return radar.handle_post(self, lib, path[11:].strip("/"), json.loads(self._body() or b"{}"))
         if path == "/api/exams" or path.startswith("/api/exams/"):
             return exam.handle_post(self, lib, path.split("/")[3:], json.loads(self._body() or b"{}"))
+        if path == "/api/sprite":  # 桌面精靈：翻譯、解釋、單字卡…，串流（sprite.py）
+            return sprite.handle(self, json.loads(self._body() or b"{}"))
+        if path == "/api/sprite/act":
+            return self._json(200, sprite.act(app, json.loads(self._body() or b"{}")))
+        if path == "/api/sprite/char":
+            return self._json(200, sprite.set_char(self._body(), self.headers.get("Content-Type") or ""))
+        if path == f"/api/p/{words.PID}/cards":  # 單字卡：不屬於哪一份文件（words.py）
+            return self._json(200, {"cards": words.change(lib.root, json.loads(self._body() or b"{}"))})
         if path == "/api/voice" or path == "/api/voice/say":  # 英文語音（voice/）
             return voice.handle(self, "say" if path.endswith("/say") else "", json.loads(self._body() or b"{}"))
         if path.startswith("/api/sheets"):  # 快速記事（sheets.py）

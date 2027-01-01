@@ -65,6 +65,11 @@ _ALWAYS = {  # i18n-ok 詞表
     "然后": "然後", "之后": "之後", "以后": "以後", "最后": "最後", "后来": "後來", "里面": "裡面",  # i18n-ok 詞表
     "公里": "公里", "英里": "英里", "千里": "千里", "鄰里": "鄰里", "故里": "故里", "皇后": "皇后", "王后": "王后", "太后": "太后",  # i18n-ok 詞表
 }
+# 台灣也完全不這樣講，但容易和前後的字湊成別的詞：看前後的字決定換不換（明顯存在、區間內存在、減緩存款、文字符號 都不動）
+_NEAR = [  # i18n-ok 詞表
+    (re.compile("(?<![明突凸彰])顯存(?![在有著於放亡])"), "顯示記憶體"), (re.compile("(?<![間域期圍國省縣市校院體之])內存(?![在有著於放款的])"), "記憶體"),  # i18n-ok 詞表
+    (re.compile("(?<![減延和])緩存(?![款在放])"), "快取"), (re.compile("屏幕"), "螢幕"), (re.compile("打印"), "列印"), (re.compile("字符串"), "字串"), (re.compile("(?<!文)字符(?![號合])"), "字元"),  # i18n-ok 詞表
+]
 _CLAUSE = re.compile("[^。！？；，、：\n.,;:!?]*[。！？；，、：\n.,;:!?]?")  # i18n-ok 一小句一小句切（連同後面那個標點）
 _SENTENCE = re.compile("[^。！？\n]*[。！？\n]?")  # i18n-ok 一整句一整句切（連同後面那個句號）
 
@@ -176,7 +181,10 @@ def _convert(text: str) -> str:
                 out.append(_phrases(_cc().convert(clause), full, full_len))
             else:
                 out.append(_phrases(_cc().convert(clause) if chars else clause, _ALWAYS, 4))
-    return "".join(out)
+    done = "".join(out)
+    for rx, dst in _NEAR:
+        done = rx.sub(dst, done)
+    return done
 
 
 @lru_cache(maxsize=1)

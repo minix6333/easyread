@@ -107,6 +107,7 @@
     }
   },
   "dependencies": {
-    "electron-updater": "^6.8.9"
+    "electron-updater": "^6.8.9",
+    "selection-hook": "^2.1.2"
   }
 }

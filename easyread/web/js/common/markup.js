@@ -82,7 +82,7 @@
     } catch (e) {
       html = '<code title="' + PR.t("公式渲染失败") + '">' + PR.esc(tex) + "</code>";
     }
-    mathCache.set(key, html);
+    if (window.katex) mathCache.set(key, html);  // 公式元件還沒載好時畫不出來的不記：載好再排一次就對了
     return html;
   };
 

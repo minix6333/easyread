@@ -147,4 +147,4 @@ html.np-root, html.np-root::before, html.np-root::after, html.np-root body.np-pr
 @media print { .im-bar, .tv-bar, .bk-fold:not(.on), .im figcaption.none, .bk-gut { display: none !important; } }
 
 /* 版本視窗：很窄的時候（並排）左邊的清單收窄 */
-@media (max-width: 760px) { .hs aside { width: 148px !important; flex-basis: 148px !important; } .hs-w { max-width: calc(100vw - 12px); } .hs header { padding-left: 12px; } }
+@media (max-width: 760px) { .hs aside { width: 148px !important; flex-basis: 148px !important; } .hs-w { max-width: calc(100vw - 12px); grid-template-columns: 148px minmax(0, 1fr); } .hs header { padding-left: 12px; } }
