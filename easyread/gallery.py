@@ -17,8 +17,8 @@ from . import derive, paths, pdfwork
 from .log import log
 from .store import Workspace, read_json, write_json_atomic
 
-VERSION = 7
-CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?)|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
+VERSION = 11
+CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?|[IVXL]{1,6}(?![A-Za-z]))|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
 
 
 _TALK = re.compile(r"\s*(?:\([a-z]\)\s*)?[a-z]")  # 後面接小寫的是一句話（「Table 1 illustrates …」），題注是冒號、句點或大寫開頭
@@ -136,6 +136,35 @@ def _ruled(cap: list, vecs: list, lines: list[dict], lh: float) -> list | None:
     return None
 
 
+def _gap(cap: list, lines: list[dict], lh: float, objs: list = (), done: list = ()) -> list | None:
+    """圖題上面、到上一段內文（或上一個圖表的題注）為止的那一塊：很多小圖拼成的、只有文字和線條的圖，靠找圖片會漏掉大半。"""
+    w, mid = cap[2] - cap[0], (cap[0] + cap[2]) / 2
+    wide = [ln for ln in lines if ln["x1"] - ln["x0"] > .3 and min(ln["x1"], cap[2]) - max(ln["x0"], cap[0]) > .5 * w]
+    x0, x1 = (cap[0], cap[2]) if w > .6 or not wide else (min(cap[0], min(ln["x0"] for ln in wide)), max(cap[2], max(ln["x1"] for ln in wide)))
+    if w < .5 and (x0 < .5 < x1) and x1 - x0 > .6:  # 雙欄裡的窄圖題：留在自己那一欄
+        x0, x1 = (min(cap[0], .07), .5) if mid < .5 else (.5, max(cap[2], .93))
+    top = .035
+    words = lambda ln: len(re.findall(r"[A-Za-z\u3400-\u9fff]", ln["t"]))  # noqa: E731  i18n-ok 規則
+    full = lambda ln: ln["x1"] - ln["x0"] > .62 * (x1 - x0) and words(ln) > 24 and ln["y1"] - ln["y0"] < lh * 1.7  # noqa: E731
+    for ln in lines:
+        if ln["y1"] > cap[1] + lh * .2 or min(ln["x1"], x1) - max(ln["x0"], x0) < .5 * min(ln["x1"] - ln["x0"], x1 - x0):
+            continue
+        # 內文是一行接一行的；單獨一行的是圖裡的標示（「Step 1 … Step 2 …」）
+        body = full(ln) and any(q is not ln and lh * .5 < abs(q["y0"] - ln["y0"]) < lh * 2 and full(q) and min(q["x1"], ln["x1"]) - max(q["x0"], ln["x0"]) > .5 * (ln["x1"] - ln["x0"]) for q in lines)
+        if body or CAPTION.match(ln["t"]) or (ln["y1"] < .062 and words(ln)):
+            top = max(top, ln["y1"])
+    for r in done:  # 上面已經框好的表、圖：不要帶到
+        if r[3] <= cap[1] + lh and min(r[2], x1) - max(r[0], x0) > .2 * (x1 - x0):
+            top = max(top, r[3])
+    if cap[1] - top <= lh * 3.5:
+        return None
+    here = [g for g in objs if min(g[2], x1) > max(g[0], x0) and g[1] >= top - .005 and g[3] <= cap[1] + lh]
+    rest = [ln for ln in lines if min(ln["x1"], x1) > max(ln["x0"], x0) and ln["y0"] >= top and ln["y1"] <= cap[1]]
+    if here:  # 從真的有東西的地方開始
+        top = max(top, min([g[1] for g in here] + [ln["y0"] for ln in rest]) - .004)
+    return [x0, top, x1, cap[1]]
+
+
 def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, rules: list = ()) -> list[dict]:
     body = sorted(ln["y1"] - ln["y0"] for ln in lines)
     lh = body[len(body) // 2] if body else .015
@@ -147,10 +176,12 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
         if not m or _TALK.match(ln["t"][m.end():]) and not re.search(r"[:.|：]\s*$", m[0]):  # i18n-ok 標點；內文剛好在這裡換行：「Table 1 illustrates …」
             continue
         kind = "table" if (m[2] or m[4] or "").lower() in ("table", "表") else "figure"  # i18n-ok 規則、標點
+        if m[2] and re.fullmatch(r"[IVXLivxl]+", m[3]) and (not m[3].isupper() or kind == "figure"):  # 羅馬數字的只有表（IEEE 的 TABLE I）
+            continue
         label = (f"{'Figure' if (m[2] or '').lower() == 'fig' else m[2].title()} {m[3]}" if m[2] else f"{m[4]} {m[5]}")
         cap = [ln["x0"], ln["y0"], ln["x1"], ln["y1"]]
         text, j = ln["t"].strip(), i + 1
-        while j < len(lines) and lines[j]["y0"] - cap[3] < lh * .9 and lines[j]["y0"] > cap[1] and abs(lines[j]["x0"] - ln["x0"]) < .12 and len(text) < 420 and not CAPTION.match(lines[j]["t"]):
+        while j < len(lines) and lines[j]["y0"] - cap[3] < lh * .9 and lines[j]["y0"] > cap[1] and (abs(lines[j]["x0"] - ln["x0"]) < .12 or abs(lines[j]["x0"] + lines[j]["x1"] - ln["x0"] - ln["x1"]) < .05) and len(text) < 420 and not CAPTION.match(lines[j]["t"]):
             text += " " + lines[j]["t"].strip()
             cap = [min(cap[0], lines[j]["x0"]), cap[1], max(cap[2], lines[j]["x1"]), max(cap[3], lines[j]["y1"])]
             j += 1
@@ -159,7 +190,14 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
         over = lambda g: min(g[2], cap[2]) - max(g[0], cap[0]) > .3 * min(g[2] - g[0], cap[2] - cap[0])  # noqa: E731,B023
         near = [(k, g) for k, g in enumerate(groups) if k not in used and over(g) and (abs(g[3] - cap[1]) < .1 or abs(g[1] - cap[3]) < .1 or (g[1] < cap[1] < g[3]))]
         ruled = _ruled(cap, rules or vecs, lines, lh) if kind == "table" else None
-        if ruled:
+        objs = imgs + vecs
+        gap = _gap(cap, lines, lh, objs, [o["rect"] for o in out if o["label"]]) if kind == "figure" else None
+        if gap and not any(min(g[2], gap[2]) > max(g[0], gap[0]) and min(g[3], gap[3]) - max(g[1], gap[1]) > .02 for g in objs):
+            gap = None  # 上面什麼都沒有：不是圖
+        if gap:
+            box = [min(gap[0], cap[0]), gap[1], max(gap[2], cap[2]), cap[3]]
+            used.update(k for k, g in enumerate(groups) if min(g[2], box[2]) - max(g[0], box[0]) > .5 * (g[2] - g[0]) and min(g[3], box[3]) - max(g[1], box[1]) > .5 * (g[3] - g[1]))
+        elif ruled:
             box = ruled
             used.update(k for k, g in near if g[1] >= box[1] - .02 and g[3] <= box[3] + .02)
         elif near:
@@ -195,7 +233,30 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
     return sorted(out, key=lambda o: (o["rect"][1], o["rect"][0]))
 
 
-def _trim(root: Path, n: int, found: list[dict]) -> None:
+def _shed(part, rect: list, lines: list[dict], lh: float) -> int:
+    """圖的框最上面帶到的一兩行內文（上一段的最後一行、作者的信箱）要拿掉幾個像素：那一截全是字、和底下的圖隔著一條空白。"""
+    from PIL import ImageChops, Image
+    h, w = part.height, part.width
+    ink = ImageChops.difference(part, Image.new("L", part.size, 255)).point(lambda v: 255 if v > 40 else 0).resize((1, h), Image.BOX)
+    rows, unit, cut, y = [v > 1 for v in ink.getdata()], (rect[3] - rect[1]) / h, 0, 0
+    while y < h * .4:
+        while y < h and not rows[y]:
+            y += 1
+        a = y
+        while y < h and (rows[y] or any(rows[y:y + max(1, round(lh * .5 / unit))])):
+            y += 1
+        b, blank = y, 0
+        while y + blank < h and not rows[y + blank]:
+            blank += 1
+        top, bottom = rect[1] + a * unit, rect[1] + b * unit
+        here = [ln for ln in lines if ln["y1"] > top and ln["y0"] < bottom and ln["x1"] > rect[0] and ln["x0"] < rect[2]]
+        if b <= a or bottom - top > lh * 6 or blank * unit < lh * .7 or not here or sum(ln["y1"] - ln["y0"] for ln in here) < (bottom - top) * .45 or sum(len(ln["t"]) for ln in here) < 14:
+            break
+        cut, y = b, y + blank
+    return cut
+
+
+def _trim(root: Path, n: int, found: list[dict], lines: list[dict] = ()) -> None:
     """照頁面的樣子把四周的白邊收掉（圖片檔自帶白邊、裁掉的線條看不到）。做不到就照原來的框。"""
     try:
         from PIL import Image, ImageChops
@@ -206,6 +267,12 @@ def _trim(root: Path, n: int, found: list[dict]) -> None:
                 x0, y0, x1, y1 = o["rect"]
                 a, b = round(x0 * im.width), round(y0 * im.height)
                 part = im.crop((a, b, round(x1 * im.width), round(y1 * im.height)))
+                if o["kind"] == "figure" and lines:
+                    heights = sorted(ln["y1"] - ln["y0"] for ln in lines)
+                    cut = _shed(part, o["rect"], lines, heights[len(heights) // 2])
+                    if cut:
+                        b += cut
+                        part = part.crop((0, cut, part.width, part.height))
                 bg = part.getpixel((0, 0))
                 box = ImageChops.difference(part, Image.new("L", part.size, bg)).point(lambda v: 255 if v > 14 else 0).getbbox()
                 if box and (box[2] - box[0]) * (box[3] - box[1]) > .12 * part.width * part.height:
@@ -235,7 +302,7 @@ def items(ws: Workspace) -> list[dict]:
             big = max(lines[:12], key=lambda ln: ln["y1"] - ln["y0"], default=None)
             here = _find_page(i, lines, p["imgs"], p["vecs"], big["t"].strip()[:120] if big else "", p.get("rules") or [])
             if here:
-                _trim(root, i, here)
+                _trim(root, i, here, lines)
             found += here
     except Exception:  # noqa: BLE001 —— PDF 壞了、被鎖住：當作沒有，下次再找
         log.exception("圖表集：找圖失敗 %s", root)  # i18n-ok 記錄

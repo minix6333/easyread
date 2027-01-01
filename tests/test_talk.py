@@ -16,11 +16,11 @@ EN = [
     {"say": "They think this helps with blurry edges.", "zh": "他們認為這對模糊的邊緣有幫助。", "src": "authors", "page": 99},
     {"next": "So that's the idea. Now let's see how it works.", "zh": "想法就是這樣，接著看怎麼做。"},
     {"part": "How it works", "zh": "怎麼做", "ask": "怎麼做出來的", "sec": 120, "pages": [2], "cut": True},
-    {"say": "Let's look at **Figure 2**.", "zh": "來看圖二。", "src": "paper", "fig": "A"},
+    {"say": "Let's look at **Figure 2**.", "zh": "來看圖二。", "src": "paper", "fig": "Figure 2", "at": [500, 0, 1000, 500]},
     {"say": "I'm not fully convinced by this comparison.", "zh": "我沒有完全被這個比較說服。", "src": "me"},
     {"word": "ablation", "ipa": "/əˈbleɪʃən/", "say": "a-BLAY-shun", "zh": "消融"},
 ]
-FIGS = [{"page": 2, "rect": [.1, .1, .9, .5], "label": "Figure 2", "title": "Overview"}]
+FIGS = [{"page": 2, "rect": [.1, .1, .9, .5], "kind": "figure", "label": "Figure 2", "text": "Figure 2: Overview"}]
 
 
 def pieces(rows, size=37):
@@ -35,8 +35,8 @@ class Base(unittest.TestCase):
         root = Path(self.dir.name) / "abcdef123456"
         root.mkdir()
         (root / "paper.json").write_text(json.dumps({"meta": {"title_en": "D-FINE", "target": "zh-TW", "page_count": 9}, "blocks": []}), encoding="utf-8")
-        self.ws, self.sent, self.asked = Workspace(root), [], []
-        for name, to in {"docmap.page_texts": lambda ws: ["x" * 200] * 9, "docmap.full_text": lambda ws, n: "全文", "docmap.pages_block": lambda ws, p, n=0: "那幾頁", "gallery.items": lambda ws: FIGS}.items():
+        self.ws, self.sent, self.asked, self.shown = Workspace(root), [], [], []
+        for name, to in {"docmap.page_texts": lambda ws: ["x" * 200] * 9, "docmap.full_text": lambda ws, n: "全文", "docmap.pages_block": lambda ws, p, n=0: "那幾頁", "gallery.items": lambda ws: [dict(g) for g in FIGS], "pictures": lambda ws, figs: [(g, Path(f"/pic/{g['code']}.jpg")) for g in figs]}.items():
             p = mock.patch("easyread.talk." + name, to)
             p.start()
             self.addCleanup(p.stop)
@@ -50,6 +50,7 @@ class Base(unittest.TestCase):
 
         def stream(ecfg, text, *a, **k):
             self.asked.append(text)
+            self.shown.append([Path(x).stem for x in k.get("images") or []])
             got = left.pop(0)
             for x in got if isinstance(got, list) else [got]:
                 if isinstance(x, Exception):
@@ -77,7 +78,8 @@ class Make(Base):
         self.assertEqual((a["z"], a["pages"], a["cue"], a["next"]["z"]), ("這篇做到什麼", [1], ["box", "distribution"], "想法就是這樣，接著看怎麼做。"))
         self.assertEqual([x["src"] for x in a["lines"] + b["lines"]], ["paper", "authors", "paper", "me"])
         self.assertEqual((a["lines"][0]["page"], a["lines"][1].get("page")), (1, None))  # 沒有的頁碼不寫
-        self.assertEqual(b["lines"][0]["fig"], {"p": 2, "r": [.1, .1, .9, .5], "l": "Figure 2"})
+        self.assertEqual(b["lines"][0]["fig"], {"p": 2, "r": [.1, .1, .9, .5], "l": "Figure 2", "b": [.5, .1, .9, .3]})  # 講的是圖的右上角：換成頁面上的位置
+        self.assertEqual(self.shown[-1], ["Figure 2"])  # 圖真的附給模型看
         self.assertEqual(b["lines"][0]["page"], 2)  # 沒寫頁碼：圖在哪一頁就是哪一頁
         self.assertTrue(b["cut"])
         self.assertEqual((t["kind"], t["ex"], t["words"][0]["say"]), ("method", "一張貓的照片", "a-BLAY-shun"))
@@ -108,10 +110,14 @@ class Make(Base):
 
     def test_prompt_has_the_right_rules(self):
         d = talk.Doc(self.ws)
+        FIGS = talk._figures(self.ws)
         en, zh = talk.make_prompt(d, {"lang": "en", "min": 20, "kind": "survey", "extra": "著重第三節"}, FIGS), talk.make_prompt(d, {"lang": "zh", "min": 20, "read": True}, [])
-        self.assertIn("Never more than 22 words", en)
+        self.assertIn("Never more than 24 words", en)
         self.assertIn("著重第三節", en)
-        self.assertIn("A：p.2 Figure 2 Overview", en)
+        self.assertIn("Figure 2：p.2 Figure 2: Overview", en)
+        self.assertNotIn('"at"', en)  # 沒附圖：不叫它指位置
+        self.assertIn('"at"', talk.make_prompt(d, {"lang": "zh", "min": 20}, FIGS, [(FIGS[0], None)]))
+        self.assertIn("附上的圖片依序是：Figure 2", talk.make_prompt(d, {"lang": "zh", "min": 20}, FIGS, [(FIGS[0], None)]))
         self.assertNotIn("theory", en.split("【時間分配】")[1].split("【英文怎麼講】")[0])  # 指定了類型：只給那一種
         self.assertIn("已經讀過", zh)
         self.assertIn("[theory]", zh)
@@ -177,6 +183,7 @@ class Check(Base):
             got = self.run_(talk.check, id=t["id"], model="a")
         a, b = got["parts"][0]["lines"]
         self.assertIn("instead of a point", a["t"])
+        self.assertEqual(self.shown[-1], ["Figure 2"])  # 校對也看得到圖
         self.assertEqual((a["z"], b["t"]), ("新的中文", "Edited by me."))
         self.assertEqual([(f["id"], f["was"], f["was_z"]) for f in got["fixes"]], [(first["id"], first["t"], first["z"])])
         self.assertEqual((got["checked"]["n"], got["checked"]["model"]), (1, "M-b"))  # 另一家的模型校對
@@ -207,6 +214,13 @@ class Check(Base):
             got = self.run_(talk.check, id=t["id"], model="a")
         self.assertEqual(got["parts"][0]["next"]["t"], "That's the idea. Now let's see how it works.")
 
+    def test_page_marks_are_not_copied_into_the_line(self):
+        t = self.made()
+        self.reply(json.dumps([{"n": 1, "t": "This paper finds objects. [p.3]"}, {"n": 2, "t": "They think this helps (see Table 2). [pp.10–11]"}]))
+        with mock.patch("easyread.talk.other", lambda m: None):
+            got = self.run_(talk.check, id=t["id"], model="a")
+        self.assertEqual([x["t"] for x in got["parts"][0]["lines"]], ["This paper finds objects.", "They think this helps (see Table 2)."])
+
 
 class Talk(Base):
     def test_edit_returns_lines_without_saving(self):
@@ -216,6 +230,10 @@ class Talk(Base):
         got = self.run_(talk.edit, id=t["id"], lines=[x["id"]], how="simple", model="a")
         self.assertEqual(got["lines"][0]["z"], "邊緣模糊的時候有幫助。")
         self.assertIn("1-2", self.asked[-1])
+        self.assertEqual(self.shown[-1], [])  # 這一句沒有在看圖
+        self.reply('{"say": "On the left, / we have the **input**.", "zh": "左邊是輸入。"}')
+        self.run_(talk.edit, id=t["id"], lines=[t["parts"][1]["lines"][0]["id"]], how="figure", model="a")
+        self.assertEqual(self.shown[-1], ["Figure 2"])
         self.assertEqual(talk.get(self.ws, t["id"])["parts"][0]["lines"][1]["t"], x["t"])
         with self.assertRaises(ValueError):
             self.run_(talk.edit, id=t["id"], lines=["l000"], how="simple")
@@ -290,13 +308,27 @@ class Pure(unittest.TestCase):
 
     def test_figure_numbers(self):
         self.assertEqual([talk.number(x) for x in ("Figure 2", "Fig. 2", "圖 2", "圖2", "Table A.1", "表 3", "Figure 2(a)", "", "Algorithm 1", None)], ["f2", "f2", "f2", "f2", "ta.1", "t3", "f2", "", "", ""])
-        figs = [{"page": n, "rect": [0, 0, 1, 1], "label": f"Figure {n}"} for n in range(1, 8)] + [{"page": 9, "rect": [0, 0, 1, 1], "label": "Table A.1"}]
-        b = talk.Builder({"lang": "en", "parts": [], "words": []}, figs, 9, lambda s: s)
-        self.assertEqual([(b.figure(v) or {}).get("page") for v in ("B", "b", "(B)", "B: Figure 2", "Figure 2", "圖 6", "Table A.1", "Z", "", None, "Figure 99")], [2, 2, 2, 2, 2, 6, 9, None, None, None, None])
-        self.assertEqual(b._say("Look at Figure B and Table A.1.", 99), "Look at Figure 2 and Table A.1.")
-        b.figs = figs + [{"page": 8, "rect": [0, 0, 1, 1], "label": "Figure C"}]
-        self.assertEqual(b._say("Look at Figure C.", 99), "Look at Figure C.")
+        self.assertEqual([talk.number(x) for x in ("TABLE VIII", "Table IV", "Table I", "表 8", "Table XL", "Table C")], ["t8", "t4", "t1", "t8", "t40", "tc"])  # IEEE 的表用羅馬數字
+        R = [0, 0, 1, 1]
+        figs = [{"page": n, "rect": R, "label": f"Figure {n}", "code": f"Figure {n}"} for n in range(1, 10)] + [{"page": 10, "rect": R, "label": "Table I", "code": "Table I"}, {"page": 11, "rect": R, "label": "Table A.1", "code": "Table A.1"}, {"page": 12, "rect": R, "label": "", "code": "x1"}]
+        b = talk.Builder({"lang": "en", "parts": [], "words": []}, figs, 12, lambda s: s)
+        self.assertEqual([(b.figure(v) or {}).get("page") for v in ("Figure 2", "Fig. 2", "圖 6", "Table I", "Table 1", "表 1", "Table A.1", "x1", "X1", "B", "", None, "Figure 99")], [2, 2, 6, 10, 10, 10, 11, 12, 12, None, None, None, None])
+        self.assertEqual(b._say("Look at Table I and Figure 9.", 99), "Look at Table I and Figure 9.")  # 照論文印的寫，不動它
 
+    def test_where_on_the_figure(self):
+        r = [.1, .2, .9, .6]
+        self.assertEqual(talk.where(r, [0, 0, 500, 500]), [.1, .2, .5, .4])
+        self.assertEqual(talk.where(r, ["250", -20, 750, 2000]), [.3, .2, .7, .6])
+        for bad in (None, "x", [1, 2, 3], [0, 0, 1000, 1000], [500, 500, 505, 900], [800, 0, 200, 500], [None] * 4):
+            self.assertIsNone(talk.where(r, bad))
+
+    def test_picks_the_figures_worth_showing(self):
+        g = lambda n, kind, text, page: {"page": n, "rect": [0, 0, 1, .2], "kind": kind, "label": text.split(":")[0], "code": text.split(":")[0], "text": text}  # noqa: E731,ARG005
+        figs = [g(1, "figure", "Figure 1: Teaser", 1), g(3, "figure", "Figure 2: Overview of our method", 3)] + [g(n, "figure", f"Figure {n}: More results", n) for n in range(4, 12)] + [g(6, "table", "Table I: Results", 6), g(7, "table", "Table II: Speed", 7), g(8, "table", "Table III: Ablation study", 8)]
+        got = [x["code"] for x in talk.pick(figs, ["see Fig. 9 and Figure 9, also Figure 9. Table I and Table I."])]
+        self.assertEqual(len(got), 8)
+        self.assertTrue({"Figure 2", "Figure 9", "Table I", "Table III"} <= set(got), got)
+        self.assertEqual(got, [x["code"] for x in figs if x["code"] in got])  # 照出現的順序
 
 if __name__ == "__main__":
     unittest.main()

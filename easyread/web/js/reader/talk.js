@@ -198,12 +198,14 @@
     return out.map((o, i) => Object.assign(o, { row: o.at + " / " + (out[i + 1] ? out[i + 1].at : p.lines.length + 1) }));
   };
   function figs(p) {
-    return spans(p).map((o) => '<div class="tlk-fw" style="grid-row:' + o.row + '"><figure class="tlk-f" data-tp="' + o.f.p + '" data-rect="' + o.f.r.join() + '">' + figImg(o.f, 700) + "<figcaption>" + esc(o.f.l || "p." + o.f.p) + "</figcaption></figure></div>").join("");  // 外面那一層佔住它的那幾列：跟著捲的時候才不會越過去蓋到下一張
+    return spans(p).map((o) => '<div class="tlk-fw" style="grid-row:' + o.row + '"><figure class="tlk-f" data-tp="' + o.f.p + '" data-rect="' + o.f.r.join() + '">' + PR.talkCam.html(o.f) + "<figcaption>" + esc(o.f.l || "p." + o.f.p) + "</figcaption></figure></div>").join("");  // 外面那一層佔住它的那幾列：跟著捲的時候才不會越過去蓋到下一張
   }
-  function figImg(f, w) {
-    const m = (((PR.state.paper || {}).meta || {}).pages || [])[f.p - 1] || { w: 612, h: 792 }, [a, b, c, d] = f.r;
-    return '<img alt="" decoding="async" loading="lazy" draggable="false" src="' + esc(PR.pageImg(f.p, w > 900 ? 1600 : 1000)) + '" style="object-view-box:inset(' + (b * 100).toFixed(2) + "% " + ((1 - c) * 100).toFixed(2) + "% " + ((1 - d) * 100).toFixed(2) + "% " + (a * 100).toFixed(2) + "%);aspect-ratio:" + (((c - a) * m.w) / ((d - b) * m.h)).toFixed(4) + '">';
+  /* 看著哪一句（滑過去、游標在裡面、正在朗讀），旁邊那張圖就移到那一塊。滑鼠離開那一段：看回整張 */
+  function look(l) {
+    const id = l && l.dataset.l, x = id && (S.making || cur()).parts.flatMap((p) => p.lines).find((y) => y.id === id); if (!x || !x.fig) return;
+    const f = Array.from(l.parentElement.querySelectorAll(".tlk-cam")).find((c) => c.dataset.k === PR.talkCam.key(x.fig)); PR.talkCam.aim(f, x.fig);
   }
+  const unlook = (box) => box.querySelectorAll(".tlk-cam.on").forEach((c) => PR.talkCam.aim(c, null));
   function partHtml(p, i) {
     return '<section class="tlk-p" data-p="' + p.id + '"><header><b class="n">' + (i + 1) + '</b><div><h2' + edit("pt") + (en() ? ' lang="en"' : "") + ">" + esc(p.t) + "</h2>" + (en() ? '<h3' + edit("pz") + ">" + esc(p.z || "") + "</h3>" : "") + (p.ask ? '<p class="tlk-ask">' + ic("l-user") + esc(p.ask) + "</p>" : "") + '</div><div class="tlk-pr">' + (S.making ? "" : '<button type="button" data-pm="' + p.id + '" title="' + t("這一段") + '" aria-label="' + t("這一段") + '">' + ic("more") + "</button>") + '<span class="tlk-pt">' + PR.talkTime(p.sec) + "</span></div></header>" +
       '<div class="tlk-ls' + (p.lines.some((x) => x.fig) ? " two" : "") + '">' + p.lines.map(lineHtml).join("") + figs(p) + "</div>" + (p.lines.length || S.making ? "" : '<button type="button" class="tlk-none" data-pa="' + p.id + '" title="' + t("插入一句") + '" aria-label="' + t("插入一句") + '">' + ic("plus") + "</button>") + nextHtml(p) + "</section>";
@@ -240,7 +242,7 @@
     const jump = !barAt, r = l.getBoundingClientRect(), b = box.getBoundingClientRect();
     barAt = id; bar.dataset.for = id; bar.classList.toggle("tn", /:next$/.test(id));
     if (jump) bar.style.transition = "none";
-    bar.style.transform = "translateY(" + (r.top - b.top - 24).toFixed(0) + "px)";
+    bar.style.transform = "translate(" + Math.round(Math.min(0, r.right - b.right + 14)) + "px," + (r.top - b.top - 24).toFixed(0) + "px)";  // 靠在文字那一欄的右上角，不蓋到旁邊的圖
     if (jump) { bar.offsetWidth; bar.style.transition = ""; }
     bar.classList.add("on");
   }
@@ -250,7 +252,7 @@
   const raw = (n) => n.innerText.replace(/\u00a0/g, " ").replace(/\s*\n\s*/g, " ").trim();
   function enter(n) {  // 游標進到一句：有公式的先換成原本的字
     const l = n.closest("[data-l]"), f = n.dataset.f, p = n.closest("[data-p]").dataset.p; S.edit = { n, f, doc: cur().id, part: p, id: l ? l.dataset.l : p, was: raw(n) };
-    if (l) { qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); l.classList.add("at"); if (!/:/.test(l.dataset.l)) { if (S.at !== l.dataset.l) S.quote = ""; S.at = l.dataset.l; } if (PR.tlk.side) PR.tlk.side.here(); }
+    if (l) { qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); l.classList.add("at"); if (!/:/.test(l.dataset.l)) { if (S.at !== l.dataset.l) S.quote = ""; S.at = l.dataset.l; } if (PR.tlk.side) PR.tlk.side.here(); look(l); }
     if (/^n?t$/.test(f) && !en()) { const x = textOf(S.edit.id); if (x && /\$/.test(x.t)) { n.textContent = x.t; S.edit.was = x.t.trim(); } }
   }
   /* 講稿裡現在記的是什麼字（和畫面上顯示的同一種寫法） */
@@ -422,7 +424,7 @@
     if (ev.line) {
       const p = m.parts.find((x) => x.id === ev.in); if (!p) return;
       p.lines.push(ev.line); const ls = q('[data-p="' + p.id + '"] .tlk-ls');
-      if (ls) { const f = ls.querySelectorAll(".tlk-fw").length, last = add_(lineHtml(ev.line), (n) => ls.append(n), "ink"); const all_ = spans(p); if (last && all_.length > f) { ls.classList.add("two"); const h = document.createElement("div"); h.innerHTML = figs(p); const nf = h.lastElementChild; nf.firstElementChild.classList.add("fall"); ls.append(nf); } ls.querySelectorAll(".tlk-fw").forEach((x, i) => { if (all_[i]) x.style.gridRow = all_[i].row; }); }
+      if (ls) { const f = ls.querySelectorAll(".tlk-fw").length, last = add_(lineHtml(ev.line), (n) => ls.append(n), "ink"); const all_ = spans(p); if (last && all_.length > f) { ls.classList.add("two"); const h = document.createElement("div"); h.innerHTML = figs(p); const nf = h.lastElementChild; nf.firstElementChild.classList.add("fall"); ls.append(nf); } ls.querySelectorAll(".tlk-fw").forEach((x, i) => { if (all_[i]) x.style.gridRow = all_[i].row; }); if (last) look(last); }
       p.sec = PR.talkPartSec(p, m.lang === "en"); rail();
     }
     if (ev.next) { const p = m.parts.find((x) => x.id === ev.in); if (p) { p.next = ev.next; const s = q('[data-p="' + p.id + '"]'); if (s) add_(nextHtml(p), (n) => s.append(n), "ink"); } }
@@ -463,7 +465,7 @@
       const v = PR.voiceFor ? PR.voiceFor(s.en ? "en" : "zh") : null, u = new SpeechSynthesisUtterance(PR.talkPlain(s.t).replace(/\$/g, "")), n = s.id && q('[data-l="' + s.id + '"]');
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = s.en ? "en-US" : "zh-TW";
       u.rate = o.rate || rate(); u.onend = next; u.onerror = (e) => { if (synthQ === me && !/interrupted|canceled/.test(e.error || "")) { synthQ = null; if (S) head(); PR.toast(t("無法使用此語音")); } };
-      if (n) { n.classList.add("saying"); const r = n.getBoundingClientRect(), d = q(".tlk-doc").getBoundingClientRect(); if (r.top < d.top + 40 || r.bottom > d.bottom - 60) n.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); }
+      if (n) { n.classList.add("saying"); look(n); const r = n.getBoundingClientRect(), d = q(".tlk-doc").getBoundingClientRect(); if (r.top < d.top + 40 || r.bottom > d.bottom - 60) n.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); }
       synth.speak(u);
     };
     if (S) head(); next();
@@ -517,15 +519,17 @@
   function side() { if (!S) return; const b = q(".tlk-side"); if (!b) return; el.classList.toggle("noside", !S.side || !!S.making); if (S.side && !S.making && PR.tlk.side) PR.tlk.side.draw(b); head(); }
   const goLine = (id) => { if (S.mode !== "script") { S.mode = "script"; draw(); } S.at = id; const l = q('[data-l="' + id + '"]'); if (l) { qa(".tlk-l.at").forEach((x) => x.classList.remove("at")); l.classList.add("at"); shine([id]); } };
 
-  PR.tlk = { get S() { return S; }, get el() { return el; }, get box() { return q(".tlk-b"); }, url, q, qa, cur, ready, lines, textOf, fixed, put, en, model, t, esc, ic, still, keep, pref, note, changed, flush, leave, apply, add, find, partOf, script, side: null, side_: side, check: () => check(), head, draw, goLine, shine, unfix, sayList, stopSay, toCards, figImg, mode, open };
+  PR.tlk = { get S() { return S; }, get el() { return el; }, get box() { return q(".tlk-b"); }, url, q, qa, cur, ready, lines, textOf, fixed, put, en, model, t, esc, ic, still, keep, pref, note, changed, flush, leave, apply, add, find, partOf, script, side: null, side_: side, check: () => check(), head, draw, goLine, shine, unfix, sayList, stopSay, toCards, mode, open };
 
   /* ---------- 滑鼠、鍵盤 ---------- */
   const inside = (e) => el && el.contains(e.target) && e.target.closest;
   document.addEventListener("pointerdown", (e) => { if (held || late.length) free(); if (inside(e)) held = e.target; }, true);
   for (const k of ["pointerup", "pointercancel", "blur"]) addEventListener(k, (e) => { if (k !== "blur" || e.target === window) setTimeout(free, 0); }, true);  // 放開之後的 click 先跑完
+  let seen = null;
   document.addEventListener("mouseover", (e) => {
     if (!inside(e) || S.mode !== "script" || e.buttons) return;
-    const l = e.target.closest(".tlk-l, .tlk-n"); if (l && !(S.edit && S.edit.n.isConnected && document.activeElement === S.edit.n && !l.contains(S.edit.n))) tools(l); else if (!l && !e.target.closest(".tlk-tools, .tlk-ls")) tools(null);
+    const l = e.target.closest(".tlk-l, .tlk-n"), ls = e.target.closest(".tlk-ls"); if (l && !S.making) look(l); if (seen !== ls) { if (seen && !synthQ) unlook(seen); seen = ls; }
+    if (l && !(S.edit && S.edit.n.isConnected && document.activeElement === S.edit.n && !l.contains(S.edit.n))) tools(l); else if (!l && !e.target.closest(".tlk-tools, .tlk-ls")) tools(null);
   });
   document.addEventListener("wheel", (e) => { if (S && S.making && inside(e) && e.target.closest(".tlk-doc")) { const d = q(".tlk-doc"); S.making.follow = e.deltaY > 0 && d.scrollHeight - d.scrollTop - d.clientHeight < 60; } }, { passive: true });  // 自己捲了就不再跟；捲回最底下再繼續跟
   document.addEventListener("focusin", (e) => { if (inside(e) && e.target.dataset && e.target.dataset.f) { if (S.edit && S.edit.n !== e.target) leave(); enter(e.target); } });

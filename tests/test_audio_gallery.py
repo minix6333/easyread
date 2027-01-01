@@ -98,6 +98,23 @@ class Tables(unittest.TestCase):
         self.assertLess(got["Table 8"][3], .205)
         self.assertGreater(got["Table 9"][1], .185)
 
+    def test_roman_numbers(self):
+        """IEEE 的表：編號單獨一行、用羅馬數字、表名在下一行置中。"""
+        lines = [self.line("TABLE IV", .1, .46, .54), self.line("REAL-WORLD RESULTS", .118, .3, .7)] + [self.line(f"row {i}", .15 + i * .02) for i in range(4)] + [self.line("Fig. II is not a caption", .5), self.line("Table i the same", .55)]
+        got = gallery._find_page(1, lines, [], [], "", [[.1, y, .9, y + .001] for y in (.14, .165, .24)])
+        self.assertEqual([(g["label"], g["kind"]) for g in got], [("Table IV", "table")])
+        self.assertIn("REAL-WORLD", got[0]["text"])
+
+    def test_figure_made_of_many_small_pictures(self):
+        """很多小圖拼成的圖：從圖題往上，到上一段內文為止都算；圖裡單獨一行的標示不是內文。"""
+        body = "the encoder keeps the low frequency part and sends the rest to the decoder"
+        lines = [self.line(body, .1 + i * .018) for i in range(5)] + [self.line("Step 1. Denoise   Step 2. Dehaze   Step 3. Derain", .36)] + [self.line("Fig. 6. The restoration process", .5)] + [self.line(body, .56 + i * .018) for i in range(5)]
+        pics = [[x, y, x + .15, y + .12] for x in (.12, .32, .52, .72) for y in (.22, .375)]
+        got = gallery._find_page(1, lines, pics, [], "")
+        self.assertEqual([g["label"] for g in got], ["Figure 6"])
+        r = got[0]["rect"]
+        self.assertTrue(.18 < r[1] < .222 and r[3] > .5 and r[0] < .12 and r[2] > .87, r)
+
 
 if __name__ == "__main__":
     unittest.main()
