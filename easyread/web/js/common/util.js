@@ -606,6 +606,23 @@ window.PR = window.PR || {};
     PR.applyTheme((PR.ls.get("easyread-prefs", {}) || {}).theme);  // 一載入就對一次：最外層那一頁順便告訴桌面版現在是亮是暗（視窗材質要一致）
   }
 
+  /* 上一頁、下一頁：滑鼠側邊的兩顆鍵（3 是上一頁、4 是下一頁）、⌘[ ⌘]（不是 Mac 的電腦是 Alt+← →）。
+     瀏覽器對側鍵有自己的動作（退回上一個網址），按下、放開都要擋掉。正在打字、或這一頁自己用掉了那個快捷鍵就不搶 */
+  let sideAt = 0;
+  PR.sideButtons = function (go) {
+    const fire = (dir) => { const now = performance.now(); if (now - sideAt < 120) return; sideAt = now; go(dir); };
+    for (const k of ["mousedown", "mouseup", "auxclick"]) addEventListener(k, (e) => {  // 不擋 pointerdown：擋了後面的 mouseup 就不會來
+      if (e.button !== 3 && e.button !== 4) return;
+      e.preventDefault(); e.stopPropagation(); if (k === "mouseup") fire(e.button === 3 ? -1 : 1);
+    }, true);
+    addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.shiftKey || e.isComposing) return;
+      const mac = /Mac/.test(navigator.platform || ""), typing = e.target.closest && e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
+      const dir = mac ? (e.metaKey && !e.ctrlKey && !e.altKey ? { "[": -1, "]": 1 }[e.key] : 0) : e.altKey && !e.ctrlKey && !e.metaKey ? { ArrowLeft: -1, ArrowRight: 1 }[e.key] : 0;
+      if (dir && !typing) { e.preventDefault(); fire(dir); }
+    });
+  };
+
   /* 简单事件总线 */
   const subs = {};
   PR.on = (ev, fn) => (subs[ev] = subs[ev] || []).push(fn);

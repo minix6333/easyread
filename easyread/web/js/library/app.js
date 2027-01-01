@@ -254,7 +254,8 @@
     PR.renderSide();
     // 「全部筆記」只列筆記；點了某個分類，那個分類裡的筆記排在論文前面（library/notes.js）
     const notesView = L.view === "notes" && !L.tag, el = PR.$("#list"), special = L.PAGES && !L.tag && L.PAGES[L.view];
-    const was = document.body.dataset.lib;
+    const was = document.body.dataset.lib, spot = L.view + "/" + (L.tag || "");
+    if (spot !== L.spot) { L.spot = spot; if (PR.framed) setTimeout(() => window.parent.postMessage({ easyread: true, type: "lib-view" }, location.origin), 0); }  // 換了畫面：外殼記一筆（上一頁）
     document.body.dataset.lib = L.tag ? "cat" : special || notesView ? L.view : "docs";
     if (was !== document.body.dataset.lib && L.setInsp && wideLib.matches) { const want = !special && PR.ls.get(INSP_KEY, false) === true; if (L.inspOpen() !== want) L.setInsp(want, { keep: true, instant: true }); }  // 今天、統計這幾面不留右邊那一欄，離開時照原來的
     if (special && !L.q.trim()) {  // 今天、要做的、統計（library/home.js、pages.js）：自己畫

@@ -2,7 +2,7 @@
    左下角出现“返回刚才读的地方”；浏览器的后退（Alt+←、鼠标侧键、手机返回手势）也能回去。跳了几次就能回几次。 */
 (function (PR) {
   "use strict";
-  const stack = [];
+  const stack = [], ahead = [];  // ahead：退回來之後，還可以再往前的
   let btn = null;
   let hit = null;  // 刚才点的是哪一段（点了这段里的 [n]、“公式 (4)”），回来时高亮的就是它
   document.addEventListener("pointerdown", (e) => {
@@ -18,7 +18,7 @@
     hit = null;
     const id = from ? from.id.slice(2) : PR.readingBlock();
     const el = document.getElementById("b-" + id) || document.getElementById("b-head");
-    stack.push({ id, off: el ? el.getBoundingClientRect().top : 0, y: scrollY, exact: !!from });
+    stack.push({ id, off: el ? el.getBoundingClientRect().top : 0, y: scrollY, exact: !!from }); ahead.length = 0;
     if (stack.length > 30) stack.shift();
     try { history.pushState({ easyreadBack: stack.length }, "", location.href); } catch (e) { /* file:// 下可能不让改历史 */ }
     show();
@@ -28,7 +28,7 @@
   PR.rememberPdfSpot = function () {
     const spot = PR.pdfSpotNow && PR.pdfSpotNow();
     if (!spot) return;
-    stack.push({ pdf: spot });
+    stack.push({ pdf: spot }); ahead.length = 0;
     if (stack.length > 30) stack.shift();
     try { history.pushState({ easyreadBack: stack.length }, "", location.href); } catch (e) { /* file:// 下可能不让改历史 */ }
     show();
@@ -49,11 +49,13 @@
     btn.innerHTML = PR.icon("back", "sm") + "<span>" + PR.esc(label()) + "</span>" + (stack.length > 1 ? "<em>" + stack.length + "</em>" : "");
     btn.hidden = false;
   }
+  const spotNow = () => { const pdf = PR.pdfMain && PR.pdfMain() && PR.pdfSpotNow && PR.pdfSpotNow(); if (pdf) return { pdf }; const id = PR.readingBlock && PR.readingBlock(), el = document.getElementById("b-" + id); return { id, off: el ? el.getBoundingClientRect().top : 0, y: scrollY }; };
   function goBack() {
     const s = stack.pop();
     if (!s) return;
+    ahead.push(spotNow());
     if (s.pdf) {
-      if (PR.pdfRestoreSpot) PR.pdfRestoreSpot(s.pdf, true);
+      const now = PR.pdfSpotNow && PR.pdfSpotNow(); if (PR.pdfRestoreSpot) PR.pdfRestoreSpot(s.pdf, !!now && Math.abs(now.i - s.pdf.i) < 2);  // 隔很多頁就直接到位，不要一路捲過去
       if (stack.length) show(); else btn.hidden = true;
       return;
     }
@@ -66,6 +68,9 @@
     if (stack.length) show(); else btn.hidden = true;
   }
   window.addEventListener("popstate", () => { if (stack.length) goBack(); });
+  /* 上一頁、下一頁（滑鼠側鍵，由外殼來問）：這一格有地方可以退就退，回 true；沒有就交給外殼回前一個分頁 */
+  PR.stepBack = () => { if (!stack.length) return false; goBack(); return true; };
+  PR.stepForth = () => { const s = ahead.pop(); if (!s) return false; const keep = ahead.slice(); stack.push(spotNow()); stack.push(s); goBack(); ahead.length = 0; ahead.push(...keep); return true; };
 
   /* 自己滚回原处了，按钮就收起来 */
   const sc = PR.$(".pv-scroll");

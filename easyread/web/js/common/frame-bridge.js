@@ -104,6 +104,7 @@
     }, { passive: true });
   }
   document.addEventListener("mousedown", () => post({ type: "focus" }), true);
+  PR.sideButtons((dir) => post({ type: "travel", dir }));
   window.addEventListener("focus", () => post({ type: "focus" }));
   document.addEventListener("keydown", (e) => {
     if (!(e.metaKey || e.ctrlKey) || e.altKey) return;

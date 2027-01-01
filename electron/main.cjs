@@ -469,6 +469,10 @@ async function createWindow() {
       : params.selectionText.trim() ? [{ role: "copy" }] : [];
     if (items.length) Menu.buildFromTemplate(items).popup({ window: mainWindow });
   });
+  // 上一頁、下一頁：鍵盤和有些滑鼠的側鍵在 Windows 上是系統命令，不會變成頁面上的事件；Mac 是觸控板三指左右滑。頁面上的側鍵由頁面自己接（common/util.js 的 sideButtons）
+  const travel = (key) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("easyread:shell-key", { key }); };
+  mainWindow.on("app-command", (event, cmd) => { if (cmd === "browser-backward" || cmd === "browser-forward") { event.preventDefault(); travel(cmd === "browser-backward" ? "back" : "forward"); } });
+  mainWindow.on("swipe", (_event, dir) => { if (dir === "left" || dir === "right") travel(dir === "left" ? "back" : "forward"); });
   mainWindow.on("close", () => nativeDock.restoreNow());  // 貼著別的視窗時主視窗是窄的：先變回來，下一行才會記到原來的大小
   windowState.track(mainWindow);
   const openingWindow = mainWindow;
@@ -492,6 +496,7 @@ async function createWindow() {
     const first = pendingOpen ? new URL(pendingOpen, url).href : url;
     pendingOpen = undefined;
     await openingWindow.loadURL(first);
+    openingWindow.webContents.navigationHistory.clear();  // 啟動時的載入畫面不留在歷史裡：滑鼠的上一頁會退回那裡，停住出不來
     startup.mark(app, "library-loaded");
   } catch (error) {
     if (mainWindow !== openingWindow || quitting) return;
@@ -546,7 +551,7 @@ if (!app.requestSingleInstanceLock()) {
       recover: async () => {
         if (backend) return;  // 後端沒停（正在翻譯、拒絕關閉）：頁面別重新整理，彈窗留著顯示原因
         const url = await startBackend();
-        if (mainWindow) await mainWindow.loadURL(url);
+        if (mainWindow) { await mainWindow.loadURL(url); mainWindow.webContents.navigationHistory.clear(); }
       },
     });
     return createWindow();

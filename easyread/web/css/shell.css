@@ -9,7 +9,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
 html.desktop #tabs { padding-left: 84px; -webkit-app-region: drag; }
 /* 沉浸閱讀（reader/focusread.js）：分頁列收上去，那一格佔滿整個視窗 */
 html.zen #tabs { translate: 0 -100%; opacity: 0; pointer-events: none; }
-html.desktop #tabs .tab, html.desktop #tabs button { -webkit-app-region: no-drag; }
+/* 可以拖視窗的只有空白的地方。系統照元素的順序疊：排在後面的一塊沒寫 no-drag，會把前面分頁的點擊整個吃掉（目前分頁底下那片 .tab-knob 就是這樣，叉叉按不到） */
+html.desktop #tabs .tab, html.desktop #tabs button, html.desktop #tabs .tab-knob { -webkit-app-region: no-drag; }
 .tabs-strip { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabs-strip::-webkit-scrollbar { display: none; }
 .tab { position: relative; flex: 0 1 190px; min-width: 40px; max-width: 190px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 9px 0 8px; border-radius: 9px; container-type: inline-size; overflow: clip; overflow-clip-margin: 4px;

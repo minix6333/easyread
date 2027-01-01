@@ -405,7 +405,44 @@
     save();
     pullSoon();
   }
-  const layoutOnly = () => { renderPanes(); renderTabs(); };
+  const layoutOnly = () => { renderPanes(); renderTabs(); mark(); };
+
+  /* ---------- 上一頁、下一頁 ----------
+     滑鼠側邊的鍵、⌘[ ⌘]（Windows 是 Alt+← →）、觸控板三指左右滑。先問目前這一格自己有沒有可以退的（閱讀頁跳轉之前的位置），
+     沒有才回到前一個地方：前一個分頁，或文獻庫的前一個畫面；那個分頁已經關掉就重新打開。
+     不用瀏覽器自己的歷史：它只認得網址，會一路退到啟動時的載入畫面，停在那裡出不來 */
+  const trail = { list: [], at: -1, moving: false };
+  const libHere = () => { try { const L = frames[LIB].contentWindow.PR.lib; return L && L.view ? { view: L.view, tag: L.tag || "" } : null; } catch (e) { return null; } };
+  const here = () => { const t = st.tabs.find((x) => x.id === M.focused(st).tab); return !t ? null : t.id === LIB ? { id: LIB, lib: libHere() } : { id: t.id, url: t.url.split("#")[0], title: t.title }; };
+  const sameSpot = (a, b) => !!a && !!b && a.id === b.id && (a.id !== LIB || !a.lib || !b.lib || (a.lib.view === b.lib.view && a.lib.tag === b.lib.tag));
+  function mark() {
+    if (trail.moving) return;
+    const h = here(), cur = trail.list[trail.at]; if (!h) return;
+    if (sameSpot(cur, h)) { if (h.lib) cur.lib = h.lib; return; }
+    trail.list.splice(trail.at + 1); trail.list.push(h); if (trail.list.length > 80) trail.list.shift(); trail.at = trail.list.length - 1;
+  }
+  function reach(p) {  // 回到記著的那個地方；回不去（文件已經不在）就說 false
+    if (p.id === LIB) {
+      M.show(st, LIB); render(); focusFrame(LIB);
+      try { const L = frames[LIB].contentWindow.PR.lib; if (p.lib) { if (p.lib.tag) L.goCat(p.lib.tag); else if (L.view !== p.lib.view || L.tag) L.goView(p.lib.view); } } catch (e) { /* 還沒載好：先切過去就好 */ }
+      return true;
+    }
+    const t = st.tabs.find((x) => x.id === p.id) || st.tabs.find((x) => x.url.split("#")[0] === p.url);
+    if (t) { p.id = t.id; M.show(st, t.id); render(); focusFrame(t.id); return true; }
+    if (meta.size && !meta.has(paperOf(p.url)) && !closed.some((c) => c.url.split("#")[0] === p.url)) return false;
+    openUrl(p.url, p.title); p.id = M.focused(st).tab; return true;
+  }
+  function travel(dir) {
+    const f = frames[M.focused(st).tab];
+    try { const P = f.contentWindow.PR; if (dir < 0 && P.stepBack && P.stepBack()) return true; if (dir > 0 && P.stepForth && P.stepForth()) return true; } catch (e) { /* 還在載 */ }
+    mark();
+    for (let i = trail.at + dir; trail.list[i]; i += dir) {
+      if (sameSpot(trail.list[i], trail.list[trail.at])) continue;
+      trail.moving = true; let ok = false; try { ok = reach(trail.list[i]); } finally { trail.moving = false; }
+      if (ok) { trail.at = i; return true; }
+    }
+    return false;
+  }
   window.addEventListener("resize", layout);
   PR.shellLayout = layout;  // 右邊的外部工具欄開關、改寬度後叫（dock.js）
   PR.on("dock-changed", () => { renderTabs(); layout(); });
@@ -524,6 +561,8 @@
       const i = M.paneOf(st, from.id); if (i >= 0 && i !== st.focus) { st.focus = i; renderTabs(); renderPanes(); save(); }
     }
     else if (d.type === "key") key(String(d.key), !!d.shift);
+    else if (d.type === "travel") travel(d.dir < 0 ? -1 : 1);
+    else if (d.type === "lib-view") mark();  // 文獻庫換了畫面：記一筆，上一頁才回得去
     else if (d.type === "painted" && from) { PR.emit("tab-painted", from.id); revealed(from.id); }  // 新開的分頁畫好了：淡入換上來
     else if (d.type === "drag-file") { if (PR.fileDragHint) PR.fileDragHint(); }  // 有人拖著 PDF 經過某一格：整面變成匯入的入口（shell-fx.js）
     else if (d.type === "drag-link") { if (PR.dockDragHint) PR.dockDragHint(); }  // 有人拖著連結經過某一格：右緣亮出可以放下的地方
@@ -553,6 +592,7 @@
      ⌘W 關目前這個分頁（文獻庫關不掉；只剩文獻庫時桌面版照舊是關視窗）、⌘⇧T 把剛關掉的開回來、⌘K／⌘T 快速開啟（palette.js） */
   function key(k, shift, m) {
     const low = String(k).toLowerCase();
+    if (low === "back" || low === "forward") return void travel(low === "back" ? -1 : 1);  // 滑鼠側鍵、觸控板手勢（electron/main.cjs 送來的）
     if (low === "sheets") { if (PR.sheets1) PR.sheets1.open(m && m.id ? { id: m.id } : {}); return; }  // 浮著的那張按了「回桌面」（electron/sheet-float.cjs）
     if (low === "w" && !shift) {
       const cur = M.focused(st).tab;
@@ -577,6 +617,7 @@
     const mine = (cmd && (low === "w" || low === "t" || ((low === "k" || low === "j") && !e.shiftKey))) || (low === "tab" && e.ctrlKey && !e.metaKey) || (cmd && e.shiftKey && low === "a");
     if (/^[1-9]$/.test(e.key) || e.key === "\\" || (e.shiftKey && "[]{}".includes(e.key)) || mine) { e.preventDefault(); key(e.key, e.shiftKey); }
   });
+  PR.sideButtons((dir) => travel(dir));  // 游標在分頁列、外部 AI 那一邊的時候
   // 桌面版（macOS）：⌘W、⌘⇧T 是選單上的項目（不然 ⌘W 是系統的「關視窗」，整個視窗就沒了），按了由主程式送過來
   try { if (window.easyreadDesktop && window.easyreadDesktop.onShellKey) window.easyreadDesktop.onShellKey((m) => key(String((m && m.key) || ""), !!(m && m.shift), m)); } catch (e) { /* 不是桌面版 */ }
   /* 按下去就切換（不等放開，和瀏覽器一樣——等放開才換，每一次都慢個一百毫秒）。downOn：這一下已經由 pointerdown 處理過了 */
@@ -762,7 +803,7 @@
     lib: libWin,
     /* 主頁那一疊紙：每一張在哪裡（外殼的座標）；沒在看主頁就沒有（library/stack.js） */
     homeRects: () => { try { const w = libWin(), f = frames[LIB]; if (!w || !f || !st.panes.some((p) => p.tab === LIB) || !w.PR || !w.PR.stack) return null; const r = w.PR.stack.rects(), o = f.getBoundingClientRect(); return r && r.map((q) => Object.assign({}, q, { x: q.x + o.left, y: q.y + o.top })); } catch (e) { return null; } },
-    split: () => key("\\"),
+    split: () => key("\\"), travel, trail: () => ({ at: trail.at, list: trail.list.map((p) => Object.assign({}, p)) }),
     reopen, closed: () => closed.length,
     refocus: () => focusFrame(M.focused(st).tab),
     close: (id) => closeTab(id),
