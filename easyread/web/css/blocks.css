@@ -26,8 +26,10 @@
 /* 左邊的槽：「＋」（下面加一塊）和把手（拖著搬、點一下開選單）。滑過去才出現 */
 .bk-gut { position: absolute; left: 0; top: var(--pt); height: calc(1.7em); display: flex; align-items: center; gap: 0; opacity: 0; transition: opacity var(--dur-fast); }
 .bk-b.hl-1 > .bk-gut { top: calc(var(--pt) + 6px); } .bk-b.hl-2 > .bk-gut { top: calc(var(--pt) + 3px); } .bk-b.hl-3 > .bk-gut { top: calc(var(--pt) + 1px); }
-.bk-b:hover > .bk-gut, .bk-b.sel > .bk-gut, .bk-gut:focus-within { opacity: 1; }
+.bk-b[data-hov] > .bk-gut, .bk-b.sel > .bk-gut, .bk-gut:focus-within { opacity: 1; }
 .bk.bk-sweeping .bk-b:not(.sel) > .bk-gut { opacity: 0; }
+/* 每一段都有這兩顆，圖示拆開來一段就有二十個零件；長的筆記光這些就占一半，點進一段全部跟著重算。平常不放（display: none 裡面的不算樣式），滑到那一段、選起來才有 */
+@media (hover: hover) { .bk-gut > .bk-add, .bk-gut > .bk-handle { display: none; } .bk-b[data-hov] > .bk-gut > .bk-add, .bk-b[data-hov] > .bk-gut > .bk-handle, .bk-b.sel > .bk-gut > .bk-add, .bk-b.sel > .bk-gut > .bk-handle { display: grid; } }  /* data-hov：滑鼠在這一段（blocks.js 記的）。用 :hover 的話，滑鼠一進筆記，每一段的這幾顆都要重算 */
 .bk-add, .bk-handle { width: 20px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); transition: background var(--dur-fast), color var(--dur-fast), transform .1s ease-out; }
 .bk-add svg, .bk-handle svg { width: 15px; height: 15px; }
 .bk-add:hover, .bk-handle:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }

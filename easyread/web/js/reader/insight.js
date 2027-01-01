@@ -128,7 +128,7 @@
   function pagesHtml() {
     const g = data.guide || {}, list = g.pages || [], total = pages().length;
     if (!list.length && !jobs.guide) return empty("sparkle", PR.t("逐頁導讀"), PR.t("逐頁整理重點、前後關聯與檢核問題。"), "guide", PR.t("開始導讀"));
-    const part = (g.parts || []).map((p, i) => '<button class="gd-part" data-gp="' + p.a + '" style="flex:' + (p.b - p.a + 1) + '" title="' + PR.esc(p.t + "（" + p.a + "–" + p.b + "）\n" + p.s) + '"><i></i></button>').join("");  // i18n-ok 標點
+    const part = (g.parts || []).map((p, i) => '<button class="gd-part" data-gp="' + p.a + '" style="flex:' + (p.b - p.a + 1) + '" title="' + PR.esc(p.t + "（" + p.a + "–" + p.b + "）\n" + p.s) + '"><i class="hv"></i></button>').join("");  // i18n-ok 標點
     const top = g.one ? '<div class="gd-one"><p>' + PR.md(g.one, { cite: false, xref: false }) + "</p>" + ((g.pre || []).length ? '<div class="gd-pre" title="' + PR.esc(PR.t("先備知識")) + '">' + g.pre.map((x) => '<button data-gd="pre" data-q="' + PR.esc(x) + '">' + PR.esc(x) + "</button>").join("") + "</div>" : "") +
       (part ? '<div class="gd-parts">' + part + '</div><div class="gd-pname"></div>' : "") + "</div>" : "";
     const by = new Map(list.map((x) => [x.p, x])), starts = new Map((g.parts || []).map((p) => [p.a, p]));

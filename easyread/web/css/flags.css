@@ -107,7 +107,7 @@ body.dragging-note, body.dragging-note * { cursor: grabbing !important; user-sel
 .pt .katex { font-size: 1.05em; }
 .pt > i { position: absolute; right: -4px; top: 0; bottom: 0; width: 9px; cursor: ew-resize; }
 .pt:not(.editing):hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--uc, var(--ul-blue)) 42%, transparent); background: color-mix(in srgb, var(--pg-paper) 60%, transparent); }
-.pt:not(.editing):hover > i::after { content: ""; position: absolute; left: 3px; top: calc(50% - 7px); width: 3px; height: 14px; border-radius: 2px; background: var(--uc, var(--ul-blue)); }
+.pt:not(.editing):hover > i.hv::after { content: ""; position: absolute; left: 3px; top: calc(50% - 7px); width: 3px; height: 14px; border-radius: 2px; background: var(--uc, var(--ul-blue)); }
 .pt.moving, .pt.sizing { box-shadow: 0 0 0 1px var(--uc, var(--ul-blue)); }
 .pt.editing { z-index: 4; min-width: calc(var(--pw, 920px) * .12); background: color-mix(in srgb, var(--pg-paper) 88%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--uc, var(--ul-blue)) 68%, transparent), 0 10px 30px -14px rgba(0, 0, 0, .4); cursor: text; }
 .pt-in { outline: 0; min-width: 1em; min-height: 1.42em; white-space: pre-wrap; }

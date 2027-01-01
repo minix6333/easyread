@@ -35,7 +35,7 @@
   /* ---------- 畫版面 ---------- */
   function head(page) {
     const i = N.pages.indexOf(page);
-    return '<header class="pg-h"><b>' + (i + 1) + '</b><input class="pg-name" spellcheck="false" value="' + PR.esc(page.title || "") + '" placeholder="' + PR.esc(PR.pageName({ title: "", md: page.md }, i)) + '">' + (N.mode === "two" ? '<button type="button" data-pg="pick" title="' + t("更換頁面") + '">' + ic("chevron") + "</button>" : "") + '<button type="button" data-pg="more" title="' + t("更多") + '">' + ic("more") + "</button></header>";
+    return '<header class="pg-h"><b>' + (i + 1) + '</b><input class="pg-name" spellcheck="false" value="' + PR.esc(page.title || "") + '" placeholder="' + PR.esc(PR.pageName({ title: "", md: page.md }, i)) + '">' + (N.mode === "two" ? '<button type="button" class="hv" data-pg="pick" title="' + t("更換頁面") + '">' + ic("chevron") + "</button>" : "") + '<button type="button" class="hv" data-pg="more" title="' + t("更多") + '">' + ic("more") + "</button></header>";
   }
   function mountPane(page, lazy) {
     const el = PR.el("section", { class: "pg-pane" }, (N.mode === "one" ? "" : head(page)) + '<div class="pg-ed"></div>'), p = { el, page, ed: null };

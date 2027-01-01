@@ -322,6 +322,10 @@
     const list = root.firstElementChild;
     /* 是不是這一層的（欄位裡面還有小編輯器，它們的事件會冒上來） */
     const mine = (x) => { const n = x && x.nodeType === 3 ? x.parentElement : x; return !!(n && n.closest) && n.closest(".bk") === root; };
+    /* 滑鼠在哪一段（分欄裡的段落連同外面那一段都算）：左邊的兩顆按鈕、收合、表格工具照這個出現。用屬性不用類別：重畫時類別會整個換掉 */
+    let over = [];
+    const hov = (t) => { const now = []; for (let b = t && t.closest && t.closest(".bk-b"); b && root.contains(b); b = b.parentElement && b.parentElement.closest(".bk-b")) now.push(b); for (const b of over) if (!now.includes(b)) b.removeAttribute("data-hov"); for (const b of now) if (!b.hasAttribute("data-hov")) b.setAttribute("data-hov", ""); over = now; };
+    if (!RO) { root.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") hov(e.target); }); root.addEventListener("pointerleave", () => hov(null)); }
     const onRoot = RO ? () => {} : (ev, fn, o) => root.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); }, o);
     const onDoc = RO ? () => {} : (ev, fn) => document.addEventListener(ev, fn);
     const onList = RO ? () => {} : (ev, fn) => list.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); });

@@ -11,10 +11,10 @@
     if (p.corner && p.corner !== "squircle") s.corner = p.corner;
     if (p.tex && p.tex !== "none") s.tex = p.tex;
     if (p.tune && (p.tune.h || (p.tune.s != null && p.tune.s !== 100))) { s.tune = "1"; d.style.setProperty("--acc-h", p.tune.h || 0); d.style.setProperty("--acc-s", Math.max(.35, Math.min(1.3, (p.tune.s == null ? 100 : p.tune.s) / 100))); }
-    if (p.clear != null) d.style.setProperty("--clear", p.clear);
+    d.style.setProperty("--clear", p.clear != null ? p.clear : 75);  // 這三個一定要先寫好：等頁面畫出來 util.js、glass.js 再寫的話，整頁的樣式要全部重算一次
     if (p.paper && p.paper !== "white") s.paper = p.paper;
-    if (p.tint) d.style.setProperty("--tint", p.tint);
-    if (p.hl) d.style.setProperty("--hl-k", p.hl / 100);
+    d.style.setProperty("--tint", p.tint || 0);
+    d.style.setProperty("--hl-k", (p.hl || 100) / 100);
     if (p.uifont && p.uifont !== "tech") s.type = p.uifont;
     if (skin && !/^flux-/.test(skin)) skin = "flux-metal";  // 拿掉的舊主題
     if (skin) s.skin = skin;

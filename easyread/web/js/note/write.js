@@ -36,7 +36,7 @@
   function paintSpine() {
     if (!N.ed) return;
     const hs = N.ed.outline(), k = hs.map((h) => h.id + h.level + h.text).join("|");
-    if (k !== key) { key = k; spine.innerHTML = hs.length < 3 ? "" : hs.map((h) => '<button type="button" class="l' + h.level + '" data-id="' + h.id + '"><i></i><span>' + esc(h.text || "–") + "</span></button>").join(""); spine.hidden = hs.length < 3; }
+    if (k !== key) { key = k; spine.innerHTML = hs.length < 3 ? "" : hs.map((h) => '<button type="button" class="hv l' + h.level + '" data-id="' + h.id + '"><i></i><span class="hv">' + esc(h.text || "–") + "</span></button>").join(""); spine.hidden = hs.length < 3; }
     let cur = null; for (const b of spine.children) { const el = N.ed.elOf(b.dataset.id); if (el && el.getBoundingClientRect().top <= innerHeight * 0.36) cur = b; }
     Array.from(spine.children).forEach((b) => b.classList.toggle("on", b === (cur || spine.firstChild)));
   }

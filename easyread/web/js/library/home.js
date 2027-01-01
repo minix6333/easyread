@@ -23,7 +23,7 @@
   const WK = PR.lang === "en" ? "MTWTFSS" : "一二三四五六日";  // i18n-ok 星期的第一個字
   const HUES = ["blue", "purple", "teal", "orange", "pink", "green", "red", "yellow"];
   L.hueOf = function (i) { for (const c of i.tags || []) { const s = (L.catStyle[c] || {}).color; if (s) return s; } let h = 0; for (const ch of i.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
-  L.coverHtml = (i, cls) => '<div' + (L.memos && L.memos[i.id] ? ' style="--mv:' + PR.memoVivid(PR.memoLeft(L.memos[i.id].S, L.memos[i.id].last)).toFixed(2) + '"' : "") + ' class="cv ' + (L.memos && L.memos[i.id] ? "memo " : "") + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
+  L.coverHtml = (i, cls) => '<div' + (L.memos && L.memos[i.id] ? ' style="--mv:' + PR.memoVivid(PR.memoLeft(L.memos[i.id].S, L.memos[i.id].last)).toFixed(2) + '"' : "") + ' class="cv ' + (L.memos && L.memos[i.id] ? "memo " : "") + (cls || "") + (i.kind === "slides" ? " land" : "") + (i.cover_custom ? " own" : "") + '" data-c="' + L.hueOf(i) + '">' + (i.cover_custom && i.cover ? '<div class="cv-img" style="background-image:url(' + i.cover + ')"></div>' : i.thumb ? '<div class="cv-sh"><i class="hv"></i><img alt="" loading="lazy" decoding="async" draggable="false" src="' + i.thumb.replace(/page-001\.webp.*/, "page-001.webp?w=" + (cls === "big" ? 1000 : 500) + "&v=2") + '"></div>' : '<div class="cv-no">' + PR.icon("pdf") + "</div>") + "</div>";
   const page = (i) => Math.max(1, Math.round((i.progress || 0) * (i.pages || 1)));
   function wCont() {
     const list = L.items.filter((i) => i.last_opened && i.status !== "done" && (i.progress || 0) < 0.985).sort((a, b) => String(b.last_opened).localeCompare(String(a.last_opened))).slice(0, 5);
@@ -55,7 +55,7 @@
   function wReview() {
     const exam = PR.openExam ? '<button type="button" class="hr-x" data-exam>' + PR.icon("todo", "sm") + t("測驗") + "</button>" : "";
     if (!cards || !cards.cards) return none("l-brain", t("沒有到期的複習卡")) + exam;
-    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期") : t("今日沒有到期卡片")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>" + exam;
+    return '<button type="button" class="hr" data-review><span class="hr-c">' + [2, 1, 0].map((k) => '<i class="hv" style="--k:' + k + '"></i>').join("") + "<b>" + (cards.due || 0) + "</b></span><span>" + (cards.due ? t("張到期") : t("今日沒有到期卡片")) + "</span><small>" + t("一共 {n} 張", { n: cards.cards }) + "</small></button>" + exam;
   }
   function wNotes() {
     const list = L.notes.slice().sort((a, b) => (b.star ? 1 : 0) - (a.star ? 1 : 0) || String(b.updated).localeCompare(String(a.updated))).slice(0, 7);
@@ -92,7 +92,7 @@
   }
   function wWeek() {
     const now = new Date(), g = goal(), ds = Array.from({ length: 14 }, (_, k) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + k), v = (H && H.days[dkey(d)]) || { sec: 0, words: 0 }; return { d, m: v.sec / 60, w: v.words }; }), max = Math.max(g * 1.15, ...ds.map((x) => x.m)), sum = ds.reduce((a, x) => a + x.m, 0);
-    return '<div class="hw"><b>' + mins(sum * 60).split(" ")[0] + "<small>" + mins(sum * 60).split(" ")[1] + '</small></b><div class="hw-b"><u style="bottom:calc(20px + (100% - 20px) * ' + (g / max).toFixed(4) + ')"></u>' + ds.map((x, k) => '<span class="' + (k === 13 ? "now" : "") + '" data-tip="' + (x.d.getMonth() + 1) + "/" + x.d.getDate() + " · " + Math.round(x.m) + " " + t("分鐘") + '"><i style="height:' + (x.m ? Math.max(3, x.m / max * 100) : 0).toFixed(1) + '%"></i><em>' + (k % 2 ? "" : x.d.getDate()) + "</em></span>").join("") + "</div></div>";
+    return '<div class="hw"><b>' + mins(sum * 60).split(" ")[0] + "<small>" + mins(sum * 60).split(" ")[1] + '</small></b><div class="hw-b"><u style="bottom:calc(20px + (100% - 20px) * ' + (g / max).toFixed(4) + ')"></u>' + ds.map((x, k) => '<span class="' + (k === 13 ? "now" : "") + '" data-tip="' + (x.d.getMonth() + 1) + "/" + x.d.getDate() + " · " + Math.round(x.m) + " " + t("分鐘") + '"><i class="hv" style="height:' + (x.m ? Math.max(3, x.m / max * 100) : 0).toFixed(1) + '%"></i><em>' + (k % 2 ? "" : x.d.getDate()) + "</em></span>").join("") + "</div></div>";
   }
   function wCats() {
     const cats = L.cats().filter((c) => !L.side.hidden.includes("c:" + c));

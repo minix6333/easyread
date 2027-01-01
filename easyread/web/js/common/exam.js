@@ -54,7 +54,7 @@
     try {
       const all = (await PR.api("/api/exams")).items || [], mine = S.docs.length ? all.filter((x) => (x.docs || []).some((d) => S.docs.includes(d))) : all;
       if (!el || !mine.length || S.d) return;
-      el.querySelector(".xm-old").innerHTML = mine.slice(0, 24).map((x, i) => '<div class="xo" data-xe="' + x.id + '" role="button" tabindex="0" style="--r:' + ((i * 53) % 7 - 3) + 'deg"><i>' + (x.graded ? score(x.score) : '<em>' + t("已作答 {a}/{b}", { a: x.done, b: x.n }) + "</em>") + "</i><b>" + esc(x.title) + "</b><small>" + t("{n} 題", { n: x.n }) + "　" + esc(PR.relTime(x.created)) + '</small><button type="button" data-xd="' + x.id + '" title="' + t("删除") + '">' + PR.icon("trash", "sm") + "</button></div>").join("");
+      el.querySelector(".xm-old").innerHTML = mine.slice(0, 24).map((x, i) => '<div class="xo" data-xe="' + x.id + '" role="button" tabindex="0" style="--r:' + ((i * 53) % 7 - 3) + 'deg"><i>' + (x.graded ? score(x.score) : '<em>' + t("已作答 {a}/{b}", { a: x.done, b: x.n }) + "</em>") + "</i><b>" + esc(x.title) + "</b><small>" + t("{n} 題", { n: x.n }) + "　" + esc(PR.relTime(x.created)) + '</small><button type="button" class="hv" data-xd="' + x.id + '" title="' + t("删除") + '">' + PR.icon("trash", "sm") + "</button></div>").join("");
     } catch (e) { /* 沒有以前的：不顯示 */ }
   }
   const score = (n) => '<span class="xs">' + String(n).split("").map((c, i) => ink(c, "red", "0 0 40 60", i * 0.22)).join("") + '<svg class="xi red xu" viewBox="0 0 124 14"><path pathLength="1" style="--d:' + String(n).length * 0.22 + 's" d="M2 4c40-3 80-3 120 0"/><path pathLength="1" style="--d:' + (String(n).length * 0.22 + 0.16) + 's" d="M8 11c35-3 70-3 108-.5"/></svg></span>';

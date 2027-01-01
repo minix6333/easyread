@@ -37,13 +37,15 @@
   PR.forgetSideWidth = () => { sideWidth = 0; };
   /* PDF 的寬度：使用者拖的那個值，但譯文至少要留 MIN_ART；右邊還開著筆記／問 AI 時再讓一點。
      三欄怎麼都擠不下（視窗太窄）就先把譯文收起來，側面板關了再回來。回傳 [寬度, 譯文擠不擠得下] */
+  /* 寬度只設在用到它的這幾個元素上：設在 <html> 上，頁面上幾千個文字框的樣式都要跟著重算（css/pdfview.css 的 @property） */
+  const setW = (k, v) => { for (const q of ["#pageview", "#stage", "#progress", ".split-grip"]) { const e = PR.$(q); if (e && e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); } };
   function clampW() {
     const nav = PR.navWidth ? PR.navWidth() : 0;  // 左邊釘著的導覽欄（panels.js）：--pdf-w 是 PDF 那一格的右緣，左緣讓給它
     const want = w || innerWidth * 0.56;
     const max = innerWidth - MIN_ART - sideW();
     const fits = !artOpen || max >= nav + MIN_PDF;
     const v = Math.round(fits ? Math.max(nav + MIN_PDF, Math.min(max, want)) : Math.max(nav + MIN_PDF, Math.min(innerWidth - sideW(), want)));
-    root.style.setProperty("--pdf-w", v + "px");
+    setW("--pdf-w", v + "px");
     return [v, fits];
   }
 
@@ -272,13 +274,13 @@
     body.classList.add("resizing");
     // 拖的時候只動分割線本身（--pdf-w-live），放開才重排：每一格都重排幾頁的圖和文字框會一卡一卡
     let pending = 0, x = e.clientX;
-    const paint = () => { pending = 0; root.style.setProperty("--pdf-w-live", Math.round(x) + "px"); };
+    const paint = () => { pending = 0; grip.style.setProperty("--pdf-w-live", Math.round(x) + "px"); };
     const move = (ev) => { x = ev.clientX; if (!pending) pending = requestAnimationFrame(paint); };
     const up = () => {
       document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
       if (pending) cancelAnimationFrame(pending);
       body.classList.remove("resizing");
-      root.style.removeProperty("--pdf-w-live");
+      grip.style.removeProperty("--pdf-w-live");
       keepPlace(() => { w = x; w = clampW()[0]; });
       PR.ls.set(KEY_W, w);
       relayout();

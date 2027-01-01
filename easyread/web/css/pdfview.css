@@ -2,7 +2,13 @@
    PDF 上的文字層、畫線標記、每頁的筆記欄。文章優先時原頁仍是右側面板（reader-panels.css）。 */
 /* 縮放幾倍：只有頁框自己要知道，不往下傳——會往下傳的變數每改一次，頁裡幾百個元素都要重算樣式 */
 @property --pv-zoom { syntax: "<number>"; inherits: false; initial-value: 1; }
-:root { --pdf-w: 56vw; --pv-margin-w: 280px; }
+/* PDF 那一格的右緣、左邊導覽欄的寬度：只有下面這幾個元素用到，而且不往下傳（inherits: false）。
+   以前設在 <html>、<body> 上，開關一次側欄整頁幾千個文字框的樣式全部重算，第一格就停 30 ms（慢的電腦上百 ms） */
+@property --pdf-w { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --nav-now { syntax: "<length>"; inherits: false; initial-value: 0px; }
+:root { --pv-margin-w: 280px; }
+#pageview, #stage, #progress, .split-grip { --pdf-w: 56vw; }
+body.nav-open :is(#canvas, #progress, #bar, #pageview, .jump-back) { --nav-now: var(--nav-w); }
 
 /* ---------- 版面 ---------- */
 body.pdf-main #pageview { transform: none; right: auto; z-index: 30; transition: none; }

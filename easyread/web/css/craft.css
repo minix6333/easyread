@@ -378,7 +378,8 @@ body.in-open #infopanel { transform: none; }
 .panel-grip::after { background: transparent; }
 /* 「一整欄」模式（body.insp-col，inspector.js 判斷：視窗夠寬，或 PDF 優先——PDF 會讓出位置）：
    檢閱器從視窗頂到底，頂欄和畫布只到它的左緣（像 Craft）。其餘情況面板是蓋在內容上的一塊厚玻璃。 */
-body.side-open.insp-col { --insp-now: var(--side-w-live, var(--side-w)); }
+/* 只設在用到的這幾個上面：設在 body 會讓整頁的樣式重算 */
+body.side-open.insp-col :is(#bar, #canvas, #progress, .pv-ai, #settings) { --insp-now: var(--side-w-live, var(--side-w)); }
 body.insp-col #notespanel, body.insp-col #chatpanel, body.insp-col #infopanel, body.insp-col #guidepanel { width: var(--side-w-live, var(--side-w)); }
 body.insp-col #inspTabs { top: 0; height: var(--bar-h); padding: 0 12px 0 18px; }
 body.insp-col #inspTabs::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 6px; border-top: .5px solid var(--line); }
@@ -584,7 +585,7 @@ mark.hl.agent { background: transparent; }
 :root { --nav-w: 248px; }
 #drawer { display: flex; flex-direction: column; top: var(--pad); bottom: var(--pad); left: var(--pad); width: 300px; border-radius: var(--r-canvas); background: var(--lg-tint-2); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); border-right: 0; box-shadow: 0 0 0 .5px var(--line), var(--shadow-lg); transform: translateX(calc(-100% - 12px)); }
 #scrim { background: rgba(0, 0, 0, .12); }
-body.nav-open { --nav-now: var(--nav-w); }
+/* --nav-now 在 pdfview.css 設（只給用到的那幾個元素，不往下傳） */
 body.nav-col #drawer { top: 0; bottom: 0; left: 0; width: var(--nav-w); max-width: none; z-index: 32; border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
   transform: translateX(-18px); opacity: 0; visibility: hidden; transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .18s, visibility 0s .28s; }
 body.nav-open #drawer { transform: none; opacity: 1; visibility: visible; transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .22s; }

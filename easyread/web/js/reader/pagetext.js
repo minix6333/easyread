@@ -6,6 +6,8 @@
    存法：就是一則普通的筆記（面板、匯出、AI 都看得到），ui.form = "text"、at = [x, y]（頁內 0–1）、ui.w（寬，佔頁面幾分之幾）、ui.fs（字級第幾階）。 */
 (function (PR) {
   "use strict";
+  let pw = "";  // 一頁有多寬（setW）
+  const newLayer = () => { const l = PR.el("div", { class: "pv-texts" }); if (pw) l.style.setProperty("--pw", pw); return l; };
   const S = PR.state, scroller = PR.$(".pv-scroll");
   const SIZES = [0.78, 1, 1.32, 1.75, 2.4], COLORS = ["blue", "pink", "gray", "green", "orange", "purple"];
   const KEY = "easyread-page-text";  // 上次用的顏色和大小
@@ -27,12 +29,12 @@
       const list = by[i + 1] || [];
       let layer = node.querySelector(":scope > .pv-texts");
       if (!list.length && !(cur && cur.page === i + 1)) { if (layer) layer.remove(); return; }
-      if (!layer) { layer = PR.el("div", { class: "pv-texts" }); node.append(layer); }
+      if (!layer) { layer = newLayer(); node.append(layer); }
       const sig = list.map((n) => n.id + n.updated + n.color).join("|");
       if (layer.dataset.sig === sig) return;
       layer.dataset.sig = sig;
       PR.$$(":scope > .pt:not(.editing)", layer).forEach((e) => e.remove());
-      layer.insertAdjacentHTML("afterbegin", list.map((n) => '<div class="pt c-' + (n.color || "blue") + '" data-note="' + PR.esc(n.id) + '" style="' + style(n) + '">' + PR.mdBlocks(n.body || "") + "<i></i></div>").join(""));
+      layer.insertAdjacentHTML("afterbegin", list.map((n) => '<div class="pt c-' + (n.color || "blue") + '" data-note="' + PR.esc(n.id) + '" style="' + style(n) + '">' + PR.mdBlocks(n.body || "") + '<i class="hv"></i></div>').join(""));
     });
   }
   PR.renderPageText = render;
@@ -45,7 +47,7 @@
     cur = { id: note.id, page, draft: draft ? note : null };
     render();
     let layer = node.querySelector(":scope > .pv-texts");
-    if (!layer) { layer = PR.el("div", { class: "pv-texts" }); node.append(layer); }
+    if (!layer) { layer = newLayer(); node.append(layer); }
     const el = PR.el("div", { class: "pt editing c-" + (note.color || "blue"), "data-note": note.id });
     el.style.cssText = style(note);
     el.innerHTML = '<div class="pt-bar">' + COLORS.map((c) => '<button class="pt-c c-' + c + ((note.color || "blue") === c ? " on" : "") + '" data-pc="' + c + '"></button>').join("") + "<s></s>" +
@@ -195,7 +197,8 @@
   }, true);
   window.addEventListener("pagehide", () => finish());
 
-  const setW = (w) => { if (w) scroller.style.setProperty("--pw", Math.round(w) + "px"); };
+  /* 一頁有多寬（字的大小照它算）：只設在放字的那幾層。設在整個捲動區的話，頁面一變寬，幾千個選字用的文字框都要跟著重算樣式 */
+  const setW = (w) => { if (!w) return; pw = Math.round(w) + "px"; scroller.querySelectorAll(".pv-texts").forEach((e) => e.style.setProperty("--pw", pw)); };
   PR.on("pages-built", (list) => { if (list && list[0]) { setW(list[0].node.offsetWidth); ro.observe(list[0].node); } render(); });
   const ro = new ResizeObserver((es) => { for (const e of es) setW(e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].inlineSize : e.contentRect.width); });
   PR.on("flags", render);  // 標籤重畫時（筆記有任何增減）跟著

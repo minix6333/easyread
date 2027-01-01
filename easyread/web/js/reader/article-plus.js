@@ -192,7 +192,7 @@
   function spine() {
     const hs = (PR.headings || []).filter((h) => h.level <= 2 || !h.level);
     rail.hidden = hs.length < 3;
-    rail.innerHTML = hs.map((h) => '<button data-sp="' + PR.esc(h.id) + '" class="l' + (h.level || 1) + '"><i></i><span>' + (h.num ? "<b>" + PR.esc(h.num) + "</b>" : "") + PR.esc(PR.plain(PR.textFor(h.id) || h.zh || h.en || "")) + "</span></button>").join("");
+    rail.innerHTML = hs.map((h) => '<button data-sp="' + PR.esc(h.id) + '" class="hv l' + (h.level || 1) + '"><i></i><span class="hv">' + (h.num ? "<b>" + PR.esc(h.num) + "</b>" : "") + PR.esc(PR.plain(PR.textFor(h.id) || h.zh || h.en || "")) + "</span></button>").join("");
     tick();
   }
   function tick() {

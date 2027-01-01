@@ -53,7 +53,7 @@
   const slide = (key, l, min, max, v, cls) => '<label class="tu"><span>' + l + '</span><input type="range" class="look-range ' + (cls || "") + '" data-tune="' + key + '" min="' + min + '" max="' + max + '" value="' + v + '" style="--p:' + Math.round((v - min) / (max - min) * 100) + "%;--h:" + ((v + 360) % 360) + '"><b>' + (key === "h" ? v + "°" : v) + "</b></label>";
   const tiles = (attr, list, now, face) => '<div class="lk-g">' + list.map(([v, l]) => '<button type="button" data-lk="' + attr + '" data-v="' + v + '" class="' + (now === v ? "on" : "") + '">' + face(v) + "<em>" + l + "</em></button>").join("") + "</div>";
   /* 強調色：一排液珠 */
-  PR.accentPick = (k) => '<div class="acs">' + PR.ACCENTS.map(([v, name]) => '<button type="button" class="ac-s' + (k.accent === v ? " on" : "") + '" data-accent-pick="' + v + '" aria-pressed="' + (k.accent === v) + '"><i></i><em>' + esc(name) + "</em></button>").join("") + "</div>";
+  PR.accentPick = (k) => '<div class="acs">' + PR.ACCENTS.map(([v, name]) => '<button type="button" class="ac-s' + (k.accent === v ? " on" : "") + '" data-accent-pick="' + v + '" aria-pressed="' + (k.accent === v) + '"><i class="hv"></i><em>' + esc(name) + "</em></button>").join("") + "</div>";
   const sec = (id, title, body, extra) => '<section class="lk-s s-' + id + '"><h4>' + title + (extra || "") + "</h4>" + body + "</section>";
   PR.styleBody = function () {
     const k = PR.look(), p = PR.sharedPrefs(), mine = Array.isArray(p.looks) ? p.looks : [], u = k.tune, flux = /^flux-/.test(k.skin), dark = PR.isDark(p.theme), tuned = Object.keys(PR.TUNE0).some((x) => u[x] !== PR.TUNE0[x]);

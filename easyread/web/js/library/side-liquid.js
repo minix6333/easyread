@@ -142,9 +142,9 @@
     const o = fd.getBoundingClientRect(), ox = o.left + o.width / 2, oy = o.top + o.height / 2, n = show.length + ns.length + 1, gap = Math.min(66, (innerHeight - 120) / n), H = gap * (n - 1);
     const y0 = Math.max(64 + gap / 2, Math.min(innerHeight - 44 - H, oy - H * 0.55)), x0 = Math.max(o.right + 26, side.getBoundingClientRect().right + 14);
     const el = PR.el("div", { class: "fan", role: "menu" });
-    el.innerHTML = show.map((i) => '<a role="menuitem" href="/read/' + i.id + '" data-paper="' + i.id + '"><i class="pg" style="background-image:url(\'' + String(i.cover || i.thumb || "").replace(/["'()\\]/g, encodeURIComponent) + '\')"></i><span><b>' + PR.esc(PR.titles(i).short) + "</b>" + (i.progress > 0.02 ? "<em>" + Math.round(i.progress * 100) + "%</em>" : "") + "</span></a>").join("") +
-      ns.map((x) => '<a role="menuitem" href="/note/' + PR.esc(x.id) + '"><i class="pg nt">' + PR.icon("doc") + "</i><span><b>" + PR.esc(L.noteTitle ? L.noteTitle(x) : x.title || "") + "</b></span></a>").join("") +
-      '<button type="button" role="menuitem" class="all"><span><b>' + PR.t("全部 {n} 份", { n: all }) + "</b>" + PR.icon("next", "sm") + "</span></button>";
+    el.innerHTML = show.map((i) => '<a role="menuitem" href="/read/' + i.id + '" data-paper="' + i.id + '"><i class="pg" style="background-image:url(\'' + String(i.cover || i.thumb || "").replace(/["'()\\]/g, encodeURIComponent) + '\')"></i><span class="hv"><b>' + PR.esc(PR.titles(i).short) + "</b>" + (i.progress > 0.02 ? "<em>" + Math.round(i.progress * 100) + "%</em>" : "") + "</span></a>").join("") +
+      ns.map((x) => '<a role="menuitem" href="/note/' + PR.esc(x.id) + '"><i class="pg nt">' + PR.icon("doc") + '</i><span class="hv"><b>' + PR.esc(L.noteTitle ? L.noteTitle(x) : x.title || "") + "</b></span></a>").join("") +
+      '<button type="button" role="menuitem" class="all"><span class="hv"><b>' + PR.t("全部 {n} 份", { n: all }) + "</b>" + PR.icon("next", "sm") + "</span></button>";
     el.style.setProperty("--sx", side.getBoundingClientRect().right + "px");
     document.body.append(el);
     const items = Array.from(el.children), mid = (n - 1) / 2;

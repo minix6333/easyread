@@ -8,28 +8,28 @@
 
 /* ============ 二、圖示自己的小動作（滑過那顆鈕時動一次） ============ */
 svg.i { transform-box: fill-box; transform-origin: center; }
-:is(button, a, .mi, .srow, label):hover svg:is(.i-gear, .i-refresh, .i-rotate, .i-l-settings) { animation: ix-turn .62s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
-:is(button, a, .mi, .srow):hover svg:is(.i-restore, .i-history, .i-undo2) { animation: ix-back .6s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+:is(button, a, .mi, .srow, label):hover :is(svg.i-gear, svg.i-refresh, svg.i-rotate, svg.i-l-settings) { animation: ix-turn .62s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+:is(button, a, .mi, .srow):hover :is(svg.i-restore, svg.i-history, svg.i-undo2) { animation: ix-back .6s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
 :is(button, a, .mi, .srow):hover svg.i-redo2 { animation: ix-turn .6s var(--spring, ease-out); }
-:is(button, a, .mi, .srow):hover svg:is(.i-plus, .i-x) { animation: ix-q .42s var(--spring, cubic-bezier(.3, 1.5, .5, 1)); }
-:is(button, a, .mi, .srow):hover svg:is(.i-trash, .i-bell, .i-l-bell, .i-alert) { animation: ix-wig .5s ease-in-out; transform-origin: 50% 20%; }
-:is(button, a, .mi, .srow):hover svg:is(.i-edit, .i-pen, .i-draw, .i-notepen, .i-highlighter, .i-marker, .i-rename) { animation: ix-write .56s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-star, .i-mark, .i-markadd, .i-markon, .i-l-heart, .i-pin) { animation: ix-pop .5s cubic-bezier(.3, 1.9, .5, 1); }
-:is(button, a, .mi, .srow):hover svg:is(.i-download, .i-exportfile, .i-down, .i-bottom, .i-inbox) { animation: ix-dn .5s ease-in-out; }
-:is(button, a, .mi, .srow, .dropzone):hover svg:is(.i-upload, .i-up, .i-top, .i-arrowUp, .i-imgup) { animation: ix-up .5s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-next, .i-linkout, .i-send, .i-l-rocket) { animation: ix-rt .44s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-plus, svg.i-x) { animation: ix-q .42s var(--spring, cubic-bezier(.3, 1.5, .5, 1)); }
+:is(button, a, .mi, .srow):hover :is(svg.i-trash, svg.i-bell, svg.i-l-bell, svg.i-alert) { animation: ix-wig .5s ease-in-out; transform-origin: 50% 20%; }
+:is(button, a, .mi, .srow):hover :is(svg.i-edit, svg.i-pen, svg.i-draw, svg.i-notepen, svg.i-highlighter, svg.i-marker, svg.i-rename) { animation: ix-write .56s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-star, svg.i-mark, svg.i-markadd, svg.i-markon, svg.i-l-heart, svg.i-pin) { animation: ix-pop .5s cubic-bezier(.3, 1.9, .5, 1); }
+:is(button, a, .mi, .srow):hover :is(svg.i-download, svg.i-exportfile, svg.i-down, svg.i-bottom, svg.i-inbox) { animation: ix-dn .5s ease-in-out; }
+:is(button, a, .mi, .srow, .dropzone):hover :is(svg.i-upload, svg.i-up, svg.i-top, svg.i-arrowUp, svg.i-imgup) { animation: ix-up .5s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-next, svg.i-linkout, svg.i-send, svg.i-l-rocket) { animation: ix-rt .44s ease-in-out; }
 :is(button, a, .mi, .srow):hover svg.i-back { animation: ix-lt .44s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-sparkle, .i-wand, .i-sparkle1, .i-bulb) { animation: ix-tw .7s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-search, .i-websearch, .i-scope) { animation: ix-look .6s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-sun, .i-globe) { animation: ix-turn .9s var(--spring, ease-out); }
+:is(button, a, .mi, .srow):hover :is(svg.i-sparkle, svg.i-wand, svg.i-sparkle1, svg.i-bulb) { animation: ix-tw .7s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-search, svg.i-websearch, svg.i-scope) { animation: ix-look .6s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-sun, svg.i-globe) { animation: ix-turn .9s var(--spring, ease-out); }
 :is(button, a, .mi, .srow):hover svg.i-moon { animation: ix-rock .6s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-eye, .i-eyeoff) { animation: ix-blink .42s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-copy, .i-duplicate, .i-layers, .i-cards, .i-pages, .i-pages2) { animation: ix-lift .46s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-swap, .i-shuffle, .i-compare, .i-langs) { animation: ix-flip .62s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-play, .i-present, .i-expand, .i-zoomIn, .i-l-home, .i-l-brain) { animation: ix-puff .46s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-mic, .i-speak, .i-volume, .i-chart, .i-stats) { animation: ix-beat .56s ease-in-out; transform-origin: 50% 100%; }
-:is(button, a, .mi, .srow):hover svg:is(.i-more, .i-sliders, .i-filter, .i-sort, .i-sortv) { animation: ix-nudge .4s ease-in-out; }
-:is(button, a, .mi, .srow):hover svg:is(.i-fire, .i-l-flame) { animation: ix-fire .7s ease-in-out; transform-origin: 50% 100%; }
+:is(button, a, .mi, .srow):hover :is(svg.i-eye, svg.i-eyeoff) { animation: ix-blink .42s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-copy, svg.i-duplicate, svg.i-layers, svg.i-cards, svg.i-pages, svg.i-pages2) { animation: ix-lift .46s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-swap, svg.i-shuffle, svg.i-compare, svg.i-langs) { animation: ix-flip .62s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-play, svg.i-present, svg.i-expand, svg.i-zoomIn, svg.i-l-home, svg.i-l-brain) { animation: ix-puff .46s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-mic, svg.i-speak, svg.i-volume, svg.i-chart, svg.i-stats) { animation: ix-beat .56s ease-in-out; transform-origin: 50% 100%; }
+:is(button, a, .mi, .srow):hover :is(svg.i-more, svg.i-sliders, svg.i-filter, svg.i-sort, svg.i-sortv) { animation: ix-nudge .4s ease-in-out; }
+:is(button, a, .mi, .srow):hover :is(svg.i-fire, svg.i-l-flame) { animation: ix-fire .7s ease-in-out; transform-origin: 50% 100%; }
 @keyframes ix-turn { to { rotate: 180deg; } } @keyframes ix-back { to { rotate: -180deg; } } @keyframes ix-q { to { rotate: 90deg; } }
 @keyframes ix-wig { 20% { rotate: 14deg; } 45% { rotate: -11deg; } 70% { rotate: 7deg; } }
 @keyframes ix-write { 25% { rotate: -10deg; translate: -1px 1px; } 55% { rotate: 7deg; translate: 1.5px -.5px; } }
