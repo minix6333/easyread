@@ -60,6 +60,47 @@ def runs(md: str, marks: frozenset = frozenset()) -> list[tuple[str, frozenset]]
     return out
 
 
+_OPEN, _SHUT = r"(?:\[+\(?|\(+\[?|\{+)", r"(?:\]\)+|\)\]+|\]+|\)+|\}+)"
+_NODE = _OPEN + r'\s*(?:"([^"]+)"|(.+?))\s*' + _SHUT  # 流程圖的一個節點：字有引號的裡面可以有括號
+_DRAWN = re.compile(r"^```(flow|flowchart|mermaid|chart|viz|fig|pic)[ \t]*\n(.*?)\n?```[ \t]*$", re.M | re.S)
+
+
+def words_for_pictures(md: str) -> str:
+    """畫成圖的程式碼區塊（```flow、```chart…）在 Word 裡沒有人會畫：圖表換成表格，流程換成一條一條的「A → B」，原圖寫編號和頁碼。"""
+    def one(m):
+        kind, body = m[1], m[2]
+        rows = [r.strip() for r in body.split("\n") if r.strip()]
+        if kind == "chart":
+            head = re.sub(r"^(bar|line|dot|column)\b\s*[:：]?\s*", "", rows[0], flags=re.I) if rows else ""  # i18n-ok 標點
+            pairs = [(k.strip(), [v.strip().rstrip("*").strip() for v in re.split(r"[,，]", rest)]) for k, rest in (re.split(r"\s*[:：]\s*", r, maxsplit=1) for r in rows[1:] if re.search(r"[:：]", r))]  # i18n-ok 標點
+            x = next((v for k, v in pairs if k.lower() == "x"), [])
+            unit = next((", ".join(v) for k, v in pairs if k.lower() == "y"), "")
+            data = [(k, v) for k, v in pairs if k.lower() not in ("x", "y")]
+            n = max([len(v) for _k, v in data] + [1])
+            cells = [[""] + (x + [""] * n)[:n]] + [[k] + (v + [""] * n)[:n] for k, v in data]
+            return f"**{head}**{'（' + unit + '）' if unit else ''}\n\n" + "\n".join("| " + " | ".join(r) + " |" + ("\n" + "|---" * len(r) + "|" if i == 0 else "") for i, r in enumerate(cells))  # i18n-ok 標點
+        if kind == "fig":
+            at = re.search(r"^@\S+ (\d+) ", body, re.M)
+            look = next((re.sub(r"^看[:：]\s*", "", r) for r in rows if re.match(r"看[:：]", r)), "")  # i18n-ok 規則
+            return "**" + (rows[0] if rows else "") + "**" + (f" (p.{at[1]})" if at and not rows[0].startswith("p.") else "") + (" " + look if look else "")
+        if kind == "viz":
+            return re.sub(r"\s*\n\s*", "\n\n", re.sub(r"<[^>]+>", "\n", body)).strip()
+        if kind == "pic":
+            return ""
+        names, out = {}, []
+        for k, q, t in re.findall(r"([\w\u3400-\u9fff]+)\s*" + _NODE, body):  # i18n-ok 規則
+            names[k] = re.sub(r"<br\s*/?>", " ", q or t)
+        bare = re.sub(_NODE, "", body)
+        for line in bare.split("\n"):
+            parts = re.split(r"\s*(<?(?:-\.+-|--+|==+)[>xo]?(?:\s*\|[^|]*\|)?)\s*", re.sub(r":::[\w-]+", "", line.strip()))
+            for i in range(1, len(parts) - 1, 2):
+                a, b, note = parts[i - 1].strip(), parts[i + 1].strip(), re.search(r"\|\"?([^|\"]*)\"?\|", parts[i])
+                if a and b:
+                    out.append(f"- {names.get(a, a)} → {names.get(b, b)}" + (f"（{note[1]}）" if note and note[1] else ""))  # i18n-ok 標點
+        return "\n".join(out)
+    return _DRAWN.sub(one, str(md or "").replace("\r\n", "\n"))
+
+
 def blocks(md: str) -> list[dict]:
     """Markdown → 一塊一塊（和 blocks.js 的 parse 同一套規矩，欄位攤平）。"""
     lines = str(md or "").replace("\r\n", "\n").split("\n")
@@ -373,7 +414,7 @@ def docx(root: Path | None, title: str, body: str, pngs: dict | None = None) -> 
     d = _Doc(root, pngs or {})
     if (title or "").strip():
         d.add(f'<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr>{d.run(title.strip(), frozenset())}</w:p>')
-    d.build(body)
+    d.build(words_for_pictures(body))
     doc = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {_NS}><w:body>{"".join(d.out)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>')
     base = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
     quote, away = {'"': "&quot;"}, ' TargetMode="External"'

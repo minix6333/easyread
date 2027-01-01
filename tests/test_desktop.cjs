@@ -21,7 +21,7 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
   app.userAgentFallback = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) easyread-desktop/1.3.1 Chrome/152.0.0.0 Electron/44.5.1 Safari/537.36";
   const ipcMain = { handle(name, fn) { handlers.set(name, fn); } };
   class Window extends EventEmitter {
-    constructor() { super(); this.webContents = new EventEmitter(); this.webContents.setWindowOpenHandler = (fn) => { this.webContents.openHandler = fn; }; this.webContents.mainFrame = { url: "http://127.0.0.1:9876/" }; windows.push(this); }
+    constructor() { super(); this.webContents = new EventEmitter(); this.webContents.navigationHistory = { clear: () => { this.forgot = (this.forgot || 0) + 1; } }; this.webContents.setWindowOpenHandler = (fn) => { this.webContents.openHandler = fn; }; this.webContents.mainFrame = { url: "http://127.0.0.1:9876/" }; windows.push(this); }
     static getAllWindows() { return windows.filter(w => !w.closed); }
     async loadURL(url) { this.url = url; }
     show() { this.shown = true; }
@@ -228,6 +228,7 @@ test("the startup window is visible while the backend is still starting", async 
   d.launches[0].child.stdout.emit("data", "EasyRead 已启动：http://127.0.0.1:9876\n");
   await d.settled();
   assert.equal(d.windows[0].url, "http://127.0.0.1:9876");
+  assert.equal(d.windows[0].forgot, 1);  // 載入畫面不留在上一頁的歷史裡：滑鼠的上一頁按下去會退回那裡、停住出不來
   assert.ok(d.stages.includes("library-loaded"));
   d.app.quit(); await d.settled();
 });

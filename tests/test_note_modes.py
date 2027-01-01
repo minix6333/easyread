@@ -75,8 +75,11 @@ class NoteModesTest(unittest.TestCase):
         write_json_atomic(self.ws.paper_path, paper)
         with patch.object(notehelp.webimg, "enabled", lambda: True):
             write = notehelp.edit_prompt(self.ws, {"mode": "write", "note": "# 我的筆記", "ask": "畫一張這個方法的架構圖"}, "openai")
-            edit = notehelp.edit_prompt(self.ws, {"mode": "edit", "note": "# 我的筆記\n\n一段", "selection": "一段", "ask": "改清楚"}, "openai")
+            edit = notehelp.edit_prompt(self.ws, {"mode": "edit", "note": "# 我的筆記\n\n一段", "selection": "一段\n```flow\nA --> B\n```", "ask": "改清楚"}, "openai")
+            words = notehelp.edit_prompt(self.ws, {"mode": "edit", "note": "# 我的筆記\n\n一段", "selection": "一段", "ask": "改清楚"}, "openai")
             alone = notehelp.note_prompt({"title": "隨手記", "body": ""}, {"mode": "write", "ask": "畫流程圖"})
+        self.assertIn("沒有要你畫圖", words)  # 沒要求、選的那一段也沒有圖：不附畫圖的寫法，也說清楚不要自己加
+        self.assertNotIn("```flow", words)
         for text in (write, edit):
             self.assertIn("只有他要你畫圖、或他選的那一段本來就有圖時才畫", text)  # 筆記是讀者自己的：沒要求不要自己加圖
             self.assertIn("不要 ASCII 圖", text)

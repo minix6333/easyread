@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, webext, webimg, webtools, wsock, xray, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, webext, webimg, webtools, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -403,7 +403,7 @@ class Handler(BaseHTTPRequestHandler):
 
         def keep_partial():  # 寫到一半被停下來：已經寫出來的留著，後面記一筆（已停止）
             if pieces and not user.get("alt"):
-                text = webtools.clean(chat.split_next("".join(pieces))[0])
+                text = visuals.resolve(ws, webtools.clean(chat.split_next("".join(pieces))[0]))
                 text = libask.link(text, codes) if codes else text
                 chat_store.append(ws, tid, {**user, "note": None}, text + "\n\n" + tr("（已停止）"), m["id"], model, meter.snapshot(),
                                   sources=found.final(text))
@@ -437,6 +437,7 @@ class Handler(BaseHTTPRequestHandler):
                 pieces.append(tail)
                 send({"t": tail})
             answer_text, nexts = chat.split_next(webtools.clean("".join(pieces)))
+            answer_text = visuals.resolve(ws, answer_text)  # ```fig：補上論文原圖在哪一頁、哪一塊
             if codes:
                 answer_text = libask.link(answer_text, codes)  # 〔D3 p.5〕→ 連到那份文件那一頁
             final = found.final(answer_text)

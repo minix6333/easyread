@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import paths
 from . import answer_styles, claude_live, codex_live, docmap, engines, netcheck, openai_api, preread, usage, webimg, webtools
-from . import kinds, langs, tw
+from . import kinds, langs, tw, visuals
 from .i18n import tr
 from .log import log
 from .prompts import _block_text, localize
@@ -254,8 +254,6 @@ _STYLE_TAIL = (
     "第一次出現的符號要交代，講過的不用再講一次。\n"  # i18n-ok 提示詞
     "5. 版面為內容服務：短的回答就是幾段話，不用標題；長到需要分段時才用「## 標題」，標題寫那一段在講的事（不要「背景」「說明」「總結」這種空標題，"  # i18n-ok 提示詞
     "也不要每一節都套同一個結構）。粗體只留給真的要他記住的一兩處；真的並列的東西才用條列。\n"  # i18n-ok 提示詞
-    "6. 讀者習慣看圖理解：只要講的東西有結構、有流程、有幾何上的樣子，或有可以比較的數量，就配一張圖——自己畫，或放一張網路上的圖（規則見下面「圖」）。"  # i18n-ok 提示詞
-    "只有兩三句話就答完的問題才不用配圖。\n"  # i18n-ok 提示詞
     "這些是為了好讀，不是要你少講：該嚴謹的地方照樣嚴謹，需要深入就深入。\n"  # i18n-ok 提示詞
 )
 
@@ -272,54 +270,6 @@ def style(code: str) -> str:
 
 STYLE = style(tw.CODE)  # 繁體回答用的那一份（測試、文件裡引用）
 
-# 圖：頁面會把這幾種程式碼區塊畫成真的圖（markup.js → flow.js／viz.js／webimg.js）。讀者明講過：架構圖不要用文字或 ASCII 拼。
-VIZ = (
-    "圖：下面這幾種程式碼區塊，頁面會畫成真的圖。要畫圖就用它們；不要用文字、符號或縮排拼圖（不要 ASCII 圖），也不要把流程寫成一長串箭頭。\n"  # i18n-ok 提示詞
-    "（一）流程、架構、因果或從屬關係，用 ```flow（Mermaid flowchart 的寫法）：第一行 flowchart LR（由左到右）或 flowchart TD（由上到下）；"  # i18n-ok 提示詞
-    "節點 A[方框]、B(圓角)、C([起點或終點])、D{判斷}、E[(資料)]，文字裡有括號或引號就整段用雙引號包起來（A[\"f(x)\"]），換行用 <br>，可以寫 $TeX$；"  # i18n-ok 提示詞
-    "連線 A --> B、A -->|說明| B、虛線 A -.-> B、粗線 A ==> B，可以連寫；分層分組用 subgraph enc[編碼器] … end（組裡可以寫 direction LR，組可以巢狀、可以用組的 id 連線）。"  # i18n-ok 提示詞
-    "節點的字要短，一張圖不超過 12 個節點，多了就拆成兩張。只有 flowchart 畫得出來，Mermaid 別的圖種（sequenceDiagram、classDiagram、mindmap…）不要用。\n"  # i18n-ok 提示詞
-    "（二）並排比較、數量對比、一批資料長什麼樣，用 ```viz：內容是一小段 HTML，只能用下面這些部件（class 名稱照抄）——\n"  # i18n-ok 提示詞
-    "<div class=\"viz\"><h4>圖的標題（一句話說這張圖在比什麼）</h4>\n"  # i18n-ok 提示詞
-    "  <div class=\"row\">　　　　　　並排的幾格，會自動換行；一張圖 2 到 4 格\n"  # i18n-ok 提示詞
-    "    <div class=\"panel\"><h5>① 小標題</h5>\n"  # i18n-ok 提示詞
-    "      <div class=\"cells\" data-map=\"10010010/01001001\"></div>　一排排小方塊：1 亮、0 暗、2 和 3 是另外兩種顏色、x 是劃掉，/ 換行（一批資料裡挑了哪些、矩陣、遮罩…）\n"  # i18n-ok 提示詞
-    "      <div class=\"arrow down\"></div>　　箭頭：down 或 right，加 dashed 是虛線，可以寫字 <div class=\"arrow right\">訓練中重算</div>\n"  # i18n-ok 提示詞
-    "      <div class=\"big\">🐶</div>　　　　大圖示：一個 emoji、一兩個字或一個數字\n"  # i18n-ok 提示詞
-    "      <div class=\"bar\" style=\"--v:76\">標籤<b>76.2</b></div>　橫條，--v 是 0 到 100 的長度\n"  # i18n-ok 提示詞
-    "      <p class=\"cap\">這一格的一句說明</p>\n"  # i18n-ok 提示詞
-    "    </div>\n"
-    "  </div>\n"
-    "  <p class=\"note\">補充（例如：這是示意，不是原文的圖）</p>\n"  # i18n-ok 提示詞
-    "</div>\n"
-    "另外可以用 <b>、<br>、<span class=\"tag\">標籤</span>、<span class=\"hl\">重點</span>、<table>；文字裡可以寫 $TeX$。不能用 script、style、img、連結。\n"  # i18n-ok 提示詞
-    "（三）曲線、座標軸、幾何關係（決策邊界、函數的形狀、向量），在 viz 裡放一個簡單的 <svg viewBox=\"0 0 320 160\">；"  # i18n-ok 提示詞
-    "線條和文字的顏色用 class=\"ink\"、\"accent\"、\"muted\"、\"c2\"、\"c3\"，不要自己寫顏色；形狀預設只有外框，要塗滿加 \"fill\"（資料點）、"  # i18n-ok 提示詞
-    "淡淡的底色加 \"soft\"（一塊區域）、粗線加 \"thick\"，可以和顏色寫在一起（class=\"c2 fill\"）。"  # i18n-ok 提示詞
-    "svg 很佔字數、寫起來慢：畫簡單的就好；通用概念有現成的標準圖時改用（四）。\n"  # i18n-ok 提示詞
-    "{pic}"
-    "圖放在講它的那一段前面，後面用一兩句話說怎麼看；一個回答通常一到兩張。圖的內容要忠於原文，自己編的示意例子要在圖上註明是示意。\n"  # i18n-ok 提示詞
-)
-# （四）網路上的圖：設定裡開著才告訴模型（config["web_images"]，webimg.py）。模型看不到實際挑到哪一張，所以圖說只能講這類圖一般怎麼看。
-PIC = (
-    "（四）講到教科書裡有標準示意圖的通用概念（像 SVM 的最大間隔、kernel 把資料映到高維、卷積怎麼滑動、常態分佈的鐘形曲線、Transformer 的架構）時，"  # i18n-ok 提示詞
-    "優先放一張維基百科上的圖——比自己畫 svg 省字得多，圖也更準。寫成：\n"  # i18n-ok 提示詞
-    "```pic\n"
-    "條目：Support vector machine\n"  # i18n-ok 提示詞
-    "找：maximum margin hyperplane\n"  # i18n-ok 提示詞
-    "說明：一兩句話，講這類圖怎麼看、對應到你正在講的哪一點\n"  # i18n-ok 提示詞
-    "```\n"
-    "「條目」寫英文維基百科真的有的條目名，「找」用英文寫圖上要有的東西；頁面會從那個條目的圖裡挑最符合的一張，並註明出處。"  # i18n-ok 提示詞
-    "你看不到實際挑到哪一張，所以「說明」不要描述圖上的顏色、位置這類細節。這份文件自己的內容（它的方法、它的實驗結果）網路上不會有，要畫就用上面（一）到（三）自己畫。"  # i18n-ok 提示詞
-    "一個回答最多一張網路上的圖。\n"  # i18n-ok 提示詞
-)
-
-
-def figures(pics: bool = True) -> str:
-    """提示詞裡「圖」那一段；pics＝可不可以放網路上的圖。"""
-    return VIZ.replace("{pic}", PIC if pics else "")
-
-
 # 提問的幾種專門寫法（卡片上的小按鈕：推導、圖解）。key 由頁面隨問題送來（body.mode），沒有就照一般寫法。
 MODES = {
     "quiz": (
@@ -330,7 +280,7 @@ MODES = {
     ),
     "explain": (
         "這次讀者要你把這裡完整講懂（以下要求優先）：照上面的寫法，從頭帶他走一遍——先講這裡在做什麼、為什麼需要它，再一步一步講它是怎麼運作的，"  # i18n-ok 提示詞
-        "用一個具體的例子帶著走；有式子就把式子講清楚；適合畫圖的地方配圖（一般至少一張）。"  # i18n-ok 提示詞
+        "用一個具體的例子帶著走；有式子就把式子講清楚；沒有圖很難懂的地方才配圖。"  # i18n-ok 提示詞
         "講的是選中的這一處，但要放回整份文件裡看：它前面接什麼、後面拿它做什麼。最後用一兩句話收尾，講這一段最該記住的是什麼。\n"  # i18n-ok 提示詞
     ),
     "derive": (
@@ -355,20 +305,11 @@ MODES = {
         "题目里的符号照用；不要只给答案不给过程，也不要为了简短省掉关键步骤。\n"  # i18n-ok
     ),
     "diagram": (
-        "这次读者想用图看懂这里（以下要求优先于上面的一般写法）：主要靠图，文字只当图注。\n"  # i18n-ok 提示词
-        "- 画 1 到 3 张图。自己判断哪种图最能说明问题：流程图（步骤、数据怎么流动）、架构图（由哪些部分组成，怎么分层分组，谁连着谁）、"  # i18n-ok
-        "关系图（概念之间的因果、依赖、包含）；并列比较、数量对比用上面说的 viz 卡片或 Markdown 表格；曲线和几何关系用 viz 里的 svg；"  # i18n-ok
-        "通用概念有标准示意图时可以再配一张网络上的图（上面说的 pic，有开放时才用）。一律画成真的图，不要用文字或 ASCII 字符拼。\n"  # i18n-ok
-        "- 图写在 ```flow 代码块里，语法只能用 Mermaid flowchart 的这个子集（别的图种这里画不出来）：\n"  # i18n-ok
-        "  第一行 `flowchart LR`（从左到右）或 `flowchart TD`（从上到下）。\n"  # i18n-ok
-        "  节点：`A[方框]`、`B(圆角)`、`C([起点或终点])`、`D{判断}`、`E[(数据或存储)]`。文字里有括号或引号时，整段用双引号包起来，如 `A[\"f(x)\"]`；"  # i18n-ok
-        "换行用 <br>；可以写 $TeX$。\n"  # i18n-ok
-        "  连线：`A --> B`，带说明 `A -->|说明| B`，虚线 `A -.-> B`，粗线 `A ==> B`，双向 `A <--> B`，无箭头 `A --- B`；可以连写 `A --> B --> C`。\n"  # i18n-ok
-        "  分组（架构图的层、模块）：`subgraph enc[编码器]` 换行写组里的节点和连线，最后一行 `end`；组里可以写 `direction LR` 或 `direction TD`；"  # i18n-ok
-        "组可以嵌套，也可以用组的 id 直接连线（`输入 --> enc`）。\n"  # i18n-ok
-        "- 图要清楚好看：节点文字短（一般不超过 12 个字），一张图不超过 12 个节点，内容多就拆成两张；先想好布局再写，尽量不让线交叉。\n"  # i18n-ok
-        "- 每张图下面用一两句话说怎么看这张图、关键在哪里。不要大段文字，不要把图里已有的内容再用文字重复一遍。\n"  # i18n-ok
-        "- 图里的内容必须忠于原文，不能为了画图而简化到失真；原文的术语、符号照用。\n"  # i18n-ok
+        "這次讀者想用圖看懂這裡（以下要求優先於上面的一般寫法）：主要靠圖，文字只當圖說。\n"  # i18n-ok 提示詞
+        "- 先看文件自己有沒有圖在講這件事：有就放原圖（fig），需要時再補一張把重點拉出來的圖；沒有才自己畫。一共一到兩張。\n"  # i18n-ok 提示詞
+        "- 挑最能說明的那一種：步驟、資料怎麼流動、由哪些部分組成用 flow；數量比較用 chart；資料長什麼樣、幾種做法並排用 viz；通用概念用 pic（有開放時）。\n"  # i18n-ok 提示詞
+        "- 每張圖下面用一兩句話說從哪裡看起、關鍵在哪裡。不要大段文字，不要把圖裡已經有的內容再用文字重複一遍。\n"  # i18n-ok 提示詞
+        "- 圖的內容忠於原文，不要為了畫圖簡化到失真；原文的術語、符號照用。\n"  # i18n-ok 提示詞
     ),
 }
 
@@ -449,6 +390,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
     # 這個分支新寫的提示詞（STYLE、VIZ、講解）是繁體；回答不是繁體時轉成簡體，和其餘（上游的簡體提示詞）一致
     cn = (lambda t: t) if tw.is_tw(langs.reply_code(meta)) else tw.to_cn
     special = cn(MODES.get(mode or "", ""))
+    draw = cn(visuals.block(ask, mode, quote, webimg.enabled() if pics is None else pics, "\n".join(m["content"] for m in history[:-1][-4:] if m["role"] != "user")))  # 這一題要不要圖、可以畫哪幾種
     total = int(meta.get("page_count") or 0)
     files = f"（一页一个文件，page-001.txt 到 page-{total:03d}.txt）" if total else "（一页一个文件）"  # i18n-ok
     # 上下文够用就别让模型去读文件：Opus / Fable 一读 paper.json 就是十几秒、上万 token（实测首字 2 秒变 13 秒）
@@ -485,6 +427,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
         text += (hint + "\n\n") if hint else ""
         text += ("问题可能涉及的其他页：\n" + near_text + "\n\n") if near_text and not library_ctx else ""  # i18n-ok
         text += (aside_text + "\n\n") if aside_text else ""
+        text += draw + "\n" if answer_style != answer_styles.STE100 else ""
         text += (special + "\n") if special else ""
         text += cn(NEXT) + "\n" if suggest else ""
         text += f"读者接着问：{ask}"  # i18n-ok
@@ -501,7 +444,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
     if library_ctx:  # 問整個文獻庫（libask.py）：範圍裡每份的總覽、相關幾份的全文筆記、相關幾頁原文；讀者指著的地方在 D1
         from . import libask
         text = ("你在陪读者读文献，回答他边读边冒出来、要看好几份文件的问题。\n" + style_text + cn(libask.RULES) + fmt  # i18n-ok
-                + ("" if ste else cn(figures(webimg.enabled() if pics is None else pics))) + (cn(webtools.PROMPT) if web else "")
+                + ("" if ste else draw) + (cn(webtools.PROMPT) if web else "")
                 + "\n\n" + library_ctx
                 + "\n\n读者现在开着的是 D1，他指着的地方：\n" + _context(ws, anchor, quote, refs, page, whole=False)  # i18n-ok
                 + ("\n\n" + marks if marks else "")
@@ -515,7 +458,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
     # 順序：不變的在前（說明、整份文件），會變的在後（讀者指著哪、對話、問題）——同一份文件接著問時前面那一大段吃得到快取
     text = (f"你在陪读者读一篇{noun}，回答他边读边冒出来的问题。你已经把整份{noun}读完了（下面有全文），回答时要放在整份里看，不要只看读者指着的那一小段。\n" + style_text  # i18n-ok
             + fmt
-            + ("" if ste else cn(figures(webimg.enabled() if pics is None else pics))) + tool + (cn(webtools.PROMPT) if web else "")
+            + tool + (cn(webtools.PROMPT) if web else "")
             + doc
             + "\n\n" + _context(ws, anchor, quote, refs, page, whole=has_all)
             + (("\n\n问题可能涉及的其他页（按问题里的关键词找到的）：\n" + near_text) if near_text else "")  # i18n-ok
@@ -524,6 +467,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
             + (f"\n\n之前的对话：\n{convo}" if convo else "")  # i18n-ok
             + _images_hint(images, engine)
             + ("\n\n" + aside_text if aside_text else "")
+            + ("" if ste else "\n\n" + draw.rstrip())
             + ("\n\n" + special.rstrip() if special else "")
             + ("\n\n" + cn(NEXT).rstrip() if suggest else "")
             + f"\n\n读者现在问：{ask}")  # i18n-ok

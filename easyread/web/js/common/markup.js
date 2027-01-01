@@ -25,6 +25,7 @@
   // 語言標成 flow（或 mermaid 的 flowchart）的程式碼區塊畫成圖，見 flow.js；別的圖種照程式碼顯示
   const FLOW_LANG = /^(flow|flowchart|mermaid|graph)$/, NOT_FLOW = /^\s*(sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|mindmap|timeline|journey|gitGraph)/;
   // 語言標成 viz 的是示意圖（一小段受限的 HTML，viz.js 過濾後畫成卡片）；模型偶爾會標成 html，開頭是 viz 外框的也算（\x22 是雙引號，寫成字面會干擾 i18n 檢查）
+  const CHART_LANG = /^(chart|bars?|plot)$/i, FIG_LANG = /^(fig|figure|orig)$/i;
   const isViz = (t) => t.lang === "viz" || (t.lang === "html" && /^\s*<div class=\x22viz\x22/.test(t.text));
   /* 語言標成 pic 的是「網路上的圖」：模型只寫要哪個維基條目的圖、圖上要看什麼、圖說；圖由 webimg.js 去找（只到維基百科／維基共享資源），
      找到才顯示，找不到整塊不出現。幾行「名稱：內容」，中英文的名稱都認；沒寫名稱的第一行當條目、其餘當圖說。 */
@@ -58,6 +59,8 @@
   function tokenHtml(t, block) {
     if (t.code && t.display && PR.vizHtml && isViz(t)) return '<div class="md-viz">' + PR.vizHtml(t.text) + "</div>";
     if (t.code && t.display && PIC_LANG.test(t.lang || "")) return picHtml(t.text);
+    if (t.code && t.display && CHART_LANG.test(t.lang || "") && PR.chartHtml) { const h = PR.chartHtml(t.text); if (h) return h; }
+    if (t.code && t.display && FIG_LANG.test(t.lang || "") && PR.figHtml) return PR.figHtml(t.text);
     if (t.code && t.display && FLOW_LANG.test(t.lang || "") && !NOT_FLOW.test(t.text)) {
       return '<div class="md-flow" data-flow="' + PR.esc(t.text) + '">' + (PR.flowCached ? PR.flowCached(t.text) : "") + "</div>";  // 畫過的直接放進來（串流時整段會重排很多次）
     }

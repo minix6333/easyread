@@ -251,9 +251,6 @@ li.todo.done > i { background: var(--accent-fill, var(--accent)); }
 .ch-aside .ca-head, .ch-aside .ca-compose { background: transparent; }
 #askline { border-radius: 999px; background: var(--ink); }
 .us-pop { border-radius: 12px; }
-.viz { border-radius: 12px; box-shadow: 0 0 0 .5px var(--rule-2); border: 0; }
-.viz .panel { border-radius: 10px; background: var(--fill); }
-.md-flow { border-radius: 12px; box-shadow: 0 0 0 .5px var(--rule-2); }
 /* 面板窄的時候：輸入列只留模型和送出 */
 @container (max-width: 440px) {
   .ch-bar .ch-pill, .ch-bar > .us-chip, .ch-bar > [class*="usage"] { display: none; }

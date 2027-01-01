@@ -134,7 +134,7 @@ class LookupTest(unittest.TestCase):
         paper = ws.load("paper")
         paper["meta"]["target"] = "zh-TW"
         write_json_atomic(ws.root / "paper.json", paper)
-        msgs = [{"role": "user", "content": "這段在說什麼"}]
+        msgs = [{"role": "user", "content": "講解這個方法整體是怎麼運作的"}]
         on = chat.prompt(ws, msgs, None, "", "openai", pics=True)
         off = chat.prompt(ws, msgs, None, "", "openai", pics=False)
         self.assertIn("```pic", on)
@@ -143,7 +143,7 @@ class LookupTest(unittest.TestCase):
         for text in (on, off):
             self.assertIn("不要 ASCII 圖", text)   # 架構圖一律畫成真的圖
             self.assertIn("```flow", text)
-            self.assertIn('class="c2 fill"', text)   # 自己畫的 svg：怎麼塗滿、怎麼上淡色（不講的話點都是空心的）
+            self.assertIn('要塗滿加 "fill"', text)   # 自己畫的 svg：怎麼塗滿、怎麼上淡色（不講的話點都是空心的）
             self.assertIn("講道理，不要只丟結論", text)
             self.assertIn("參數、函數", text)      # 提示詞自己也不能被轉成「引數、函式」
             for old in ("出發點", "一句話記住", "關鍵觀念"):  # 以前的固定格式

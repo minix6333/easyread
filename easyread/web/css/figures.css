@@ -1,0 +1,100 @@
+/* 回答、筆記、講稿裡的圖：流程圖（flow.js）、圖表（chart.js）、並排示意（viz.js）、論文原圖（figview.js）、網路上的圖（webimg.js）。
+   共用同一種外框；顏色同一組：--fg1 是強調色，--fg2 到 --fg5 給分組、第二條以後的線用。 */
+:root { --fg1: var(--acc-b, var(--accent)); --fg2: #17917f; --fg3: #c07c12; --fg4: #7d57c9; --fg5: #c84a80; --fig-bg: color-mix(in srgb, var(--ink) 2.4%, var(--sheet, var(--surface))); --fig-card: var(--sheet, var(--surface)); }
+:root[data-theme="dark"] { --fg2: #45cdb9; --fg3: #efb650; --fg4: #b196f7; --fg5: #f284b1; --fig-bg: color-mix(in srgb, var(--ink) 3.5%, var(--sheet, var(--surface))); --fig-card: color-mix(in srgb, var(--ink) 8%, var(--sheet, var(--surface))); }
+.md-flow, .md-viz, .md-chart, .md-orig { position: relative; margin: 1.15em 0; } .md-flow > pre, .md-viz > pre { margin: 0; }
+.md-flow, .viz, .md-chart { border-radius: 18px; background: var(--fig-bg); box-shadow: 0 0 0 .5px var(--rule-2); }
+
+/* ---------- 流程圖 ---------- */
+.md-flow { padding: 24px 16px; overflow-x: auto; overflow-y: hidden; background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 11%, transparent) .9px, transparent 1.1px) 0 0 / 17px 17px, var(--fig-bg); } .md-flow:empty { min-height: 120px; }
+.mf { position: relative; margin: 0 auto; font: 560 13px/1.45 var(--ui); color: var(--ink); text-align: center; }
+.mf svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; } .mf-e { fill: none; stroke: color-mix(in srgb, var(--ink) 48%, var(--fig-bg)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: opacity .2s, stroke .2s; } .mf svg marker path { fill: context-stroke; stroke: context-stroke; stroke-width: 1.2; stroke-linejoin: round; }
+.mf-e.dotted { stroke-dasharray: .1 5.2; stroke-width: 2.2; } .mf-e.thick { stroke-width: 2.8; stroke: var(--fg1); }
+.mf-node { --c: var(--ink); --s: 20%; position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: max-content; min-width: 54px; max-width: 200px; padding: 9px 15px; border-radius: 13px; background: var(--fig-card); box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--c) var(--s), transparent), 0 9px 16px -12px rgba(0, 0, 0, .5); overflow-wrap: anywhere; cursor: default; transition: opacity .2s, box-shadow .2s; } .mf-node > span { display: block; min-width: 0; } .mf-node .katex { font-size: 1.05em; }
+.mh1 { --c: var(--fg1) !important; } .mh2 { --c: var(--fg2) !important; } .mh3 { --c: var(--fg3) !important; } .mh4 { --c: var(--fg4) !important; } .mh5 { --c: var(--fg5) !important; } .mf-node:is(.mh1, .mh2, .mh3, .mh4, .mh5) { --s: 52%; background: color-mix(in srgb, var(--c) 9%, var(--fig-card)); }
+.mf-node.mf-round { border-radius: 19px; }
+.mf-node.mf-pill { padding: 9px 19px; border-radius: 99px; color: var(--fig-card); background: var(--ink); font-weight: 620; } :root[data-theme="dark"] .mf-node.mf-pill { color: #15161c; background: #eef0f6; }
+.mf-node.mf-decision { padding: 11px 27px; background: none; box-shadow: none; isolation: isolate; } .mf-decision::before, .mf-decision::after { content: ""; position: absolute; z-index: -1; inset: 0; clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%); background: color-mix(in srgb, var(--fg3) 72%, var(--fig-bg)); } .mf-decision::after { inset: 1.4px; background: color-mix(in srgb, var(--fg3) 15%, var(--fig-card)); }
+.mf-node.mf-db { padding: 20px 18px 11px; border-radius: 50% / 11px; } .mf-db::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--c) 9%, var(--fig-card)); box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--c) calc(var(--s) + 12%), transparent); }
+:root .mf-node.mf-node.mf-key { color: var(--accent-ink); background: var(--accent-fill, var(--accent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 16px 26px -16px var(--accent-glow, var(--accent)); font-weight: 660; } .mf-key::before, .mf-key::after { display: none; }
+.mf-group { --c: var(--ink); position: absolute; box-sizing: border-box; border-radius: 20px; background: color-mix(in srgb, var(--c) 6%, transparent); box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--c) 28%, transparent); text-align: left; } .mf-group.in { background: color-mix(in srgb, var(--c) 8%, transparent); } .mf-in { position: absolute; } .mf-name { --c: var(--ink); position: absolute; padding: 1px 10px; border-radius: 99px; font: 640 12px/20px var(--ui); color: color-mix(in srgb, var(--c) 78%, var(--ink)); background: color-mix(in srgb, var(--c) 15%, var(--fig-bg)); white-space: nowrap; }
+.mf-label { position: absolute; transform: translate(-50%, -50%); padding: 0 8px; border-radius: 99px; font: 560 11.5px/18px var(--ui); color: var(--ink-2); background: var(--fig-card); box-shadow: 0 0 0 .5px var(--rule-2); white-space: nowrap; transition: opacity .2s; }
+.mf.hot :is(.mf-node, .mf-e, .mf-label):not(.on) { opacity: .2; } .mf.hot .mf-e.on { stroke: var(--fg1); stroke-width: 2.3; stroke-dasharray: 7 6; animation: mf-run .6s linear infinite; } .mf.hot .mf-node.me { box-shadow: inset 0 0 0 2px var(--fg1), 0 14px 22px -14px rgba(0, 0, 0, .6); } @keyframes mf-run { to { stroke-dashoffset: -13; } }
+.mf.born .mf-node { animation: mf-in .5s calc(var(--i) * 62ms - var(--e)) cubic-bezier(.2, 1.3, .4, 1) backwards; } .mf.born :is(.mf-group, .mf-name, .mf-label) { animation: fig-fade .5s calc(var(--i, 0) * 62ms + 90ms - var(--e)) backwards; } .mf.born .mf-e:not(.dotted) { stroke-dasharray: var(--l) 999; animation: mf-draw .5s calc(var(--i) * 62ms - 60ms - var(--e)) cubic-bezier(.4, .1, .3, 1) backwards; } .mf.born .mf-e.dotted { animation: fig-fade .5s calc(var(--i) * 62ms - var(--e)) backwards; }
+@keyframes mf-in { from { opacity: 0; transform: translateY(12px) scale(.86); } } @keyframes mf-draw { from { stroke-dashoffset: var(--l); marker-end: none; marker-start: none; } 78% { marker-end: none; marker-start: none; } } @keyframes fig-fade { from { opacity: 0; } }
+
+/* ---------- 圖表 ---------- */
+.md-chart { padding: 18px 20px 16px; font: 500 13.5px/1.5 var(--ui); color: var(--ink); } .ch-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 14px; } .ch-h b { font-weight: 660; font-size: 15px; } .ch-h span { font-size: 12.5px; color: var(--ink-3); }
+.ch-bars { display: grid; grid-template-columns: fit-content(38%) minmax(70px, 1fr) max-content; gap: 9px 13px; align-items: center; } .ch-r, .ch-ax { display: contents; } .ch-r .n { overflow-wrap: anywhere; } .ch-r .t { position: relative; height: 15px; } .ch-r b { font: 620 13.5px var(--num, var(--ui)); font-variant-numeric: tabular-nums; text-align: right; }
+.ch-r .t::before { content: ""; position: absolute; inset: 0; border-radius: 3px 7px 7px 3px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .ch-r .t i { position: absolute; top: 0; bottom: 0; left: min(var(--v), var(--o)); width: max(3px, calc(max(var(--v), var(--o)) - min(var(--v), var(--o)))); border-radius: 3px 7px 7px 3px; background: color-mix(in srgb, var(--fg1) 62%, var(--fig-bg)); transform-origin: var(--o) 50%; animation: ch-grow .7s calc(var(--i) * 55ms - var(--e, 0ms)) cubic-bezier(.2, .9, .3, 1) backwards; } .ch-r.dim .t i { background: color-mix(in srgb, var(--ink) 30%, var(--fig-bg)); } .ch-r.star .t i { background: var(--accent-fill, var(--fg1)); } .ch-r.star :is(.n, b) { font-weight: 680; } .ch-r.dim :is(.n, b) { color: var(--ink-2); } @keyframes ch-grow { from { transform: scaleX(0); } }
+.ch-bars.dots .t::before { top: 50%; bottom: auto; height: 1.5px; border-radius: 0; background: color-mix(in srgb, var(--ink) 14%, transparent); } .ch-bars.dots .ch-r .t i { left: var(--v); width: 13px; top: 1px; bottom: 1px; margin-left: -6.5px; border-radius: 50%; transform-origin: 50% 50%; box-shadow: 0 0 0 3px var(--fig-bg); } .ch-ax .t { position: relative; height: 15px; border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); } .ch-ax .t i { position: absolute; top: 2px; transform: translateX(-50%); font: 500 11.5px var(--num, var(--ui)); color: var(--ink-3); }
+.md-chart.line { padding-right: 12px; } .md-chart svg { display: block; width: 100%; max-width: 680px; margin: 0 auto; overflow: visible; } .md-chart .gr { stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 1; } .md-chart .tk { fill: var(--ink-3); font: 500 11.5px var(--num, var(--ui)); } .ch-x { stroke: color-mix(in srgb, var(--ink) 36%, transparent); stroke-width: 1; opacity: 0; } .md-chart.at .ch-x { opacity: 1; }
+.fg1 { --c: var(--fg1); } .fg2 { --c: var(--fg2); } .fg3 { --c: var(--fg3); } .fg4 { --c: var(--fg4); } .fg5 { --c: var(--fg5); } .ch-s polyline { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: ch-line .9s calc(0ms - var(--e, 0ms)) cubic-bezier(.4, .1, .3, 1) backwards; } .ch-s circle { fill: var(--c); stroke: var(--fig-bg); stroke-width: 1.6; } .ch-s text { fill: color-mix(in srgb, var(--c) 80%, var(--ink)); font: 600 12.5px var(--ui); } .ch-s.star polyline { stroke-width: 3; } .ch-s.star text { font-weight: 700; } .ch-s.dim polyline { opacity: .72; } @keyframes ch-line { from { stroke-dashoffset: 1; } }
+.ch-tip { position: absolute; display: grid; gap: 1px; min-width: 110px; padding: 8px 12px 9px; border-radius: 12px; font: 500 12.5px/1.55 var(--ui); background: var(--pop-solid, var(--fig-card)); box-shadow: 0 0 0 .5px var(--rule-2), 0 18px 30px -18px rgba(0, 0, 0, .7); opacity: 0; pointer-events: none; transition: opacity .12s; } .md-chart.at .ch-tip { opacity: 1; } .ch-tip b { font-weight: 640; } .ch-tip span { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; } .ch-tip i { font-style: normal; color: var(--ink-2); }
+
+/* ---------- 論文原圖 ---------- */
+.md-orig > .of-i { display: block; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 .5px var(--rule-2), 0 22px 36px -28px rgba(0, 0, 0, .6); cursor: pointer; } .md-orig img { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 9px; } .md-orig figcaption { margin-top: 9px; font: 500 13.5px/1.6 var(--ui); color: var(--ink-2); } .md-orig figcaption b { margin-right: 9px; font-weight: 660; color: var(--ink); } .md-orig.wait { padding: 16px 18px; border-radius: 18px; background: var(--fig-bg); box-shadow: 0 0 0 .5px var(--rule-2); } .md-orig.wait figcaption { margin: 0; }
+
+/* ---------- 放大看 ---------- */
+.fig-zoom { position: absolute; z-index: 3; right: 9px; top: 9px; display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border: 0; border-radius: 11px; color: var(--ink-2); background: var(--pop-solid, var(--fig-card)); box-shadow: 0 0 0 .5px var(--rule-2), 0 10px 18px -12px rgba(0, 0, 0, .7); opacity: 0; cursor: pointer; transition: opacity .16s, color .16s, transform .2s; } :is(.md-flow, .md-chart, .md-viz, .md-orig):hover > .fig-zoom, .fig-zoom:focus-visible { opacity: 1; } .fig-zoom:hover { color: var(--accent); transform: scale(1.08); } .fig-zoom svg.i { width: 16px; height: 16px; }
+.figz { position: fixed; z-index: 2147483000; inset: 0; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); animation: fig-fade .22s; transition: opacity .26s; } .figz.bye { opacity: 0; pointer-events: none; } .figz-in { max-width: none; cursor: grab; will-change: transform; } .figz-in:active { cursor: grabbing; } .figz-in > * { margin: 0 !important; max-width: none; } .figz-in > :is(.md-chart, .md-viz) { width: 620px; } .figz-in .md-orig { width: max-content; } .figz-in .md-orig img { max-width: min(1100px, 84vw); max-height: 76vh; } .figz-in .md-flow { overflow: visible; }
+.figz-x { position: absolute; right: 20px; top: 18px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 15px; color: var(--ink); background: var(--pop-solid, var(--fig-card)); box-shadow: 0 0 0 .5px var(--rule-2), 0 16px 26px -18px rgba(0, 0, 0, .8); cursor: pointer; } .figz-x:hover { color: var(--accent); }
+
+/* ---------- 並排示意：裡面並排幾格；小方塊、箭頭、橫條都是 CSS 畫的 ---------- */
+.viz { --v1: var(--fg1); --v2: var(--fg2); --v3: var(--fg3); --viz-off: color-mix(in srgb, var(--ink) 12%, var(--fig-card)); padding: 18px; font: 500 13.5px/1.55 var(--ui); color: var(--ink); overflow-x: auto; }
+.viz > h4 { margin: 0 0 14px; font: 660 15px/1.45 var(--ui); } .viz p { margin: 0; }
+.viz .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; } .viz .row > * { flex: 1 1 150px; min-width: 0; } .viz .row + .row, .viz .row + .panel, .viz .panel + .row { margin-top: 12px; } .viz .row > .arrow:not(.down) { flex: 0 0 56px; align-self: center; }
+.viz .panel { display: flex; flex-direction: column; align-items: center; gap: 11px; padding: 15px 15px 16px; border-radius: 14px; text-align: center; background: var(--fig-card); box-shadow: inset 0 0 0 .5px var(--rule-2), 0 16px 26px -24px rgba(0, 0, 0, .7); } .viz .panel > h5 { margin: 0; align-self: stretch; font: 640 13.5px/1.45 var(--ui); text-align: left; }
+.viz .cells { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); gap: 5px; width: 100%; max-width: calc(var(--cols, 8) * 32px); } .viz .cells i { aspect-ratio: 1.16; border-radius: 6px; background: var(--viz-off); } .viz .cells .c1 { background: linear-gradient(150deg, color-mix(in srgb, var(--v1) 78%, #fff), var(--v1)); } .viz .cells .c2 { background: linear-gradient(150deg, color-mix(in srgb, var(--v2) 78%, #fff), var(--v2)); } .viz .cells .c3 { background: linear-gradient(150deg, color-mix(in srgb, var(--v3) 78%, #fff), var(--v3)); } .viz .cells .cx { background: linear-gradient(to top right, transparent 45%, var(--ink-3) 45% 55%, transparent 55%), var(--viz-off); opacity: .7; } .viz .cells .sp { background: none; }
+.viz .arrow { color: var(--ink-3); font-size: 12px; line-height: 1.3; text-align: center; align-self: stretch; }
+.viz .arrow::after { content: ""; display: block; margin: 3px auto 0; }
+/* 往右：一條線加右端的三角形 */
+.viz .arrow.right::after, .viz .arrow:not(.down)::after { width: min(100%, 120px); min-width: 34px; height: 10px;
+  background: linear-gradient(currentColor, currentColor) left center / calc(100% - 7px) 2px no-repeat,
+    linear-gradient(to bottom left, transparent 50%, currentColor 50%) right top / 8px 5px no-repeat,
+    linear-gradient(to top left, transparent 50%, currentColor 50%) right bottom / 8px 5px no-repeat; }
+.viz .arrow.dashed:not(.down)::after { background: repeating-linear-gradient(to right, currentColor 0 6px, transparent 6px 11px) left center / calc(100% - 9px) 2px no-repeat,
+    linear-gradient(to bottom left, transparent 50%, currentColor 50%) right top / 8px 5px no-repeat,
+    linear-gradient(to top left, transparent 50%, currentColor 50%) right bottom / 8px 5px no-repeat; }
+.viz .row > .arrow:not(.down) { flex: 0 0 44px; align-self: center; }
+/* 往下 */
+.viz .arrow.down::after { width: 10px; height: 24px;
+  background: linear-gradient(currentColor, currentColor) center top / 2px calc(100% - 7px) no-repeat,
+    linear-gradient(to top right, transparent 50%, currentColor 50%) left bottom / 5px 8px no-repeat,
+    linear-gradient(to top left, transparent 50%, currentColor 50%) right bottom / 5px 8px no-repeat; }
+.viz .arrow.down.dashed::after { background: repeating-linear-gradient(to bottom, currentColor 0 5px, transparent 5px 9px) center top / 2px calc(100% - 9px) no-repeat,
+    linear-gradient(to top right, transparent 50%, currentColor 50%) left bottom / 5px 8px no-repeat,
+    linear-gradient(to top left, transparent 50%, currentColor 50%) right bottom / 5px 8px no-repeat; }
+.viz .big { font: 660 36px/1.2 var(--ui); letter-spacing: -.02em; }
+.viz .bar { position: relative; isolation: isolate; display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 12px; border-radius: 4px 9px 9px 4px; text-align: left; font-size: 13px; background: var(--viz-off); overflow: hidden; box-sizing: border-box; } .viz .bar::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(var(--v, 0) * 1%); border-radius: inherit; background: color-mix(in srgb, var(--v1) 42%, transparent); } .viz .bar b { font-weight: 660; font-variant-numeric: tabular-nums; }
+.viz .cap { color: var(--ink-2); font-size: 13px; } .viz .note { margin-top: 13px; color: var(--ink-3); font-size: 12.5px; } .viz .tag { display: inline-block; padding: 1px 10px; border-radius: 99px; background: color-mix(in srgb, var(--v1) 15%, transparent); color: color-mix(in srgb, var(--v1) 82%, var(--ink)); font-size: 12.5px; white-space: nowrap; } .viz .hl { padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--v3) 26%, transparent); }
+.viz table { width: 100%; border-collapse: collapse; font-size: 13px; } .viz th, .viz td { padding: 7px 10px; border-bottom: .5px solid var(--rule-2); text-align: left; vertical-align: top; } .viz th { font-weight: 640; color: var(--ink-2); } .viz tr:last-child > td { border-bottom: 0; } .viz ul, .viz ol { margin: 0; padding-left: 1.3em; text-align: left; align-self: stretch; }
+.viz svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; color: var(--ink-2); overflow: visible; }
+.viz svg :is(path, line, polyline, polygon, rect, circle, ellipse) { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.viz svg text { fill: currentColor; stroke: none; font: 11px/1.2 var(--ui); }
+.viz svg .ink { color: var(--ink); }
+.viz svg .muted { color: var(--ink-3); }
+.viz svg .accent { color: var(--v1); }
+.viz svg .c2 { color: var(--v2); }
+.viz svg .c3 { color: var(--v3); }
+.viz svg .fill { fill: currentColor; stroke: none; }
+.viz svg .soft { fill: currentColor; fill-opacity: .16; }
+.viz svg .thick { stroke-width: 2.4; }
+/* 模型常直接寫 fill="currentColor"（塗滿的資料點）、stroke="none"：上面那條樣式會蓋過這些屬性，所以另外認，照它的意思畫 */
+.viz svg [fill="currentcolor" i] { fill: currentColor; }
+.viz svg [stroke="none" i] { stroke: none; }
+.md-drawing { display: flex; align-items: center; gap: 8px; margin: .9em 0; padding: 16px; border-radius: 14px; background: var(--surface-2); color: var(--ink-3); font: 12.5px var(--ui); }
+
+/* 網路上的圖（```pic，webimg.js）：找到才顯示。圖一律襯白底——維基的圖多半是白底畫的，透明底的 SVG 放在深色頁面上線會看不見 */
+.md-pic { display: none; position: relative; margin: .9em 0; }
+.md-pic.ready { display: block; }
+.md-pic .pic-slot { position: relative; }
+.md-pic .pic-img { display: block; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 .5px var(--rule-2); }
+.md-pic .pic-img img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: #fff; }
+:root[data-theme="dark"] .md-pic .pic-img img { filter: brightness(.94); }
+.md-pic figcaption { margin: 8px 2px 0; font-size: .93em; line-height: 1.6; color: var(--ink-2); }
+.md-pic .pic-src { margin: 3px 2px 0; font: 11.5px/1.5 var(--ui); color: var(--ink-3); overflow-wrap: anywhere; }
+.md-pic .pic-src a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 2px; }
+.md-pic .pic-next { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, .86); color: #333; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14); opacity: 0; transition: opacity var(--dur-fast, .12s); }
+.md-pic:hover .pic-next, .md-pic .pic-next:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mf *, .ch-r i, .ch-s polyline { animation: none !important; } }

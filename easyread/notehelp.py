@@ -10,7 +10,7 @@ import re
 import threading
 
 from . import kinds, langs, tw
-from . import chat, chat_models, config, engines, pdfwork, webimg, webtools
+from . import chat, chat_models, config, engines, pdfwork, visuals, webimg, webtools
 from .i18n import tr
 from .log import log
 from .prompts import _block_text, localize
@@ -34,10 +34,12 @@ def _tone(code: str) -> str:
     return "\n" + (text if tw.is_tw(code) else tw.to_cn(text))
 
 
-def _figures() -> str:
-    """筆記 AI 要畫圖時的寫法（和問 AI 同一段，chat.figures）：筆記頁一樣會把這幾種區塊畫成真的圖。沒要它畫就不畫——筆記是讀者自己的。"""
+def _figures(ask: str = "", *had: str) -> str:
+    """筆記 AI 要畫圖時的寫法（和問 AI 同一段，visuals.figures）。筆記是讀者自己的：沒要它畫、他選的那一段也沒有圖，就不附寫法。"""
+    if visuals.level(ask) != visuals.MUST and not any(visuals._DRAWN.search(x or "") for x in had):
+        return "\n沒有要你畫圖：用文字寫，不要加圖，也不要用文字或符號拼圖。\n"  # i18n-ok 提示詞
     return ("\n只有他要你畫圖、或他選的那一段本來就有圖時才畫；畫的時候照下面的寫法（不要用文字或符號拼）。\n"  # i18n-ok 提示詞
-            + chat.figures(webimg.enabled()))
+            + visuals.figures(webimg.enabled()))
 
 
 # 幫這一頁寫筆記：不是摘要。講明白、好回想，但不簡化到失真。
@@ -207,7 +209,7 @@ def auto_prompt(ws: Workspace, body: dict, engine: str) -> str:
     title = meta.get("title_zh") or meta.get("title_en") or ""
     code = langs.reply_code(meta)
     conv = _conv(code)
-    head = f"你在幫讀者寫《{title}》的筆記。用{langs.reply_lang(meta)}。" + AUTO_ASK + "要補充、查核時以文件本身的內容為準，不要編造。" + _tone(code) + _figures()  # i18n-ok 提示詞
+    head = f"你在幫讀者寫《{title}》的筆記。用{langs.reply_lang(meta)}。" + AUTO_ASK + "要補充、查核時以文件本身的內容為準，不要編造。" + _tone(code) + _figures(str(body.get("ask") or ""), str(body.get("selection") or ""), str(body.get("note") or "")[:20000])  # i18n-ok 提示詞
     parts = [head, OPS, AUTO_FORMAT]
     notes, ask = _auto_parts(body, conv)
     brief = preread.text(ws, budget=6000)
@@ -264,7 +266,7 @@ def edit_prompt(ws: Workspace, body: dict, engine: str) -> str:
     ask = str(body.get("ask") or "").strip()
     if len(note) > NOTE_BUDGET:
         note = note[:NOTE_BUDGET // 2] + "\n…（中間略）…\n" + note[-NOTE_BUDGET // 2:]  # i18n-ok 提示詞
-    parts = [f"你在幫讀者寫《{title}》的筆記。用{langs.reply_lang(meta)}。" + (EDIT_ASK if mode == "edit" else WRITE_ASK) + _tone(langs.reply_code(meta)) + _figures()]  # i18n-ok 提示詞
+    parts = [f"你在幫讀者寫《{title}》的筆記。用{langs.reply_lang(meta)}。" + (EDIT_ASK if mode == "edit" else WRITE_ASK) + _tone(langs.reply_code(meta)) + _figures(ask, selection)]  # i18n-ok 提示詞
     brief = preread.text(ws, budget=6000)
     if brief:
         parts.append("這份文件的全文筆記（AI 之前讀完整份寫的，每個部分講什麼、東西在哪一頁）：\n" + brief)  # i18n-ok 提示詞
@@ -404,7 +406,7 @@ def note_auto_prompt(note: dict, body: dict) -> str:
     """獨立筆記的筆記 AI：照讀者的話改筆記（沒有文件可以對照，只看筆記本身）。"""
     code = langs.reply_code(None)
     conv = _conv(code)
-    head = f"你在幫讀者寫一份筆記《{str(note.get('title') or '')}》。用{langs.reply_lang(None)}。" + AUTO_ASK + _tone(code) + _figures()  # i18n-ok 提示詞
+    head = f"你在幫讀者寫一份筆記《{str(note.get('title') or '')}》。用{langs.reply_lang(None)}。" + AUTO_ASK + _tone(code) + _figures(str(body.get("ask") or ""), str(body.get("selection") or ""), str(body.get("note") or note.get("body") or "")[:20000])  # i18n-ok 提示詞
     parts, ask = _auto_parts(body, conv)
     return "\n\n".join([conv("\n\n".join([head, OPS, AUTO_FORMAT]))] + parts + [conv("讀者的要求：") + ask])  # i18n-ok 提示詞
 
@@ -417,7 +419,7 @@ def note_prompt(note: dict, body: dict) -> str:
     if len(md) > NOTE_BUDGET:
         md = md[:NOTE_BUDGET // 2] + "\n…（中間略）…\n" + md[-NOTE_BUDGET // 2:]  # i18n-ok 提示詞
     title = str(note.get("title") or "")
-    parts = [f"你在幫讀者寫一份筆記《{title}》。用{langs.reply_lang(None)}。" + (EDIT_ASK if mode == "edit" else WRITE_ASK).replace("，還有文件本身的內容（要補充、查證時以它為準）", "").replace("，還有文件本身的內容（以它為準，不要編造）", "") + _tone(langs.reply_code(None)) + _figures()]  # i18n-ok 提示詞
+    parts = [f"你在幫讀者寫一份筆記《{title}》。用{langs.reply_lang(None)}。" + (EDIT_ASK if mode == "edit" else WRITE_ASK).replace("，還有文件本身的內容（要補充、查證時以它為準）", "").replace("，還有文件本身的內容（以它為準，不要編造）", "") + _tone(langs.reply_code(None)) + _figures(ask, selection)]  # i18n-ok 提示詞
     parts.append("讀者的整份筆記：\n<<<\n" + (md.strip() or "（還是空的）") + "\n>>>")  # i18n-ok 提示詞
     if mode == "edit":
         parts.append("讀者選中、要你改的那一段：\n<<<\n" + selection + "\n>>>")  # i18n-ok 提示詞
