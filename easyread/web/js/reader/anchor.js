@@ -148,6 +148,7 @@
       btn("note", "note", PR.t("筆記") + key("N")) +
       (pdf && canAsk ? btn("translate", "en", PR.t("翻譯") + key("T")) : "") +
       (pendingSel.side ? "" : btn("en", "en", PR.t("看这段英文"))) +
+      (/[A-Za-z]{2}/.test(pendingSel.quote) && PR.voice ? '<button data-saywd="' + PR.esc(PR.pdfJoinLines ? PR.pdfJoinLines(pendingSel.quote.split("\n")) : pendingSel.quote) + '" title="' + PR.t("朗讀（再按一次放慢）") + '">' + PR.icon("volume", "sm") + "</button>" : "") +
       btn("copy", "copy", PR.t("复制")) +
       (PR.openFind && pendingSel.quote.length < 80 && !/\n/.test(pendingSel.quote) ? btn("find", "search", PR.t("在文件中搜尋") + key("⌘F")) : "") +
       (PR.lexMatch && PR.lexMatch(pendingSel.quote) ? btn("term", "type", PR.t("術語說明")) : "") +

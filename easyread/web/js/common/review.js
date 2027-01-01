@@ -61,8 +61,8 @@
     box.innerHTML = bar() + '<div class="rv-stack">' + (st.queue.length > 2 ? '<i class="rv-u b"></i>' : "") + (st.queue.length > 1 ? '<i class="rv-u"></i>' : "") + '<div class="rv-card' + (st.flip ? " flip" : "") + '">' +
       '<div class="rv-head"><span class="rv-n">' + PR.esc(PR.t("{i}／{n}", { i: st.done + 1, n: st.total + st.again })) + '</span><span class="rv-doc">' + PR.esc(c.doc || st.opts.title || "") + '</span><span class="grow"></span>' +
       '<button class="rv-x" data-rv="close" title="' + PR.t("關閉（Esc）") + '">' + PR.icon("x", "sm") + "</button></div>" +
-      '<div class="rv-body"><div class="rv-q">' + md(c.q) + "</div>" +
-      (st.flip ? '<div class="rv-a">' + md(c.a) + src + "</div>" : "") + "</div>" +
+      '<div class="rv-body"><div class="rv-q">' + md(c.q) + (PR.sayHtml && /[A-Za-z]{3}/.test(c.q) ? PR.sayHtml(PR.voiceText(c.q)) : "") + "</div>" +
+      (st.flip ? '<div class="rv-a">' + md(c.a) + (PR.sayHtml && /[A-Za-z]{3}[^\n]{12}/.test(c.a) && !/[A-Za-z]{3}/.test(c.q) ? PR.sayHtml(PR.voiceText(c.a)) : "") + src + "</div>" : "") + "</div>" +
       '<div class="rv-foot">' + (st.flip
         ? GRADES().map(([g, name], i) => '<button class="rv-g g' + g + '" data-rv="grade" data-g="' + g + '"><b>' + PR.esc(name) + "</b><small>" + PR.esc(pv[i]) + '</small><kbd>' + g + "</kbd></button>").join("")
         : '<button class="btn accent rv-show" data-rv="show">' + PR.t("看答案") + '<kbd>' + PR.t("空白鍵") + "</kbd></button>") + "</div></div></div>";

@@ -57,7 +57,7 @@
   }
   function go(i) {
     if (!T || !T.stops) return;
-    clearTimeout(T.timer); speechSynthesis.cancel && speechSynthesis.cancel();
+    clearTimeout(T.timer); T.mute = true; PR.voice.stop(); T.mute = false;
     const n = T.stops.length;
     if (i < 0) return;
     if (i >= n) { const next = T.page + 1; if (next > PR.pageNodes().length) return stop(); const auto = T.auto; stop(true); PR.openPage(next, null, { smooth: true }); setTimeout(() => { if (!T) { begin(next); if (T) T.auto = auto; } }, 420); return; }
@@ -69,12 +69,12 @@
   }
   function run(s) {
     const mine = T, i = T.i, text = s.t + "。" + s.s.replace(/[$*`]/g, ""), later = () => { if (T === mine && T.i === i && T.auto) go(i + 1); };  // i18n-ok 標點
-    if (voice && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(text); u.lang = /[一-鿿]/.test(text) ? "zh-TW" : "en-US"; const v = speechSynthesis.getVoices().find((x) => x.lang.replace("_", "-").startsWith(u.lang)); if (v) u.voice = v; u.onend = () => { if (T === mine) T.timer = setTimeout(later, 500); }; speechSynthesis.speak(u); }
+    if (voice) PR.voice.speak([{ t: text }], { end: () => { if (T === mine && !T.mute) T.timer = setTimeout(later, 500); }, error: () => 0 });
     else if (T.auto) T.timer = setTimeout(later, 2200 + text.length * 120);
   }
   function stop(soft) {
     if (!T) return;
-    const t = T; T = null; clearTimeout(t.timer); cancelAnimationFrame(t.raf); t.ctrl.abort(); if (window.speechSynthesis) speechSynthesis.cancel();
+    const t = T; T = null; clearTimeout(t.timer); cancelAnimationFrame(t.raf); t.ctrl.abort(); PR.voice.stop();
     t.node.classList.remove("cc-on"); t.lay.classList.add("out"); t.card.classList.add("out"); setTimeout(() => { t.lay.remove(); t.card.remove(); }, still() ? 0 : 220);
     if (!soft) { document.body.classList.remove("touring"); PR.syncFabs && PR.syncFabs(); PR.emit && PR.emit("tools"); }
   }

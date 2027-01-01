@@ -393,11 +393,13 @@
     const TOOLS = [["ai", "sparkle", PR.t("問 AI 改這段（⌘↩）")], ["**", "bold", PR.t("粗體（⌘B）")], ["*", "italic", PR.t("斜體（⌘I）")], ["++", "underline", PR.t("底線（⌘U）")],
       ["~~", "strike", PR.t("刪除線（⌘⇧-）")], ["\x60", "code", PR.t("程式碼（⌘⇧C）")], ["==", "marker", PR.t("螢光（⌘⇧B）")], ["$", "sigma", PR.t("公式（⌘⇧E）")], ["link", "link", PR.t("連結（⌘K）")]];
     TOOLS.splice(7, 0, ["color", "palette", PR.t("文字與背景顏色")]);
+    if (PR.voice) TOOLS.push(["say", "volume", PR.t("朗讀")]);
     tools.innerHTML = TOOLS.map(([k, ic, tip]) => '<button type="button" data-t="' + k + '" title="' + (PR.kbd ? PR.kbd(tip) : tip) + '">' + (PR.icon ? PR.icon(ic, "sm") : k) + "</button>").join("");
     root.append(tools);
     tools.addEventListener("mousedown", (e) => e.preventDefault());  // 別把輸入框的焦點搶走
     tools.addEventListener("click", (e) => {
       const b = e.target.closest("[data-t]");
+      if (b && b.dataset.t === "say") { const s = String(getSelection()).trim(); if (s) PR.voice.speak(s.split(/(?<=[。！？.!?])\s+|\n+/).filter(Boolean).map((t) => ({ t }))); return; }
       if (!b || !state.editing) return;
       const k = b.dataset.t;
       if (k === "color") return colorMenu(b);

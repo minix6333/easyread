@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "backend"
 WORK = ROOT / "build" / "pyinstaller"
 REQUIRED = ("easyread", "pypdfium2", "pypdfium2_raw", "pdfplumber", "PIL", "pypdf", "truststore", "certifi", "opencc")  # opencc：簡轉繁的詞典要一起打包
+SPEECH = ("onnxruntime", "numpy")  # 英文語音：只收執行要用的（PyInstaller 自己的 hook），轉檔、量化那些工具不收，省幾十 MB
+LEAVE = ("onnxruntime.tools", "onnxruntime.transformers", "onnxruntime.quantization", "onnxruntime.backend", "numpy.tests", "numpy.f2py", "numpy.testing", "sympy", "onnx", "torch")
 
 
 def python_with_pyinstaller() -> list[str]:
@@ -32,7 +34,7 @@ def python_with_pyinstaller() -> list[str]:
 
 
 def check_dependencies(python: list[str]) -> None:
-    for module in REQUIRED:
+    for module in REQUIRED + SPEECH:
         probe = subprocess.run(python + ["-c", f"import {module}"], cwd=ROOT, capture_output=True)
         if probe.returncode:
             raise SystemExit(f"无法加载后端依赖 {module}。请使用打包的 Python 安装：python -m pip install pyinstaller .")
@@ -54,6 +56,7 @@ def main() -> None:
                     "--name", "easyread-backend", "--distpath", str(OUT),
                     "--workpath", str(WORK), "--specpath", str(WORK),
                     *[arg for module in REQUIRED for arg in ("--collect-all", module)],
+                    *[arg for module in SPEECH for arg in ("--hidden-import", module)], *[arg for module in LEAVE for arg in ("--exclude-module", module)],
                     str(ROOT / "scripts" / "backend_entry.py")]
     subprocess.run(cmd, cwd=ROOT, check=True)
     exe = OUT / "easyread-backend" / ("easyread-backend.exe" if os.name == "nt" else "easyread-backend")

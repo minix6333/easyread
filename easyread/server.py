@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, webext, webimg, webtools, wsock, xray, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, voice, webext, webimg, webtools, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -896,6 +896,8 @@ class Handler(BaseHTTPRequestHandler):
             return radar.handle_post(self, lib, path[11:].strip("/"), json.loads(self._body() or b"{}"))
         if path == "/api/exams" or path.startswith("/api/exams/"):
             return exam.handle_post(self, lib, path.split("/")[3:], json.loads(self._body() or b"{}"))
+        if path == "/api/voice" or path == "/api/voice/say":  # 英文語音（voice/）
+            return voice.handle(self, "say" if path.endswith("/say") else "", json.loads(self._body() or b"{}"))
         if path.startswith("/api/sheets"):  # 快速記事（sheets.py）
             return self._sheets_post(lib, path)
         if path == "/api/notes":  # 新筆記

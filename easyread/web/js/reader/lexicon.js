@@ -112,7 +112,7 @@
     cur = x;
     const at = { getBoundingClientRect: () => rect || { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 3, bottom: innerHeight / 3, width: 0, height: 0 } };
     const can = PR.canChat && PR.canChat();
-    PR.popover(at, '<div class="lx-pop"><div class="lx-t">' + PR.icon("type", "sm") + "<b>" + nameHtml(x) + "</b>" +
+    PR.popover(at, '<div class="lx-pop"><div class="lx-t">' + PR.icon("type", "sm") + "<b>" + nameHtml(x) + "</b>" + (x.k !== "symbol" && /[A-Za-z]{2}/.test(x.t) ? PR.sayHtml((x.t.match(/[A-Za-z][A-Za-z0-9 .'’+-]*[A-Za-z0-9]/) || [x.t])[0]) : "") +
       (x.page ? '<button class="lx-pg" data-lx="go" title="' + PR.esc(PR.t("翻到第 {page} 頁", { page: x.page })) + '">p.' + x.page + "</button>" : "") + "</div>" +
       '<div class="lx-d">' + PR.esc(x.def) + "</div>" + (x.quote ? '<div class="lx-q">' + PR.esc(x.quote) + "</div>" : "") +
       '<div class="lx-acts">' + (PR.cardsPanel ? '<button data-lx="card" title="' + PR.t("做成複習卡") + '">' + PR.icon("l-brain", "sm") + "</button>" : "") +

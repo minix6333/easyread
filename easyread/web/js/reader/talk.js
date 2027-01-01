@@ -455,22 +455,18 @@
   /* ---------- 朗讀 ---------- */
   const rate = () => pref().rate || (en() ? 0.92 : 1);
   function sayList(list, o) {  // [{id, t, en}]
-    stopSay(); const synth = window.speechSynthesis; o = o || {};
-    if (!synth || !list.length) return PR.toast(t("這台電腦沒有可用的語音"));
-    const me = synthQ = { i: -1, list, end: o.end };
-    const next = () => {
+    stopSay(); o = o || {}; if (!list.length) return;
+    const me = synthQ = {}, done = () => { if (synthQ !== me) return false; synthQ = null; qa(".saying").forEach((x) => x.classList.remove("saying")); if (S && el) head(); return true; };
+    const start = (i) => {
       if (synthQ !== me) return;
       qa(".saying").forEach((x) => x.classList.remove("saying"));
-      const s = me.list[++me.i]; if (!s) { synthQ = null; if (S) head(); if (me.end) me.end(); return; }
-      const v = PR.voiceFor ? PR.voiceFor(s.en ? "en" : "zh") : null, u = new SpeechSynthesisUtterance(PR.talkPlain(s.t).replace(/\$/g, "")), n = s.id && q('[data-l="' + s.id + '"]');
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = s.en ? "en-US" : "zh-TW";
-      u.rate = o.rate || rate(); u.onend = next; u.onerror = (e) => { if (synthQ === me && !/interrupted|canceled/.test(e.error || "")) { synthQ = null; if (S) head(); PR.toast(t("無法使用此語音")); } };
+      const s = list[i], n = s.id && q('[data-l="' + s.id + '"]');
       if (n) { n.classList.add("saying"); look(n); const r = n.getBoundingClientRect(), d = q(".tlk-doc").getBoundingClientRect(); if (r.top < d.top + 40 || r.bottom > d.bottom - 60) n.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); }
-      synth.speak(u);
     };
-    if (S) head(); next();
+    if (S) head();
+    PR.voice.speak(list.map((s) => ({ t: PR.talkPlain(s.t).replace(/\$/g, ""), en: !!s.en })), { rate: o.rate || rate(), start, end: () => { if (done() && o.end) o.end(); }, error: (m) => { if (done()) PR.toast(m); } });
   }
-  function stopSay() { if (!synthQ) return; synthQ = null; if (window.speechSynthesis) speechSynthesis.cancel(); qa(".saying").forEach((x) => x.classList.remove("saying")); if (S && el) head(); }
+  function stopSay() { if (!synthQ) return; synthQ = null; PR.voice.stop(); qa(".saying").forEach((x) => x.classList.remove("saying")); if (S && el) head(); }
   const all = (from, only) => { const out = []; let on = !from; for (const p of cur().parts) { if (only && p.id !== only) continue; for (const x of p.lines) { if (x.id === from) on = true; if (on) out.push({ id: x.id, t: x.t, en: en() }); } if (on && p.next) out.push({ id: p.id + ":next", t: p.next.t, en: en() }); } return out; };
 
   /* ---------- 帶走：筆記、複製、字卡 ---------- */
@@ -500,11 +496,7 @@
     PR.menu(at, [{ label: t("存成筆記"), icon: "notepen", fn: () => toNote(at) }, { label: t("複製講稿"), icon: "copy", fn: async () => { leave(); await navigator.clipboard.writeText(PR.talkText(x, { zh: S.zh })); PR.toast(t("已複製"), null, 1500); } },
       { label: t("朗讀語音"), icon: "volume", fn: () => voices(at) }, "-", { head: t("朗讀速度") }].concat([0.8, 0.92, 1, 1.15].map((r) => ({ label: r + "×", checked: rate() === r, fn: () => keep({ rate: r }) })), ["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush().then(() => use(null)); } }, { label: t("刪除這份講稿"), icon: "trash", danger: true, fn: () => drop(x) }]));
   }
-  function voices(at) {  // 系統裡有的聲音；換了馬上念一句聽聽看
-    const l = en() ? "en" : "zh", now = PR.voiceFor && PR.voiceFor(l), list = PR.voicesOf ? PR.voicesOf(l).slice(0, 12) : [];
-    if (!list.length) return PR.toast(t("這台電腦沒有可用的語音"));
-    PR.menu(at, list.map((v) => ({ label: v.name.replace(/\s*\(.*?\)\s*$/, ""), count: esc(v.lang), checked: v === now, fn: () => { PR.setVoice(l, v.voiceURI); sayList([{ t: first() || (en() ? "This is the voice." : t("朗讀語音")), en: en() }]); } })));
-  }
+  const voices = (at) => PR.voiceMenu(at, en() ? "en" : "zh", () => sayList([{ t: first() || (en() ? "This is the voice." : t("朗讀語音")), en: en() }]));  // 換了馬上念一句聽聽看
   function pick(at) {
     PR.menu(at, S.list.map((x) => ({ label: name(x), icon: x.lang === "en" ? "l-languages" : "talk", checked: x === cur(), count: esc(new Date(x.created).toLocaleString(PR.lang === "en" ? "en" : "zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })), fn: () => { leave(); flush().then(() => use(x)); } })).concat(["-", { label: t("新增講稿"), icon: "plus", fn: () => { leave(); flush().then(() => use(null)); } }]));
   }

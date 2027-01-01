@@ -202,15 +202,12 @@
   /* ---------- 唸、存 ---------- */
   let talking = null;
   function say(m, b) {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
     if (PR.stopSpeak) PR.stopSpeak();
-    synth.cancel();
-    if (talking === m) { talking = null; b.classList.remove("on"); return; }
+    const was = talking === m; PR.voice.stop(); if (was) return;
     PR.$$('[data-c="say"].on', panel()).forEach((x) => x.classList.remove("on"));
     talking = m; b.classList.add("on");
-    const text = PR.plain(m.content.replace(/```[\s\S]*?```/g, "").replace(/\$\$[\s\S]*?\$\$/g, PR.t("（公式）"))), parts = text.split(/(?<=[。！？.!?])\s*|\n+/).filter((x) => /[\p{L}\p{N}]/u.test(x)), rate = (PR.ls.get("easyread-speak", null) || {}).rate || 1;
-    parts.forEach((p, k) => { const u = new SpeechSynthesisUtterance(p), zh = /[㐀-鿿]/.test(p), v = PR.voiceFor && PR.voiceFor(zh ? "zh" : "en"); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = zh ? "zh-TW" : "en-US"; u.rate = rate; if (k === parts.length - 1) u.onend = () => { if (talking === m) { talking = null; b.classList.remove("on"); } }; synth.speak(u); });
+    const text = PR.plain(m.content.replace(/```[\s\S]*?```/g, "").replace(/\$\$[\s\S]*?\$\$/g, PR.t("（公式）"))), parts = text.split(/(?<=[。！？.!?])\s*|\n+/).filter((x) => /[\p{L}\p{N}]/u.test(x)), end = () => { if (talking === m) { talking = null; b.classList.remove("on"); } };
+    PR.voice.speak(parts.map((t) => ({ t })), { end, error: (e) => { end(); PR.toast(e); } });
   }
   const md = (t) => (t.messages || []).map((m) => (m.role === "user" ? "### " + m.content.replace(/\n+/g, " ") + (m.page ? " [p." + m.page + "](/read/" + PR.pid + "#page=" + m.page + ")" : "") : m.content.replace(/^(#{1,4}) /gm, "#$1 "))).join("\n\n");
   async function toNote() {

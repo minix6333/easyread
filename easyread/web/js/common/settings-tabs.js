@@ -53,7 +53,8 @@
 
   T.reading = {
     render(s) {
-      return typeHtml(s) + '<h4 class="set-h">' + PR.t("功能") + '</h4><p class="set-lead">' + PR.t("選擇閱讀頁顯示的功能，停用後一併隱藏按鈕與快捷鍵。") + '</p><div class="switch-list">' +
+      if (PR.voice && location.protocol !== "file:") PR.voice.refresh().then(() => PR.voice.watch());
+      return typeHtml(s) + (PR.voice && location.protocol !== "file:" ? '<h4 class="set-h">' + PR.t("英文語音") + '</h4><div class="settings-sec vo-set" data-voice-panel>' + PR.voice.html() + "</div>" : "") + '<h4 class="set-h">' + PR.t("功能") + '</h4><p class="set-lead">' + PR.t("選擇閱讀頁顯示的功能，停用後一併隱藏按鈕與快捷鍵。") + '</p><div class="switch-list">' +
         PR.FEATURES.map(([id, name, , desc]) => '<label class="switch-row"><span><b>' + name + "</b><small>" + desc + '</small></span><input type="checkbox" class="switch" data-feat="' + id + '"' + (s.ui.features[id] !== false ? " checked" : "") + "></label>").join("") +
         "</div>" + '<div class="settings-sec grid2">' +
         (location.protocol === "file:" ? "" : '<label class="field"><span>' + PR.t("界面语言") + '</span><select class="input" id="langSel">' +

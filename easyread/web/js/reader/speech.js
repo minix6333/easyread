@@ -1,6 +1,6 @@
 /* 朗讀：從正在看的地方（或選起來的那句）開始唸，唸到哪一句就亮哪一句、正在唸的那個字再亮一點，一頁唸完自己翻下一頁。R 開始／暫停。
    PDF、文章都行。中文用中文的聲音、英文用英文的，一句一句自己換；底下的小播放器可以上一句、下一句、調速度、換聲音。
-   用的是系統內建的語音（speechSynthesis），不連網、不花錢。
+   聲音是 common/voice.js 的：英文用神經網路語音（在這台電腦上跑），中文用系統的。
    PR.speechSentences 是純函式（tests/test_speech.cjs）：一頁的行 → 一句一句，記著每個字對到頁面上的哪個字元。 */
 (function (PR) {
   "use strict";
@@ -50,27 +50,11 @@
     return [at, Math.max(at + 1, b)];
   };
   if (typeof document === "undefined" || !document.body || !PR.$ || !PR.$(".pv-scroll")) return;
-  const synth = window.speechSynthesis, KEY = "easyread-speak", S = PR.state;
-  const st = Object.assign({ rate: 1, zh: "", en: "" }, PR.ls.get(KEY, null) || {});
-  const save = () => PR.ls.set(KEY, st);
+  const V = PR.voice, st = V.pref(), save = () => V.keep({ rate: st.rate });
   let on = false, playing = false, list = [], i = 0, page = 0, bar = null, seq = 0, chars = null, block = null;
   const pdf = () => PR.pdfMain && PR.pdfMain();
 
-  /* ---------- 聲音 ---------- */
-  const voices = () => (synth ? synth.getVoices() : []);
   const langOf = (t) => ((t.match(new RegExp(CJK.source, "g")) || []).length > t.length * 0.12 ? "zh" : "en");
-  const GOOD = /premium|enhanced|natural|siri|neural|優質|增強/i;
-  const SILLY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)/;
-  function options(lang) {
-    const want = lang === "zh" ? ((((S.paper || {}).meta || {}).target || "zh-TW") === "zh" ? ["zh-CN", "zh-TW", "zh-HK"] : ["zh-TW", "zh-CN", "zh-HK"]) : ["en-US", "en-GB", "en-AU", "en-IN"];
-    const rank = (v) => { const k = want.indexOf(v.lang.replace("_", "-")); return (k < 0 ? 9 : k) * 10 + (GOOD.test(v.name) ? 0 : /Samantha|Meijia|Mei-Jia|美佳|Hanhan|Yating|Zira|Aria|Jenny|Daniel/i.test(v.name) ? 2 : SILLY.test(v.name) ? 8 : 4); };
-    return voices().filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => rank(a) - rank(b));
-  }
-  PR.voiceFor = (lang) => voiceOf(lang);
-  const nice = (lang) => { const o = options(lang), good = o.filter((v) => !SILLY.test(v.name)); return good.length ? good : o; };  // 選單裡不列那些搞怪的聲音（Bad News、Bubbles…）
-  PR.voicesOf = nice;
-  PR.setVoice = (lang, uri) => { st[lang] = uri; save(); };
-  const voiceOf = (lang) => { const o = options(lang); return o.find((v) => v.voiceURI === st[lang]) || o[0] || null; };
 
   /* ---------- 亮哪一句 ---------- */
   function clear() { PR.$$(".pv-say").forEach((e) => e.remove()); if (window.CSS && CSS.highlights) { CSS.highlights.delete("say"); CSS.highlights.delete("say-w"); } }
@@ -140,16 +124,16 @@
   function say() {
     const s = list[i], my = ++seq;
     if (!s || !on) return;
-    synth.cancel();
     paint(); draw();
-    if (!playing) return;
-    const lang = langOf(s.text), v = voiceOf(lang), u = new SpeechSynthesisUtterance(s.text);
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === "zh" ? "zh-TW" : "en-US";
-    u.rate = Math.max(0.5, Math.min(3, st.rate));
-    u.onboundary = (e) => { if (my === seq && (!e.name || e.name === "word")) paint(PR.wordAt(s.text, e.charIndex, e.charLength)); };
-    u.onend = () => { if (my === seq && playing) next(1); };
-    u.onerror = (e) => { if (my === seq && playing && !/interrupted|canceled/.test(e.error || "")) { playing = false; draw(); PR.toast(PR.t("無法使用此語音")); } };
-    synth.speak(u);
+    if (!playing) return V.stop();
+    const of = (x) => ({ t: x.text, en: langOf(x.text) === "en" });
+    V.speak([of(s)], {
+      rate: st.rate,
+      word: (_k, at, n) => { if (my === seq) paint(PR.wordAt(s.text, at, n)); },
+      end: () => { if (my === seq && playing) next(1); },
+      error: (m) => { if (my === seq && playing) { playing = false; draw(); PR.toast(m); } },
+    });
+    if (list[i + 1]) V.warm(of(list[i + 1]), st.rate);  // 下一句先合成好，接起來不會頓一下
   }
   async function next(d) {
     const k = i + d;
@@ -162,8 +146,7 @@
   }
   PR.speaking = () => on;
   PR.toggleSpeak = async function () {
-    if (!synth) return PR.toast(PR.t("這台電腦沒有可用的語音"));
-    if (on) { playing = !playing; if (playing) say(); else { seq++; synth.cancel(); draw(); } return; }
+    if (on) { playing = !playing; if (playing) say(); else { seq++; V.stop(); draw(); } return; }
     let from = null;
     const sel = pdf() && PR.pdfSelection ? PR.pdfSelection() : null;
     if (pdf()) { list = await loadPage(sel ? sel.page : PR.pdfPage()); if (sel) from = list.findIndex((s) => s.map.includes(sel.range[0])); else {
@@ -180,11 +163,10 @@
   PR.stopSpeak = function () {
     if (!on) return;
     on = playing = false; seq++;
-    synth.cancel(); clear();
+    V.stop(); clear();
     document.body.classList.remove("speaking");
     draw(); PR.emit("tools");
   };
-  window.addEventListener("pagehide", () => synth && on && synth.cancel());
 
   /* ---------- 小播放器 ---------- */
   function draw() {
@@ -205,8 +187,8 @@
     if (k === "prev" || k === "next") return next(k === "next" ? 1 : -1);
     if (k === "rate") return PR.menu(b, [0.75, 1, 1.15, 1.3, 1.5, 1.75, 2].map((r) => ({ label: r + "×", checked: st.rate === r, fn: () => { st.rate = r; save(); say(); } })));
     if (k === "voice") {
-      const s = list[i], lang = langOf(s ? s.text : ""), now = voiceOf(lang), opts = nice(lang).filter((v, n) => n < 14 || v === now);
-      return PR.menu(b, [{ head: lang === "zh" ? PR.t("中文的聲音") : PR.t("英文的聲音") }].concat(opts.length ? opts.map((v) => ({ label: v.name.replace(/\s*\(.*?\)\s*$/, "") + (GOOD.test(v.name) ? " ✦" : ""), checked: v === now, fn: () => { st[lang] = v.voiceURI; save(); say(); } })) : [{ label: PR.t("系統裡沒有這個語言的聲音"), disabled: true }]));
+      const s = list[i], lang = langOf(s ? s.text : "");
+      return PR.voiceMenu(b, lang, () => say());
     }
   }, true);
   document.addEventListener("keydown", (e) => {
@@ -217,6 +199,4 @@
     else return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
-  if (synth && synth.addEventListener) synth.addEventListener("voiceschanged", () => {});  // 有些系統要先問一次，聲音才會載進來
-  if (synth) synth.getVoices();
 })(typeof window !== "undefined" && window.PR ? window.PR : globalThis.PR);

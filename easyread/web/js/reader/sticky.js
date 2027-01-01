@@ -304,7 +304,7 @@
       (t.streaming ? '<span class="spin"></span>' : "") + '<span class="grow"></span><span class="acts on">' +
       (t.streaming ? act("trstop", "stop", PR.t("停止")) : (t.text ? act("trcopy", "copy", PR.t("复制")) + act("trsave", "note", PR.t("儲存為筆記")) : "") + act("trredo", "redo", PR.t("重新翻譯"))) +
       act("trclose", "x", PR.t("关闭")) + "</span></div>" +
-      '<div class="quote" lang="en">' + PR.esc(q.length > 160 ? q.slice(0, 160) + "…" : q) + "</div>" +
+      '<div class="quote" lang="en">' + (/[A-Za-z]{2}/.test(q) ? PR.sayHtml(q) : "") + PR.esc(q.length > 160 ? q.slice(0, 160) + "…" : q) + "</div>" +
       '<div class="body">' + (t.error ? '<p class="err">' + PR.esc(t.error) + "</p>" : t.text ? PR.mdBlocks(t.text, t.streaming ? { live: true } : null) : '<p class="thinking"><i class="orb busy"></i></p>') + "</div></div>";
     place();
   }
