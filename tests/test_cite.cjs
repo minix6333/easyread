@@ -198,7 +198,7 @@ test("export previews every passed paper, format persists, and missing metadata 
   const r = dialog(), incomplete = { ...journal, year: "" };
   r.PR.openCiteExport([incomplete, preprint], "Thesis");
   assert.match(r.node(".cite-items").innerHTML, /缺年份/);
-  assert.equal(r.node("textarea").value, r.PR.citeBatch([incomplete, preprint], "gb"));
+  assert.equal(r.node("textarea").value, r.PR.citeBatch([incomplete, preprint], "ieee"));
   await r.click("[data-style]", { style: "bibtex" });
   assert.equal(r.node("textarea").value.split("\n\n").length, 2);
   await r.click("[data-copy]");
@@ -220,13 +220,13 @@ test("export order: by author, by year, or dragged by hand (numbering follows th
   const firsts = () => r.node("textarea").value.split("\n\n").map((x) => x.slice(4, 12));
   const order = (value) => r.node("#citeExportDlg").listeners.change({ target: { dataset: { order: "" }, value } });
   order("author");
-  assert.deepEqual(firsts(), ["LOVELACE", "MILLER E", "YOUNG Z."]);
+  assert.deepEqual(firsts(), ["A. Lovel", "E. Mille", "Z. Young"]);
   order("year");
-  assert.deepEqual(firsts(), ["LOVELACE", "YOUNG Z.", "MILLER E"]);
+  assert.deepEqual(firsts(), ["A. Lovel", "Z. Young", "E. Mille"]);
   r.PR.citeMove(2, 0);  // 把最后一篇拖到最前
-  assert.deepEqual(firsts(), ["MILLER E", "LOVELACE", "YOUNG Z."]);
+  assert.deepEqual(firsts(), ["E. Mille", "A. Lovel", "Z. Young"]);
   assert.equal(r.memory.get("easyread-cite-order"), "custom");
-  assert.match(r.node("textarea").value, /^\[1\] MILLER/);
+  assert.match(r.node("textarea").value, /^\[1\] E\. Miller/);
 });
 
 test("citation warnings use the selected UI language without altering citation metadata", () => {
@@ -236,3 +236,15 @@ test("citation warnings use the selected UI language without altering citation m
   assert.equal(PR.cite(journal, "gb"), formatter().cite(journal, "gb"));
 });
 
+
+test("IEEE：會議、期刊、預印本各自的寫法，名稱用規定的縮寫", () => {
+  const PR = formatter(); PR.esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); const c = (i, html) => PR.cite(i, "ieee", html);
+  assert.equal(c({ authors: "Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun", title_en: "Deep Residual Learning for Image Recognition", year: 2016, venue: "IEEE Conference on Computer Vision and Pattern Recognition (CVPR)", doi: "https://doi.org/10.1109/CVPR.2016.90" }), "K. He, X. Zhang, S. Ren, and J. Sun, “Deep Residual Learning for Image Recognition,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2016, doi: 10.1109/CVPR.2016.90.");
+  assert.equal(c({ authors: "Zhou Wang, Alan C. Bovik", title_en: "Image quality assessment", year: 2004, venue: "IEEE Transactions on Image Processing" }), "Z. Wang and A. C. Bovik, “Image quality assessment,” IEEE Trans. Image Process., 2004.");
+  assert.equal(c(preprint), "E. Miller, “Adding Error Bars,” arXiv preprint arXiv:2411.00640, 2024.");
+  assert.equal(c({ authors: "A One, B Two, C Three, D Four, E Five, F Six, G Seven", title_en: "What is next?", year: 2017, venue: "NeurIPS" }), "A. One et al., “What is next?” in NeurIPS, 2017.");
+  assert.equal(c({ authors: "Jean-Yves Audibert", title_en: "T", year: 2010, venue: "Advances in Neural Information Processing Systems" }), "J.-Y. Audibert, “T,” in Proc. Adv. Neural Inf. Process. Syst., 2010.");
+  assert.equal(c({ authors: "王小明, 陳大文", title_en: "", title_zh: "影像復原", year: 2023, venue: "電腦學刊" }), "王小明 and 陳大文, “影像復原,” 電腦學刊, 2023.");
+  assert.match(c({ authors: "A <b>", title_en: "x & y", year: 2020, venue: "Nature" }, true), /x &amp; y.*<i>Nature<\/i>/);
+  assert.match(PR.citeBatch([conference, preprint], "ieee", "keep"), /^\[1\] A\. Vaswani and N\. Shazeer[\s\S]*\n\n\[2\] E\. Miller/);
+});

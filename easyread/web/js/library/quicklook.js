@@ -29,6 +29,7 @@
   }
   async function noteBody(id, mine) {
     const [n] = await Promise.all([PR.api("/api/notes/" + encodeURIComponent(id)), need("/web/vendor/katex/katex.min.css", true), need("/web/vendor/katex/katex.min.js").then(() => need("/web/js/common/markup.js"))]);
+    if (/^[ \t]*(?:`{3}|~{3})(?:flow|mermaid|chart|fig)/m.test(n.body || "")) await Promise.all(["flow", "chart", "figview"].map((x) => need("/web/js/common/" + x + ".js")));  // 有流程圖、圖表的才載畫圖的程式
     if (mine !== seq || !box) return;
     const keep = PR.imageUrl;
     PR.imageUrl = (src) => "/n/" + encodeURIComponent(id) + "/" + src;  // 筆記裡貼的圖（markup.js 畫 ![](clips/…) 時用）

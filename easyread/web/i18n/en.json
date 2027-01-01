@@ -282,7 +282,6 @@
  "处理中": "Processing",
  "复制": "Copy",
  "复制 BibTeX": "Copy BibTeX",
- "复制参考文献格式：GB/T 7714、APA、BibTeX": "Copy citation: GB/T 7714, APA, BibTeX",
  "复制引用": "Copy citation",
  "复制段落链接（贴进笔记软件）": "Copy paragraph link (for your notes app)",
  "复制英文原文": "Copy English original",
@@ -3449,5 +3448,8 @@
  "複習完成": "Review complete",
  "共 {n} 張": "{n} cards",
  "返回清單": "Back to list",
- "顯示答案": "Show answer"
+ "顯示答案": "Show answer",
+ "IEEE · 資工、電機領域": "IEEE · computer science, electrical engineering",
+ "已複製 {name}": "Copied {name}",
+ "複製引用格式：IEEE、APA、BibTeX": "Copy citation: IEEE, APA, BibTeX"
 }

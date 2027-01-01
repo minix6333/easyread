@@ -14,7 +14,7 @@
   PR.citeType = function (i) {
     const venue = text(i.venue);
     if (/^(arxiv|openreview|biorxiv|medrxiv|corr)\b/i.test(venue)) return "preprint";
-    if (/\b(conference|proceedings|workshop|symposium|neurips|icml|iclr|acl|emnlp|naacl|cvpr|iccv|eccv|aaai|ijcai|kdd|sigir|www|chi)\b/i.test(venue)) return "conference";
+    if (/\b(conference|proceedings|workshop|symposium|neurips|icml|iclr|acl|emnlp|naacl|cvpr|iccv|eccv|aaai|ijcai|kdd|sigir|www|chi|wacv|bmvc|icassp|interspeech|aistats|coling|icra|iros|miccai|advances in neural information|annual meeting)\b/i.test(venue)) return "conference";
     return !venue && arxiv(i) ? "preprint" : "journal";
   };
 
@@ -56,8 +56,22 @@
     return "@" + ({ journal: "article", conference: "inproceedings", preprint: "misc" }[type]) + "{" + key + ",\n  " + fields.join(",\n  ") + "\n}";
   }
 
-  PR.cite = function (i, style) {
+  /* IEEE：會議、期刊名稱要用規定的縮寫。表裡沒有的字照寫；名稱很短（CVPR、Nature）或不是英文的不動 */
+  const ABBR = Object.fromEntries(("Advances:Adv. American:Amer. Analysis:Anal. Annual:Annu. Application:Appl. Applications:Appl. Applied:Appl. Artificial:Artif. Association:Assoc. Automation:Autom. Biomedical:Biomed. Circuits:Circuits Communications:Commun. Computation:Comput. Computational:Comput. Computer:Comput. Computers:Comput. Computing:Comput. " +
+    "Conference:Conf. Cybernetics:Cybern. Development:Develop. Electrical:Elect. Electronic:Electron. Electronics:Electron. Engineering:Eng. European:Eur. Geoscience:Geosci. Human:Human Industrial:Ind. Informatics:Inform. Information:Inf. Intelligence:Intell. Intelligent:Intell. International:Int. Joint:Joint Journal:J. Knowledge:Knowl. Language:Lang. Learning:Learn. Letters:Lett. Linguistics:Linguist. " +
+    "Machine:Mach. Magazine:Mag. Management:Manag. Mathematics:Math. Mechanical:Mech. Medical:Med. Medicine:Med. Methods:Methods National:Nat. Networks:Netw. Networking:Netw. Optics:Opt. Physics:Phys. Proceedings:Proc. Processing:Process. Recognition:Recognit. Representations:Represent. Research:Res. Review:Rev. Reviews:Rev. Robotics:Robot. Science:Sci. Sciences:Sci. Selected:Sel. Sensing:Sens. Society:Soc. " +
+    "Software:Softw. Statistics:Statist. Symposium:Symp. Systems:Syst. Technical:Tech. Technology:Technol. Technologies:Technol. Theory:Theory Transactions:Trans. Vision:Vis. Visualization:Vis. Workshop:Workshop").split(" ").map((x) => x.split(":")));
+  const venueIeee = (v) => (chinese(v) || v.split(/\s+/).length < 3 ? v : v.replace(/^Proceedings of (the )?/i, "").split(/\s+/).filter((w) => !/^(of|on|the|and|in|for|&)$/i.test(w)).map((w) => { const m = w.match(/^([(]?)([A-Za-z]+)([^A-Za-z]*)$/); return m && ABBR[m[2]] ? m[1] + ABBR[m[2]] + m[3].replace(/^\./, "") : w; }).join(" "));
+  function ieee(i, html) {
+    const names = authors(i).map((n) => { const a = authorName(n, true).split(", "); return a.length > 1 ? a[1] + " " + a[0] : a[0]; }), it = (s) => (html ? "<i>" + PR.esc(s) + "</i>" : s), pl = (s) => (html ? PR.esc(s) : s), kind = PR.citeType(i), doi = PR.normalizeDoi(i.doi), y = text(i.year);
+    const who = names.length > 6 ? pl(names[0]) + " " + it("et al.") : names.length > 2 ? pl(names.slice(0, -1).join(", ") + ", and " + names[names.length - 1]) : pl(names.join(" and ")), v = text(i.venue), t = title(i), q = t ? pl("“" + t.replace(/\.$/, "") + (/[!?]$/.test(t) ? "”" : ",”")) : "";
+    const where = kind === "preprint" ? (arxiv(i) ? it("arXiv preprint") + pl(" arXiv:" + arxiv(i)) : it(v)) : kind === "conference" ? pl("in ") + it((/^proc/i.test(v) || v.split(/\s+/).length > 2 ? "Proc. " : "") + venueIeee(v)) : v ? it(venueIeee(v)) : "";
+    return [who ? who + "," : "", q, [where, pl(y), doi && kind !== "preprint" ? pl("doi: " + doi) : ""].filter(Boolean).join(", ")].filter(Boolean).join(" ").replace(/,?\s*$/, "") + ".";
+  }
+
+  PR.cite = function (i, style, html) {
     if (style === "bibtex") return bibtex(i, citeKey(i));
+    if (style === "ieee") return ieee(i, html);
     const names = authors(i);
     if (style === "apa") {
       const formatted = names.map((n) => authorName(n, true));
@@ -93,12 +107,19 @@
     return out;
   }
 
+  /* 複製一筆：IEEE 的期刊、會議名稱要斜體，貼到 Word、Google 文件時格式還在；貼到純文字的地方就是純文字 */
+  PR.copyCite = async function (i, style) {
+    const s = PR.cite(i, style);
+    if (style === "ieee" && window.ClipboardItem) { try { return await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([s], { type: "text/plain" }), "text/html": new Blob([PR.cite(i, style, true)], { type: "text/html" }) })]); } catch (_) { /* 不支援就純文字 */ } }
+    return navigator.clipboard.writeText(s);
+  };
+
   /* 按第一作者排序（著者-出版年制的顺序）；导出框里选了别的顺序时传 order = "keep" 原样输出 */
   PR.citeSort = (items, style) => items.slice().sort((a, b) => compareAuthor(a, b, style));
   PR.citeBatch = function (items, style, order) {
     if (style === "zotero") return PR.citeZotero(items);
     if (style !== "bibtex") return (order === "keep" ? items.slice() : PR.citeSort(items, style))
-      .map((i, n) => (style === "gb" ? "[" + (n + 1) + "] " : "") + PR.cite(i, style)).join("\n\n");
+      .map((i, n) => (style === "gb" || style === "ieee" ? "[" + (n + 1) + "] " : "") + PR.cite(i, style)).join("\n\n");
     const keys = items.map(citeKey), counts = new Map(), used = new Set(keys), next = new Map();
     keys.forEach((key) => counts.set(key, (counts.get(key) || 0) + 1));
     return items.map((i, n) => {

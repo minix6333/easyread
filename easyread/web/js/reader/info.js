@@ -76,7 +76,7 @@
     else if (a === "export") PR.openExport();
     else if (a === "abs") b.classList.toggle("open");
     else if (a === "cite") PR.menu(b, [
-      { label: "GB/T 7714", icon: "copy", fn: () => copy(PR.cite(m, "gb"), " GB/T 7714") },
+      { label: "IEEE", icon: "copy", fn: () => PR.copyCite(m, "ieee").then(() => PR.toast(PR.t("已複製 {name}", { name: "IEEE" }))) },
       { label: "APA", icon: "copy", fn: () => copy(PR.cite(m, "apa"), " APA") },
       { label: "BibTeX", icon: "copy", fn: () => copy(PR.cite(m, "bibtex"), " BibTeX") },
     ]);

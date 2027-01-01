@@ -2,10 +2,10 @@
 (function (PR) {
   "use strict";
   const L = PR.lib, dlg = PR.$("#citeExportDlg");
-  const styles = [["gb", "GB/T 7714"], ["apa", "APA"], ["bibtex", "BibTeX"], ["zotero", "Zotero RDF"]];
+  const styles = [["ieee", "IEEE"], ["apa", "APA"], ["bibtex", "BibTeX"], ["zotero", "Zotero RDF"], ["gb", "GB/T 7714"]];
   // 学位论文多用顺序编码制：按正文里第一次引用的先后编号，所以要能自己排
   const ORDERS = [["author", PR.t("按作者")], ["year", PR.t("按年份")], ["custom", PR.t("自訂排序")]];
-  let items = [], style = "gb", order = "author", title = "", previousFocus = null, dragging = -1;
+  let items = [], style = "ieee", order = "author", title = "", previousFocus = null, dragging = -1;
   const $ = (selector) => PR.$(selector, dlg);
   const close = () => { dlg.classList.remove("open"); if (previousFocus && previousFocus.isConnected) previousFocus.focus(); };
 
@@ -37,8 +37,8 @@
 
   PR.openCiteExport = function (papers, fromTitle, preferredStyle) {
     items = papers.slice(); title = fromTitle;
-    const saved = preferredStyle || PR.ls.get("easyread-cite-style", "gb");
-    style = styles.some(([key]) => key === saved) ? saved : "gb";
+    const saved = preferredStyle || PR.ls.get("easyread-cite-style", "ieee");
+    style = styles.some(([key]) => key === saved) ? saved : "ieee";
     const savedOrder = PR.ls.get("easyread-cite-order", "author");
     order = ORDERS.some(([key]) => key === savedOrder) ? savedOrder : "author";
     sortItems();

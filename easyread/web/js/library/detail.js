@@ -78,7 +78,7 @@
       '<div class="dt-acts"><a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
       '<button class="btn icon line" data-d="xray" title="' + PR.t("論文分析") + '">' + PR.icon("xray", "sm") + "</button>" +
       '<a class="btn icon line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener" title="' + PR.t("打开原 PDF") + '">' + PR.icon("pdf", "sm") + "</a>" +
-      '<button class="btn icon line" data-d="cite" title="' + PR.t("复制参考文献格式：GB/T 7714、APA、BibTeX") + '">' + PR.icon("quote", "sm") + "</button>" +
+      '<button class="btn icon line" data-d="cite" title="' + PR.t("複製引用格式：IEEE、APA、BibTeX") + '">' + PR.icon("quote", "sm") + "</button>" +
       '<button class="btn icon line' + (i.starred ? " starred" : "") + '" data-d="star" title="' + PR.t("星标（S）") + '">' + PR.icon("star", "sm") + "</button>" +
       '<button class="btn icon line" data-d="more" title="' + PR.t("更多：导出、打开文件夹、回收站") + '">' + PR.icon("more", "sm") + "</button></div>" +
       '<div class="dt-n">' + stat("clock", g ? mins(g.total_sec) : "—", PR.t("已閱讀")) + stat("page", i.pages || "—", PR.t("頁")) + stat("note", i.notes, PR.t("筆記")) + stat("highlighter", i.highlights, PR.t("畫線")) + "</div>" +
@@ -169,9 +169,10 @@
     else if (act === "abs") { PR.$("#abs").classList.toggle("open"); d.textContent = PR.$("#abs").classList.contains("open") ? PR.t("收合") : PR.t("展开全文"); }
     else if (act === "xray") PR.openXray({ doc: i.id, title: PR.titles(i).main, tab: "see" });
     else if (act === "cite") PR.menu(d, [
-      { label: PR.t("GB/T 7714 · 中文论文、学位论文"), icon: "copy", fn: () => copy(PR.cite(i, "gb"), PR.t(" GB/T 7714 引用")) },
+      { label: PR.t("IEEE · 資工、電機領域"), icon: "copy", fn: () => PR.copyCite(i, "ieee").then(() => PR.toast(PR.t("已複製 {name}", { name: "IEEE" }))) },
       { label: PR.t("APA · 英文论文常用"), icon: "copy", fn: () => copy(PR.cite(i, "apa"), PR.t(" APA 引用")) },
       { label: "BibTeX · LaTeX / Overleaf", icon: "copy", fn: () => copy(PR.cite(i, "bibtex"), " BibTeX") },
+      { label: PR.t("GB/T 7714 · 中文论文、学位论文"), icon: "copy", fn: () => copy(PR.cite(i, "gb"), PR.t(" GB/T 7714 引用")) },
       { label: PR.t("Zotero RDF · 保留预印本类型"), icon: "download", fn: () => PR.openCiteExport([i], i.title_en || i.title_zh, "zotero") },
       "-",
       { label: PR.t("标题 + 链接 · 发给别人"), icon: "link", fn: () => copy((i.title_zh ? PR.t("{a}（{b}）", { a: i.title_zh, b: i.title_en }) : i.title_en) + "\n" + (i.url || ""), PR.t("标题和链接")) },
