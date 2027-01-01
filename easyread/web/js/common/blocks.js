@@ -113,7 +113,7 @@
         const c = CALLOUT.exec(body[0] || "");
         if (c && calloutKind(c[1])) {
           const kind = calloutKind(c[1]);
-          push({ type: "callout", kind, args: (c[2] || "").trim(), text: [c[3]].concat(body.slice(1)).join("\n").replace(/\s+$/, "") });
+          push({ type: "callout", kind, ...(c[1].toLowerCase() === kind ? {} : { as: c[1] }), args: (c[2] || "").trim(), text: [c[3]].concat(body.slice(1)).join("\n").replace(/\s+$/, "") });
         } else push({ type: "quote", text: body.join("\n") });
         continue;
       }
@@ -143,7 +143,8 @@
       case "quote": return (b.text || "").split("\n").map((l) => "> " + l).join("\n");
       case "callout": {
         const lines = (b.text || "").split("\n");
-        return ["> [!" + b.kind + (b.args ? " " + b.args : "") + "] " + lines[0]].concat(lines.slice(1).map((l) => "> " + l)).join("\n");
+        const word = b.as && calloutKind(b.as) === b.kind ? b.as : b.kind;  // 貼進來的是 [!WARNING] 就照原樣寫回去；換了種類才用自己的名字
+        return ["> [!" + word + (b.args ? " " + b.args : "") + "] " + lines[0]].concat(lines.slice(1).map((l) => "> " + l)).join("\n");
       }
       case "code": return "```" + (b.lang || "") + "\n" + (b.text || "") + "\n```";
       case "math": return "$$\n" + (b.text || "") + "\n$$";
@@ -325,7 +326,7 @@
     /* 滑鼠在哪一段（分欄裡的段落連同外面那一段都算）：左邊的兩顆按鈕、收合、表格工具照這個出現。用屬性不用類別：重畫時類別會整個換掉 */
     let over = [];
     const hov = (t) => { const now = []; for (let b = t && t.closest && t.closest(".bk-b"); b && root.contains(b); b = b.parentElement && b.parentElement.closest(".bk-b")) now.push(b); for (const b of over) if (!now.includes(b)) b.removeAttribute("data-hov"); for (const b of now) if (!b.hasAttribute("data-hov")) b.setAttribute("data-hov", ""); over = now; };
-    if (!RO) { root.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") hov(e.target); }); root.addEventListener("pointerleave", () => hov(null)); }
+    if (!RO) { root.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") hov(e.target); }); root.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") hov(e.target); }); root.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") hov(null); }); }  // 手指：點到的那一段
     const onRoot = RO ? () => {} : (ev, fn, o) => root.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); }, o);
     const onDoc = RO ? () => {} : (ev, fn) => document.addEventListener(ev, fn);
     const onList = RO ? () => {} : (ev, fn) => list.addEventListener(ev, (e) => { if (mine(e.target)) return fn(e); });

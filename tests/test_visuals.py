@@ -30,6 +30,11 @@ class Level(unittest.TestCase):
         self.check(V.NONE, "這張圖是什麼意思", "Figure 3 的箭頭是什麼意思", "圖 4 的橫軸是什麼")
         self.check(V.MAY, "這張圖在講什麼方法，怎麼看這整個架構")
 
+    def test_words_that_only_look_like_drawing(self):
+        for a in ("幫我計畫一下這個實驗", "這個動畫一開始在做什麼", "這個計畫的架構圖在講什麼", "漫畫一開始的那段在說什麼", "這張圖刻畫出什麼現象"):
+            self.assertNotEqual(V.level(a), V.MUST, a)
+        self.check(V.MUST, "幫我畫一下這個實驗的流程圖", "計畫的流程畫成圖")
+
     def test_buttons(self):
         self.assertEqual([V.level("這一步怎麼來的", m) for m in ("derive", "solve", "quiz", "explain")], [V.NONE, V.NONE, V.NONE, V.MAY])
         self.assertEqual(V.level("推導，順便畫一張圖", "derive"), V.MUST)
@@ -66,10 +71,35 @@ class Original(unittest.TestCase):
         self.assertIn("@ad37837d88a6 12 0.0000,0.0000,1.0000,1.0000", got)
         self.assertEqual(V.resolve(self.ws, got), got)  # 再跑一次不會變
 
-    def test_missing_figure_is_dropped(self):
-        self.assertEqual(V.resolve(self.ws, "前面\n\n```fig\nFigure 99\n看：左邊\n```\n\n後面"), "前面\n\n左邊\n\n後面")
+    def test_missing_figure_leaves_its_name(self):
+        """圖表集沒抓到那張圖：不放圖，但要說是哪一張，不然剩下的那一句不知道在講什麼。"""
+        self.assertEqual(V.resolve(self.ws, "前面\n\n```fig\nFigure 99\n看：左邊\n```\n\n後面"), "前面\n\n見 Figure 99：左邊\n\n後面")
+        self.assertEqual(V.resolve(self.ws, "Before\n\n```fig\nFigure 99\n```"), "Before\n\nSee Figure 99.")
         self.assertEqual(V.resolve(self.ws, "前面\n\n```fig\np.99\n```\n\n後面"), "前面\n\n後面")
         self.assertEqual(V.resolve(self.ws, "沒有圖"), "沒有圖")
+
+    def test_chapter_numbers(self):
+        items = [{"page": 20, "rect": [0, 0, 1, .5], "label": "圖 3-1"}, {"page": 31, "rect": [0, 0, 1, .5], "label": "圖 3-5"}, {"page": 40, "rect": [0, 0, 1, .5], "label": "圖一"}]
+        with mock.patch("easyread.visuals.gallery.items", lambda ws: items):
+            got = V.resolve(self.ws, "看\n```fig\n圖 3-5\n```\n```fig\n圖1\n```\n```fig\n圖 3-9\n看：右邊\n```")
+        self.assertIn("圖 3-5\n@ad37837d88a6 31 ", got)
+        self.assertIn("圖一\n@ad37837d88a6 40 ", got)
+        self.assertIn("見圖 3-9：右邊", got)
+
+    def test_figures_of_another_document(self):
+        other = mock.Mock(id="7da769597c83", load=lambda k: {"meta": {"page_count": 9}})
+        codes = {"D1": {"id": "ad37837d88a6", "who": "DRNet", "title": "x"}, "D3": {"id": "7da769597c83", "who": "PSP", "title": "y"}}
+        items = {"ad37837d88a6": [{"page": 3, "rect": [0, 0, 1, .4], "label": "Figure 2"}], "7da769597c83": [{"page": 5, "rect": [0, .5, 1, .9], "label": "Figure 2"}]}
+        with mock.patch("easyread.visuals.gallery.items", lambda ws: items[ws.id]):
+            def run(x):
+                return V.resolve(self.ws, x, codes, lambda i: other if i == other.id else self.ws)
+            self.assertIn("Figure 2（PSP）\n@7da769597c83 5 ", run("比較\n```fig\nD3 Figure 2\n```"))
+            self.assertIn("Figure 2（DRNet）\n@ad37837d88a6 3 ", run("比較\n```fig\n〔D1〕Figure 2\n```"))
+            self.assertEqual(run("比較\n```fig\nFigure 2\n看：左邊\n```"), "比較\n見 Figure 2：左邊")  # 沒寫是哪一份：不猜
+            self.assertEqual(run("比較\n```fig\nD9 Figure 2\n```"), "比較\n見 Figure 2。")
+            self.assertEqual(run("比較\n```fig\nD3 Figure 8\n看：左邊\n```"), "比較\n見 〔D3〕 Figure 8：左邊")
+        self.assertIn("D3 Figure 2", V.block("畫一張圖", many=True))
+        self.assertNotIn("D3 Figure 2", V.block("畫一張圖"))
 
 
 if __name__ == "__main__":

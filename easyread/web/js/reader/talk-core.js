@@ -63,7 +63,7 @@
     if (!at) return null;
     const [i, j] = at, was = parts[i].lines[j];
     const lines = op.op === "delete" ? [] : op.lines.map((x) => Object.assign({ src: was.src || "paper" }, was.page ? { page: was.page } : {}, x, { id: PR.talkId("l") }));
-    if (op.op === "replace" && lines.length) { lines[0].id = was.id; if (was.fig && !lines[0].fig) lines[0].fig = was.fig; }  // 第一句沿用原本的：頁碼、圖還在
+    if (op.op === "replace" && lines.length) { lines[0].id = was.id; if (was.fig) for (const x of lines) if (!x.fig) x.fig = was.fig; }  // 一句換成好幾句：都還是對著同一張圖
     const cut = op.op === "replace" || op.op === "delete" ? 1 : 0;
     parts[i].lines.splice(op.op === "after" ? j + 1 : j, cut, ...lines);
     return { ids: lines.map((x) => x.id), gone: cut ? [was] : [] };

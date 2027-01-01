@@ -25,9 +25,16 @@
     return last + text(i.year).replace(/[^0-9A-Za-z]/g, "") + latin(word);
   }
 
+  /* 姓氏前面的 van、der、de 屬於姓（Luc Van Gool、Laurens van der Maaten、Nando de Freitas）；後面的 Jr.、III 跟著姓。
+     第一個字一定是名字（Di Wu 的 Di 不是姓的一部分），大寫的 Di、Da、Le 可能是名字的第二個字，只認小寫的 */
+  const PARTICLE = /^(van|von|der|den|de|la|di|da|del|della|dos|du|le|ten|ter|zu|zur|af|av|bin|ibn|al|el|st\.?)$|^(Van|Von|Der|Den|De|Del|Della|Dos|Ten|Ter|Zu|Bin|Ibn|Al|El|St\.?)$/, SUFFIX = /^(Jr|Sr|II|III|IV)\.?$/i;
+  function splitName(name) {
+    const parts = name.split(/\s+/).filter(Boolean), last = [parts.pop()]; if (SUFFIX.test(last[0]) && parts.length > 1) last.unshift(parts.pop().replace(/,$/, ""));
+    while (parts.length > 1 && PARTICLE.test(parts[parts.length - 1])) last.unshift(parts.pop()); return [parts, last.join(" ")];
+  }
   function authorName(name, apa) {
     if (chinese(name)) return name;
-    const parts = name.split(/\s+/), last = parts.pop();
+    const [parts, last] = splitName(name);
     const initials = parts.map((p) => p.replace(/\./g, "").split("-").filter(Boolean).map((s) => s[0].toUpperCase() + (apa ? "." : "")).join("-")).join(" ");
     return (apa ? last : last.toUpperCase()) + (initials ? (apa ? ", " : " ") + initials : "");
   }
@@ -61,11 +68,12 @@
     "Conference:Conf. Cybernetics:Cybern. Development:Develop. Electrical:Elect. Electronic:Electron. Electronics:Electron. Engineering:Eng. European:Eur. Geoscience:Geosci. Human:Human Industrial:Ind. Informatics:Inform. Information:Inf. Intelligence:Intell. Intelligent:Intell. International:Int. Joint:Joint Journal:J. Knowledge:Knowl. Language:Lang. Learning:Learn. Letters:Lett. Linguistics:Linguist. " +
     "Machine:Mach. Magazine:Mag. Management:Manag. Mathematics:Math. Mechanical:Mech. Medical:Med. Medicine:Med. Methods:Methods National:Nat. Networks:Netw. Networking:Netw. Optics:Opt. Physics:Phys. Proceedings:Proc. Processing:Process. Recognition:Recognit. Representations:Represent. Research:Res. Review:Rev. Reviews:Rev. Robotics:Robot. Science:Sci. Sciences:Sci. Selected:Sel. Sensing:Sens. Society:Soc. " +
     "Software:Softw. Statistics:Statist. Symposium:Symp. Systems:Syst. Technical:Tech. Technology:Technol. Technologies:Technol. Theory:Theory Transactions:Trans. Vision:Vis. Visualization:Vis. Workshop:Workshop").split(" ").map((x) => x.split(":")));
-  const venueIeee = (v) => (chinese(v) || v.split(/\s+/).length < 3 ? v : v.replace(/^Proceedings of (the )?/i, "").split(/\s+/).filter((w) => !/^(of|on|the|and|in|for|&)$/i.test(w)).map((w) => { const m = w.match(/^([(]?)([A-Za-z]+)([^A-Za-z]*)$/); return m && ABBR[m[2]] ? m[1] + ABBR[m[2]] + m[3].replace(/^\./, "") : w; }).join(" "));
+  const venueIeee = (v) => (chinese(v) || v.split(/\s+/).length < 3 ? v : v.split(/\s+/).filter((w) => !/^(of|on|the|and|in|for|&)$/i.test(w)).map((w) => { const m = w.match(/^([(]?)([A-Za-z]+)([^A-Za-z]*)$/); return m && ABBR[m[2]] ? m[1] + ABBR[m[2]] + m[3].replace(/^\./, "") : w; }).join(" "));
   function ieee(i, html) {
     const names = authors(i).map((n) => { const a = authorName(n, true).split(", "); return a.length > 1 ? a[1] + " " + a[0] : a[0]; }), it = (s) => (html ? "<i>" + PR.esc(s) + "</i>" : s), pl = (s) => (html ? PR.esc(s) : s), kind = PR.citeType(i), doi = PR.normalizeDoi(i.doi), y = text(i.year);
     const who = names.length > 6 ? pl(names[0]) + " " + it("et al.") : names.length > 2 ? pl(names.slice(0, -1).join(", ") + ", and " + names[names.length - 1]) : pl(names.join(" and ")), v = text(i.venue), t = title(i), q = t ? pl("“" + t.replace(/\.$/, "") + (/[!?]$/.test(t) ? "”" : ",”")) : "";
-    const where = kind === "preprint" ? (arxiv(i) ? it("arXiv preprint") + pl(" arXiv:" + arxiv(i)) : it(v)) : kind === "conference" ? pl("in ") + it((/^proc/i.test(v) || v.split(/\s+/).length > 2 ? "Proc. " : "") + venueIeee(v)) : v ? it(venueIeee(v)) : "";
+    const bare = v.replace(/^Proc(?:eedings|\.)?\s+(?:of\s+)?(?:the\s+)?/i, "");  // 「Proc. CVPR」「Proceedings of the …」：前面那一段拿掉，下面統一加
+    const where = kind === "preprint" ? (arxiv(i) ? it("arXiv preprint") + pl(" arXiv:" + arxiv(i)) : it(v)) : kind === "conference" ? pl("in ") + it((v !== bare || bare.split(/\s+/).length > 2 ? "Proc. " : "") + venueIeee(bare)) : v ? it(venueIeee(v)) : "";
     return [who ? who + "," : "", q, [where, pl(y), doi && kind !== "preprint" ? pl("doi: " + doi) : ""].filter(Boolean).join(", ")].filter(Boolean).join(" ").replace(/,?\s*$/, "") + ".";
   }
 

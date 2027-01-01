@@ -15,12 +15,12 @@
   const KINDS = () => [["", t("自動判斷")], ["method", t("方法")], ["study", t("實證分析")], ["theory", t("理論")], ["data", t("資料集")], ["survey", t("綜述")], ["system", t("系統")]];
   /* 還沒寫之前先看得到時間怎麼分：每一種論文的段落和比例（和 talk_prompts.py 的 OUTLINES 一樣） */
   const PLAN = () => ({
-    method: [[t("主要結果"), 5], [t("現有方法的瓶頸"), 15], [t("核心想法"), 10], [t("整體流程與新的部分"), 30], [t("實驗驗證"), 25], [t("個人判斷"), 10], [t("總結與討論"), 5]],
-    study: [[t("研究問題"), 15], [t("結論"), 5], [t("測試方式"), 20], [t("關鍵發現"), 35], [t("其他解釋"), 15], [t("後續做法"), 10]],
-    theory: [[t("問題與小例子"), 20], [t("已知的結果"), 10], [t("定理內容"), 20], [t("證明主幹"), 25], [t("關鍵引理"), 10], [t("假設與討論"), 15]],
-    data: [[t("現有評測的缺口"), 15], [t("資料範例"), 10], [t("收集與標註"), 25], [t("評測的能力"), 15], [t("模型表現"), 20], [t("漏洞"), 10], [t("採用與否"), 5]],
-    survey: [[t("領域與背景"), 10], [t("分類方式"), 20], [t("各類代表作"), 35], [t("橫向比較"), 15], [t("待解問題"), 10], [t("個人判斷"), 10]],
-    system: [[t("瓶頸"), 15], [t("目標與限制"), 10], [t("整體運作"), 20], [t("關鍵決定"), 25], [t("效能評估"), 20], [t("實際採用"), 10]],
+    method: [[t("背景與問題"), 20], [t("整體架構"), 20], [t("新的模組"), 30], [t("實驗"), 20], [t("總結與想法"), 10]],
+    study: [[t("背景與問題"), 20], [t("測試方式"), 20], [t("主要發現"), 45], [t("總結與想法"), 15]],
+    theory: [[t("背景與問題"), 20], [t("已知與新增的結果"), 15], [t("定理"), 20], [t("證明的主要步驟"), 30], [t("總結與想法"), 15]],
+    data: [[t("背景與問題"), 20], [t("資料範例"), 20], [t("收集與標註"), 25], [t("模型表現"), 25], [t("總結與想法"), 10]],
+    survey: [[t("背景"), 15], [t("分類方式"), 20], [t("各類代表方法"), 45], [t("總結與想法"), 20]],
+    system: [[t("背景與問題"), 15], [t("整體架構"), 30], [t("關鍵設計"), 25], [t("實驗"), 20], [t("總結與想法"), 10]],
   });
   const name = (x) => (x.lang === "en" ? "English" : t("中文")) + " · " + t("{n} 分鐘", { n: x.min }), lines = (ps) => ps.flatMap((p) => p.lines);
   /* 按著滑鼠的時候，先不重畫按著的那一塊：放開之前把按鈕換掉，這一下就點不到了（打完字直接去按別的按鈕就會這樣） */
@@ -203,7 +203,8 @@
   /* 看著哪一句（滑過去、游標在裡面、正在朗讀），旁邊那張圖就移到那一塊。滑鼠離開那一段：看回整張 */
   function look(l) {
     const id = l && l.dataset.l, x = id && (S.making || cur()).parts.flatMap((p) => p.lines).find((y) => y.id === id); if (!x || !x.fig) return;
-    const f = Array.from(l.parentElement.querySelectorAll(".tlk-cam")).find((c) => c.dataset.k === PR.talkCam.key(x.fig)); PR.talkCam.aim(f, x.fig);
+    const p = (S.making || cur()).parts.find((y) => y.lines.includes(x)), at = p.lines.indexOf(x) + 1, k = spans(p).reduce((m, o, i) => (o.at <= at ? i : m), 0);  // 同一張圖在這一段出現兩次：移的是這一句旁邊的那一個
+    const all = Array.from(l.parentElement.querySelectorAll(".tlk-cam")), same = (c) => c && c.dataset.k === PR.talkCam.key(x.fig); PR.talkCam.aim(same(all[k]) ? all[k] : all.find(same), x.fig);
   }
   const unlook = (box) => box.querySelectorAll(".tlk-cam.on").forEach((c) => PR.talkCam.aim(c, null));
   function partHtml(p, i) {
@@ -464,7 +465,7 @@
       if (n) { n.classList.add("saying"); look(n); const r = n.getBoundingClientRect(), d = q(".tlk-doc").getBoundingClientRect(); if (r.top < d.top + 40 || r.bottom > d.bottom - 60) n.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }); }
     };
     if (S) head();
-    PR.voice.speak(list.map((s) => ({ t: PR.talkPlain(s.t).replace(/\$/g, ""), en: !!s.en })), { rate: o.rate || rate(), start, end: () => { if (done() && o.end) o.end(); }, error: (m) => { if (done()) PR.toast(m); } });
+    PR.voice.speak(list.map((s) => ({ t: PR.talkPlain(s.t).replace(/\$/g, ""), en: !!s.en })), { rate: o.rate || rate(), start, end: (cut) => { if (done() && o.end && !cut) o.end(); }, error: (m) => { if (done()) PR.toast(m); } });
   }
   function stopSay() { if (!synthQ) return; synthQ = null; PR.voice.stop(); qa(".saying").forEach((x) => x.classList.remove("saying")); if (S && el) head(); }
   const all = (from, only) => { const out = []; let on = !from; for (const p of cur().parts) { if (only && p.id !== only) continue; for (const x of p.lines) { if (x.id === from) on = true; if (on) out.push({ id: x.id, t: x.t, en: en() }); } if (on && p.next) out.push({ id: p.id + ":next", t: p.next.t, en: en() }); } return out; };

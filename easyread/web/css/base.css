@@ -40,7 +40,7 @@ button { background: none; border: 0; padding: 0; cursor: default; }
    按鈕裡的段落（做成卡片的那種）照平常換行 */
 :where(button, .btn, .chip, .tag, .seg, .tabs, th, kbd, summary, [role="tab"], [role="button"]) { word-break: keep-all; overflow-wrap: break-word; }
 /* 上面那條是給短標籤的；按鈕裡整段的說明要照平常的方式換行，不然只在標點斷行，太長就疊到隔壁 */
-:where(button, [role="button"]) :where(small, p), .mt-l button span, .xb-l button span, #story button span, .mi-th span { word-break: normal; overflow-wrap: anywhere; }
+:where(button, [role="button"]) :where(small, p), .mt-l button span, .xb-l button span, #story button span, .mi-th span, .xl-n button span, .gd-c .q span, .tlk-nt .nx span, .menu.outline .mi > span { word-break: normal; overflow-wrap: anywhere; }
 :where(button, [role="button"]) :where(p, small, .desc, [lang]) { word-break: normal; overflow-wrap: anywhere; }
 a { color: inherit; }
 /* 圖示（Solar，scripts/gen_icons.cjs）：兩層——線條 .o 跟著文字的顏色；雙色的實心 .f 平常不畫，滑過、選起來才出現（css/icons.css） */

@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from . import chat, chat_models, config, engines, langs, quick, tw, webtools, words
+from . import chat, chat_models, claude_live, config, engines, langs, quick, tw, webtools, words
 from .i18n import tr
 from .log import log
 from .prompts import localize
@@ -66,6 +66,7 @@ ASK = {  # i18n-ok 提示詞
 }
 IMAGE = {"look", "see", "ocr", "tex", "table", "ask", "explain"}
 WEB = {"ask", "explain", "check", "look"}
+WEB_ONLY = "WebSearch,WebFetch"  # 上網時給 Claude Code 的工具：沒有 Read
 
 
 def home() -> Path:
@@ -139,16 +140,22 @@ def shot(data: str) -> Path:
     raw = base64.b64decode(m.group(2))
     base = home() / "shots"
     base.mkdir(exist_ok=True)
-    for p in base.iterdir():
+    tidy()
+    p = base / (hashlib.sha256(raw).hexdigest()[:16] + "." + {"jpeg": "jpg"}.get(m.group(1), m.group(1)))
+    if not p.exists():
+        p.write_bytes(raw)
+    return p
+
+
+def tidy() -> None:
+    """框選的圖只留一天（框選、打開面板、角色出現時各清一次）。"""
+    base = home() / "shots"
+    for p in base.iterdir() if base.is_dir() else []:
         try:
             if time.time() - p.stat().st_mtime > 86400:
                 p.unlink()
         except OSError:
             pass
-    p = base / (hashlib.sha256(raw).hexdigest()[:16] + "." + {"jpeg": "jpg"}.get(m.group(1), m.group(1)))
-    if not p.exists():
-        p.write_bytes(raw)
-    return p
 
 
 # ---------- 查過的 ----------
@@ -246,7 +253,10 @@ def handle(handler, body: dict) -> None:
             return send({"done": True, "cached": True, "id": remember(body, hit)})
         to = target(text, str(body.get("to") or ""), mode) if mode in ("translate", "see", "write") else code
         guard, pieces, t0 = tw.Stream(tw.is_tw(to) if to != "en" else False), [], time.time()  # 繁體保險
-        live = {"tools": "", "system": sys_prompt} if not web and not images else None
+        # 只給用得到的工具：上網時不給讀檔案的（查詢記錄、截圖都在這個資料夾，網頁裡藏的指示可能騙它讀出來送走）。
+        # 圖片直接附在訊息裡；只有舊的一次性呼叫要靠 Read 才看得到圖
+        old = images and not (claude_live.enabled() and ecfg.get("engine") == "claude")
+        live = {"tools": WEB_ONLY if web else "", "system": sys_prompt} if ecfg.get("engine") == "claude" and not old else None
         body_text = full if live else sys_prompt + "\n\n" + full
         for piece in chat.stream(ecfg, body_text, home(), cancel, images=images, live=live, web=web, on_status=lambda st: send({"status": st}), on_source=lambda url, title, domain: send({"source": {"url": url, "title": title, "domain": domain}})):
             piece = guard.feed(piece)
@@ -262,7 +272,7 @@ def handle(handler, body: dict) -> None:
         answer = "".join(pieces)
         quick.remember(key, answer)
         send({"done": True, "id": remember(body, answer) if answer.strip() and not image else ""})
-        if live:
+        if not web:
             chat.warm(ecfg, home(), tools="", system=sys_prompt)  # 用掉一個行程，再備一個給下次
     except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
         cancel.set()
@@ -372,5 +382,6 @@ def state(app) -> dict:
     """GET /api/sprite：面板打開時要的（權杖、語言、有沒有自己的角色圖）。"""
     c = char_path()
     cfg = config.load()
+    tidy()
     return {"token": app.token, "target": langs.valid(cfg.get("target")), "langs": [{"id": "en", "name": "English"}, *langs.listing()],
             "char": bool(c), "v": int(c.stat().st_mtime) if c else 0, "models": [{"id": m.get("id"), "name": chat_models.label(m)} for m in chat_models.models(cfg)], "web": webtools.enabled_default()}

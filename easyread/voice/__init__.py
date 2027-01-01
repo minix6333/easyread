@@ -66,6 +66,16 @@ def _have(name: str, size: int) -> bool:
         return False
 
 
+def _got(name: str, size: int) -> int:
+    """這個檔抓到多少了：抓完的，或停在一半的（.part，下次接著抓）。"""
+    if _have(name, size):
+        return size
+    try:
+        return min(size, (home() / (name + ".part")).stat().st_size)
+    except OSError:
+        return 0
+
+
 def ready() -> bool:
     return supported() and all(_have(n, s) for n, _p, s, _h in FILES)
 
@@ -73,7 +83,7 @@ def ready() -> bool:
 def status() -> dict:
     job = _state["job"]
     busy = bool(job and job.is_alive())
-    return {"supported": supported(), "ready": ready(), "busy": busy, "have": _state["have"] if busy else sum(s for n, _p, s, _h in FILES if _have(n, s)), "total": TOTAL, "error": "" if busy else _state["error"],
+    return {"supported": supported(), "ready": ready(), "busy": busy, "have": _state["have"] if busy else sum(_got(n, s) for n, _p, s, _h in FILES), "total": TOTAL, "error": "" if busy else _state["error"],
             "voices": list(VOICES), "voice": DEFAULT}
 
 
@@ -100,6 +110,8 @@ def _fetch(name: str, path: str, size: int, sha: str, done: int, stop: threading
                     _state["have"] = done + have
         if stop.is_set():
             return
+        if have < size:  # 連線提早關掉時讀到的是空的、不會報錯：當成斷線，等一下從這裡接著抓（不是檔案壞了）
+            raise OSError("closed early")
     h = hashlib.sha256()
     with open(part, "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):

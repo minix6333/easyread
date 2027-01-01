@@ -16,8 +16,9 @@ from .store import Workspace
 
 NONE, MAY, MUST = "none", "may", "must"
 
+_NOT_DRAW = "(?<![計计規规動动漫筆笔插油版壁國国刻描彩測测])"  # i18n-ok 計畫、規畫、動畫、漫畫、筆畫、插畫、刻畫、描繪：不是要你畫圖
 _DRAW = re.compile(  # 明講要圖（i18n-ok 比對用，下同）
-    r"[画畫繪绘](?:一|个|個|張|张|出|成|給|给|幾|几|圖|图|表|.{1,10}[圖图])|圖解|图解|(?:用|配|附|加|做|給|给|要|來|来|看)(?:我|他|你)?(?:一)?(?:張|张|個|个)?(?:示意|流程|架構|架构|關係|关系|比較|比较)?[圖图](?!\s*\d)|視覺化|可視化|可视化|"  # i18n-ok
+    _NOT_DRAW + r"[画畫繪绘](?:一|个|個|張|张|出|成|給|给|幾|几|圖|图|表|.{1,10}[圖图])|圖解|图解|(?:用|配|附|加|做|給|给|要|來|来|看)(?:我|他|你)?(?:一)?(?:張|张|個|个)?(?:示意|流程|架構|架构|關係|关系|比較|比较)?[圖图](?!\s*\d)|視覺化|可視化|可视化|"  # i18n-ok
     r"\b(?:draw|diagram|sketch|visuali[sz]e|flow ?chart|plot (?:it|this|the))\b", re.I)
 _THAT = re.compile(r"(?:這|这|那|該|该|此|上|下|哪|第\s*\d+\s*)(?:一)?(?:張|张|個|个|幅)?\s*(?:\S{0,4})?[圖图]|(?:fig(?:ure)?|圖|图)\.?\s*\d", re.I)  # i18n-ok 指的是文件裡現成的圖，不是要你畫
 _BIG = re.compile(  # 要講清楚一整件事
@@ -36,7 +37,7 @@ def level(ask: str, mode: str | None = None, quote: str = "") -> str:
     if mode == "diagram":
         return MUST
     s = " ".join(str(ask or "").split())
-    draw = bool(_DRAW.search(s)) and not (_THAT.search(s) and not re.search(r"[画畫繪绘]|draw|圖解|图解|sketch", s, re.I))  # i18n-ok 比對用
+    draw = bool(_DRAW.search(s)) and not (_THAT.search(s) and not re.search(_NOT_DRAW + r"[画畫繪绘]|draw|圖解|图解|sketch", s, re.I))  # i18n-ok 比對用
     if draw:
         return MUST
     if mode in ("quiz", "derive", "solve"):
@@ -69,6 +70,12 @@ ORIG = (
     "- 文件自己就有圖在講這件事（總覽圖、架構圖、結果的圖表）：放原圖，不要重畫。寫成\n"  # i18n-ok 提示詞
     "```fig\nFigure 3\n看：從左上角的輸入開始，沿著往下的箭頭看\n```\n"  # i18n-ok 提示詞
     "第一行照文件印的編號寫（Figure 3、Table II、圖 4）；沒有編號的投影片寫頁碼（p.12）。「看」那一行說從哪裡看起，可以省略。\n"  # i18n-ok 提示詞
+)
+# 範圍是好幾份文件（libask.py）：每一份都有 Figure 2，要寫清楚是哪一份的
+ORIG_MANY = (
+    "- 某一份文件自己就有圖在講這件事（總覽圖、架構圖、結果的圖表）：放原圖，不要重畫。寫成\n"  # i18n-ok 提示詞
+    "```fig\nD3 Figure 2\n看：從左上角的輸入開始，沿著往下的箭頭看\n```\n"  # i18n-ok 提示詞
+    "第一行先寫是哪一份（和引用用的代號一樣，一定要寫），再照那份文件印的編號寫（D3 Figure 2、D1 Table II、D5 圖 4）；沒有編號的投影片寫頁碼（D2 p.12）。一個區塊放一份的一張圖。「看」那一行可以省略。\n"  # i18n-ok 提示詞
 )
 FLOW = (
     "- 流程、架構、因果、從屬：```flow（Mermaid flowchart 的寫法）。第一行 flowchart LR（由左到右）或 flowchart TD（由上到下）；"  # i18n-ok 提示詞
@@ -103,27 +110,22 @@ PIC = (
 TAIL = "圖的內容要忠於原文；自己編的例子要註明是示意。圖放在講它的那一段前面。\n"  # i18n-ok 提示詞
 
 
-def figures(pics: bool = True, head: str = ASKED) -> str:
-    """畫圖那一段提示詞；pics＝可不可以放網路上的圖。head 換成 WHEN 就是「先判斷要不要畫」。"""
-    return head + RULE + ORIG + FLOW + CHART + VIZ + (PIC if pics else "") + TAIL
+def figures(pics: bool = True, head: str = ASKED, many: bool = False) -> str:
+    """畫圖那一段提示詞；pics＝可不可以放網路上的圖。head 換成 WHEN 就是「先判斷要不要畫」。many＝範圍是好幾份文件。"""
+    return head + RULE + (ORIG_MANY if many else ORIG) + FLOW + CHART + VIZ + (PIC if pics else "") + TAIL
 
 
-def block(ask: str, mode: str | None = None, quote: str = "", pics: bool = True, before: str = "") -> str:
+def block(ask: str, mode: str | None = None, quote: str = "", pics: bool = True, before: str = "", many: bool = False) -> str:
     """這一題的提示詞裡，圖的那一段。before：這個對話前面的回答（畫過了就不要再畫）。"""
     lv = level(ask, mode, quote)
     if lv == NONE:
         return SKIP
-    return figures(pics, ASKED if lv == MUST else WHEN + (AGAIN if _DRAWN.search(before or "") else ""))
+    return figures(pics, ASKED if lv == MUST else WHEN + (AGAIN if _DRAWN.search(before or "") else ""), many)
 
 
 # ---------- 論文原圖 ----------
 _FIG = re.compile(r"```fig[ \t]*\n([\s\S]*?)\n?```")
 _PAGE = re.compile(r"^(?:p\.?|page|第)\s*(\d{1,4})\s*[頁页]?$", re.I)  # i18n-ok 比對用
-
-
-def _key(label: str) -> str:
-    from . import talk  # 圖表編號的比對（Figure 3、圖 3、TABLE II）和講稿用同一套
-    return talk.number(label)
 
 
 def find(ws: Workspace, name: str, total: int) -> dict | None:
@@ -133,22 +135,42 @@ def find(ws: Workspace, name: str, total: int) -> dict | None:
     if m:
         n = int(m[1])
         return {"page": n, "rect": [0, 0, 1, 1], "label": f"p.{n}"} if 1 <= n <= max(total, 1) else None
-    want = _key(name)
-    g = next((g for g in gallery.items(ws) if want and _key(g.get("label") or "") == want), None)
+    from . import talk  # 圖表編號的比對（Figure 3、圖 3-5、TABLE II）和講稿用同一套
+    g = talk.match(gallery.items(ws), name)
     return {"page": g["page"], "rect": g["rect"], "label": g["label"]} if g else None
 
 
-def resolve(ws: Workspace, text: str) -> str:
-    """回答寫完：把 ```fig 裡的編號補上「哪一份、第幾頁、哪一塊」，之後放在哪裡都畫得出來。文件裡沒有那張圖：整塊拿掉，只留「看」那一句。"""
+_DOC = re.compile(r"^[〔\[(]?\s*(D\d{1,3})\s*[〕\])]?\s*[,，:：的]?\s*(.*)$")  # i18n-ok 比對用
+
+
+def _pages(ws: Workspace) -> int:
+    return int(((ws.load("paper") or {}).get("meta") or {}).get("page_count") or 0)
+
+
+def resolve(ws: Workspace, text: str, codes: dict | None = None, open_ws=None) -> str:
+    """回答寫完：把 ```fig 裡的編號補上「哪一份、第幾頁、哪一塊」，之後放在哪裡都畫得出來。
+    codes、open_ws：範圍是好幾份文件時（libask.py），編號前面的 D3 是哪一份、怎麼打開它。沒寫是哪一份就不猜。
+    找不到那張圖：不放圖，留下是哪一張和「看」那一句。"""
     if "```fig" not in (text or ""):
         return text
-    total = int(((ws.load("paper") or {}).get("meta") or {}).get("page_count") or 0)
+    zh = bool(re.search(r"[一-鿿]", text))  # i18n-ok 比對用
 
     def one(m):
         rows = [r.strip() for r in m[1].split("\n") if r.strip()]
         name, look = (rows[0] if rows else ""), next((re.sub(r"^看[:：]\s*", "", r) for r in rows[1:] if re.match(r"看[:：]", r)), "")  # i18n-ok 規則、標點
-        g = find(ws, name, total)
+        if any(re.match(r"@[0-9a-f]{6,40} ", r) for r in rows):  # 已經補過了
+            return m[0]
+        at, who, said = ws, "", name
+        if codes:
+            d = _DOC.match(name)
+            doc = codes.get(d[1]) if d else None
+            at, name = (open_ws(doc["id"]) if doc and open_ws else None), (d[2] if d else name)
+            who, said = (f"（{doc['who']}）" if doc and doc.get("who") else ""), (f"〔{d[1]}〕 {name}" if doc else name)  # i18n-ok 標點
+        g = find(at, name, _pages(at)) if at else None
         if g is None:
-            return look
-        return "```fig\n" + g["label"] + (f"\n看：{look}" if look else "") + f"\n@{ws.id} {g['page']} {','.join(f'{v:.4f}' for v in g['rect'])}\n```"  # i18n-ok 提示詞
+            if not name or _PAGE.match(name):
+                return look
+            ref = ("見" + ("" if re.match(r"[圖图表]", said) else " ") if zh else "See ") + said  # i18n-ok 回答的文字
+            return ref + (("：" if zh else ": ") + look if look else ("。" if zh else "."))  # i18n-ok 標點
+        return "```fig\n" + g["label"] + who + (f"\n看：{look}" if look else "") + f"\n@{at.id} {g['page']} {','.join(f'{v:.4f}' for v in g['rect'])}\n```"  # i18n-ok 提示詞
     return re.sub(r"\n{3,}", "\n\n", _FIG.sub(one, text))

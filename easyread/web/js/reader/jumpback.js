@@ -4,6 +4,9 @@
   "use strict";
   const stack = [], ahead = [];  // ahead：退回來之後，還可以再往前的
   let btn = null;
+  /* 程式裡（分頁的外殼）上一頁由外殼管，不往瀏覽器的歷史裡放東西：每一格的歷史是連在一起的，退的時候會退到別份文件 */
+  const inShell = (() => { try { return !!(PR.framed && window.parent.PR.shell.travel); } catch (e) { return false; } })();
+  const note = () => { if (inShell) return; try { history.pushState({ easyreadBack: stack.length }, "", location.href); } catch (e) { /* file:// 下可能不让改历史 */ } };
   let hit = null;  // 刚才点的是哪一段（点了这段里的 [n]、“公式 (4)”），回来时高亮的就是它
   document.addEventListener("pointerdown", (e) => {
     const b = e.target.closest && e.target.closest('#paper [id^="b-"]');
@@ -20,8 +23,7 @@
     const el = document.getElementById("b-" + id) || document.getElementById("b-head");
     stack.push({ id, off: el ? el.getBoundingClientRect().top : 0, y: scrollY, exact: !!from }); ahead.length = 0;
     if (stack.length > 30) stack.shift();
-    try { history.pushState({ easyreadBack: stack.length }, "", location.href); } catch (e) { /* file:// 下可能不让改历史 */ }
-    show();
+    note(); show();
   };
 
   /* PDF 上跳（預覽卡的「跳過去」）：記下 PDF 讀到哪（第幾頁、頁內多高）；按鈕、瀏覽器後退一樣回得去 */
@@ -30,8 +32,7 @@
     if (!spot) return;
     stack.push({ pdf: spot }); ahead.length = 0;
     if (stack.length > 30) stack.shift();
-    try { history.pushState({ easyreadBack: stack.length }, "", location.href); } catch (e) { /* file:// 下可能不让改历史 */ }
-    show();
+    note(); show();
   };
 
   function label() {

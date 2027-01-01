@@ -538,6 +538,10 @@ window.PR = window.PR || {};
     if (opts.method && opts.method !== "GET") headers["X-Token"] = PR.token || "";
     const r = await fetch(path, { method: opts.method || "GET", headers, body, cache: "no-store" });
     const data = await r.json().catch(() => ({}));
+    if (r.status === 403 && data.error === "bad token" && !opts.again) {  // 後端重開過（更新、意外關閉）權杖會換：拿新的再送一次，開著的頁面照常能存
+      const k = await fetch("/api/token", { cache: "no-store" }).then((x) => x.json()).then((x) => x.token || "", () => "");
+      if (k && k !== PR.token) { PR.token = k; return PR.api(path, Object.assign({}, opts, { again: true })); }
+    }
     if (!r.ok) { const err = new Error(data.error || PR.t("请求失败 {status}", { status: r.status })); err.status = r.status; throw err; }  // status：呼叫的人要分「沒有這個東西」和「暫時連不上」
     return data;
   };

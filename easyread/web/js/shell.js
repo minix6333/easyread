@@ -411,7 +411,14 @@
      滑鼠側邊的鍵、⌘[ ⌘]（Windows 是 Alt+← →）、觸控板三指左右滑。先問目前這一格自己有沒有可以退的（閱讀頁跳轉之前的位置），
      沒有才回到前一個地方：前一個分頁，或文獻庫的前一個畫面；那個分頁已經關掉就重新打開。
      不用瀏覽器自己的歷史：它只認得網址，會一路退到啟動時的載入畫面，停在那裡出不來 */
-  const trail = { list: [], at: -1, moving: false };
+  const trail = { list: [], at: -1, moving: false, t: 0 };
+  /* 文件、筆記刪掉了：退回去也沒有東西，從記著的地方拿掉（不然每按一次上一頁都停在那裡） */
+  function forget(ids) {
+    const gone = new Set(ids.map(String)), dead = (u) => gone.has(paperOf(u));
+    for (let i = closed.length; i--;) if (dead(closed[i].url)) closed.splice(i, 1);
+    const keep = []; let at = trail.at; trail.list.forEach((p, i) => { if (p.id === LIB || !dead(p.url)) keep.push(p); else if (i <= trail.at) at--; });
+    trail.list = keep; trail.at = Math.max(keep.length ? 0 : -1, at);
+  }
   const libHere = () => { try { const L = frames[LIB].contentWindow.PR.lib; return L && L.view ? { view: L.view, tag: L.tag || "" } : null; } catch (e) { return null; } };
   const here = () => { const t = st.tabs.find((x) => x.id === M.focused(st).tab); return !t ? null : t.id === LIB ? { id: LIB, lib: libHere() } : { id: t.id, url: t.url.split("#")[0], title: t.title }; };
   const sameSpot = (a, b) => !!a && !!b && a.id === b.id && (a.id !== LIB || !a.lib || !b.lib || (a.lib.view === b.lib.view && a.lib.tag === b.lib.tag));
@@ -423,8 +430,10 @@
   }
   function reach(p) {  // 回到記著的那個地方；回不去（文件已經不在）就說 false
     if (p.id === LIB) {
-      M.show(st, LIB); render(); focusFrame(LIB);
-      try { const L = frames[LIB].contentWindow.PR.lib; if (p.lib) { if (p.lib.tag) L.goCat(p.lib.tag); else if (L.view !== p.lib.view || L.tag) L.goView(p.lib.view); } } catch (e) { /* 還沒載好：先切過去就好 */ }
+      let L = null; try { L = frames[LIB].contentWindow.PR.lib; } catch (e) { /* 還沒載好：先切過去就好 */ }
+      if (p.lib && p.lib.tag && L && L.cats && !L.cats().includes(p.lib.tag)) return false;  // 那個分類改名、刪掉了
+      M.show(st, LIB); render(); focusFrame(LIB); const now = libHere();
+      if (p.lib && L && !(now && now.view === p.lib.view && now.tag === (p.lib.tag || ""))) { try { if (p.lib.tag) L.goCat(p.lib.tag); else L.goView(p.lib.view); } catch (e) { /* 同上 */ } }  // 本來就在那個畫面：不動，捲到哪裡還在哪裡
       return true;
     }
     const t = st.tabs.find((x) => x.id === p.id) || st.tabs.find((x) => x.url.split("#")[0] === p.url);
@@ -433,6 +442,7 @@
     openUrl(p.url, p.title); p.id = M.focused(st).tab; return true;
   }
   function travel(dir) {
+    const now = performance.now(); if (now - trail.t < 120) return true; trail.t = now;  // Windows 上按一下側鍵可能來兩次（頁面的事件、系統的命令）
     const f = frames[M.focused(st).tab];
     try { const P = f.contentWindow.PR; if (dir < 0 && P.stepBack && P.stepBack()) return true; if (dir > 0 && P.stepForth && P.stepForth()) return true; } catch (e) { /* 還在載 */ }
     mark();
@@ -530,7 +540,7 @@
 
   /* 文件、筆記不在了：開著它的分頁跟著收（iframe 卸掉、狀態存好）。回傳收了幾個 */
   function closeDocs(ids) {
-    const gone = M.closeDocs(st, ids);
+    const gone = M.closeDocs(st, ids); forget(ids);
     gone.forEach(dropFrame);
     if (gone.length) { render(); focusFrame(M.focused(st).tab); }
     return gone.length;
@@ -561,12 +571,15 @@
       const i = M.paneOf(st, from.id); if (i >= 0 && i !== st.focus) { st.focus = i; renderTabs(); renderPanes(); save(); }
     }
     else if (d.type === "key") key(String(d.key), !!d.shift);
-    else if (d.type === "travel") travel(d.dir < 0 ? -1 : 1);
+    else if (d.type === "travel") {
+      const i = from ? M.paneOf(st, from.id) : -1; if (i >= 0 && i !== st.focus) { st.focus = i; renderTabs(); renderPanes(); }  // 並排時：滑鼠在哪一格，就是那一格退
+      travel(d.dir < 0 ? -1 : 1);
+    }
     else if (d.type === "lib-view") mark();  // 文獻庫換了畫面：記一筆，上一頁才回得去
     else if (d.type === "painted" && from) { PR.emit("tab-painted", from.id); revealed(from.id); }  // 新開的分頁畫好了：淡入換上來
     else if (d.type === "drag-file") { if (PR.fileDragHint) PR.fileDragHint(); }  // 有人拖著 PDF 經過某一格：整面變成匯入的入口（shell-fx.js）
     else if (d.type === "drag-link") { if (PR.dockDragHint) PR.dockDragHint(); }  // 有人拖著連結經過某一格：右緣亮出可以放下的地方
-    else if (d.type === "close-self" && from) { closeTab(from.id); goHome(""); tellLibrary(); }  // 筆記把自己刪了：關掉那個分頁、回文獻庫（那邊會出「復原」）
+    else if (d.type === "close-self" && from) { const id = paperOf(from.url); closeTab(from.id); forget([id]); goHome(""); tellLibrary(); }  // 筆記把自己刪了：關掉那個分頁、回文獻庫（那邊會出「復原」）
     else if (d.type === "notes-changed") { tellLibrary(e.source); pullSoon(300); }  // 筆記改了名字、圖示、建了副本…：文獻庫的清單馬上跟上
     else if (d.type === "gone" && Array.isArray(d.ids)) closeDocs(d.ids.map(String));  // 文獻庫說這幾份刪掉了（在那裡刪的、或清單裡不見了）
     else if (d.type === "docs" && Array.isArray(d.ids)) {

@@ -28,5 +28,14 @@ class Words(unittest.TestCase):
         self.assertNotIn("flowchart", x)
 
 
+class Numbers(unittest.TestCase):
+    def test_thousands_stay_in_one_cell(self):
+        got = E.words_for_pictures("```chart\nbar 張數\nImageNet: 1,281,167 *\nBSD400: 400\n```")
+        self.assertIn("| ImageNet | 1,281,167 |", got)
+        self.assertIn("| BSD400 | 400 |", got)
+        got = E.words_for_pictures("```chart\nline t\nx: 1, 2, 3\nA: 100,200,300\nB: 1, 2, 3\n```")
+        self.assertIn("| A | 100 | 200 | 300 |", got)
+
+
 if __name__ == "__main__":
     unittest.main()

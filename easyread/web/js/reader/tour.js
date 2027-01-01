@@ -69,7 +69,7 @@
   }
   function run(s) {
     const mine = T, i = T.i, text = s.t + "。" + s.s.replace(/[$*`]/g, ""), later = () => { if (T === mine && T.i === i && T.auto) go(i + 1); };  // i18n-ok 標點
-    if (voice) PR.voice.speak([{ t: text }], { end: () => { if (T === mine && !T.mute) T.timer = setTimeout(later, 500); }, error: () => 0 });
+    if (voice) PR.voice.speak([{ t: text }], { end: (cut) => { if (T === mine && !T.mute && !cut) T.timer = setTimeout(later, 500); }, error: () => 0 });
     else if (T.auto) T.timer = setTimeout(later, 2200 + text.length * 120);
   }
   function stop(soft) {

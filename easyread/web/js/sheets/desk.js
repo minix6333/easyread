@@ -384,6 +384,7 @@
   });
   bar.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-b=new]")) { e.preventDefault(); PR.menu(e.target.closest("[data-b]"), TEMPLATES(), { up: true }); } });
   const askClose = () => { let h = null; try { h = window.parent !== window && window.parent.PR && window.parent.PR.sheets1; } catch (e) { h = null; } if (h) h.close(); else close(); };
+  if (PR.sideButtons) PR.sideButtons((dir) => { if (dir < 0) askClose(); });  // 滑鼠的上一頁：收起來，不要退到底下那份文件
   let spotT = 0;
   function saveSpots(reset) { clearTimeout(spotT); spotT = setTimeout(() => { const items = [...S.values()].filter((q) => !q.s._new).map((q) => ({ id: q.id, x: q.s.x, y: q.s.y, r: q.s.r, z: q.s.z })); if (items.length) X.api("/move", { items }).catch(() => {}); }, reset ? 100 : 700); }
 

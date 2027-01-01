@@ -152,14 +152,50 @@ func handle(_ line: String) {
   }
 }
 
-// --paste：送一次 ⌘V 給前面的程式就結束（桌面精靈的「取代原文」）。沒有輔助使用權限就什麼都不做
-if CommandLine.arguments.contains("--paste") {
+// 剪貼簿現在的內容整份留一份：每一項、每一種格式（檔案、圖片、有格式的文字…）
+func keepBoard(_ board: NSPasteboard) -> [NSPasteboardItem] {
+  (board.pasteboardItems ?? []).map { item in
+    let copy = NSPasteboardItem()
+    for type in item.types { if let data = item.data(forType: type) { copy.setData(data, forType: type) } }
+    return copy
+  }
+}
+func restoreBoard(_ board: NSPasteboard, _ kept: [NSPasteboardItem]) {
+  board.clearContents()
+  if !kept.isEmpty { board.writeObjects(kept) }
+}
+
+// --replace：stdin 的文字放進剪貼簿 → 送一次 ⌘V 給前面的程式 → 等它貼完 → 剪貼簿放回原本的內容（桌面精靈的「取代原文」）。
+// 沒有輔助使用權限就什麼都不做；中途使用者自己複製了別的東西，就留使用者的
+if CommandLine.arguments.contains("--replace") {
   guard AXIsProcessTrusted(), let src = CGEventSource(stateID: .combinedSessionState),
         let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true), let up = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: false) else { exit(1) }
+  let text = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8) ?? ""
+  if text.isEmpty { exit(1) }
+  let board = NSPasteboard.general, kept = keepBoard(board)
+  board.declareTypes([.string, NSPasteboard.PasteboardType("org.nspasteboard.TransientType")], owner: nil)  // 記錄剪貼簿的程式不用記這一筆
+  board.setString(text, forType: .string)
+  let mark = board.changeCount
   down.flags = .maskCommand; up.flags = .maskCommand
   down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap)
-  usleep(60_000)
+  usleep(600_000)
+  if board.changeCount == mark { restoreBoard(board, kept) }
   exit(0)
+}
+// --board-test：在另外開的剪貼簿上走一遍備份和還原（測試用，不碰使用者的剪貼簿）
+if CommandLine.arguments.contains("--board-test") {
+  let board = NSPasteboard.withUniqueName(), file = NSPasteboardItem(), rich = NSPasteboardItem()
+  file.setString("file:///tmp/a.pdf", forType: .fileURL); file.setString("a.pdf", forType: .string)
+  rich.setString("<b>x</b>", forType: .html); rich.setString("x", forType: .string)
+  board.clearContents(); board.writeObjects([file, rich])
+  let kept = keepBoard(board)
+  board.clearContents(); board.setString("temp", forType: .string)
+  restoreBoard(board, kept)
+  let back = board.pasteboardItems ?? []
+  let ok = back.count == 2 && back[0].string(forType: .fileURL) == "file:///tmp/a.pdf" && back[0].string(forType: .string) == "a.pdf" && back[1].string(forType: .html) == "<b>x</b>"
+  board.releaseGlobally()
+  print(ok ? "ok" : "bad")
+  exit(ok ? 0 : 1)
 }
 
 let app = NSApplication.shared

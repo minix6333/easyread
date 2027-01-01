@@ -404,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
 
         def keep_partial():  # 寫到一半被停下來：已經寫出來的留著，後面記一筆（已停止）
             if pieces and not user.get("alt"):
-                text = visuals.resolve(ws, webtools.clean(chat.split_next("".join(pieces))[0]))
+                text = visuals.resolve(ws, webtools.clean(chat.split_next("".join(pieces))[0]), codes, self.app.lib.ws)
                 text = libask.link(text, codes) if codes else text
                 chat_store.append(ws, tid, {**user, "note": None}, text + "\n\n" + tr("（已停止）"), m["id"], model, meter.snapshot(),
                                   sources=found.final(text))
@@ -438,7 +438,7 @@ class Handler(BaseHTTPRequestHandler):
                 pieces.append(tail)
                 send({"t": tail})
             answer_text, nexts = chat.split_next(webtools.clean("".join(pieces)))
-            answer_text = visuals.resolve(ws, answer_text)  # ```fig：補上論文原圖在哪一頁、哪一塊
+            answer_text = visuals.resolve(ws, answer_text, codes, self.app.lib.ws)  # ```fig：補上論文原圖在哪一份、哪一頁、哪一塊
             if codes:
                 answer_text = libask.link(answer_text, codes)  # 〔D3 p.5〕→ 連到那份文件那一頁
             final = found.final(answer_text)
@@ -534,6 +534,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._page(WEB / "sheets.html")
         if path in SPRITE_PAGES:  # 桌面精靈：角色、面板、框選畫面（electron/sprite.cjs 開的小視窗）
             return self._page(WEB / SPRITE_PAGES[path])
+        if path == "/api/token":  # 後端重開過、頁面手上的權杖舊了（common/util.js 的 PR.api）
+            return self._json(200, {"token": app.token})
         if path == "/api/sprite":
             return self._json(200, sprite.state(app))
         if path == "/sprite/char":  # 自己的圖當角色

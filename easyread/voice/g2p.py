@@ -89,6 +89,10 @@ ONE = {"milliseconds": "millisecond", "seconds": "second", "decibels": "decibel"
 def spoken(text: str) -> str:
     """把字面整理成唸得出來的字。句子的標點留著（停頓和語調靠它）。"""
     s = re.sub(r"\s+", " ", str(text or "")).strip()
+    s = re.sub(r"(\d)\s?[eE]\s?[-−–]\s?(\d+)\b", r"\1 times ten to the minus \2", s)  # 1e-4
+    s = re.sub(r"(\d)[eE]\+?(\d{1,2})\b", r"\1 times ten to the \2", s)
+    s = re.sub(r"\s*−\s*(?=[\d.A-Za-z(])", " minus ", s)  # 數學的減號
+    s = re.sub(r"(?<![\w.)\]])-(?=\.?\d)", " minus ", s)  # 前面不是字也不是數：負號，不是範圍（10-20）也不是名稱（GPT-4）
     s = s.replace("’", "'").replace("‘", "'").replace("–", "-").replace("−", "-").replace("\u00ad", "")
     s = re.sub(r"https?://\S+|www\.\S+", "link", s)
     s = re.sub(r"\*\*|__|`|\\(?=[a-zA-Z(\[])|\$", "", s)
@@ -188,22 +192,25 @@ def _morph(w: str, depth: int = 0):
     """字典沒有的字：拆字尾、字首、兩個字拼起來的。"""
     if depth > 3 or len(w) < 3:
         return None
-    get = lambda x: TERMS.get(x) if x in TERMS and not TERMS[x].startswith("=") else _look(x) or (_morph(x, depth + 1) if len(x) > 5 else None)  # noqa: E731
+    known = lambda x: TERMS.get(x) if x in TERMS and not TERMS[x].startswith("=") else _look(x)  # noqa: E731
+    get = lambda x: known(x) or (_morph(x, depth + 1) if len(x) > 5 else None)  # noqa: E731
+    # 去掉字尾有好幾種切法：字典裡真的有的先試，都沒有才用猜的（不然 processed 會先拿「processe」去猜）
+    first = lambda xs: sorted(xs, key=lambda x: not known(x))  # noqa: E731
     if w.endswith("'s"):
         b = get(w[:-2])
         return b and _end(b, "s")
     if w.endswith("s") and not w.endswith(("ss", "us", "is")):
-        for b in ([w[:-3] + "y"] if w.endswith("ies") else []) + ([w[:-2]] if w.endswith("es") and w[-3] in "sxzh" else []) + [w[:-1]]:
+        for b in first(([w[:-3] + "y"] if w.endswith("ies") else []) + ([w[:-2]] if w.endswith("es") and w[-3] in "sxzh" else []) + [w[:-1]]):
             p = get(b)
             if p:
                 return _end(p, "s")
     if w.endswith("ed") and len(w) > 4:
-        for b in ([w[:-3] + "y"] if w.endswith("ied") else []) + [w[:-1], w[:-2]] + ([w[:-3]] if w[-3] == w[-4] else []):
+        for b in first(([w[:-3] + "y"] if w.endswith("ied") else []) + [w[:-1], w[:-2]] + ([w[:-3]] if w[-3] == w[-4] else [])):
             p = get(b)
             if p:
                 return _end(p, "d")
     if w.endswith("ing") and len(w) > 5:
-        for b in [w[:-3] + "e", w[:-3]] + ([w[:-4]] if w[-4] == w[-5] else []):
+        for b in first([w[:-3] + "e", w[:-3]] + ([w[:-4]] if w[-4] == w[-5] else [])):
             p = get(b)
             if p:
                 return re.sub(r"t$", "ɾ", p) + "ɪŋ" if re.search(f"[{VOWELS}ɹ]t$", p) else p + "ɪŋ"
@@ -214,7 +221,7 @@ def _morph(w: str, depth: int = 0):
                 return _unstress(re.sub(r"[ˈˌ]?Iz$", "", p)) + tail
     for end, tail in (("izes", "ˌIzᵻz"), ("izing", "ˌIzɪŋ"), ("ized", "ˌIzd"), ("izer", "ˌIzəɹ"), ("izers", "ˌIzəɹz"), ("ize", "ˌIz"), ("able", "əbᵊl"), ("ness", "nəs"), ("less", "ləs"), ("ful", "fᵊl"), ("ment", "mənt"), ("ments", "mənts"), ("wise", "wˌIz"), ("like", "lˌIk"), ("ism", "ˌɪzəm"), ("ist", "ɪst"), ("er", "əɹ"), ("ers", "əɹz"), ("or", "əɹ"), ("ly", "li"), ("al", "ᵊl"), ("y", "i")):
         if w.endswith(end) and len(w) - len(end) >= 3:
-            for b in (w[:-len(end)], w[:-len(end)] + "e") + ((w[:-len(end) - 1],) if w[-len(end) - 1] == w[-len(end) - 2] else ()):
+            for b in first((w[:-len(end)], w[:-len(end)] + "e") + ((w[:-len(end) - 1],) if w[-len(end) - 1] == w[-len(end) - 2] else ())):
                 p = get(b) if len(b) > 2 else None
                 if p:
                     return p + tail

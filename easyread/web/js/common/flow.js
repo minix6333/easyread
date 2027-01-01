@@ -43,9 +43,9 @@
       if ((m = /^subgraph\s+(.+)$/i.exec(s))) {
         const mm = /^([\wÀ-￿]+)\s*\[\s*"?([\s\S]*?)"?\s*\]\s*$/.exec(m[1]);
         const bare = /^[\wÀ-￿]+$/.test(m[1].trim());
-        const id = mm ? mm[1] : bare ? m[1].trim() : "__g" + Object.keys(g.groups).length;
-        g.groups[id] = { id, title: mm ? mm[2] : m[1].trim().replace(/^"|"$/g, ""), parent: top(), dir: null };
-        g.seq.push({ kind: "group", id });
+        let id = mm ? mm[1] : bare ? m[1].trim() : "__g" + Object.keys(g.groups).length;
+        if (g.groups[id] && stack.includes(id)) id = "__g" + Object.keys(g.groups).length;  // 裡面又開一個同名的：當成另外一組，不然會變成自己包著自己
+        if (!g.groups[id]) { g.groups[id] = { id, title: mm ? mm[2] : m[1].trim().replace(/^"|"$/g, ""), parent: top(), dir: null }; g.seq.push({ kind: "group", id }); }
         stack.push(id);
         continue;
       }
@@ -82,6 +82,14 @@
     }
     // 連線直接指到分組（A --> enc）：那個 id 不是節點
     for (const id of Object.keys(g.nodes)) if (g.groups[id] && g.nodes[id].plain) { delete g.nodes[id]; g.seq = g.seq.filter((x) => !(x.kind === "node" && x.id === id)); }
+    // 分組和裡面的節點同名（subgraph encoder 裡有 encoder[Encoder]）：節點留著原本的名字，分組換一個，不然找上一層會繞不出來
+    for (const id of Object.keys(g.groups)) if (g.nodes[id]) {
+      const to = "__s" + id, x = g.groups[id]; delete g.groups[id]; x.id = to; g.groups[to] = x;
+      for (const n of Object.values(g.nodes)) if (n.group === id) n.group = to;
+      for (const y of Object.values(g.groups)) if (y.parent === id) y.parent = to;
+      for (const y of g.seq) if (y.kind === "group" && y.id === id) y.id = to;
+    }
+    for (const x of Object.values(g.groups)) { const seen = new Set([x.id]); for (let p = x; p.parent; p = g.groups[p.parent]) { if (!g.groups[p.parent] || seen.has(p.parent)) { p.parent = null; break; } seen.add(p.parent); } }  // 保險：上一層一定走得到最外面
     return g;
   };
 

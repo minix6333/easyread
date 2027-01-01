@@ -196,7 +196,7 @@
     const fences = Array.from(text.matchAll(/^[ \t]*\x60\x60\x60([\w+-]*)[ \t]*$/gm));  // \x60 是反引號
     if (fences.length % 2 === 0) return null;
     const last = fences[fences.length - 1];
-    return /^(viz|flow|flowchart|mermaid|graph|pic|picture|image|img)$/i.test(last[1]) ? last.index : null;
+    return /^(viz|flow|flowchart|mermaid|graph|chart|fig|figure|pic|picture|image|img)$/i.test(last[1]) ? last.index : null;
   }
   /* ChatGPT 系的模型偶爾留下自己的引用記號（私用區字元包起來的 cite…turn0search0）：頁面上看不懂，拿掉（後端存之前也會拿，見 webtools.clean） */
   const CITE = new RegExp(String.fromCharCode(0xe200) + "[^" + String.fromCharCode(0xe201) + "]{0,200}" + String.fromCharCode(0xe201) + "|\u3010\\d+\u2020[^\u3011]{0,80}\u3011", "g");

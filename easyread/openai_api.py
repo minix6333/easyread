@@ -58,7 +58,7 @@ def _headers(o: dict, stream: bool = False) -> dict:
 
 
 def _body(o: dict, prompt: str, images: list[Path], stream: bool, temperature: float | None) -> dict:
-    urls = [f"data:{_mime(p)};base64," + base64.b64encode(p.read_bytes()).decode() for p in images] if o.get("vision") else []
+    urls = [f"data:{_mime(p)};base64," + base64.b64encode(p.read_bytes()).decode() for p in map(Path, images)] if o.get("vision") else []
     if kind(o) == "responses":
         content = [{"type": "input_text", "text": prompt}] + [{"type": "input_image", "image_url": u} for u in urls]
         body = {"model": o["model"], "input": [{"role": "user", "content": content}], "store": False}

@@ -48,6 +48,18 @@ class FakeAPI(BaseHTTPRequestHandler):
 
 
 class OpenAIApiTest(unittest.TestCase):
+    def test_pictures_can_be_paths_or_strings(self):
+        """講稿、讀圖片頁的傳的是字串路徑：以前 API 模型會整個失敗。"""
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "a.png"
+            f.write_bytes(b"png")
+            for p in (f, str(f)):
+                body = openai_api._body({"model": "m", "base_url": "https://x/v1", "vision": True}, "hi", [p], False, None)
+                self.assertIn("base64,cG5n", str(body))
+            self.assertNotIn("base64", str(openai_api._body({"model": "m", "base_url": "https://x/v1"}, "hi", [str(f)], False, None)))
+
     @classmethod
     def setUpClass(cls):
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeAPI)

@@ -31,10 +31,10 @@ test("一個區塊裡放好幾個動作；沒照格式寫的也認得", () => {
   const b = PR.talkBlocks("```script\n@delete 1-1\n@after 2-1\n新的一句。\n```\n[1-2] 這一句直接寫在外面也算換掉。\n[9-9] 沒有這一句就當成一般文字。", { "1-1": "l1", "1-2": "l2", "2-1": "l3" });
   assert.deepEqual(b.map((x) => [x.k, x.op, x.at]), [["op", "delete", "l1"], ["op", "after", "l3"], ["op", "replace", "l2"], ["md", undefined, undefined]]);
 });
-test("套用修改：換掉的第一句沿用代號、頁碼和圖", () => {
+test("套用修改：換掉的第一句沿用代號、頁碼；變成好幾句時都還對著同一張圖", () => {
   const p = parts(), r = PR.talkApply(p, { op: "replace", at: "l1", lines: [{ t: "New.", z: "新" }, { t: "More." }] });
   assert.deepEqual(p[0].lines.map((x) => x.t), ["New.", "More.", "Two."]);
-  assert.deepEqual([p[0].lines[0].id, p[0].lines[0].page, p[0].lines[0].fig.l, p[0].lines[1].fig, r.gone[0].t], ["l1", 3, "Figure 1", undefined, "One."]);
+  assert.deepEqual([p[0].lines[0].id, p[0].lines[0].page, p[0].lines[0].fig.l, p[0].lines[1].fig.l, r.gone[0].t], ["l1", 3, "Figure 1", "Figure 1", "One."]);
   PR.talkApply(p, { op: "after", at: "l2", lines: [{ t: "After." }] }); PR.talkApply(p, { op: "before", at: "l3", lines: [{ t: "Before." }] }); PR.talkApply(p, { op: "delete", at: "l3", lines: [] });
   assert.deepEqual([p[0].lines[3].t, p[0].lines[3].src, p[1].lines.map((x) => x.t)], ["After.", "me", ["Before."]]);
   assert.equal(PR.talkApply(p, { op: "delete", at: "nope", lines: [] }), null);

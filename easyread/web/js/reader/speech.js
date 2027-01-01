@@ -130,7 +130,7 @@
     V.speak([of(s)], {
       rate: st.rate,
       word: (_k, at, n) => { if (my === seq) paint(PR.wordAt(s.text, at, n)); },
-      end: () => { if (my === seq && playing) next(1); },
+      end: (cut) => { if (my !== seq || !playing) return; if (cut) { playing = false; draw(); } else next(1); },  // 按了單字的喇叭、別的分頁開始朗讀：停在這一句
       error: (m) => { if (my === seq && playing) { playing = false; draw(); PR.toast(m); } },
     });
     if (list[i + 1]) V.warm(of(list[i + 1]), st.rate);  // 下一句先合成好，接起來不會頓一下

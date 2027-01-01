@@ -41,3 +41,20 @@ test("論文原圖：編號、怎麼看、伺服器補上的位置", () => {
   assert.equal(PR.figParse("Table II\n@x 3 1,2,3,4").at, null); assert.equal(PR.figParse("Table II\n@ad37837d88a6 3 0,0,1,9").at, null);
   assert.match(PR.figHtml("Figure 3\n@ad37837d88a6 3 0.07,0.06,0.93,0.39"), /page-003\.webp\?w=1600/);
 });
+test("千分位是一個數，不是好幾個；單位不一樣先換算再比", () => {
+  const PR = load(), v = (src) => plain(PR.chartParse(src).rows.map((r) => r.vals.map((x) => x && x.v))), s = (src) => plain(PR.chartParse(src).rows.map((r) => r.vals[0].s));
+  assert.deepEqual(v("bar 張數\nImageNet: 1,281,167\nCIFAR-10: 60,000\nBSD400: 400"), [[1281167], [60000], [400]]); assert.deepEqual(s("bar 張數\nImageNet: 1,281,167\nBSD400: 400"), ["1,281,167", "400"]);
+  assert.deepEqual(v("bar 參數量\nA: 26.1M\nB: 800K *\nC: 1.2B"), [[26.1e6], [8e5], [1.2e9]]); assert.deepEqual(v("bar 參數量\nA: 26.1M\nB: 4.3 M"), [[26.1], [4.3]], "單位一樣：照原本的數字"); assert.deepEqual(v("bar 張數\nA: 3.5 萬\nB: 900"), [[35000], [900]]);
+  assert.deepEqual(v("bar 延遲\nA: 12 ms\nB: 30 ms"), [[12], [30]]); assert.deepEqual(v("bar 大小\nA: 30 MB\nB: 900 KB"), [[30e6], [9e5]]); assert.deepEqual(v("bar t\nA: 1e-4\nB: 2e-3"), [[0.0001], [0.002]]);
+  assert.deepEqual(v("line t\nx: 1, 2, 3\nA: 100,200,300"), [[100, 200, 300]], "橫軸三個點：逗號是分隔"); assert.deepEqual(v("line t\nx: 1, 2\nA: 1,200, 1,350"), [[1200, 1350]], "橫軸兩個點：是千分位"); assert.deepEqual(v("line t\nA: 1,200, 1,350, 1,400"), [[1200, 1350, 1400]]);
+});
+test("一個名稱好幾個數值：一欄一組，不會只畫第一個", () => {
+  const PR = load(), h = PR.chartHtml("bar 兩個指標\nx: PSNR, SSIM\nA: 29.1, 0.91\nB: 20.5, 0.55 *"); assert.equal((h.match(/class="ch-col"/g) || []).length, 2); assert.match(h, /<em>PSNR<\/em>/); assert.match(h, /<b>0\.55<\/b>/); assert.equal((h.match(/ch-r star/g) || []).length, 2);
+  assert.doesNotMatch(PR.chartHtml("bar t\nA: 1\nB: 3"), /ch-cols/);
+});
+test("圖表編號：章節編號、國字、範圍；別份文件的不在這裡猜", () => {
+  const PR = load(), k = PR.figKey, items = [{ label: "圖 3-1", page: 1 }, { label: "圖 3-5", page: 2 }, { label: "Figure 4", page: 3 }, { label: "圖一", page: 4 }];
+  assert.deepEqual(["Figure 2", "圖二", "圖 3-5", "圖3.5", "表 4-2", "Table VIII", "Table A.1", "圖十二", "圖一般來說", "隨便"].map(k), ["f2", "f2", "f3.5", "f3.5", "t4.2", "t8", "ta.1", "f12", "", ""]);
+  assert.deepEqual(["圖 3-5", "圖3-1", "Figures 4-6", "圖 1", "圖 9"].map((n) => (PR.figPick(items, n) || {}).page), [2, 1, 3, 4, undefined]);
+  assert.match(PR.figHtml("D3 Figure 2"), /class="md-orig wait"[^>]* data-many/);
+});

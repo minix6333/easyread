@@ -21,6 +21,20 @@ class TwTest(unittest.TestCase):
         for same in ("兩者明顯存在差異。", "這段區間內存在一個解。", "利率下降減緩存款流失。", "文字符號要對齊。", "突顯存在感。"):
             self.assertEqual(run(same), same)
 
+    def test_words_across_a_boundary_are_left_alone(self):
+        """詞表裡的詞剛好跨在兩個詞中間：忽視｜頻域、計算｜法向量。整段給、一個字一個字給都一樣。"""
+        def chars(x):
+            g = tw.Stream(True)
+            return "".join(g.feed(c) for c in x) + g.flush()
+        same = ["忽視頻域資訊。", "這個方法重視頻率成分。", "電視頻道很多。", "檢視頻譜圖。", "計算法向量和切向量。", "計算法線方向。", "我們相信息息相關的變數。", "他大概率先抵達。", "上網絡繹不絕。",
+                "換算法如下。", "五年內存活率是八成。", "區塊內存取資料。", "資料夾內存了三份檔案。", "細胞內存留的藥物。", "他們攻打印度。", "主打印度市場。", "數字符不符合規定。", "數字符合預期。",
+                "放緩存取速度。", "銀屏幕後推手。", "拍打印花布。", "沉默認為對方沒聽到。", "運算法則不變。"]
+        for text in same:
+            self.assertEqual((tw.to_tw(text), chars(text)), (text, text))
+        for cn, want in [("重视频率成分", "重視頻率成分"), ("计算法向量", "計算法向量"), ("排序算法和信息检索", "排序演算法和資訊檢索"), ("视频帧", "影片幀"), ("內存占用", "記憶體占用"), ("清空緩存", "清空快取"),
+                         ("這個算法很快", "這個演算法很快"), ("默認值是 3", "預設值是 3"), ("字符串長度", "字串長度"), ("高概率", "高機率"), ("網絡結構", "網路結構")]:
+            self.assertEqual((tw.to_tw(cn), chars(cn)), (want, want))
+
     def test_to_tw_only_touches_han(self):
         self.assertEqual(tw.to_tw("软件的数据在服务器上"), "軟體的資料在伺服器上")
         self.assertEqual(tw.to_tw("台湾、平台"), "台灣、平台")  # 不寫「臺」

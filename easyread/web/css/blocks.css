@@ -95,7 +95,7 @@
 /* 程式碼、公式、圖、分隔線 */
 .bk-code { flex: 1; min-width: 0; position: relative; }
 .bk-code pre { margin: 0; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.6 var(--mono); }
-.bk-code:has(> .bk-lang) pre { padding-top: 27px; } .bk-lang { position: absolute; right: 12px; top: 7px; font: 10.5px var(--ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.bk-code:has(> .bk-lang:not(:empty)) pre { padding-top: 27px; } .bk-lang { position: absolute; right: 12px; top: 7px; font: 10.5px var(--ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
 .bk-math { flex: 1; min-width: 0; text-align: center; overflow-x: auto; overflow-y: hidden; }
 .bk-math .katex-display { margin: .3em 0; }
 .bk-fig { flex: 1; min-width: 0; }
@@ -113,7 +113,7 @@
 .bk-b.t-quote .bk-in { padding: 2px 0 2px 12px; border-left: 3px solid var(--rule-2); color: var(--ink-2); }
 .bk-b.t-callout.c-ref .bk-in { padding: 9px 12px; }
 .bk-callout.ed .bk-in { font-weight: 400; }
-.bk-code.ed { display: block; }
+.bk-code.ed { display: block; } .bk-code.ed:has(> .bk-lang-in:not(:placeholder-shown)) .bk-in { padding-top: 27px; }  /* 有寫語言的：點進去編輯時字不會往上跳 */
 .bk-kind { position: absolute; right: 10px; top: 4px; font: 10.5px var(--ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
 .bk-lang-in { position: absolute; right: 8px; top: 4px; z-index: 1; width: 72px; height: 20px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); font: 11px var(--mono); color: var(--ink-2); outline: 0; }
 .bk-tail { height: 28px; cursor: text; }

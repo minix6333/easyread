@@ -248,3 +248,14 @@ test("IEEE：會議、期刊、預印本各自的寫法，名稱用規定的縮�
   assert.match(c({ authors: "A <b>", title_en: "x & y", year: 2020, venue: "Nature" }, true), /x &amp; y.*<i>Nature<\/i>/);
   assert.match(PR.citeBatch([conference, preprint], "ieee", "keep"), /^\[1\] A\. Vaswani and N\. Shazeer[\s\S]*\n\n\[2\] E\. Miller/);
 });
+
+test("姓氏的 van、der、de 跟著姓；中文名字的第一個字不是", () => {
+  const PR = formatter(); PR.esc = (x) => String(x); const c = (authors, style) => PR.cite({ authors, title_en: "T", year: 2020, venue: "Nature" }, style || "ieee").split(", “")[0];
+  assert.equal(c("Luc Van Gool"), "L. Van Gool"); assert.equal(c("Laurens van der Maaten, Geoffrey Hinton"), "L. van der Maaten and G. Hinton"); assert.equal(c("Nando de Freitas"), "N. de Freitas"); assert.equal(c("Fernando De la Torre"), "F. De la Torre");
+  assert.equal(c("Di Wu"), "D. Wu"); assert.equal(c("De Cheng"), "D. Cheng"); assert.equal(c("William T. Freeman Jr."), "W. T. Freeman Jr."); assert.equal(c("Yann LeCun"), "Y. LeCun");
+  assert.match(PR.cite({ authors: "Laurens van der Maaten", title_en: "T", year: 2008, venue: "JMLR" }, "apa"), /^van der Maaten, L\./); assert.match(PR.cite({ authors: "Laurens van der Maaten", title_en: "T", year: 2008, venue: "JMLR" }, "gb"), /VAN DER MAATEN L/);
+});
+test("IEEE：名稱前面已經有 Proc. 的不會變成兩個", () => {
+  const PR = formatter(); PR.esc = (x) => String(x); const c = (venue) => PR.cite({ authors: "A B", title_en: "T", year: 2020, venue }, "ieee");
+  assert.match(c("Proc. CVPR"), /in Proc\. CVPR, 2020/); assert.match(c("Proceedings of the IEEE Conference on Computer Vision"), /in Proc\. IEEE Conf\. Comput\. Vis\., 2020/); assert.match(c("Proceedings of the IEEE"), /Proc\. IEEE/); assert.doesNotMatch(c("Proceedings of the IEEE"), /Proc\. Proc\./);
+});

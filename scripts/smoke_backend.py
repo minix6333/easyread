@@ -35,6 +35,27 @@ def probe_pdf() -> bytes:
     return bytes(data)
 
 
+def new_parts(url: str) -> None:
+    """桌面精靈的頁面和後端、英文語音的元件有沒有一起打包。語音模型要另外下載，這裡只看元件載不載得起來；
+    FOLI_VOICE_DIR 指到下載好的資料夾時真的合成一句。"""
+    def post(path, body):
+        req = urllib.request.Request(url + path, json.dumps(body).encode(), {"Content-Type": "application/json", "X-Token": token})
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return response.read()
+    with urllib.request.urlopen(url + "/api/sprite", timeout=10) as response:
+        token = json.loads(response.read())["token"]
+    for page in ("/sprite", "/sprite/panel", "/sprite/region", "/web/js/sprite/kelvin.js", "/web/css/kelvin.css"):
+        with urllib.request.urlopen(url + page, timeout=10) as response:
+            assert response.status == 200 and len(response.read()) > 300, page
+    assert json.loads(post("/api/sprite/act", {"op": "say", "text": "converge"}))["kk"] == "kənˋvɝdʒ", "pronunciation dictionary missing"
+    voice = json.loads(post("/api/voice", {}))
+    assert voice["supported"], "onnxruntime did not load in the packaged backend"
+    if voice["ready"]:
+        wav = post("/api/voice/say", {"text": "The model converges.", "voice": voice["voice"], "speed": 1})
+        assert wav[:4] == b"RIFF" and len(wav) > 30000, "speech synthesis failed"
+        print("PASS: speech synthesised in the packaged backend", len(wav) // 1024, "KB")
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     name = "easyread-backend.exe" if os.name == "nt" else "easyread-backend"
@@ -46,6 +67,8 @@ def main():
         pdf.write_bytes(probe_pdf())
         env = dict(os.environ, EASYREAD_HOME=str(home), EASYREAD_LIBRARY=str(home / "library"), PYTHONUTF8="1")
         (home / "config.json").write_text(json.dumps({"engine": "none"}), encoding="utf-8")
+        if os.environ.get("FOLI_VOICE_DIR"):
+            (home / "voice").symlink_to(os.environ["FOLI_VOICE_DIR"], target_is_directory=True)
         imported = subprocess.run([str(exe), "import", str(pdf), "--no-translate"], env=env, capture_output=True, text=True, timeout=120)
         if imported.returncode:
             raise RuntimeError(imported.stderr or imported.stdout)
@@ -73,6 +96,7 @@ def main():
                 assert url, "frozen service failed to start"
                 with urllib.request.urlopen(url, timeout=10) as response:
                     assert b"FOLI" in response.read()  # 外殼頁的標題（產品名）
+                new_parts(url)
                 rel = paper["meta"]["pages"][0]["img"]
                 for width in (1000, 1200, 1400, 1600):
                     with urllib.request.urlopen(f"{url}/p/{ws.name}/{rel}?w={width}", timeout=15) as response:
@@ -96,7 +120,7 @@ def main():
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait()
-        print("PASS: frozen PDF render, text, character coordinates, Web UI, page images at 1000/1200 (downscaled), 1400 (original), 1600 (re-rendered)")
+        print("PASS: frozen PDF render, text, character coordinates, Web UI, desktop sprite, speech runtime, page images at 1000/1200 (downscaled), 1400 (original), 1600 (re-rendered)")
 
 
 if __name__ == "__main__":

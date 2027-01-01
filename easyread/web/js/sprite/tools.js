@@ -6,10 +6,10 @@
   const t = (s, v) => (PR.t ? PR.t(s, v) : s);
   PR.SP = {
     translate: () => t("翻譯"), explain: () => t("解釋"), word: () => t("單字"), syntax: () => t("句子解析"), sum: () => t("重點整理"), polish: () => t("潤飾"), write: () => t("寫成英文"), reply: () => t("回覆草稿"), short: () => t("精簡"), formal: () => t("正式語氣"), check: () => t("查證"), ask: () => t("提問"), say: () => t("朗讀"),
-    shot: () => t("框選畫面"), find: () => t("搜尋文獻庫"), paper: () => t("加入文獻庫"), sheet: () => t("存成快速記事"), card: () => t("加入單字卡"), cards: () => t("單字卡"), clip: () => t("固定的圖片"), timer: () => t("專注計時"), history: () => t("查詢記錄"), home: () => t("開啟 FOLI"), gear: () => t("精靈設定"), hide: () => t("隱藏一小時"), quit: () => t("結束 FOLI"),
+    shot: () => t("框選畫面"), find: () => t("搜尋文獻庫"), paper: () => t("加入文獻庫"), sheet: () => t("存成快速記事"), card: () => t("加入單字卡"), cards: () => t("單字卡"), clip: () => t("固定的圖片"), paste: () => t("使用剪貼簿的內容"), timer: () => t("專注計時"), history: () => t("查詢記錄"), home: () => t("開啟 FOLI"), gear: () => t("精靈設定"), hide: () => t("隱藏一小時"), quit: () => t("結束 FOLI"),
     look: () => t("說明畫面"), see: () => t("翻譯畫面"), ocr: () => t("擷取文字"), tex: () => t("公式轉 LaTeX"), table: () => t("表格轉文字"),
   };
-  PR.spIcons2 = { paper: "inbox", see: "translate", cards: "card", clip: "pin" };  // 圖示名字不一樣的
+  PR.spIcons2 = { paper: "inbox", see: "translate", cards: "card", clip: "pin", paste: "copy" };  // 圖示名字不一樣的
   const PAPER = /(?:arxiv(?:\.org)?[:\s/]*(?:abs\/|pdf\/)?\s*\d{4}\.\d{4,5})|^\s*\d{4}\.\d{4,5}(?:v\d+)?\s*$|\b10\.\d{4,9}\/[^\s"<>]+/i, URL_ = /^\s*https?:\/\/\S+\s*$/i;
   PR.spKind = function (s) {
     s = String(s || "").trim(); if (!s) return "none"; if (PAPER.test(s) && s.length < 400) return "paper"; if (URL_.test(s)) return "url";

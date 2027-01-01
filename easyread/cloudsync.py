@@ -22,7 +22,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from . import VERSION, config, paths
+from . import VERSION, config, paths, shared
 from .i18n import tr
 from .log import log
 from .store import now_iso, read_json, write_json_atomic
@@ -418,9 +418,10 @@ def absorb(current: Path, stray: Path) -> dict:
             copied.append(pid)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
+    other = shared.merge(stray, current)  # 獨立筆記、快速記事、單字卡這些也要跟著過來
     ensure_marker(current)
     mark_moved(stray, current, ids)
-    log.info("合併文獻庫 %s → %s：複製 %d 篇，合併 %d 篇", stray, current, len(copied), len(merged))
+    log.info("合併文獻庫 %s → %s：複製 %d 篇，合併 %d 篇，其他 %s", stray, current, len(copied), len(merged), other)
     return {"from": str(stray), "copied": copied, "merged": merged}
 
 

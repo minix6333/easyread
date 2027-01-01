@@ -179,8 +179,8 @@ EDIT = """以下是報論文《{title}》的{what}講稿。每一句前面的方
 - 沿用原本的格式：一行一個 JSON 物件，不要其他文字。{shape}
 句數可以增減，照要講的順序寫。
 """
-SHAPE_ZH = '{"say": 一到三句話, "src": "paper"|"authors"|"me", "page": 頁碼}'
-SHAPE_EN = '{"say": 一到三句英文（標出 / 和 **）, "zh": 中文意思, "src": "paper"|"authors"|"me", "page": 頁碼}'
+SHAPE_ZH = '{"say": 一到三句話, "src": "paper"|"authors"|"me", "page": 頁碼, "fig": 這句對著看的圖表編號，沒有就不寫}'
+SHAPE_EN = '{"say": 一到三句英文（標出 / 和 **）, "zh": 中文意思, "src": "paper"|"authors"|"me", "page": 頁碼, "fig": 這句對著看的圖表編號，沒有就不寫}'
 HOW = {
     "plain": "講得更白話：直接說這一塊是什麼、在做什麼、為什麼要有它，讓沒讀過這篇的人聽一次就懂；術語先用一句話說明在做什麼。",
     "short": "縮短到原本的一半左右，只留最重要的意思。",

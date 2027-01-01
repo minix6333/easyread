@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
+import unicodedata
 from pathlib import Path
 from uuid import uuid4
 
@@ -246,7 +247,9 @@ def code_of(t: dict) -> tuple[str, dict, dict]:
         rows.append(f"\n## {i}. {p['t']}（{p.get('sec') or 0} 秒；聽的人想知道：{p.get('ask') or ''}）")  # i18n-ok 提示詞
         for j, x in enumerate(p.get("lines") or [], 1):
             ids[f"{i}-{j}"] = x["id"]
-            rows.append(f"[{i}-{j}] {plain(x['t'])}" + (f"（p.{x['page']}）" if x.get("page") else ""))  # i18n-ok 標點
+            fig = (x.get("fig") or {}).get("l")
+            at = "；".join(([f"p.{x['page']}"] if x.get("page") else []) + ([f"看 {fig}"] if fig else []))  # i18n-ok 標點、提示詞
+            rows.append(f"[{i}-{j}] {plain(x['t'])}" + (f"（{at}）" if at else ""))  # i18n-ok 標點
         if p.get("next"):
             rows.append(f"（帶到下一段）{plain(p['next']['t'])}")  # i18n-ok 提示詞
     return "\n".join(rows).strip(), ids, {v: k for k, v in ids.items()}
@@ -345,10 +348,40 @@ def _arabic(s: str) -> str:
     return str(sum(-a if a < b else a for a, b in zip(n, [*n[1:], 0])))
 
 
+_HAN_NUM = {c: i for i, c in enumerate("一二三四五六七八九", 1)}  # i18n-ok 比對用
+_NUMBER = re.compile(r"\s*(fig(?:ure)?s?\b\.?|圖|图|tab(?:le)?s?\b\.?|表)\s*"  # i18n-ok 比對用
+                     r"([A-Za-z]?[.\-–]?[\d０-９]+(?:\s?[-–—－.．]\s?[\d０-９]+)*|[一二三四五六七八九十]{1,3}(?![般個个張张些樣样旦直定種种部起])|[IVXLivxl]+\b|[A-Za-z]\b)", re.I)  # i18n-ok 比對用
+
+
+def _han(s: str) -> str:
+    """一～九十九。"""
+    if "十" not in s:  # i18n-ok 比對用
+        return str(_HAN_NUM.get(s[0], 0))
+    a, b = s.split("十", 1)  # i18n-ok 比對用
+    return str((_HAN_NUM.get(a, 1) if a else 1) * 10 + (_HAN_NUM.get(b, 0) if b else 0))
+
+
 def number(label) -> str:
-    """圖表的編號，比對用：Figure 2、Fig. 2、圖 2 都是 f2；Table VIII、表 8 都是 t8；Table A.1 是 ta.1。看不出來回空的。"""
-    m = re.match(r"\s*(fig(?:ure)?s?\b\.?|圖|图|tab(?:le)?s?\b\.?|表)\s*([A-Za-z]?\.?\d+(?:\.\d+)*|[IVXLivxl]+\b|[A-Za-z]\b)", str(label or ""), re.I)  # i18n-ok 比對用
-    return ("f" if m[1][0] in "fF圖图" else "t") + _arabic(m[2]) if m else ""  # i18n-ok 比對用
+    """圖表的編號，比對用：Figure 2、Fig. 2、圖 2、圖二都是 f2；Table VIII、表 8 都是 t8；Table A.1 是 ta.1；
+    照章節編號的圖 3-5、圖 3.5 都是 f3.5（不能只看前面的 3，不然整章的圖都變成同一張）。看不出來回空的。"""
+    m = _NUMBER.match(str(label or ""))
+    if not m:
+        return ""
+    n = m[2]
+    n = _han(n) if n[0] in "一二三四五六七八九十" else re.sub(r"\s?[-–—－．.]\s?", ".", _arabic(unicodedata.normalize("NFKC", n)))  # i18n-ok 比對用
+    return ("f" if m[1][0] in "fF圖图" else "t") + n  # i18n-ok 比對用
+
+
+def match(items: list[dict], name, key=lambda g: g.get("label")) -> dict | None:
+    """照編號找那一張。「Figures 3-5」這種範圍沒有整個對得上的，就拿第一張。"""
+    want = number(name)
+    got = next((g for g in items if want and number(key(g)) == want), None)
+    return got or (next((g for g in items if number(key(g)) == want.split(".")[0]), None) if "." in want else None)
+
+
+def sees(ecfg: dict) -> bool:
+    """這個模型看不看得到圖。API 模型沒有勾「能看圖」的，圖不會送出去，提示詞也不能說附了圖。"""
+    return ecfg.get("engine") != "openai" or bool((ecfg.get("openai") or {}).get("vision"))
 
 
 def _figures(ws: Workspace) -> list[dict]:
@@ -367,7 +400,7 @@ def _figures(ws: Workspace) -> list[dict]:
 def pick(figs: list[dict], texts: list[str], most: int = 6, tables: int = 2) -> list[dict]:
     """附給模型看的是哪幾張：總覽圖、架構圖優先，再來看內文提到幾次；表最多兩張（消融優先）。照出現的順序排。"""
     said: dict[str, int] = {}
-    for m in re.finditer(r"(?:Figs?\.?|Figures?|Tables?|Tab\.|[圖图表])\s*(?:[A-Za-z]?\d+|[IVXL]+\b)", "\n".join(texts)):  # i18n-ok 比對用
+    for m in re.finditer(r"(?:Figs?\.?|Figures?|Tables?|Tab\.|[圖图表])\s*(?:[A-Za-z]?\d+(?:[-–.]\d+)*|[一二三四五六七八九十]{1,3}|[IVXL]+\b)", "\n".join(texts)):  # i18n-ok 比對用
         k = number(m[0])
         said[k] = said.get(k, 0) + 1
 
@@ -473,8 +506,7 @@ class Builder:
         """模型指的是哪一張圖：論文上的編號（Figure 2、Fig. 2、圖 2 都算），沒有編號的是 x1。"""
         s = _s(v, 40)
         x = re.match(r"[\[(]?\s*(x\d+)\b", s, re.I)
-        want = x[1].lower() if x else number(s)
-        return next((g for g in self.figs if want and (g.get("code") == want or number(g.get("label")) == want)), None)
+        return next((g for g in self.figs if g.get("code") == x[1].lower()), None) if x else match(self.figs, s)
 
     def line(self, o: dict) -> dict | None:
         g = self.figure(o.get("fig"))
@@ -520,7 +552,7 @@ def make(ws: Workspace, body: dict, cancel, send) -> None:
     talk = {"id": _new("t"), "lang": "en" if body.get("lang") == "en" else "zh", "min": _int(body.get("min"), 3, 120, 15), "read": bool(body.get("read")),
             "kind": body.get("kind") if body.get("kind") in KINDS else "", "model": label, "created": stamp, "updated": stamp, "one": "", "ex": "", "parts": [], "words": []}
     send({"step": "read", "model": label, "id": talk["id"]})
-    pics = pictures(ws, pick(figs, texts))
+    pics = pictures(ws, pick(figs, texts)) if sees(ecfg) else []
     for g, _f in pics:
         g["seen"] = True
     b, raw, at, began = Builder(talk, figs, len(texts), d.fix), "", 0, False
@@ -639,18 +671,30 @@ def edit(ws: Workspace, body: dict, cancel, send) -> None:
     pages = sorted({x["page"] for p in t["parts"] for x in p["lines"] if x["id"] in (body.get("lines") or []) and x.get("page")} | {n for p in t["parts"] if any(x["id"] in (body.get("lines") or []) for x in p["lines"]) for n in p["pages"]})[:6]
     ask = P.EDIT.format(title=d.title, what=what(t), which="、".join(codes), how=how, shape=P.SHAPE_EN if en else P.SHAPE_ZH)  # i18n-ok 標點
     ecfg, _m = aistream.engine(body.get("model"), "low")
-    pics = _shown(ws, t, set(body.get("lines") or []), 2)
+    pics = _shown(ws, t, set(body.get("lines") or []), 2) if sees(ecfg) else []
     raw = _ask(ecfg, d.local(ask + (P.EN if en else P.ZH)) + _seen(d, pics) + d.local("\n講稿：\n") + text + d.local("\n論文相關頁的文字：\n") + docmap.pages_block(ws, pages or [1], 3500), ws, cancel, d.local(P.SYSTEM), pics)  # i18n-ok 提示詞
     if cancel.is_set():
         return
-    b, out = Builder({"lang": t["lang"], "parts": [], "words": []}, [], len(docmap.page_texts(ws)), d.fix), []
+    b, out = Builder({"lang": t["lang"], "parts": [], "words": []}, _figures(ws), len(docmap.page_texts(ws)), d.fix), []
     for o, _end in objects(raw, last=True):
         x = b.line(o) if "say" in o else None
         if x:
             out.append(x)
     if not out:
         raise ValueError(tr("AI 回應格式不正確，請重試或更換模型"))
+    keep_figs([x for p in t["parts"] for x in p["lines"] if x["id"] in back and back[x["id"]] in codes], out)
     send({"done": True, "data": {"lines": out}})
+
+
+def keep_figs(old: list[dict], new: list[dict]) -> None:
+    """改寫回來的句子沒寫對著哪張圖：照順序對回原本的那一句，圖和指著的位置留著。換了一張圖的不動它。"""
+    for i, x in enumerate(new):
+        was = old[min(len(old) - 1, i * len(old) // max(1, len(new)))].get("fig") if old else None
+        if not was:
+            continue
+        now = x.get("fig")
+        if not now or (now["p"] == was["p"] and now["r"] == was["r"] and not now.get("b")):
+            x["fig"] = was
 
 
 # ---------- 討論 ----------
@@ -665,9 +709,10 @@ def ask(ws: Workspace, body: dict, cancel, send) -> None:
     sel = [back[x] for x in body.get("lines") or [] if x in back]
     system = d.local(P.ASK.format(title=d.title, what=what(t), min=t.get("min") or 15, lang=d.lang) + "\n改寫時守著這份講稿的寫法：\n" + (P.EN if en else P.ZH))  # i18n-ok 提示詞
     form = d.local(P.ASK_FORM.format(shape=P.ASK_SHAPE_EN if en else P.ASK_SHAPE_ZH, example=P.ASK_EX_EN if en else P.ASK_EX_ZH))  # 放在最後面：前面的全文很長，寫在開頭的格式會被忘掉
-    pics = _shown(ws, t, set(body.get("lines") or []), 2)
+    shown = _shown(ws, t, set(body.get("lines") or []), 2)
     past = "".join(f"\n學生：{x['q'][:1200]}\n你：{x['a'][:2400]}\n" for x in (t.get("chat") or [])[-6:] if x.get("a"))  # i18n-ok 提示詞
     ecfg, m = aistream.engine(body.get("model"), "low")
+    pics = shown if sees(ecfg) else []
     send({"model": m.get("label") or chat_models.label(m)})
     prompt = (d.local(P.TEXT) + d.body(56000) + d.local("\n\n目前的講稿：\n") + text + (d.local("\n\n前面聊過的：") + past if past else "")  # i18n-ok 提示詞
               + (d.local("\n\n他正在看的句子：") + "、".join(sel) if sel else "")  # i18n-ok 提示詞

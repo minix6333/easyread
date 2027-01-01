@@ -15,7 +15,7 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
     requestSingleInstanceLock: () => lock, whenReady: () => Promise.resolve(), isReady: () => true,
     setAsDefaultProtocolClient(scheme) { this.protocol = scheme; },
     quit() { this.quitCalled = true; this.emit("before-quit", { preventDefault() {} }); },
-    relaunch() { this.relaunched = true; }, exit() { this.exited = true; },
+    relaunch(o) { this.relaunched = true; this.relaunchArgs = o && o.args; }, exit() { this.exited = true; },
   });
   const windows = [], launches = [], menus = [], stages = [], handlers = new Map(), guests = new Map();
   // 右邊嵌外部網頁用的儲存區（session.fromPartition("persist:embed")）：記下主程式對它設了什麼
@@ -30,6 +30,7 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
     show() { this.shown = true; }
     focus() { this.focused = true; }
     isMinimized() { return false; }
+    isDestroyed() { return !!this.closed; }
     close() { this.closed = true; this.emit("closed"); }
   }
   const Menu = {
@@ -65,7 +66,8 @@ async function desktop(platform = "darwin", lock = true, ready = true, argv = []
     : name === "./native-dock.cjs" ? require("../electron/native-dock.cjs")
     : name === "./embed-bridge.cjs" ? require("../electron/embed-bridge.cjs")
     : name === "./sheet-float.cjs" ? require("../electron/sheet-float.cjs")
-    : name === "./sprite.cjs" ? { createSprite: () => d_sprite }
+    : name === "./sprite.cjs" ? { createSprite: (o) => { d_sprite.opts = o; return d_sprite; } }
+    : name === "./replace-text.cjs" ? require("../electron/replace-text.cjs")
     : name === "electron-updater" ? { autoUpdater: {} }
     : name === "./window-state.cjs" ? { options: () => ({ opts: { width: 1440, height: 960 }, maximized: false }), track() {} }
     : require(name);
@@ -342,4 +344,12 @@ test("⌘W on macOS closes a tab, not the whole window: the Window menu sends it
   close.click({}, win);
   assert.equal(win.closed, true);
   d.app.quit();
+});
+
+test("the sprite can ask for a settings page while the main window is still opening; restarting never comes back as sprite only", async () => {
+  const d = await desktop("darwin", true, true, ["--sprite"]), sent = []; await d.settled(); await d.settled(); const win = d.windows.at(-1); win.webContents.send = (_c, m) => sent.push(m);
+  await d.settled(); d_sprite.opts.openMain("sprite"); assert.deepEqual(JSON.parse(JSON.stringify(sent.at(-1))), { key: "settings", tab: "sprite" });
+  win.close(); sent.length = 0; d_sprite.opts.openMain("sheet"); const next = d.windows.at(-1); assert.notEqual(next, win, "重新開一個主視窗"); next.webContents.send = (_c, m) => sent.push(m); assert.equal(sent.length, 0, "還在載入：先留著");
+  for (let i = 0; i < 20 && !sent.length; i++) await d.settled(); assert.deepEqual(JSON.parse(JSON.stringify(sent)), [{ key: "sheets" }], "載好了才送");
+  const event = { sender: next.webContents, senderFrame: next.webContents.mainFrame }; await d.handlers.get("easyread:relaunch")(event).catch(() => 0); if (d.app.relaunched) assert.ok(!(d.app.relaunchArgs || []).includes("--sprite"));
 });

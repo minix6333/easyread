@@ -131,3 +131,11 @@ test("共同的那一層", () => {
   assert.equal(PR.flowMeet(g, "a", "G1"), null);
   assert.equal(PR.flowMeet(g, "a", "a"), null);
 });
+test("分組和裡面的節點同名、分組包著自己：排得出來，不會繞不出去", () => {
+  const PR = typeof load === "function" ? load() : global.PR, size = () => ({ w: 80, h: 40 });
+  for (const src of ["flowchart LR\nsubgraph encoder[編碼器]\n  encoder[Encoder] --> pool[Pool]\nend\npool --> out[輸出]", "flowchart TD\nsubgraph a[外]\n subgraph a[內]\n  x[X] --> y[Y]\n end\nend\ny --> z[Z]",
+    "flowchart TD\nsubgraph a\n b[B]\nend\nsubgraph b\n a[A]\nend\na --> b", "flowchart TD\nsubgraph s[組]\n p[P]\nend\nsubgraph s\n q[Q]\nend\np --> q"]) {
+    const g = PR.flowParse(src), L = PR.flowLayout(g, size); for (const id of Object.keys(g.nodes)) assert.ok(L.nodes[id], src + " 少了 " + id); for (const x of Object.values(g.groups)) { let n = 0; for (let p = x; p.parent; p = g.groups[p.parent]) assert.ok(++n < 20, "繞不出來"); }
+  }
+  const g = PR.flowParse("flowchart LR\nsubgraph encoder[編碼器]\n  encoder[Encoder] --> pool[Pool]\nend"); assert.equal(g.nodes.encoder.text, "Encoder"); assert.equal(Object.values(g.groups)[0].title, "編碼器"); assert.equal(g.nodes.pool.group, g.nodes.encoder.group);
+});

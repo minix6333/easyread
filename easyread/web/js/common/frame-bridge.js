@@ -104,7 +104,7 @@
     }, { passive: true });
   }
   document.addEventListener("mousedown", () => post({ type: "focus" }), true);
-  PR.sideButtons((dir) => post({ type: "travel", dir }));
+  try { if (window.parent.PR.shell.travel) PR.sideButtons((dir) => post({ type: "travel", dir })); } catch (e) { /* 擴充功能的檢視器：外面沒有分頁可以退，側鍵照瀏覽器原本的（回上一個網頁） */ }
   window.addEventListener("focus", () => post({ type: "focus" }));
   document.addEventListener("keydown", (e) => {
     if (!(e.metaKey || e.ctrlKey) || e.altKey) return;

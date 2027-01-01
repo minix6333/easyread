@@ -315,6 +315,30 @@ class Pure(unittest.TestCase):
         self.assertEqual([(b.figure(v) or {}).get("page") for v in ("Figure 2", "Fig. 2", "圖 6", "Table I", "Table 1", "表 1", "Table A.1", "x1", "X1", "B", "", None, "Figure 99")], [2, 2, 6, 10, 10, 10, 11, 12, 12, None, None, None, None])
         self.assertEqual(b._say("Look at Table I and Figure 9.", 99), "Look at Table I and Figure 9.")  # 照論文印的寫，不動它
 
+    def test_rewritten_lines_keep_their_figures(self):
+        f = lambda n, b=None: {"p": n, "r": [0, 0, 1, 1], "l": f"Figure {n}", **({"b": b} if b else {})}  # noqa: E731
+        old = [{"id": "a", "fig": f(1)}, {"id": "b", "fig": f(2, [0, 0, .5, .5])}, {"id": "c"}]
+        new = [{"t": "1"}, {"t": "2", "fig": f(2)}, {"t": "3"}]
+        talk.keep_figs(old, new)
+        self.assertEqual([x.get("fig") for x in new], [f(1), f(2, [0, 0, .5, .5]), None])  # 指著的那一塊也留著
+        two = [{"t": "1"}, {"t": "2"}]
+        talk.keep_figs(old[:1], two)
+        self.assertEqual([x["fig"]["p"] for x in two], [1, 1])  # 一句變兩句：都看同一張
+        other = [{"t": "1", "fig": f(7)}]
+        talk.keep_figs(old[:1], other)
+        self.assertEqual(other[0]["fig"]["p"], 7)  # 換了一張圖就照新的
+        talk.keep_figs([], [{"t": "x"}])
+
+    def test_script_for_the_model_says_which_figure(self):
+        t = {"parts": [{"t": "架構", "lines": [{"id": "a", "t": "先看左邊", "page": 3, "fig": {"p": 3, "r": [0, 0, 1, 1], "l": "Figure 2"}}, {"id": "b", "t": "再看右邊"}]}]}
+        self.assertIn("[1-1] 先看左邊（p.3；看 Figure 2）", talk.code_of(t)[0])
+        self.assertTrue(talk.code_of(t)[0].endswith("[1-2] 再看右邊"))
+
+    def test_models_that_cannot_see(self):
+        self.assertTrue(talk.sees({"engine": "claude"}))
+        self.assertTrue(talk.sees({"engine": "openai", "openai": {"vision": True}}))
+        self.assertFalse(talk.sees({"engine": "openai", "openai": {"vision": False}}))
+
     def test_where_on_the_figure(self):
         r = [.1, .2, .9, .6]
         self.assertEqual(talk.where(r, [0, 0, 500, 500]), [.1, .2, .5, .4])

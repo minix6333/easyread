@@ -65,6 +65,15 @@ _NODE = _OPEN + r'\s*(?:"([^"]+)"|(.+?))\s*' + _SHUT  # 流程圖的一個節點
 _DRAWN = re.compile(r"^```(flow|flowchart|mermaid|chart|viz|fig|pic)[ \t]*\n(.*?)\n?```[ \t]*$", re.M | re.S)
 
 
+def _values(rest: str, kind: str, x: int) -> list[str]:
+    """圖表一行的數值：1,281,167 是一個數；折線圖照橫軸有幾個點決定逗號是千分位還是分隔（和 chart.js 的 values 一樣）。"""
+    rest = rest.strip().rstrip("*").strip()
+    a, b = re.split(r"[,，]", rest), re.split(r"[,，](?!\d{3}(?!\d))", rest)  # i18n-ok 標點
+    if len(a) != len(b) and (kind == "bar" or (len(b) == x != len(a)) or (not x and re.search(r"[,，]\s", rest))):  # i18n-ok 標點
+        a = b
+    return [v.strip() for v in a]
+
+
 def words_for_pictures(md: str) -> str:
     """畫成圖的程式碼區塊（```flow、```chart…）在 Word 裡沒有人會畫：圖表換成表格，流程換成一條一條的「A → B」，原圖寫編號和頁碼。"""
     def one(m):
@@ -72,10 +81,11 @@ def words_for_pictures(md: str) -> str:
         rows = [r.strip() for r in body.split("\n") if r.strip()]
         if kind == "chart":
             head = re.sub(r"^(bar|line|dot|column)\b\s*[:：]?\s*", "", rows[0], flags=re.I) if rows else ""  # i18n-ok 標點
-            pairs = [(k.strip(), [v.strip().rstrip("*").strip() for v in re.split(r"[,，]", rest)]) for k, rest in (re.split(r"\s*[:：]\s*", r, maxsplit=1) for r in rows[1:] if re.search(r"[:：]", r))]  # i18n-ok 標點
-            x = next((v for k, v in pairs if k.lower() == "x"), [])
-            unit = next((", ".join(v) for k, v in pairs if k.lower() == "y"), "")
-            data = [(k, v) for k, v in pairs if k.lower() not in ("x", "y")]
+            pairs = [(k.strip(), rest) for k, rest in (re.split(r"\s*[:：]\s*", r, maxsplit=1) for r in rows[1:] if re.search(r"[:：]", r))]  # i18n-ok 標點
+            x = next((_values(v, "line", 0) for k, v in pairs if k.lower() == "x"), [])
+            unit = next((v.strip() for k, v in pairs if k.lower() == "y"), "")
+            drawn = "line" if re.match(r"line\b", rows[0], re.I) else "bar"
+            data = [(k, _values(v, drawn, len(x))) for k, v in pairs if k.lower() not in ("x", "y")]
             n = max([len(v) for _k, v in data] + [1])
             cells = [[""] + (x + [""] * n)[:n]] + [[k] + (v + [""] * n)[:n] for k, v in data]
             return f"**{head}**{'（' + unit + '）' if unit else ''}\n\n" + "\n".join("| " + " | ".join(r) + " |" + ("\n" + "|---" * len(r) + "|" if i == 0 else "") for i, r in enumerate(cells))  # i18n-ok 標點

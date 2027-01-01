@@ -204,7 +204,7 @@ app.whenReady().then(async () => {
     check(name, s1.field && s1.at === 0 && s1.end === s1.value.length && s2.sel === s2.blocks && s2.editing === 0, { s1: [s1.at, s1.end], s2: [s2.sel, s2.blocks] });
   });
   await run("把手：點一下選起來並開選單；「複製一份」多一塊", async (name) => {
-    const el = await js("(() => { const el = __block('最後一段'); el.scrollIntoView({ block: 'center' }); const h = el.querySelector('.bk-handle').getBoundingClientRect(); const r = el.getBoundingClientRect(); return { hx: Math.round(h.left + h.width / 2), hy: Math.round(h.top + h.height / 2), bx: Math.round(r.left + 120), by: Math.round(r.top + r.height / 2) }; })()");
+    const el = await js("(() => { const el = __block('最後一段'); el.scrollIntoView({ block: 'center' }); el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); const h = el.querySelector('.bk-handle').getBoundingClientRect(); const r = el.getBoundingClientRect(); return { hx: Math.round(h.left + h.width / 2), hy: Math.round(h.top + h.height / 2), bx: Math.round(r.left + 120), by: Math.round(r.top + r.height / 2) }; })()");
     mouse("mouseMove", el.bx, el.by); await sleep(120);
     await click({ x: el.hx, y: el.hy });
     const s1 = await st();
@@ -268,7 +268,7 @@ app.whenReady().then(async () => {
     check(name, s1.slash && !s2.slash && /\n\n# 新標題$/.test(s2.md), { slash: s1.slash, tail: s2.md.slice(-16) });
   });
   await run("左邊的「＋」：下面多一塊並開插入選單", async (name) => {
-    const el = await js("(() => { const el = __block('引用的一句話'); const a = el.querySelector('.bk-add').getBoundingClientRect(); const r = el.getBoundingClientRect(); return { ax: Math.round(a.left + a.width / 2), ay: Math.round(a.top + a.height / 2), bx: Math.round(r.left + 120), by: Math.round(r.top + r.height / 2) }; })()");
+    const el = await js("(() => { const el = __block('引用的一句話'); el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); const a = el.querySelector('.bk-add').getBoundingClientRect(); const r = el.getBoundingClientRect(); return { ax: Math.round(a.left + a.width / 2), ay: Math.round(a.top + a.height / 2), bx: Math.round(r.left + 120), by: Math.round(r.top + r.height / 2) }; })()");
     const n0 = (await st()).blocks;
     mouse("mouseMove", el.bx, el.by); await sleep(100);
     await click({ x: el.ax, y: el.ay });

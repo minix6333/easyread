@@ -86,3 +86,9 @@ test("table cells keep | inside formulas and code, and escape every other | (|| 
   const back = PR.blocksTableGrid(PR.blocksGridTable([["x || y", "$a|b$"]], []));
   assert.deepEqual(JSON.parse(JSON.stringify(back.rows[0])), ["x \\|\\| y", "$a|b$"]);
 });
+test("貼進來的說明框：認得 GitHub、Obsidian 的寫法，存回去還是原本那個字", () => {
+  const PR = load();
+  for (const md of ["> [!WARNING] 小心\n> 內容", "> [!important] 重點", "> [!Quote] 原話", "> [!caution]"]) assert.equal(PR.blocksSerialize(PR.blocksParse(md)).trim(), md);
+  const b = PR.blocksParse("> [!WARNING] 小心"); assert.equal(b[0].kind, "warn"); b[0].kind = "tip"; assert.match(PR.blocksSerialize(b), /^> \[!tip\] 小心/);  // 換了種類就用自己的名字
+  assert.equal(PR.blocksSerialize(PR.blocksParse("> [!note] 一般")).trim(), "> [!note] 一般");
+});

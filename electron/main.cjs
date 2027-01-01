@@ -13,6 +13,7 @@ const { createNativeDock } = require("./native-dock.cjs");
 const embedBridge = require("./embed-bridge.cjs");
 const { createSheetFloat } = require("./sheet-float.cjs");
 const { createSprite } = require("./sprite.cjs");
+const { replaceText } = require("./replace-text.cjs");
 
 // 視窗快取等放 %APPDATA%\EasyRead（預設會用 package.json 的 name，叫 easyread-desktop）。
 // 論文和設定不放這裡：打包後的後端預設用 ~/EasyRead，和 pip 安裝版同一個位置，使用者找得到、好備份。
@@ -186,7 +187,7 @@ ipcMain.handle("easyread:pick-folder", async event => {
 ipcMain.handle("easyread:relaunch", async event => {
   trustedWindow(event);
   await stopBackendGracefully();
-  app.relaunch();
+  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--sprite") });  // 開機時只請精靈出來的那個參數不帶過去，不然重開後沒有主視窗
   app.exit(0);
 });
 
@@ -248,7 +249,7 @@ function front() {
 const sheetFloat = createSheetFloat({
   app, BrowserWindow, globalShortcut, screen, preload: path.join(__dirname, "preload.cjs"),
   getUrl: () => backendUrl, getMain: () => mainWindow, openExternal: (url) => shell.openExternal(url),
-  openMain: (id) => { front(); if (mainWindow) mainWindow.webContents.send("easyread:shell-key", { key: "sheets", id: String(id || "") }); },
+  openMain: (id) => { front(); tellShell({ key: "sheets", id: String(id || "") }); },
 });
 ipcMain.handle("easyread:sheet-float", (event, action, arg) => {
   if (sheetFloat.mine(event.sender)) return sheetFloat.act(event.sender, action, arg);
@@ -264,21 +265,26 @@ const sprite = createSprite({
   app, BrowserWindow, globalShortcut, screen, clipboard, systemPreferences, powerMonitor, shell, desktopCapturer, execFile, preload: path.join(__dirname, "sprite-preload.cjs"),
   getUrl: () => backendUrl, quit: () => app.quit(),
   hookOf: () => { const Hook = require("selection-hook"); return new Hook(); },  // 抓別的程式裡選取的文字；用到才載入
-  // FOLI 自己的視窗在前面：選取的字閱讀頁已經回報給後端（/api/focus），獨立視窗直接問它
+  // FOLI 自己的視窗在前面：直接問焦點所在的那一格（閱讀頁、筆記、快速記事、外部 AI 都是一格一格的）現在選了什麼
   mainSelection: async (win) => {
-    if (win !== mainWindow) return win.webContents.executeJavaScript("String(getSelection())").catch(() => "");
-    return fetch(backendUrl + "/api/focus").then((r) => r.json()).then((d) => (d.focus || d).sel || "").catch(() => "");
+    const wc = webContents.getFocusedWebContents() || win.webContents, frame = wc.focusedFrame || wc.mainFrame;
+    return frame ? frame.executeJavaScript(SELECTED).catch(() => "") : "";
   },
   openMain: (to) => {
     if (/^\/(read|note)\//.test(to)) return void openLink(to);
-    front(); if (to && mainWindow) mainWindow.webContents.send("easyread:shell-key", to === "sheet" ? { key: "sheets" } : { key: "settings", tab: to });
+    front(); if (to) tellShell(to === "sheet" ? { key: "sheets" } : { key: "settings", tab: to });
   },
-  // 送一次「貼上」給前面的程式：macOS 用自己的小幫手（要輔助使用權限），Windows 用系統內建的 SendKeys
-  pasteKey: () => new Promise((done) => {
-    const [cmd, args] = process.platform === "darwin" ? [helper(), ["--paste"]] : ["powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^v')"]];
-    execFile(cmd, args, { windowsHide: true, timeout: 6000 }, (err) => done(!err));
-  }),
+  revive: () => { if (!backendUrl && !quitting) startBackend().then(() => sprite.rebase(), () => 0); },  // 後端意外關閉：拉起來，精靈重新連上
+  replaceText: (text) => replaceText(text, { execFile, helper: helper() }),
 });
+// 那一格裡選取的字：輸入框用它自己的選取範圍（密碼欄不讀）；PDF 的頁面用閱讀頁整理過的文字（斷行、連字號接好）
+const SELECTED = `(() => { const a = document.activeElement, P = window.PR; if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) { if (a.type === "password") return ""; if (a.selectionEnd > a.selectionStart) return a.value.slice(a.selectionStart, a.selectionEnd); }
+  try { const s = P && P.pdfSelection && P.pdfSelection(); if (s && s.quote) return s.quote; } catch (e) { /* 不是 PDF 的頁面 */ } return String(getSelection() || ""); })()`;
+// 給外殼的話：主視窗還在開（精靈留在桌面、主視窗關掉之後又叫它開）就先留著，載好了再送
+let shellReady = false, shellWaiting = null;
+function tellShell(message) {
+  if (shellReady && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("easyread:shell-key", message); else shellWaiting = message;
+}
 ipcMain.handle("easyread:sprite", (event, action, arg) => {
   if (sprite.mine(event.sender)) return sprite.handle(event, action, arg);
   trustedWindow(event);
@@ -516,7 +522,7 @@ async function createWindow() {
     openingWindow.show();
   });
   mainWindow.on("closed", () => {
-    mainWindow = undefined;
+    mainWindow = undefined; shellReady = false;
     if (!sprite.stays()) sprite.dispose();  // 沒有要留在桌面：跟著主視窗一起收掉（Windows 才會照常結束）
     for (const w of Array.from(chatWindows)) { try { w.close(); } catch (_) { /* 已經關了 */ } }
   });
@@ -533,6 +539,7 @@ async function createWindow() {
     await openingWindow.loadURL(first);
     openingWindow.webContents.navigationHistory.clear();  // 啟動時的載入畫面不留在歷史裡：滑鼠的上一頁會退回那裡，停住出不來
     startup.mark(app, "library-loaded");
+    shellReady = true; if (shellWaiting) { const m = shellWaiting; shellWaiting = null; tellShell(m); }
     sprite.start();
   } catch (error) {
     if (mainWindow !== openingWindow || quitting) return;
@@ -588,6 +595,7 @@ if (!app.requestSingleInstanceLock()) {
         if (backend) return;  // 後端沒停（正在翻譯、拒絕關閉）：頁面別重新整理，彈窗留著顯示原因
         const url = await startBackend();
         if (mainWindow) { await mainWindow.loadURL(url); mainWindow.webContents.navigationHistory.clear(); }
+        sprite.rebase();
       },
     });
     // 開機時自動開的：只請精靈出來，不打開主視窗（要用的時候點它兩下）

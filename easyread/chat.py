@@ -390,7 +390,7 @@ def prompt(ws: Workspace, messages: list[dict], anchor: str | None, quote: str, 
     # 這個分支新寫的提示詞（STYLE、VIZ、講解）是繁體；回答不是繁體時轉成簡體，和其餘（上游的簡體提示詞）一致
     cn = (lambda t: t) if tw.is_tw(langs.reply_code(meta)) else tw.to_cn
     special = cn(MODES.get(mode or "", ""))
-    draw = cn(visuals.block(ask, mode, quote, webimg.enabled() if pics is None else pics, "\n".join(m["content"] for m in history[:-1][-4:] if m["role"] != "user")))  # 這一題要不要圖、可以畫哪幾種
+    draw = cn(visuals.block(ask, mode, quote, webimg.enabled() if pics is None else pics, "\n".join(m["content"] for m in history[:-1][-4:] if m["role"] != "user"), many=bool(library_ctx)))  # 這一題要不要圖、可以畫哪幾種
     total = int(meta.get("page_count") or 0)
     files = f"（一页一个文件，page-001.txt 到 page-{total:03d}.txt）" if total else "（一页一个文件）"  # i18n-ok
     # 上下文够用就别让模型去读文件：Opus / Fable 一读 paper.json 就是十几秒、上万 token（实测首字 2 秒变 13 秒）

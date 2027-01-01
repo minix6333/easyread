@@ -6,7 +6,8 @@
   const $ = (s) => document.querySelector(s), t = PR.t, D = window.foliSprite, esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const call = (a, x) => (D ? D.call(a, x) : Promise.resolve(null)), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let cfg = {}, token = "";
-  const api = async (path, body, raw) => { const r = await fetch(path, { method: "POST", headers: { "X-Token": token, "Content-Type": raw || "application/json" }, body: raw ? body : JSON.stringify(body || {}) }), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.status); return d; };
+  const fresh = async () => { const d = await fetch("/api/sprite").then((r) => r.json()).catch(() => null), was = token; token = (d && d.token) || token; return token !== was; };
+  const api = async (path, body, raw, again) => { const r = await fetch(path, { method: "POST", headers: { "X-Token": token, "Content-Type": raw || "application/json" }, body: raw ? body : JSON.stringify(body || {}) }), d = await r.json().catch(() => ({})); if (r.status === 403 && !again && (await fresh())) return api(path, body, raw, true); if (!r.ok) throw new Error(d.error || r.status); return d; };  // 後端重開過權杖會換：拿新的再送一次
 
   /* ========== 選字後的工具列 ========== */
   function barPage() {
@@ -36,11 +37,11 @@
     return keys.map((key, i) => { const [x, y] = spot(i, keys.length, r, out ? 189 : 196, out ? -9 : -16); return '<button type="button" role="menuitem" data-k="' + esc(key) + '" data-x="' + x.toFixed(1) + '" data-y="' + y.toFixed(1) + '" aria-label="' + esc(PR.spName(key, cfg.tools)) + '" class="bb' + (out ? " o" : "") + (key === S.first ? " first" : "") + '" style="left:' + x.toFixed(1) + "px;top:" + y.toFixed(1) + "px;--fx:" + (CX - x).toFixed(1) + "px;--fy:" + (150 - y).toFixed(1) + "px;--d:" + (delay + i * 20) + 'ms;--w:' + (i % 3) + '"><i></i>' + PR.spIco(key, cfg.tools) + "</button>"; }).join("");
   }
   function draw() {
-    const set = PR.spTools(S.kind), mine = S.text ? (cfg.tools || []).map((x) => "u:" + x.id) : []; S.first = S.text ? PR.spFirst(S.kind) : "";
+    const set = PR.spTools(S.kind); if (S.clip && !S.text) set.main.unshift("paste"); const mine = S.text ? (cfg.tools || []).map((x) => "u:" + x.id) : []; S.first = S.text ? PR.spFirst(S.kind) : "";
     ring.innerHTML = bubbles(set.main.concat(set.more.length || mine.length ? ["more"] : []), 108, false, 0) + (S.more ? bubbles(mine.concat(set.more).slice(0, 12), 163, true, 30) : ""); ring.classList.toggle("dim", S.more); hits();
   }
   async function open(p) {
-    S.more = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.kind = PR.spKind(S.text); S.open = true; pet.classList.add("open"); draw(); k.hold(S.text ? "lens" : ""); k.mood("idle"); say(rest() || (p && p.trusted === false ? t("複製文字後再按一次") : t("未選取文字")), S.text ? 0 : 2600);
+    S.more = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.clip = !!(p && p.clip); S.kind = PR.spKind(S.text); S.open = true; pet.classList.add("open"); draw(); k.hold(S.text ? "lens" : ""); k.mood("idle"); say(rest() || (p && p.trusted === false ? t("複製文字後再按一次") : t("未選取文字")), S.text ? 0 : 2600);
     if (S.text) api("/api/sprite/act", { op: "warm" }).catch(() => 0);
   }
   function close(pop) {
@@ -54,6 +55,7 @@
   ring.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) go(b.dataset.k, b); });
   async function go(key, b) {
     if (key === "more") { S.more = !S.more; k.hop(); return draw(); }
+    if (key === "paste") { const s = await call("clip-text"); return s ? (k.hop(), open({ text: s, how: "clipboard" })) : say(t("剪貼簿沒有文字"), 2200, "bad"); }
     if (/^t:/.test(key)) { close(b); return startTimer(+key.slice(2)); }
     if (key === "timer") { S.more = false; ring.innerHTML = bubbles(["t:5", "t:15", "t:25", "t:45", "t:60"], 108, false, 0); ring.querySelectorAll("button").forEach((x) => { const n = +x.dataset.k.slice(2); x.classList.add("num"); x.dataset.say = t("{n} 分鐘", { n }); x.lastElementChild.outerHTML = "<b>" + n + "</b>"; }); ring.classList.remove("dim"); return hits(); }
     close(b);
@@ -113,6 +115,6 @@
   /* ---------- 換成自己的圖 ---------- */
   async function look() { const own = cfg.char === "own"; pet.classList.toggle("own", own); if (!own) { if (custom) { custom.remove(); custom = null; } return; } if (!custom) { custom = document.createElement("img"); custom.id = "own"; custom.alt = ""; custom.draggable = false; host.append(custom); } custom.src = "/sprite/char?v=" + Date.now(); custom.onerror = () => { pet.classList.remove("own"); custom.remove(); custom = null; }; }
   function setup(c) { const was = cfg.char; cfg = c || {}; if (cfg.char !== was) look(); hits(); }
-  async function start() { setup(await call("config")); try { const r = await fetch("/api/sprite"); token = (await r.json()).token; } catch (_) { /* 後端還沒好：用到再說 */ } if (D) D.on(on); hits(); k.wave(); }
+  async function start() { setup(await call("config")); await fresh(); if (D) D.on(on); hits(); k.wave(); }
   PR._pet = { S, k, open, close, go, startTimer, on, hits }; start();
 })(window.PR = window.PR || {});

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from easyread import library, voice  # noqa: F401  library 先載
+from easyread.voice.g2p import spoken, word
 from easyread.voice import g2p as G
 
 
@@ -56,6 +57,16 @@ class Phonemes(unittest.TestCase):
         self.assertEqual(G.phonemes("We have read it."), "wi hæv ɹˈɛd ɪt." if "hæv" in G.phonemes("have") else G.phonemes("We have read it."))
         self.assertIn("ɹˈɛd", G.phonemes("We have read it."))
         self.assertIn("ɹˈid", G.phonemes("We read it."))
+
+    def test_minus_signs_and_powers(self):
+        for text, want in {"The loss is −0.5.": "The loss is minus zero point five.", "lr = 1e-4": "lr equals one times ten to the minus four", "3e5 steps": "three times ten to the five steps",
+                           "at -5 dB": "at minus five decibels", "x − y": "x minus y", "10-20 epochs": "ten to twenty epochs", "GPT-4": "GPT-four"}.items():
+            self.assertEqual(spoken(text), want, text)
+
+    def test_endings_start_from_a_real_word(self):
+        """processed 要從 process 來，不是先猜一個叫 processe 的字。"""
+        for w, want in {"processed": "pɹˈɑsˌɛst", "supported": "səpˈɔɹtᵻd", "remained": "ɹəmˈAnd", "demanded": "dəmˈændᵻd"}.items():
+            self.assertEqual(word(w), want, w)
 
     def test_the_and_a(self):
         self.assertEqual(G.phonemes("the input, the paper, a model"), "ði ˈɪnpˌʊt, ðə pˈApəɹ, ɐ mˈɑdᵊl")
@@ -134,6 +145,20 @@ class Engine(unittest.TestCase):
             self.wait()
         self.assertEqual(self.asked[:2], [("x/model.onnx", 0), ("x/model.onnx", 900)])
         self.assertTrue(voice.ready())
+
+    def test_closed_early_is_not_a_broken_file(self):
+        """連線提早關掉：讀到的是空的、不報錯。留著已經抓到的，接著抓完。"""
+        self.cut = 1
+        with mock.patch.object(threading.Event, "wait", lambda s, t=None: False):
+            voice.download()
+            self.wait()
+        self.assertEqual(self.asked[:2], [("x/model.onnx", 0), ("x/model.onnx", 900)])
+        self.assertTrue(voice.ready())
+
+    def test_half_a_file_still_counts(self):
+        (self.home).mkdir(parents=True, exist_ok=True)
+        (self.home / "model.onnx.part").write_bytes(b"x" * 900)
+        self.assertEqual(voice.status()["have"], 900)
 
     def test_wrong_file_is_thrown_away(self):
         self.data["x/model.onnx"] = b"z" * 5000

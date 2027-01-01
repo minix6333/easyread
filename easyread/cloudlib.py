@@ -10,7 +10,7 @@ import stat
 import uuid
 from pathlib import Path
 
-from . import config
+from . import config, shared
 from .cloudlib_detect import detect, target_path  # noqa: F401
 from .i18n import tr
 from .log import log
@@ -115,8 +115,9 @@ def inspect(path: str | Path, *, exact: bool = False) -> dict:
         return {"path": str(root), "exists": True, "writable": False, "papers": 0, "bytes": 0}
     papers = _papers(root)
     size = sum(sum(n for n, _ in _manifest(p).values()) for p in papers)
-    if (root / ".trash").exists():
-        size += sum(n for n, _ in _manifest(root / ".trash").values())
+    for name in (".trash", *shared.FOLDERS):
+        if (root / name).exists():
+            size += sum(n for n, _ in _manifest(root / name).values())
     parent = root
     while not parent.exists():
         if parent == parent.parent:
@@ -217,6 +218,13 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
                 result["skipped"].append({"id": str(target), "reason": tr("目标已有同名文件夹，已保留目标内容")})
             else:
                 entries.append((p, target))
+    # 獨立筆記、快速記事、單字卡這些不屬於哪一份文件的：目標沒有的一起複製、一起核對；兩邊都有的最後再併（只增加，見 shared.py）
+    both = False
+    for rel in shared.units(src):
+        if (dst / rel).exists():
+            both = True
+        else:
+            entries.append((src / rel, rel))
     dst.mkdir(parents=True, exist_ok=True)
     staging = dst / f"{STAGING_PREFIX}{uuid.uuid4().hex}"
     staging.mkdir()  # 不用 mkdtemp：同样会在没权限时无限重试
@@ -247,9 +255,10 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
             target = dst / relative
             if not target.parent.resolve().is_relative_to(dst):
                 raise ValueError(tr("复制过程中目标文件夹发生变化，请重试"))
-            if not target.parent.exists():
-                target.parent.mkdir()
-                parents.append(target.parent)
+            for up in (target.parent.parent, target.parent):  # _sheets/clips 有兩層
+                if not up.exists():
+                    up.mkdir()
+                    parents.append(up)
             if target.exists() or target.is_symlink():
                 raise ValueError(tr("目标中已有同名文件或文件夹，不会覆盖：{name}", name=str(relative)))
             # mkdir 是跨平台排他占位；之后逐个移动，只写入自己刚建的目录。
@@ -265,13 +274,15 @@ def move(src: str | Path, dst: str | Path, mode: str) -> dict:
                     shutil.copyfileobj(source, output)
                 if target.stat().st_size != staged.stat().st_size:
                     raise ValueError(tr("複製驗證失敗，文獻庫位置未變更"))
-            if relative.parts[0] != ".trash":
+            if relative.parts[0] != ".trash" and relative.parts[0] not in shared.FOLDERS:
                 result["copied"] += 1
         transaction["state"] = "ready"
         write_json_atomic(marker, transaction)
         ready = True
         config.save({"library_dir": str(dst)})
         committed = True
+        if both:
+            shared.merge(src, dst)
         return result
     except Exception:
         if not committed:

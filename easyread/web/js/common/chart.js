@@ -1,15 +1,29 @@
 /* 圖表：回答和筆記裡的 ```chart 區塊（寫法在 visuals.py 的 CHART）——
      bar 標題            長條（一個名稱一個數值）；數值都很接近時改成點的圖：長條一定要從 0 開始，差一點點的看不出來
+                         一個名稱好幾個數值（x: PSNR, SSIM）：一欄一組長條，各有各的刻度
      line 標題           折線（x: 那一行是橫軸）
      x: 1, 2, 3          y: 單位或說明          名稱: 數值[, 數值…] [*]     * 是要強調的那一條
+   數字照人寫的讀：1,281,167 是一個數；26.1M 和 800K 換算過再比長短（顯示的字不變）。
    字直接標在線的尾端，不用對圖例；滑過去看每一點的數值。顏色走 CSS 變數（figures.css），深淺色不用另外處理。
    PR.chartParse、PR.chartTicks 是純函式（tests/test_chart.cjs）。 */
 (function (PR) {
   "use strict";
   const esc = (s) => PR.esc(String(s == null ? "" : s)), R = (v) => Math.round(v * 10) / 10;
   const split = (s) => s.split(/\s*[,，、|]\s*|\s{2,}/).map((x) => x.trim()).filter((x) => x !== "");
+  const APART = /[,，]/, JOINED = /[,，](?!\d{3}(?!\d))/;  // 逗號後面緊接著剛好三個數字：是千分位，不是下一個數值
+  const SCALE = { k: 1e3, K: 1e3, M: 1e6, B: 1e9, G: 1e9, T: 1e12, 萬: 1e4, 万: 1e4, 億: 1e8, 亿: 1e8 };
+  function value(raw) {
+    const v = raw.trim(), n = v.replace(/[−–](?=\d)/g, "-").replace(/(\d)[,，](?=\d{3}(?!\d))/g, "$1"), m = /-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/i.exec(n); if (!m) return null;
+    const unit = /^\s?([kKMBGT萬万億亿])(?=$|[\s)）/,，。]|i?B\b|FLOP|[Pp]aram|[一-鿿])/.exec(n.slice(m.index + m[0].length));
+    return { v: +m[0], s: v.slice(0, 16), k: unit ? SCALE[unit[1]] : 1 };
+  }
+  /* 一行的數值怎麼切：長條一行通常只有一個數；折線照橫軸有幾個點來決定逗號是千分位還是分隔 */
+  function values(raw, c) {
+    const a = raw.split(APART), b = raw.split(JOINED); if (a.length === b.length) return a;
+    if (c.type === "bar") return b; if (c.x.length) return a.length === c.x.length ? a : b.length === c.x.length ? b : a; return /[,，]\s/.test(raw) ? b : a;
+  }
   PR.chartParse = function (src) {
-    const c = { type: "", title: "", y: "", x: [], rows: [] };
+    const c = { type: "", title: "", y: "", x: [], rows: [] }, raws = [];
     for (const raw of String(src || "").split("\n")) {
       const s = raw.trim(); let m; if (!s) continue;
       if (!c.type && (m = /^(bar|line|dot|column)\b\s*[:：]?\s*(.*)$/i.exec(s))) { c.type = /^line/i.test(m[1]) ? "line" : "bar"; c.title = m[2].trim(); continue; }
@@ -17,9 +31,10 @@
       if ((m = /^x\s*[:：]\s*(.*)$/i.exec(s))) { c.x = split(m[1]); continue; }
       if ((m = /^y\s*[:：]\s*(.*)$/i.exec(s))) { c.y = m[1].trim(); continue; }
       m = /^(.+?)\s*[:：]\s*(.+)$/.exec(s); if (!m) continue;
-      const star = /\*\s*$/.test(m[2]), vals = m[2].replace(/\*\s*$/, "").split(/[,，]/).map((v) => { const n = /-?\d+(?:\.\d+)?/.exec(v.replace(/[−–](?=\d)/g, "-")); return n ? { v: +n[0], s: v.trim().slice(0, 16) } : null; });
-      if (vals.some(Boolean)) c.rows.push({ name: m[1].replace(/^[-*•]\s+/, "").trim().slice(0, 60), vals, star });
+      raws.push([m[1].replace(/^[-*•]\s+/, "").trim().slice(0, 60), m[2].replace(/\*\s*$/, ""), /\*\s*$/.test(m[2])]);
     }
+    for (const [name, raw, star] of raws) { const vals = values(raw, c).map(value); if (vals.some(Boolean)) c.rows.push({ name, vals, star }); }
+    const all = c.rows.flatMap((r) => r.vals.filter(Boolean)); if (new Set(all.map((x) => x.k)).size > 1) all.forEach((x) => { x.v *= x.k; }); all.forEach((x) => { delete x.k; });  // 單位不一樣才換算；都一樣就照原本的數字，刻度好讀
     if (!c.type) c.type = c.rows.some((r) => r.vals.length > 1) ? "line" : "bar";
     if (c.type === "line" && !c.rows.some((r) => r.vals.filter(Boolean).length > 1)) c.type = "bar";
     c.rows = c.rows.slice(0, c.type === "line" ? 6 : 14);
@@ -32,10 +47,15 @@
     for (let v = Math.floor(lo / step + 1e-9) * step; v <= Math.ceil(hi / step - 1e-9) * step + step * 1e-6; v += step) out.push(+v.toPrecision(12));
     return out;
   };
-  const num = (v) => (Math.abs(v) >= 10000 ? v.toLocaleString("en-US") : String(+v.toPrecision(6)));
+  const num = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toPrecision(4) + "B" : a >= 1e6 ? +(v / 1e6).toPrecision(4) + "M" : a >= 10000 ? v.toLocaleString("en-US") : String(+v.toPrecision(6)); };
   const head = (c) => (c.title || c.y ? '<figcaption class="ch-h">' + (c.title ? "<b>" + (PR.md ? PR.md(c.title, { cite: false, xref: false }) : esc(c.title)) + "</b>" : "") + (c.y ? "<span>" + esc(c.y) + "</span>" : "") + "</figcaption>" : "");
+  const cols = (c) => Math.max(...c.rows.map((r) => r.vals.length));
   function bars(c) {
-    const rows = c.rows.map((r) => ({ r, x: r.vals.find(Boolean) })), v = rows.map((q) => q.x.v), lo = Math.min(...v), hi = Math.max(...v), any = c.rows.some((r) => r.star);
+    const n = cols(c); if (n < 2) return bar1(c, 0); const on = Array.from({ length: n }, (_, j) => j).filter((j) => c.rows.some((r) => r.vals[j]));
+    return '<div class="ch-cols">' + on.map((j) => '<div class="ch-col"><em>' + esc(c.x[j] || String(j + 1)) + "</em>" + bar1(c, j) + "</div>").join("") + "</div>";
+  }
+  function bar1(c, j) {
+    const rows = c.rows.filter((r) => r.vals[j]).map((r) => ({ r, x: r.vals[j] })), v = rows.map((q) => q.x.v), lo = Math.min(...v), hi = Math.max(...v), any = c.rows.some((r) => r.star);
     const dots = lo > 0 && rows.length > 1 && lo / hi > 0.72 && hi > lo, T = dots ? PR.chartTicks(lo - (hi - lo) * 0.25, hi, 4) : null, a = dots ? T[0] : Math.min(0, lo), b = dots ? T[T.length - 1] : Math.max(0, hi), at = (x) => ((x - a) / (b - a || 1)) * 100;
     return '<div class="ch-bars' + (dots ? " dots" : "") + '">' + rows.map((q, i) => '<div class="ch-r' + (any ? (q.r.star ? " star" : " dim") : "") + '" style="--i:' + i + ";--v:" + R(at(q.x.v)) + "%;--o:" + R(at(Math.max(a, 0) > a ? 0 : a)) + '%"><span class="n">' + esc(q.r.name) + '</span><span class="t"><i></i></span><b>' + esc(q.x.s) + "</b></div>").join("") +
       (dots ? '<div class="ch-ax"><span></span><span class="t">' + T.map((x) => '<i style="left:' + R(at(x)) + '%">' + num(x) + "</i>").join("") + "</span><b></b></div>" : "") + "</div>";
@@ -70,7 +90,8 @@
   document.addEventListener("pointermove", (e) => {
     const f = e.target.closest && e.target.closest(".md-chart.line"); if (!f) return off();
     let d = info.get(f); if (!d) { const c = PR.chartParse(f.dataset.chart); d = { c, g: geo(c) }; info.set(f, d); }
-    const svg = f.querySelector("svg"), b = svg.getBoundingClientRect(), o = f.getBoundingClientRect(), z = o.width / f.offsetWidth || 1, k = b.width / d.g.W, x = (e.clientX - b.left) / k;  // z：放大看的時候整張圖有縮放 if (x < d.g.L - 6 || x > d.g.Rr + 10) return off();
+    const svg = f.querySelector("svg"), b = svg.getBoundingClientRect(), o = f.getBoundingClientRect(), z = o.width / f.offsetWidth || 1, k = b.width / d.g.W, x = (e.clientX - b.left) / k;  // z：放大看的時候整張圖有縮放
+    if (x < d.g.L - 6 || x > d.g.Rr + 10) return off();
     let i = 0; for (let j = 1; j < d.g.n; j++) if (Math.abs(d.g.px(j) - x) < Math.abs(d.g.px(i) - x)) i = j;
     if (on === f && f.dataset.i === String(i)) return; on = f; f.dataset.i = i; f.classList.add("at");
     const l = f.querySelector(".ch-x"), tip = f.querySelector(".ch-tip"), px = d.g.px(i); l.setAttribute("x1", px); l.setAttribute("x2", px);
