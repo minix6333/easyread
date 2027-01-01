@@ -882,7 +882,7 @@ input[type=range].look-range:focus-visible { outline: 2px solid var(--ring); out
 
 /* 文獻庫詳細資訊：翻譯過的文件，原文標題縮成大標題下面一小行（「原文」＋原文標題，還是可以點進去改） */
 .detail .title-orig { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 14px; min-width: 0; }
-.detail .title-orig > span { flex: none; font: 500 11px/1.6 var(--ui); color: var(--ink-3); letter-spacing: .02em; }
+.detail .title-orig > span { flex: none; font: 500 11px/1.6 var(--ui); color: var(--ink-2); letter-spacing: .02em; }
 .detail .title-orig .title-sub { flex: 1; min-width: 0; margin: 0; font: 12.5px/1.5 var(--serif-en); font-style: normal; color: var(--ink-3); }
 
 /* ---------- 文獻庫右邊的詳細資訊欄（library/app.js 的 L.setInsp）----------
