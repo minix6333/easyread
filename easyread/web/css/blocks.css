@@ -93,8 +93,8 @@
 /* 程式碼、公式、圖、分隔線 */
 .bk-code { flex: 1; min-width: 0; position: relative; }
 .bk-code pre { margin: 0; padding: 10px 12px; overflow-x: auto; font: 12.5px/1.6 var(--mono); }
-.bk-lang { position: absolute; right: 10px; top: 6px; font: 10.5px var(--ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
-.bk-math { flex: 1; min-width: 0; text-align: center; overflow-x: auto; }
+.bk-code:has(> .bk-lang) pre { padding-top: 27px; } .bk-lang { position: absolute; right: 12px; top: 7px; font: 10.5px var(--ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.bk-math { flex: 1; min-width: 0; text-align: center; overflow-x: auto; overflow-y: hidden; }
 .bk-math .katex-display { margin: .3em 0; }
 .bk-fig { flex: 1; min-width: 0; }
 .bk-hr { flex: 1; border: 0; border-top: 1px solid var(--rule-2); margin: 10px 0; }

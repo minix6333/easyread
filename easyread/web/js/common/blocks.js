@@ -36,6 +36,8 @@
   const TABLE = /^\s*\|.*\|\s*$/;
   const MATH = /^\s*\$\$\s*$/;
   const CALLOUT_KINDS = ["note", "tip", "warn", "toggle", "ref", "ai"];
+  const CALLOUT_AS = { warning: "warn", caution: "warn", danger: "warn", attention: "warn", error: "warn", important: "note", info: "note", abstract: "note", summary: "note", hint: "tip", success: "tip", question: "note", example: "tip", quote: "note" };  // GitHub、Obsidian 的寫法（貼進來的、AI 寫的）
+  const calloutKind = (k) => { k = k.toLowerCase(); return CALLOUT_KINDS.includes(k) ? k : CALLOUT_AS[k] || ""; };
   let seq = 0, DRAG = null;  // DRAG：正在拖的幾塊（跨編輯器：拖進欄位、拖出欄位）
   const bid = () => "k" + (++seq).toString(36) + Date.now().toString(36).slice(-3);
 
@@ -109,8 +111,8 @@
         const body = [];
         while (i < lines.length && QUOTE.test(lines[i])) body.push(QUOTE.exec(lines[i++])[1]);
         const c = CALLOUT.exec(body[0] || "");
-        if (c && CALLOUT_KINDS.includes(c[1].toLowerCase())) {
-          const kind = c[1].toLowerCase();
+        if (c && calloutKind(c[1])) {
+          const kind = calloutKind(c[1]);
           push({ type: "callout", kind, args: (c[2] || "").trim(), text: [c[3]].concat(body.slice(1)).join("\n").replace(/\s+$/, "") });
         } else push({ type: "quote", text: body.join("\n") });
         continue;

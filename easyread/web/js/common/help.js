@@ -30,7 +30,7 @@
       const a = by[k], n = +k, hl = !a && n >= 1 && n <= 8;
       return '<button type="button" class="kc' + (a ? " on" : hl ? " hl" : "") + '" data-k="' + esc(k) + '"' + (a ? ' data-run="' + a.id + '" data-say="' + esc(a.label) + '" style="--c:var(--ch-' + a.c + ')"' : hl ? ' data-say="' + esc(t("選取後：第 {n} 色畫線", { n })) + '" style="--c:var(--nc-' + ((PR.HL_COLORS || [])[n - 1] || ["yellow"])[0] + ')"' : "") + "><b>" + esc(k.toUpperCase()) + "</b>" + (a ? "<small>" + esc(a.label.replace(/[（(].*/, "")) + "</small>" : hl ? "<i></i>" : "") + "</button>";
     };
-    return '<div class="kbd">' + ROWS.map((r, i) => '<div class="kr r' + i + '">' + r.map(cap).join("") + "</div>").join("") + '</div><div class="kb-say"><span></span></div><div class="kb-lg">' + Array.from(g).map(([name, n]) => '<span style="--c:var(--ch-' + n + ')">' + esc(name) + "</span>").join("") +
+    return '<div class="hk-map">' + ROWS.map((r, i) => '<div class="kr r' + i + '">' + r.map(cap).join("") + "</div>").join("") + '</div><div class="kb-say"><span></span></div><div class="kb-lg">' + Array.from(g).map(([name, n]) => '<span style="--c:var(--ch-' + n + ')">' + esc(name) + "</span>").join("") +
       '<span class="grow"></span>' + (PR.openSettings ? '<button type="button" class="btn sm line" data-hk="edit">' + PR.icon("sliders", "sm") + t("變更按鍵") + "</button>" : "") + "</div>";
   }
   function list(secs) {

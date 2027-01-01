@@ -51,7 +51,7 @@
   /* AI 對這條筆記／問題的回答：嵌在卡片裡。qa：提問卡片——回答就是正文，模型和時間放在文末一行（像文章的署名） */
   function replyHtml(e, qa) {
     const can = PR.store.mode === "server";
-    if (qa) return '<div class="reply qa-a" data-card="' + PR.esc(e.id) + '"><div class="body">' + PR.mdBlocks(e.body) + '</div><div class="rft">' + (qa.page ? '<span class="where">p.' + qa.page + "</span>" : "") +
+    if (qa) return '<div class="reply qa-a" data-card="' + PR.esc(e.id) + '"><div class="body">' + PR.mdBlocks(e.body) + '</div><div class="rft">' + (qa.page ? '<span class="cd-at">p.' + qa.page + "</span>" : "") +
       '<span class="who">' + PR.esc(e.by || "AI") + '</span><span class="meta" title="' + PR.esc(PR.shortTime(e.updated || e.at)) + '">' + PR.shortDay(e.updated || e.at) + '</span><span class="grow"></span><span class="acts">' +
       act("rcopy", "copy", PR.t("复制")) + (can && PR.canChat && PR.canChat() ? act("regen", "redo", PR.t("重新回答")) : "") + (can ? act("adel", "trash", PR.t("删除")) : "") + "</span></div></div>";
     return '<div class="reply" data-card="' + PR.esc(e.id) + '"><div class="rhd"><span class="ic ai">' + PR.icon("sparkle", "sm") + '</span><span class="who">' + PR.esc(e.by || "AI") + '</span><span class="meta">' + PR.shortTime(e.updated || e.at) +
@@ -106,7 +106,7 @@
     const readBtn = qa && answered && PR.openQa ? act("read", "l-book-open", PR.t("打開閱讀")) : "";
     const head = qa ? '<div class="hd"><div class="qa-t">' + (d.body ? PR.md(d.body, { xref: false }) : "") + '</div><span class="acts">' + readBtn + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span></div>"
       : '<div class="hd">' + (PR.tagMark && PR.noteTag(d) ? PR.tagMark(d) : '<span class="ic">' + PR.icon(isQ ? "l-message-circle" : d.ink ? "pen" : d.kind === "highlight" ? "marker" : "note", "sm") + "</span>") + '<span class="lbl">' + lbl + "</span>" +
-      (page ? '<span class="where" title="' + PR.esc(PR.shortTime(d.updated || d.created)) + '">p.' + page + "</span>" : "") + '<span class="meta">' + PR.shortTime(d.updated || d.created) + '</span><span class="grow"></span>' +
+      (page ? '<span class="cd-at" title="' + PR.esc(PR.shortTime(d.updated || d.created)) + '">p.' + page + "</span>" : "") + '<span class="meta">' + PR.shortTime(d.updated || d.created) + '</span><span class="grow"></span>' +
       (editing ? "" : '<span class="acts">' + askBtn + act("edit", "edit", PR.t("编辑")) + act("menu", "more", PR.t("更多")) + "</span>") + "</div>";
     // 關聯的筆記：一排小標籤，點了跳過去，× 取消關聯
     const links = (d.links || []).map((id) => noteById(id)).filter((x) => x && !x.deleted);

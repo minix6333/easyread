@@ -240,3 +240,6 @@ body.focus-mode .note-ai, body.focus-mode .nw-grip { opacity: 0; pointer-events:
 body.focus-mode .note-main :is(.note-banner, .note-head, .note-meta, .bk-b) { transition: opacity .35s ease; }
 body.focus-mode .note-main:has(.bk-b.editing) :is(.note-banner, .note-head, .note-meta, .bk-b:not(.editing)) { opacity: .26; }
 @media (prefers-reduced-motion: reduce) { body.focus-mode .note-main :is(.note-banner, .note-head, .note-meta, .bk-b) { transition: none; } }
+
+/* 紙張兩側調寬度的把手有一半在紙外面：紙撐滿視窗時不要把整頁撐出橫向捲動 */
+body.note-page { overflow-x: clip; }

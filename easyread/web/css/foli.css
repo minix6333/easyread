@@ -190,8 +190,8 @@ label.check input { width: 17px; height: 17px; }
 .detail .title-main { margin-top: 16px; }
 .dt-acts { display: flex; gap: 6px; margin: 12px 0 14px; }
 .dt-acts .btn { height: 34px; border-radius: 10px; }
-.dt-acts .btn.accent { flex: 1; min-width: 0; justify-content: center; }
-.dt-acts .btn.icon { width: 34px; }
+.dt-acts .btn.accent { flex: 1 0 auto; justify-content: center; }
+.dt-acts .btn.icon { flex: 0 1 34px; width: 34px; min-width: 27px; padding: 0; justify-content: center; }
 .dt-acts .starred { color: var(--gold); }
 .dt-acts .starred svg.i { fill: currentColor; }
 .detail .cats { margin: 0 0 14px; }

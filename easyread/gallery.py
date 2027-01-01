@@ -17,7 +17,7 @@ from . import derive, paths, pdfwork
 from .log import log
 from .store import Workspace, read_json, write_json_atomic
 
-VERSION = 11
+VERSION = 14
 CAPTION = re.compile(r"^\s*(?:(Supplementary\s+)?(Figure|Fig|Table|Algorithm|Chart|Scheme)\s*\.?\s*([A-Z]?\d+(?:\.\d+)?[a-z]?|[IVXL]{1,6}(?![A-Za-z]))|(圖|图|表)\s*([0-9０-９一二三四五六七八九十]+(?:[-.]\d+)?))\s*(?:[:：.．|]|\s|$)", re.I)  # i18n-ok 規則、標點
 
 
@@ -41,13 +41,26 @@ def _lines(chars: list) -> list[dict]:
         last = out[-1] if out else None
         h = y1 - y0
         if last and min(y1, last["y1"]) - max(y0, last["y0"]) > .4 * min(h, last["y1"] - last["y0"]) and -.02 <= x0 - last["x1"] < .06:
-            if x0 - last["x1"] > .004 and not ch.isspace() and not last["t"].endswith(" "):
+            if x0 - last["x1"] > min(.004, max(.0017, h * .2)) and not ch.isspace() and not last["t"].endswith(" "):
                 last["t"] += " "
             last["t"] += ch
             last["x1"], last["y0"], last["y1"] = max(last["x1"], x1), min(last["y0"], y0), max(last["y1"], y1)
         elif not ch.isspace():
             out.append({"t": ch, "x0": x0, "y0": y0, "x1": x1, "y1": y1})
     return [ln for ln in out if ln["t"].strip()]
+
+
+_COMMON = {"self", "non", "pre", "post", "co", "re", "multi", "semi", "sub", "cross", "fine", "coarse", "high", "low", "large", "small", "long", "short", "real", "well", "state", "end", "one", "two", "three", "zero", "few", "top", "single", "full", "half", "all", "ground", "per", "task", "data", "time", "image", "text", "pixel", "point", "out", "in", "on", "off"}
+
+
+def _join(a: str, b: str, seen: str = "") -> str:
+    """兩行接起來。行尾的連字號後面接小寫：多半是一個字斷成兩半（compu-／tational），接回去；
+    本來就有連字號的（fine-grained）留著——別的地方這樣寫過，或前半是常見的前綴、單字。"""
+    m, n = re.search(r"([A-Za-z]+)[-\u00ad\u0002\ufffe]$", a), re.match(r"[a-z]+", b)
+    if m and n:
+        keep = m[1].lower() in _COMMON or f"{m[1]}-{n[0]}".lower() in seen.lower()
+        return a[:-1] + ("-" if keep else "") + b
+    return re.sub(r"[\u00ad\u0002\ufffe]$", "-", a) + " " + b
 
 
 def _area(b):
@@ -170,7 +183,7 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
     lh = body[len(body) // 2] if body else .015
     groups = _merge(imgs, .012) + [g for g in _merge(vecs, .014) if g[2] - g[0] > .08 and g[3] - g[1] > .05]
     groups = [g for g in _merge(groups, .01) if _area(g) > .012]
-    out, used = [], set()
+    out, used, whole = [], set(), " ".join(q["t"] for q in lines)
     for i, ln in enumerate(lines):
         m = CAPTION.match(ln["t"])
         if not m or _TALK.match(ln["t"][m.end():]) and not re.search(r"[:.|：]\s*$", m[0]):  # i18n-ok 標點；內文剛好在這裡換行：「Table 1 illustrates …」
@@ -182,7 +195,7 @@ def _find_page(n: int, lines: list[dict], imgs: list, vecs: list, title: str, ru
         cap = [ln["x0"], ln["y0"], ln["x1"], ln["y1"]]
         text, j = ln["t"].strip(), i + 1
         while j < len(lines) and lines[j]["y0"] - cap[3] < lh * .9 and lines[j]["y0"] > cap[1] and (abs(lines[j]["x0"] - ln["x0"]) < .12 or abs(lines[j]["x0"] + lines[j]["x1"] - ln["x0"] - ln["x1"]) < .05) and len(text) < 420 and not CAPTION.match(lines[j]["t"]):
-            text += " " + lines[j]["t"].strip()
+            text = _join(text, lines[j]["t"].strip(), whole)
             cap = [min(cap[0], lines[j]["x0"]), cap[1], max(cap[2], lines[j]["x1"]), max(cap[3], lines[j]["y1"])]
             j += 1
         if m[2] and len(text) < len(m[0]) + 2 and kind == "figure" and not groups:

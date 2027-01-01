@@ -488,11 +488,11 @@ mark.hl.agent { background: transparent; }
 .card .ic, .card.mine .ic, .card .ic.ai, .card.agent > .hd .ic, .card.pnote .ic { width: 16px; height: 16px; border-radius: 0; background: none; color: var(--nc); }
 .card .ic svg { width: 14px; height: 14px; }
 .card .lbl, .card.mine .lbl { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
-.card .where { flex: none; height: 18px; padding: 0 6px; border-radius: 6px; background: var(--fill); font: 600 10.5px/18px var(--ui); color: var(--ink-3); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
-.card .where::before { content: none; }
+.card .cd-at { flex: none; height: 18px; padding: 0 6px; border-radius: 6px; background: var(--fill); font: 600 10.5px/18px var(--ui); color: var(--ink-3); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.card .cd-at::before { content: none; }
 /* 頁碼的小籤只在不分頁的清單裡出現（照時間排、搜尋的結果）：分頁排好的清單、頁邊、便利貼裡，在哪一頁本來就看得出來 */
-.card .where { display: none; }
-.np-list.flat .card .where, .card.pnote .where { display: inline-block; }
+.card .cd-at { display: none; }
+.np-list.flat .card .cd-at, .card.pnote .cd-at { display: inline-block; }
 .card .acts { gap: 1px; }
 .card .acts button { width: 24px; height: 22px; border-radius: 7px; color: var(--ink-2); }
 .card .acts button:hover { background: var(--fill-2); color: var(--ink); }

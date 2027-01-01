@@ -23,3 +23,21 @@ test("擴充功能的閱讀頁和程式共用樣式：自己的類別也不能�
   for (const n of own("viewer.css", EXT)) for (const [g, names] of Object.entries(all)) if (names.has(n)) bad.push(`.${n}：viewer.css 和 ${g}`);
   assert.deepEqual(bad, []);
 });
+
+/* 同一個名字在一個檔裡單獨寫了外框（留白、圓角、定位、底色），在別的檔卻是另一個東西：那個外框會套到不相干的地方。
+   （.kbd 是快捷鍵視窗畫的鍵盤，也是選單右邊的快捷鍵 → 每個選單的快捷鍵都被撐成一個大圓；.where 是閱讀頁上面的位置標示，也是卡片的頁碼籤 → 頁碼一直看不見。）
+   下面這幾個看過了，是同一個元件在不同地方微調。新的撞名要嘛改名字，要嘛確定是同一個東西再加進來。 */
+const SAME = new Set("badge bk btn card cd-row chip cv dialog dots due en field gb-cap grid2 input kv lib main nai orb pv-r row sc scn seg set-h side spin switch td td-c thumb topbar".split(" "));
+test("同一個類別名稱不會在別的地方被當成另一個東西", () => {
+  const files = fs.readdirSync(DIR).filter((f) => f.endsWith(".css")), WEB = path.join(DIR, ".."), BOX = /(?:^|;)\s*(padding|display|position|width|height|min-width|border-radius|background|box-shadow|margin|opacity|visibility)\s*:/;
+  const rules = Object.fromEntries(files.map((f) => [f, Array.from(fs.readFileSync(path.join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)).flatMap((m) => m[1].split(/,(?![^(]*\))/).map((x) => [x.trim().replace(/\s+/g, " "), m[2]]))]));
+  const src = []; const walk = (p) => fs.readdirSync(p, { withFileTypes: true }).forEach((e) => { const q = path.join(p, e.name); if (e.isDirectory()) { if (!/^(vendor|fonts|i18n|ext)$/.test(e.name)) walk(q); } else if (/\.(js|html)$/.test(e.name)) src.push(fs.readFileSync(q, "utf8")); }); walk(WEB);
+  const bare = {}, bad = [];
+  for (const f of files) for (const [sel, body] of rules[f]) { const m = /^\.([\w-]+)$/.exec(sel); if (m && BOX.test(body)) (bare[m[1]] = bare[m[1]] || new Set()).add(f); }
+  for (const [k, where] of Object.entries(bare)) {
+    if (SAME.has(k) || k.length > 6) continue;
+    const other = files.filter((f) => !where.has(f)).flatMap((f) => rules[f].filter(([sel]) => new RegExp("\\S[ >]+\\." + k + "(?![\\w-])[^ ]*$").test(sel)).map(([sel]) => f + " " + sel));
+    if (other.length && src.filter((s) => new RegExp("class=\\\\?[\"'](?:[^\"']* )?" + k + "[\"' ]").test(s)).length > 1) bad.push("." + k + "：" + Array.from(where).join("、") + " 單獨定義，" + other[0].slice(0, 70) + " 另外在用");
+  }
+  assert.deepEqual(bad, []);
+});

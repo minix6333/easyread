@@ -149,7 +149,7 @@
     const nice = (a) => { const lo = Math.min(...a), hi = Math.max(...a); if (lo >= 0 && lo < (hi - lo) * 1.2) return nT.ticks(0, hi); const base = nT.ticks(0, (hi - lo) || 1), st = base[1] - base[0], o = []; for (let k = Math.floor(lo / st); k * st < hi + st; k++) o.push(+(k * st).toPrecision(12)); return o; };
     const tx = nice(pts.map((p) => p.x)), ty = nice(pts.map((p) => p.y)), W = 640, H = 330, L = Math.max(34, ...ty.map((q) => wide(axisN(q)) + 12)), B = 42, x = (q) => L + (q - tx[0]) / (tx[tx.length - 1] - tx[0]) * (W - L - 18), y = (q) => 12 + (1 - (q - ty[0]) / (ty[ty.length - 1] - ty[0])) * (H - B - 12);
     return '<svg viewBox="0 0 ' + W + " " + H + '" role="img">' + ty.map((q) => '<line class="g" x1="' + L + '" x2="' + (W - 18) + '" y1="' + y(q) + '" y2="' + y(q) + '"/>' + T(L - 8, y(q) + 4, axisN(q), "ax", "end")).join("") + tx.map((q) => T(x(q), H - B + 18, axisN(q), "ax", "middle")).join("") + T(W - 18, H - 5, X < 0 ? "" : plain(rows[0][X]), "axn", "end") + T(L, H - 5, plain(rows[0][Y]), "axn") +
-      pts.map((p, i) => '<circle class="pt s" style="--i:' + i + '" r="5.5" fill="' + col(0) + '" cx="' + x(p.x).toFixed(1) + '" cy="' + y(p.y).toFixed(1) + '" data-n="' + esc(p.n || "#" + (i + 1)) + '" data-val="' + esc((X < 0 ? "" : fmt(p.x) + ", ") + fmt(p.y)) + '"/>').join("") + "</svg>";
+      pts.map((p, i) => '<circle class="ch-pt s" style="--i:' + i + '" r="5.5" fill="' + col(0) + '" cx="' + x(p.x).toFixed(1) + '" cy="' + y(p.y).toFixed(1) + '" data-n="' + esc(p.n || "#" + (i + 1)) + '" data-val="' + esc((X < 0 ? "" : fmt(p.x) + ", ") + fmt(p.y)) + '"/>').join("") + "</svg>";
   }
 
   /* ---------- 翻卡、時間軸、看板 ---------- */

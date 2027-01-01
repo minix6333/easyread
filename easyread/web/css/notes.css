@@ -19,8 +19,8 @@ table.tbl th, #popover .cap, .np-ai-body, .ch-empty b { font-family: var(--read-
 .card .hd, .card .rhd { display: flex; align-items: center; letter-spacing: 0; }
 .card .ic { display: grid; place-items: center; flex: none; }
 .card .lbl, .card.mine .lbl { display: inline; margin: 0; letter-spacing: 0; white-space: nowrap; }
-.card .where { white-space: nowrap; }
-.card .where::before { margin-right: 6px; }
+.card .cd-at { white-space: nowrap; }
+.card .cd-at::before { margin-right: 6px; }
 .card .meta, .card .lbl .meta { margin: 0; font-size: 11px; color: var(--ink-3); opacity: 0; transition: opacity .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card:hover > .hd .meta, .card .reply:hover .meta, .card .meta.on { opacity: 1; }
 .card .grow { flex: 1; min-width: 4px; }

@@ -112,7 +112,7 @@
       ? Object.keys(S.reader.page_notes || {}).map(Number).filter((p) => pageNote(p) && !color && (filter !== "star" || starred(p)) && (!query || pageNote(p).toLowerCase().includes(query)))
       : [];
     const pages = Array.from(new Set(list.map((i) => i.page).concat(pnPages))).sort((a, b) => a - b);
-    const pnHtml = (p) => '<div class="card pnote" data-pnote="' + p + '"><div class="hd"><span class="ic">' + PR.icon("notebook", "sm") + '</span><span class="lbl">' + PR.t("本頁筆記") + '</span><span class="where">p.' + p + '</span></div><div class="body">' + PR.mdBlocks(pageNote(p)) + "</div></div>";
+    const pnHtml = (p) => '<div class="card pnote" data-pnote="' + p + '"><div class="hd"><span class="ic">' + PR.icon("notebook", "sm") + '</span><span class="lbl">' + PR.t("本頁筆記") + '</span><span class="cd-at">p.' + p + '</span></div><div class="body">' + PR.mdBlocks(pageNote(p)) + "</div></div>";
     let h = "";
     if (sortBy === "recent") {  // 照時間：不分頁，最新的在最上面（每張卡片上本來就有頁碼）
       const stamp = (it) => it.data.updated || it.data.created || it.data.at || "";

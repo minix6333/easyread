@@ -34,6 +34,18 @@
   if (typeof document === "undefined" || !document.addEventListener) return;
   document.addEventListener("load", (e) => { const f = e.target.tagName === "IMG" && e.target.closest(".md-orig"); if (f && PR.emit) PR.emit("flow-drawn", [f]); }, true);  // 高度變了：卡片要重新疊放
 
+  /* ---------- 太長的公式 ----------
+     側欄、卡片、窄的筆記裡，一行公式常常比欄位寬：縮到剛好放得下（最小七成），真的還是放不下才左右捲。看得到的才量，寬度變了再量一次 */
+  if (typeof IntersectionObserver !== "undefined" && typeof ResizeObserver !== "undefined" && typeof MutationObserver !== "undefined") {
+    const fit = (d) => { const k = d.firstElementChild, box = d.parentElement; if (!k || !box) return; k.style.fontSize = ""; const w = box.clientWidth, n = k.scrollWidth; if (!w || n <= w + 1) return; const em = parseFloat(getComputedStyle(k).fontSize); k.style.fontSize = Math.max(em * 0.7, (em * (w - 2)) / n).toFixed(2) + "px"; };
+    const ro = new ResizeObserver((list) => list.forEach((x) => { const d = x.target.querySelector(":scope > .katex-display"), w = Math.round(x.contentRect.width); if (d && x.target._fw !== w) { x.target._fw = w; fit(d); } }));
+    const io = new IntersectionObserver((list) => list.forEach((x) => { if (x.isIntersecting && x.target.parentElement) { io.unobserve(x.target); ro.observe(x.target.parentElement); } }), { rootMargin: "240px" }), seen = new WeakSet();
+    let due = false;
+    const scan = () => { due = false; document.querySelectorAll(".katex-display").forEach((d) => { if (!seen.has(d)) { seen.add(d); io.observe(d); } }); };
+    new MutationObserver((list) => { if (!due && list.some((m) => m.addedNodes.length)) { due = true; requestAnimationFrame(scan); } }).observe(document.documentElement, { childList: true, subtree: true });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scan); else scan();
+  }
+
   /* ---------- 放大看 ---------- */
   const FIG = ".md-flow, .md-chart, .md-orig, .md-viz"; let btn = null, Z = null;
   document.addEventListener("mouseover", (e) => {

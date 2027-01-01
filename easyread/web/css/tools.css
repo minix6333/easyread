@@ -110,7 +110,7 @@ body.ink-mode #toast { bottom: 186px; }  /* 工具列（含展開的那一排）
 .ps-bar .ps-t.on { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
 .ps-bar svg.i { width: 18px; height: 18px; }
 .ps-bar s { width: 1px; height: 20px; margin: 0 5px; background: rgba(255, 255, 255, .16); }
-.ps-n { font-variant-numeric: tabular-nums; } .ps-n b { font-weight: 650; color: #fff; }
+.ps-bar { max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; } .ps-bar > * { flex: none; white-space: nowrap; } .ps-n { font-variant-numeric: tabular-nums; } .ps-n b { font-weight: 650; color: #fff; }
 .ps-t span { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
 .ps-jump { position: absolute; left: 50%; top: 44%; translate: -50% -50%; z-index: 11; min-width: 120px; padding: 16px 30px; border-radius: 26px; text-align: center; background: var(--smk); color: #fff; font: 650 62px/1 var(--mono); opacity: 0; scale: .8; transition: opacity .16s, scale .22s var(--out); pointer-events: none; }
 .ps-jump.on { opacity: 1; scale: 1; }

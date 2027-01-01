@@ -98,6 +98,15 @@ class Tables(unittest.TestCase):
         self.assertLess(got["Table 8"][3], .205)
         self.assertGreater(got["Table 9"][1], .185)
 
+    def test_words_split_at_the_end_of_a_line(self):
+        self.assertEqual(gallery._join("and compu\x02", "tational cost"), "and computational cost")
+        self.assertEqual(gallery._join("a more fine\x02", "grained one"), "a more fine-grained one")
+        self.assertEqual(gallery._join("the box\u00ad", "based loss", "a box-based loss"), "the box-based loss")
+        self.assertEqual(gallery._join("the CNN\x02", "Based loss"), "the CNN- Based loss")
+        self.assertEqual(gallery._join("first line", "second"), "first line second")
+        c = lambda t, x: [[ch, x + i * .006, .1, x + i * .006 + .0058, .11] for i, ch in enumerate(t)]  # noqa: E731
+        self.assertEqual(gallery._lines(c("model", .1) + c("size", .1323))[0]["t"], "model size")  # 兩端對齊的行，字和字的間隔縮得很小
+
     def test_roman_numbers(self):
         """IEEE 的表：編號單獨一行、用羅馬數字、表名在下一行置中。"""
         lines = [self.line("TABLE IV", .1, .46, .54), self.line("REAL-WORLD RESULTS", .118, .3, .7)] + [self.line(f"row {i}", .15 + i * .02) for i in range(4)] + [self.line("Fig. II is not a caption", .5), self.line("Table i the same", .55)]
