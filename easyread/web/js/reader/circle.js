@@ -147,7 +147,7 @@
   const ai = () => PR.canChat && PR.canChat() && PR.feature("chat");
   const ACTS = () => [
     ["explain", "sparkle", PR.t("解釋"), ai()], ["trans", "en", PR.t("翻譯"), ai()], ["copy", "copy", C.text && C.kind === "text" && !mathy(C.text) ? PR.t("複製文字") : PR.t("擷取文字、公式與表格"), ai() || C.text],
-    ["parts", "formula", PR.t("公式解析"), ai() && (mathy(C.text) || C.kind !== "fig")], ["pin", "pin", PR.t("釘選"), PR.pinRegion], ["note", "sticky", PR.t("新增筆記"), true], ["clip", "notepen", PR.t("加入筆記"), PR.excerptMenu && PR.store.mode === "server"],
+    ["parts", "formula", PR.t("公式解析"), ai() && (mathy(C.text) || C.kind !== "fig")], ["pin", "pin", PR.t("釘選"), PR.pinRegion], ["desk", "browser", PR.t("固定在桌面"), PR.canDeskPin && PR.canDeskPin() && PR.pageCrop], ["note", "sticky", PR.t("新增筆記"), true], ["clip", "notepen", PR.t("加入筆記"), PR.excerptMenu && PR.store.mode === "server"],
   ].filter((a) => a[3]);
   function open(c) {
     close(); C = c;
@@ -231,6 +231,7 @@
     else if (k === "trans") { if (c.text.trim().length > 1) { const s = { side: "pdf", page: c.page, rects: [c.rect], quote: PR.pdfJoinLines(c.text.split("\n")), anchor: anchor() }; close(); PR.translateSelection(s); } else ask(PR.t("將這個區域的文字翻譯成繁體中文，保留原本的排列。")); }
     else if (k === "copy") doCopy(); else if (k === "parts") doParts(); else if (k === "g-parts") doParts(c.got.md); else if (k === "g-see") doCopy(true);
     else if (k === "pin") { PR.pinRegion(c.page, c.rect); close(); }
+    else if (k === "desk") { close(); PR.pageCrop(c.page, c.rect).then((x) => PR.deskPin(x, c.label || PR.t("第 {page} 頁", { page: c.page }), "/read/" + PR.pid + "#page=" + c.page)); }
     else if (k === "note") { const n = { side: "pdf", page: c.page, region: c.rect.map((v) => +v.toFixed(4)), kind: "note", anchor: anchor() }; close(); PR.startNote(n); }
     else if (k === "clip") toNote("![" + (c.label || PR.t("第 {page} 頁", { page: c.page })) + "](region:0)", b, { page: c.page, rect: c.rect });
     else if (k === "g-md") say(c.card.querySelector(".cc-src").textContent, PR.t("已复制")); else if (k === "g-tsv") say(PR.tableTsv(c.card.querySelector(".cc-src").textContent), PR.t("已复制"));

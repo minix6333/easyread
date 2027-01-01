@@ -132,11 +132,11 @@ function createSprite(o) {
   function offBar(e) { if (!alive(bar) || !bar.isVisible()) return; if (e && Number.isFinite(e.x)) { const b = bar.getBounds(), c = screen.getCursorScreenPoint(); if (c.x >= b.x && c.y >= b.y && c.x <= b.x + b.width && c.y <= b.y + b.height) return; } bar.hide(); }
 
   /* ---------- 面板 ---------- */
-  const spare = () => [...panels.values()].find((p) => !p.pin && alive(p.win));
+  const spare = (job) => (job.pin ? null : [...panels.values()].find((p) => !p.pin && alive(p.win)));
   function open(job) {
-    const it = { ...job, seq: ++seq }, c = screen.getCursorScreenPoint(); let p = spare(); if (alive(bar)) bar.hide();
+    const it = { ...job, seq: ++seq }, c = screen.getCursorScreenPoint(); let p = spare(job); if (alive(bar)) bar.hide();
     if (!p) {
-      const [x, y] = beside(areaAt(c), c, PANEL.width, PANEL.height), win = make({ x, y, ...PANEL }, "/sprite/panel", true); p = { win, pin: false, ready: false, wait: it, busy: 0 }; panels.set(win.webContents.id, p); const id = win.webContents.id;
+      const [x, y] = beside(areaAt(c), c, PANEL.width, PANEL.height), win = make({ x, y, ...PANEL }, "/sprite/panel", true); p = { win, pin: !!job.pin, ready: false, wait: it, busy: 0 }; panels.set(win.webContents.id, p); const id = win.webContents.id;
       win.on("closed", () => { clearTimeout(p.gone); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); });
       win.once("ready-to-show", () => up(p));
     } else {

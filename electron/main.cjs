@@ -286,6 +286,7 @@ ipcMain.handle("easyread:sprite", (event, action, arg) => {
   if (action === "set") return sprite.set(arg || {});
   if (action === "try") { sprite.wake(); return sprite.open({ mode: String((arg && arg.mode) || "translate"), text: String((arg && arg.text) || "") }); }
   if (action === "wake") { sprite.wake(); return true; }
+  if (action === "clip") return sprite.open({ mode: "clip", pin: true, image: String((arg && arg.image) || ""), title: String((arg && arg.title) || "").slice(0, 200), go: String((arg && arg.go) || "").slice(0, 200) });  // 論文的圖固定在桌面
   if (action === "access" || action === "screen") return sprite.permit(action);
   return null;
 });

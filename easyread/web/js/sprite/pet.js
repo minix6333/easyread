@@ -58,6 +58,7 @@
     if (key === "timer") { S.more = false; ring.innerHTML = bubbles(["t:5", "t:15", "t:25", "t:45", "t:60"], 108, false, 0); ring.querySelectorAll("button").forEach((x) => { const n = +x.dataset.k.slice(2); x.classList.add("num"); x.dataset.say = t("{n} 分鐘", { n }); x.lastElementChild.outerHTML = "<b>" + n + "</b>"; }); ring.classList.remove("dim"); return hits(); }
     close(b);
     if (key === "shot") return call("shot"); if (key === "home") return call("main", ""); if (key === "gear") return call("main", "sprite"); if (key === "hide") return call("nap", 60); if (key === "quit") return call("quit");
+    if (key === "cards") return call("open", { mode: "cards" });
     if (key === "sheet") { if (!S.text) return call("main", "sheet"); try { await api("/api/sprite/act", { op: "sheet", text: S.text }); k.mood("done", 1400); k.pop(); note(t("已存成快速記事")); } catch (x) { fail(x); } return; }
     call("open", { mode: key, text: S.text, how: S.how });
   }
@@ -67,9 +68,10 @@
   host.addEventListener("pointerdown", (e) => { if (e.button === 2) return; host.setPointerCapture(e.pointerId); S.drag = { x: e.screenX, y: e.screenY, on: false, lx: e.screenX, ly: e.screenY }; });
   host.addEventListener("pointermove", (e) => {
     const d = S.drag; if (!d) return; if (!d.on) { if (Math.hypot(e.screenX - d.x, e.screenY - d.y) < 5) return; d.on = true; close(); call("drag", "start"); pet.classList.add("held"); k.mood("wow"); }
-    call("drag", "move"); k.shove(e.screenX - d.lx, e.screenY - d.ly); d.lx = e.screenX; d.ly = e.screenY;
+    const dx = e.screenX - d.lx, now = performance.now(); call("drag", "move"); k.shove(dx, e.screenY - d.ly); d.lx = e.screenX; d.ly = e.screenY;
+    if (Math.abs(dx) > 5 && Math.sign(dx) !== d.dir) { d.dir = Math.sign(dx); d.turns = (d.turns || []).filter((x) => now - x < 1300).concat(now); if (d.turns.length > 3) k.fizz(d.turns.length / 9); if (d.turns.length > 8) { d.turns = []; k.fizz(0); k.pop(); k.mood("dizzy", 2600); } }  // 搖太多下：冒泡，最後把軟木塞彈出去
   });
-  const up = () => { const d = S.drag; S.drag = null; if (!d) return; if (!d.on) return toggle(); pet.classList.remove("held"); call("drag", "end"); k.mood(S.asleep ? "sleep" : "idle"); k.land(); };
+  const up = () => { const d = S.drag; S.drag = null; if (!d) return; if (!d.on) return toggle(); k.fizz(0); pet.classList.remove("held"); call("drag", "end"); if (k.state !== "dizzy") k.mood(S.asleep ? "sleep" : "idle"); k.land(); };
   host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
   host.addEventListener("contextmenu", (e) => { e.preventDefault(); if (S.open) return close(); k.hop(); call("menu", true); open({ text: "" }); });
   host.addEventListener("dblclick", () => { close(); call("main", ""); });

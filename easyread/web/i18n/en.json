@@ -3441,5 +3441,13 @@
  "美式·男聲": "American, male",
  "英式·女聲": "British, female",
  "英式·男聲": "British, male",
- "FOLI 沒有螢幕錄製權限，擷取的畫面可能只有桌面背景": "FOLI does not have Screen Recording permission, so the capture may show only the desktop background"
+ "FOLI 沒有螢幕錄製權限，擷取的畫面可能只有桌面背景": "FOLI does not have Screen Recording permission, so the capture may show only the desktop background",
+ "單字卡": "Word cards",
+ "固定的圖片": "Pinned image",
+ "搜尋單字": "Search words",
+ "單字卡是空的。查詢單字後按「加入單字卡」即可收藏。": "No word cards yet. Look up a word, then press “Add to word cards”.",
+ "複習完成": "Review complete",
+ "共 {n} 張": "{n} cards",
+ "返回清單": "Back to list",
+ "顯示答案": "Show answer"
 }

@@ -63,6 +63,9 @@
     z.in.animate([{ transform: z.in.style.transform }, { transform: "translate(" + (r.left + r.width / 2 - innerWidth / 2) + "px," + (r.top + r.height / 2 - innerHeight / 2) + "px) scale(" + z.k * k + ")", opacity: 0.2 }], { duration: 300, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => z.el.remove();
   }
   const keys = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } else if (/^[+=\-0]$/.test(e.key) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); if (e.key === "0") { Z.x = Z.y = 0; Z.k = 1; apply(); } else zoom(Z.k * (e.key === "-" ? 0.8 : 1.25), innerWidth / 2, innerHeight / 2); } };
+  /* 固定在桌面：圖變成一個永遠在最上面的小視窗（桌面版，electron/sprite.cjs），切到別的程式也看得到 */
+  const desk = () => { try { const d = window.top.easyreadDesktop; return d && d.sprite ? d : null; } catch (e) { return null; } };
+  PR.deskPin = (blob, title, go) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(desk().sprite("clip", { image: r.result, title, go })); r.readAsDataURL(blob); }); PR.canDeskPin = () => !!desk();
   PR.figZoom = function (f) {
     if (Z) close();
     const el = document.createElement("div"); el.className = "figz"; el.innerHTML = '<div class="figz-in"></div><button type="button" class="figz-x" title="' + esc(t("關閉")) + '" aria-label="' + esc(t("關閉")) + '">' + PR.icon("x") + "</button>";

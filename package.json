@@ -45,7 +45,12 @@
     },
     "files": [
       "electron/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/selection-hook/{src,docs,examples,deps,binding.gyp}",
+      "!node_modules/selection-hook/prebuilds/linux-*"
+    ],
+    "asarUnpack": [
+      "node_modules/selection-hook/**"
     ],
     "icon": "electron/assets",
     "extraResources": [
