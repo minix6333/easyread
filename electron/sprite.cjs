@@ -38,7 +38,7 @@ function createSprite(o) {
     if (mac) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.webContents.setWindowOpenHandler(({ url: u }) => { link(u); return { action: "deny" }; });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
-    win.webContents.on("did-fail-load", (_e, code, _d, _u, main) => { if (main !== false && code !== -3 && alive(win)) win.destroy(); });  // 後端還沒好、已經關了：留著一個空視窗，之後每次都會用到它
+    win.webContents.on("did-fail-load", (_e, code, _d, _u, main) => { if (main !== false && code !== -3 && alive(win)) win.destroy(); }); win.webContents.on("render-process-gone", () => { if (alive(win)) win.destroy(); });  // 後端還沒好、已經關了：留著一個空視窗，之後每次都會用到它
     win.loadURL(getUrl() + url);
     return win;
   }
@@ -55,12 +55,12 @@ function createSprite(o) {
   function show() {
     if (!getUrl() || alive(pet)) return;
     at = home(); menu = over = false; hits = [];
-    pet = make(petBounds(at, K()), "/sprite", false); pet.setIgnoreMouseEvents(true);
+    const w = (pet = make(petBounds(at, K()), "/sprite", false)); pet.setIgnoreMouseEvents(true);
     pet.webContents.on("did-finish-load", () => { tries = 0; zoom(); }); pet.once("ready-to-show", () => { if (!alive(pet)) return; if (!hidden) pet.showInactive(); put(at); setTimeout(() => { if (!menu && !grab && !moving) put(at); }, 60); });  // 第一次顯示時系統會把視窗擠進螢幕裡（角落站不到）：顯示之後再放一次
-    pet.on("closed", () => { const lost = !closing; pet = null; grab = null; back = null; clearTimeout(timer); timer = 0; clearInterval(moving); moving = 0; if (lost && cfg.on && tries++ < 5) setTimeout(() => { if (cfg.on && !closing) show(); }, 1500 * tries); });
+    w.on("closed", () => { if (pet !== w) return; pet = null; grab = null; back = null; clearTimeout(timer); timer = 0; clearInterval(moving); moving = 0; if (!w.bye && cfg.on && tries++ < 5) again = setTimeout(() => { if (cfg.on) show(); }, 1500 * tries); });  // bye：自己收掉的。不是的話（載入失敗、那一頁當掉）過一下再開一個
     watch(); if (cfg.auto) startHook(); screens();
   }
-  let closing = false, listening = false;
+  let listening = false, again = 0, waiting = null; const drop = (w) => { if (!alive(w)) return; w.bye = true; w.destroy(); };
   /* 大小：只縮放角色自己。縮放比例平常是同一個網址共用的，不分開的話整個 FOLI 會跟著變大變小 */
   function zoom() { if (!alive(pet)) return; if (pet.webContents.setZoomMode) pet.webContents.setZoomMode("isolated"); pet.webContents.setZoomFactor(K()); }
   /* 螢幕接上、拔掉、換解析度：角色和面板都搬回看得到的地方（拔掉的螢幕接回來，角色會回到原來的位置） */
@@ -73,7 +73,7 @@ function createSprite(o) {
     if (alive(bar) && bar.isVisible()) bar.hide();
     for (const p of panels.values()) if (alive(p.win)) { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.min(b.width, a.width - 16), h = Math.min(b.height, a.height - 16), [x, y] = inside(a, b.x, b.y, w, h); if (x !== b.x || y !== b.y || w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); }
   }
-  const hide = () => { closing = true; if (alive(pet)) pet.close(); if (alive(bar)) bar.close(); stopHook(); closing = false; };
+  const hide = () => { clearTimeout(again); drop(pet); drop(bar); stopHook(); };
   /* 滑鼠在哪裡：離得遠看得少、靠近了看得勤；人離開電腦就幾乎不看。眼睛跟著滑鼠、在不在它身上都靠這個 */
   function watch() {
     clearTimeout(timer); let px = null, near = false;
@@ -117,7 +117,7 @@ function createSprite(o) {
   let back = null;
   function setMenu(on) {
     if (on === menu || !alive(pet)) return; menu = on; where();
-    if (on) { const to = room(areaAt(at), at, K()); back = { x: at.x, y: at.y }; hop(to, 210, 26); } else if (back) { const b = back; back = null; hop(b, 210, 18); }
+    if (on) { const to = room(areaAt(at), at, K()); back = { x: at.x, y: at.y }; hop(to, 210, 26); } else { const b = back || home(); back = null; hop({ x: b.x, y: b.y }, 210, 18); }
   }
 
   /* ---------- 選取的文字 ---------- */
@@ -165,7 +165,7 @@ function createSprite(o) {
   /* ---------- 面板 ---------- */
   const spare = (job) => (job.pin ? null : [...panels.values()].find((p) => !p.pin && alive(p.win)));
   function open(job) {
-    if (!getUrl()) { wakeUp(); return false; }  // 後端不在（正在重開）：開了也是空的
+    if (!getUrl()) { waiting = job; wakeUp(); return false; }  // 後端不在（正在重開）：開了也是空的。好了再開（rebase）
     const it = { ...job, seq: ++seq }, c = screen.getCursorScreenPoint(); let p = spare(job); if (alive(bar)) bar.hide();
     if (!p) {
       const [x, y] = beside(areaAt(c), c, PANEL.width, PANEL.height), win = make({ x, y, ...PANEL }, "/sprite/panel", true); p = { win, pin: !!job.pin, ready: false, wait: it, busy: 0 }; panels.set(win.webContents.id, p); const id = win.webContents.id;
@@ -255,8 +255,8 @@ function createSprite(o) {
     mine: (wc) => (alive(pet) && wc === pet.webContents) || (alive(bar) && wc === bar.webContents) || panels.has(wc.id) || !!(region && alive(region.win) && wc === region.win.webContents),
     permit,
     /* 後端重開過（網址、權杖都換了）：角色重新載入，開著的面板收掉 */
-    rebase() { for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } if (!cfg.on) return; hide(); tries = 0; if (!hidden) show(); bind(); },
-    dispose() { closing = true; stopHook(); clearTimeout(timer); clearInterval(moving); clearTimeout(hidden); hidden = 0; for (const k of Object.keys(keysOk)) { globalShortcut.unregister(keysOk[k]); delete keysOk[k]; } for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } for (const w of [pet, bar, region && region.win]) if (alive(w)) w.destroy(); closing = false; menu = over = false; },
+    rebase() { for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } const job = waiting; waiting = null; if (!cfg.on) return; hide(); tries = 0; if (!hidden) show(); bind(); if (job) open(job); },
+    dispose() { waiting = null; clearTimeout(again); stopHook(); clearTimeout(timer); clearInterval(moving); clearTimeout(hidden); hidden = 0; for (const k of Object.keys(keysOk)) { globalShortcut.unregister(keysOk[k]); delete keysOk[k]; } for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } for (const w of [pet, bar, region && region.win]) drop(w); menu = over = false; },
   };
 }
 module.exports = { createSprite, DEFAULT, KEYS };

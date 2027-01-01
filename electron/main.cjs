@@ -69,11 +69,24 @@ function backendCommand() {
 
 // macOS / Linux 從啟動台、桌面圖示開啟時，拿不到終端裡配的 PATH（Homebrew、npm 全域性目錄），
 // 後端會找不到 claude / codex。向使用者的登入 shell 要一份 PATH 補上。
+let stopping = false;  // 是我們要後端停的（更新、重新啟動）；不是的話就是意外關閉，要自己拉起來
+const deaths = [];
+/* 後端意外關閉（當掉、被系統收掉）：自己重開。埠是固定的，開著的頁面網址不變，拿到新的權杖就接得上（common/util.js 的 PR.api）；
+   十分鐘內連續三次就不再試，免得一直重開 */
+function reviveBackend(was) {
+  const now = Date.now(); while (deaths.length && now - deaths[0] > 600000) deaths.shift();
+  if (deaths.length >= 3) return; deaths.push(now);
+  setTimeout(() => {
+    if (quitting || backend) return;
+    startBackend().then((url) => { if (url !== was && mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(url); sprite.rebase(); }, () => 0);
+  }, 500);
+}
 function startBackend() {
   // On macOS an app can stay alive after its last window closes. Reopening
   // the window must reuse that backend, rather than orphaning the old one.
   if (backendReady) return backendReady;
   backendReady = (async () => {
+  stopping = false;
   const launch = backendCommand();
   const env = { ...process.env, PYTHONUTF8: "1", EASYREAD_SYSTEM_LANG: app.getLocale() };  // 後端按它決定介面語言
   startup.mark(app, "shell-path-start");
@@ -120,9 +133,11 @@ function startBackend() {
     backend.once("error", (error) => finish(reject, error));
     backend.once("exit", (code, signal) => {
       if (!settled) finish(reject, new Error((isZh() ? `FOLI 後端退出（code=${code}, signal=${signal}）。` : `FOLI backend exited (code=${code}, signal=${signal}). `) + output.slice(-500)));
+      const was = backendUrl, lost = was && !quitting && !stopping;
       backend = undefined;
       backendReady = undefined;
       backendUrl = undefined;
+      if (lost) reviveBackend(was);
     });
   });
   })();
@@ -157,7 +172,8 @@ async function stopBackendGracefully() {
   const child = backend;
   if (!child) return;
   const info = await backendJson("/api/library");
-  await backendJson("/api/shutdown", info.token);
+  stopping = true;
+  try { await backendJson("/api/shutdown", info.token); } catch (error) { stopping = false; throw error; }  // 正在翻譯，不給關：照常開著
   // 後端清掉佔用標記、關閉 HTTP 服務後才啟動新程序。
   if (backend !== child) return;
   await new Promise((resolve, reject) => {

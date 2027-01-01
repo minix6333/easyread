@@ -7,7 +7,7 @@ const { test } = require("node:test");
 
 // 桌面精靈（sprite.cjs）自己有測試（test_sprite.cjs）：這裡只看主程式怎麼叫它
 const calls = [];
-const d_sprite = { start: () => calls.push("start"), stays: () => false, dispose: () => calls.push("dispose"), mine: () => false, wake() {}, status: () => ({ on: false }), set: (p) => p, open: () => true, permit: () => true };
+const d_sprite = { start: () => calls.push("start"), stays: () => false, dispose: () => calls.push("dispose"), mine: () => false, wake() {}, status: () => ({ on: false }), set: (p) => p, open: () => true, permit: () => true, rebase: () => calls.push("rebase") };
 async function desktop(platform = "darwin", lock = true, ready = true, argv = []) {
   const app = new EventEmitter();
   Object.assign(app, {
@@ -353,3 +353,11 @@ test("the sprite can ask for a settings page while the main window is still open
   for (let i = 0; i < 20 && !sent.length; i++) await d.settled(); assert.deepEqual(JSON.parse(JSON.stringify(sent)), [{ key: "sheets" }], "載好了才送");
   const event = { sender: next.webContents, senderFrame: next.webContents.mainFrame }; await d.handlers.get("easyread:relaunch")(event).catch(() => 0); if (d.app.relaunched) assert.ok(!(d.app.relaunchArgs || []).includes("--sprite"));
 });
+
+test("a backend that dies on its own is started again and open pages keep their address; a shutdown we asked for is not", async () => {
+  const d = await desktop(); await d.settled(); await d.settled(); const wait = (ms) => new Promise((r) => setTimeout(r, ms)), win = d.windows[0], n = calls.filter((x) => x === "rebase").length; win.loads = 0; const load = win.loadURL.bind(win); win.loadURL = (u) => { win.loads++; return load(u); };
+  d.launches[0].child.emit("exit", 1, null); await wait(620); await d.settled(); await d.settled(); assert.equal(d.launches.length, 2, "自己重開"); assert.equal(win.loads, 0, "網址沒變，頁面不重新載入"); assert.equal(calls.filter((x) => x === "rebase").length, n + 1, "精靈重新連上");
+  for (let i = 1; i < 5; i++) { d.launches.at(-1).child.emit("exit", 1, null); await wait(560); await d.settled(); await d.settled(); } assert.equal(d.launches.length, 4, "連續三次就不再試");
+  const e = await desktop(); await e.settled(); await e.settled(); e.app.emit("before-quit", { preventDefault() {} }); await wait(700); assert.equal(e.launches.length, 1, "結束時不會又開一個");
+});
+
