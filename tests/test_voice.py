@@ -2,7 +2,6 @@
 import hashlib
 import io
 import tempfile
-import threading
 import unittest
 import wave
 from pathlib import Path
@@ -140,7 +139,7 @@ class Engine(unittest.TestCase):
 
     def test_resumes_where_it_stopped(self):
         self.cut, self.short = 1, True
-        with mock.patch.object(threading.Event, "wait", lambda s, t=None: False):
+        with mock.patch.object(voice, "RETRY", (0, 0)):  # 只跳過重試的等待；整個換掉 Event.wait 會讓執行緒還沒啟動就被等
             voice.download()
             self.wait()
         self.assertEqual(self.asked[:2], [("x/model.onnx", 0), ("x/model.onnx", 900)])
@@ -149,7 +148,7 @@ class Engine(unittest.TestCase):
     def test_closed_early_is_not_a_broken_file(self):
         """連線提早關掉：讀到的是空的、不報錯。留著已經抓到的，接著抓完。"""
         self.cut = 1
-        with mock.patch.object(threading.Event, "wait", lambda s, t=None: False):
+        with mock.patch.object(voice, "RETRY", (0, 0)):  # 只跳過重試的等待；整個換掉 Event.wait 會讓執行緒還沒啟動就被等
             voice.download()
             self.wait()
         self.assertEqual(self.asked[:2], [("x/model.onnx", 0), ("x/model.onnx", 900)])

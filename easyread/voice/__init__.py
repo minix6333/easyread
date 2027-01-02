@@ -88,6 +88,9 @@ def status() -> dict:
 
 
 # ---------- 下載 ----------
+RETRY = (2, 5)  # 斷線之後等幾秒再接著抓（第一次、第二次；第三次還是斷就放棄）
+
+
 def _fetch(name: str, path: str, size: int, sha: str, done: int, stop: threading.Event) -> None:
     out, part = home() / name, home() / (name + ".part")
     have = part.stat().st_size if part.exists() else 0
@@ -138,13 +141,13 @@ def download() -> dict:
                 done = 0
                 for name, path, size, sha in FILES:
                     if not _have(name, size):
-                        for k in range(3):  # 斷線：等一下從停下來的地方接著抓
+                        for k in range(len(RETRY) + 1):  # 斷線：等一下從停下來的地方接著抓
                             try:
                                 _fetch(name, path, size, sha, done, stop)
                                 break
                             except OSError as e:
                                 log.warning("語音檔下載中斷（第 %d 次）：%s", k + 1, str(e)[:200])  # i18n-ok 記錄
-                                if k == 2 or stop.wait(2 + 3 * k):
+                                if k == len(RETRY) or stop.wait(RETRY[k]):
                                     raise
                     if stop.is_set():
                         return
