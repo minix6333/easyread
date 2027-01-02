@@ -64,4 +64,10 @@
     };
     if (!calm()) blink(); rest_(); return K;
   };
+  /* 沒有 WebGL 的電腦（遠端桌面、很舊的顯示卡）：同一包素材直接當圖片放，狀態換了就換一張 */
+  PR.PuppetFlat = function (host, pack) {
+    const have = pack.poses.map((p) => p.id), im = document.createElement("img"), S = { mood: "idle", hold: "", open: false, held: false }; im.id = "still"; im.alt = ""; im.draggable = false; host.append(im); let back = 0;
+    const show = () => { const n = S.held ? "held" : S.mood !== "idle" ? S.mood : S.open ? "armor" : S.hold === "lens" ? "lens" : "idle", p = pack.poses.find((x) => x.id === PR.puppetPose(have, n)); if (!p || im.dataset.id === p.id) return; im.dataset.id = p.id; fetch(p.still).then((r) => r.text()).then((t) => { const m = t.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/); if (m && im.dataset.id === p.id) { im.style.width = m[1] * pack.unit + "px"; im.style.height = m[2] * pack.unit + "px"; im.src = p.still; } }, () => 0); };
+    const K = new Proxy({ get state() { return S.mood; }, mood(m, ms) { clearTimeout(back); S.mood = WANT[m] ? m : "idle"; show(); if (ms) back = setTimeout(() => K.mood("idle"), ms); }, hold(p) { S.hold = p || ""; show(); }, open(on) { S.open = on; show(); }, grab(on) { S.held = on; show(); }, stop() { clearTimeout(back); } }, { get: (o, n) => (n in o ? o[n] : () => {}) }); show(); return K;
+  };
 })(window.PR = window.PR || {});

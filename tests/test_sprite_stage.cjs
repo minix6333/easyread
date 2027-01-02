@@ -28,5 +28,9 @@ test("姿勢：素材有就用、沒有就用最接近的，一定找得到一�
 test("圖集：每一種工具都有圖示和顏色，圖檔的格子數對", () => {
   for (const k of Object.keys(PR.SP)) { assert.ok(PR.spIcons.includes(PR.spIcons2[k] || k), k + " 沒有圖示"); assert.match(PR.spTone(k), /^#[0-9a-f]{6}$/); } const [c, r] = PR.spGrid, f = fs.readFileSync(path.join(WEB, "img/sprite-icons.webp")), at = f.indexOf("VP8"), ext = f.toString("latin1", 12, 16) === "VP8X" ? [1 + f.readUIntLE(24, 3), 1 + f.readUIntLE(27, 3)] : null; assert.ok(at > 0); if (ext) assert.equal(ext[0] / c, ext[1] / r, "格子要是正方形"); assert.ok(f.length < 400000);
 });
-test("配色：匯入的角色用素材的顏色，沒有就是 Kelvin 的", () => { const a = list(PR.spLook({ color: { portal: "#a7f52b", night: "#18302e" } })), b = list(PR.spLook(null)); assert.equal(a.a, "#a7f52b"); assert.equal(a.deep, "#18302e"); assert.match(a.b, /^#[0-9a-f]{6}$/); assert.notEqual(a.b, a.a); assert.equal(b.a, "#7df2d2"); });
+test("配色：匯入的角色用素材的顏色，沒有就是 Kelvin 的", () => { const a = list(PR.spLook({ color: { portal: "#a7f52b", night: "#18302e" } })), b = list(PR.spLook(null)); assert.equal(a.a, "#a7f52b"); assert.equal(a.deep, "#18302e"); assert.match(a.b, /^#[0-9a-f]{6}$/); assert.notEqual(a.b, a.a); assert.equal(b.a, "#7df2d2"); assert.deepEqual(list(PR.spLook({ color: {} })), b, "素材沒寫顏色：用預設的"); });
 test("公開的程式裡只有原創的角色：素材包、角色圖都不在版本控制裡", () => { const { execFileSync } = require("node:child_process"); let out = ""; try { out = execFileSync("git", ["ls-files", "easyread", "scripts", "electron", "tests"], { cwd: path.join(__dirname, ".."), encoding: "utf8" }); } catch (_) { return; } assert.ok(!/characters\/|motion\/|props\/portal|garage\.png|\.zip$/m.test(out)); });
+test("設定頁也會載入 lab.css、kelvin.css：變數和類別不能和主程式撞名", () => {
+  const css = (f) => fs.readFileSync(path.join(WEB, "css", f), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""); for (const m of (css("lab.css") + css("kelvin.css")).matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:/g)) assert.match(m[1], /^--(lb-|lq|k)/, m[1]);
+  for (const f of ["lab.css", "kelvin.css"]) for (const m of css(f).matchAll(/\.([a-z][\w-]*)/g)) assert.match(m[1], /^(si|hv|lb-|kv-|kelvin|popped|waving|fizzy|webp)/, f + " ." + m[1]);
+});

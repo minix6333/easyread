@@ -137,8 +137,8 @@
 
   /* ---------- 穿哪一個：匯入的素材、自己的圖、Kelvin ---------- */
   async function dress(again) {
-    const want = cfg.char === "own" && info.char ? "own" : cfg.char !== "kelvin" && info.pack && st ? "pack" : "kelvin"; if (want === kind && !again) return; kind = want; kk("stop"); pet.className = pet.className.replace(/\bis-\w+/g, "").trim() + " is-" + want; host.innerHTML = ""; custom = null; k = NO;
-    if (want === "pack") {
+    const want = cfg.char === "own" && info.char ? "own" : cfg.char !== "kelvin" && info.pack ? "pack" : "kelvin"; if (want === kind && !again) return; kind = want; kk("stop"); pet.className = pet.className.replace(/\bis-\w+/g, "").trim() + " is-" + want; host.innerHTML = ""; custom = null; k = NO;
+    if (want === "pack" && !st) k = PR.PuppetFlat(host, info.pack); else if (want === "pack") {
       st.theme(PR.spLook(info.pack)); if (info.pack.portal) { const i = new Image(); i.onload = () => st.theme(null, i); i.src = info.pack.portal; }
       const p = await PR.Puppet(st, info.pack).catch(() => null); if (kind !== "pack") return; if (p) { k = p; if (S.edge) edge(); } else { kind = ""; cfg.char = "kelvin"; return dress(); }
     } else { if (st) { st.cast(null); st.theme(PR.spLook(null), null); } k = PR.Kelvin(host); if (want === "own") { custom = document.createElement("img"); custom.id = "own"; custom.alt = ""; custom.draggable = false; host.append(custom); custom.src = "/sprite/char?v=" + (info.v || Date.now()); custom.onerror = () => { pet.classList.remove("is-own"); custom.remove(); custom = null; }; } }
