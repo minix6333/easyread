@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 /library/
 /config.json
+/device.json
 .server.json
 easyread.log*
 tests/shots/
@@ -28,3 +29,4 @@ backdrop*.jpg.tmp
 .claude/
 .ruff_cache/
 /docs/tasks/
+.DS_Store
