@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import config, paths  # 先載 config（paths 也會）：chat_models 和 config 互相引用，順序反了會炸
-from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, sprite, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, voice, webext, webimg, webtools, words, wsock, xray, jobs, sync
+from . import VERSION, __version__, activity, answer_styles, atlas, audio, backdrop, cards, closeup, cloudsync, covers, derive, docmap, figures, gallery, chat, chat_models, chat_store, cli_models, clips, config, detect, engines, exam, i18n, insight, kinds, langs, libask, lexicon, matrix, memo, note_export, notehelp, notes, open_link, quick, radar, paperdata, pdfout, pdfwork, peek, prefs, preread, search, settings_api, sheets, slides, sprite, spritepack, starmap, supp, talk, trash, tw, library_api, translate_api, updates, usage, visuals, voice, webext, webimg, webtools, words, wsock, xray, jobs, sync
 from .log import log, tail
 from .jobs import Jobs
 from .library import Library
@@ -538,6 +538,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"token": app.token})
         if path == "/api/sprite":
             return self._json(200, sprite.state(app))
+        if path.startswith("/sprite/pack/"):  # 匯入的角色素材：SVG 一律帶著擋腳本的 CSP（_send）
+            f = spritepack.path(path[len("/sprite/pack/"):])
+            return self._send(200, f.read_bytes(), spritepack.ctype(f), "long") if f else self._json(404, {"error": "not found"})
         if path == "/sprite/char":  # 自己的圖當角色
             return self._file(sprite.char_path(), cache=True)
         if path == "/api/sheets":
@@ -909,6 +912,10 @@ class Handler(BaseHTTPRequestHandler):
             return sprite.handle(self, json.loads(self._body() or b"{}"))
         if path == "/api/sprite/act":
             return self._json(200, sprite.act(app, json.loads(self._body() or b"{}")))
+        if path == "/api/sprite/pack":  # 匯入角色素材（整個 zip）
+            data = self._body()
+            spritepack.allow(data)
+            return self._json(200, {"pack": spritepack.install(data, lib.root)})
         if path == "/api/sprite/char":
             return self._json(200, sprite.set_char(self._body(), self.headers.get("Content-Type") or ""))
         if path == f"/api/p/{words.PID}/cards":  # 單字卡：不屬於哪一份文件（words.py）

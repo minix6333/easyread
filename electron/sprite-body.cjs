@@ -1,6 +1,6 @@
 // 桌面精靈的純函式（tests/test_sprite.cjs）：不碰 Electron，只算位置。
 const SIZES = { s: 0.76, m: 1, l: 1.3 };
-const PET = { w: 380, h: 316, foot: 8, r: 46 };  // 視窗大小、腳底離視窗下緣、身體大約的半徑（都是 m 的大小）
+const PET = { w: 440, h: 330, foot: 56, r: 30, tall: 96, eye: 125 };  // 視窗大小、腳底離視窗下緣、身體大約的半徑、站著多高、眼睛離視窗下緣（都是 m 的大小；和 web/js/sprite/pet.js 一致）
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
 /* 放進工作區裡（視窗比工作區大就靠左上） */
@@ -9,7 +9,7 @@ const inside = (area, x, y, w, h) => [Math.round(clamp(x, area.x, area.x + area.
 function petBounds(at, k) { const w = Math.round(PET.w * k), h = Math.round(PET.h * k); return { x: Math.round(at.x - w / 2), y: Math.round(at.y - h + PET.foot * k), width: w, height: h }; }
 /* 站得住的地方：整隻都看得到；貼著左右邊就算靠邊（只露出半身） */
 function stand(area, at, k) {
-  const r = PET.r * k, x = clamp(at.x, area.x + r * 0.2, area.x + area.width - r * 0.2), y = clamp(at.y, area.y + 128 * k, area.y + area.height);
+  const r = PET.r * k, x = clamp(at.x, area.x + r * 0.2, area.x + area.width - r * 0.2), y = clamp(at.y, area.y + PET.tall * k, area.y + area.height);
   const edge = x < area.x + r * 0.9 ? "l" : x > area.x + area.width - r * 0.9 ? "r" : "";
   return { x: edge === "l" ? area.x : edge === "r" ? area.x + area.width : x, y, edge };
 }
@@ -19,7 +19,7 @@ function room(area, at, k) { const w = PET.w * k, h = PET.h * k; return { x: cla
 const hit = (hits, x, y) => (hits || []).some((h) => (h.r != null ? (x - h.x) * (x - h.x) + (y - h.y) * (y - h.y) <= h.r * h.r : x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h));
 /* 丟出去：滑一段、碰到邊彈回來、慢慢停。回傳下一格；bump 是碰到邊的力道 */
 function glide(s, area, k, dt) {
-  const r = PET.r * k, L = area.x + r, R = area.x + area.width - r, T = area.y + 128 * k, B = area.y + area.height; let { x, y, vx, vy } = s, bump = 0;
+  const r = PET.r * k, L = area.x + r, R = area.x + area.width - r, T = area.y + PET.tall * k, B = area.y + area.height; let { x, y, vx, vy } = s, bump = 0;
   x += vx * dt; y += vy * dt; if (x < L || x > R) { bump = Math.abs(vx); vx *= -0.52; x = clamp(x, L, R); } if (y < T || y > B) { bump = Math.max(bump, Math.abs(vy)); vy *= -0.46; y = clamp(y, T, B); }
   const f = Math.pow(0.9962, dt); return { x, y, vx: vx * f, vy: vy * f, bump, done: Math.hypot(vx, vy) < 0.03 };
 }

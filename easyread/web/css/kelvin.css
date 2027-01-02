@@ -1,10 +1,8 @@
-/* 桌面精靈（Kelvin）：角色本身、圖示、顏色。自己一套顏色，不跟 FOLI 的風格走：粗黑線、平塗、一點點高光。
-   設定頁也會載入這個檔（和程式其他的樣式在同一頁），所以類別都用 kv- 開頭；泡泡選單、工具列、框選畫面在 sprite.css，面板在 spritepanel.css。 */
-:root { --ki: #1e1638; --kp: #fffaf0; --kp2: #f3ecdc; --kt: #2a2143; --kt2: #6d6484; --kv: #8f5bff; --kk: #ff6fae; --ky: #ffd23f; --km: #43d6b5; --kline: 3px; --kui: var(--ui, "Geist", "IBM Plex Sans TC", system-ui, sans-serif); }
-:root[data-theme="dark"] { --kp: #251c44; --kp2: #33285b; --kt: #f4efff; --kt2: #b0a5d2; --ki: #0f0a22; }
+/* Kelvin：桌面精靈原本的角色（一只圓底燒瓶）。這裡只有他自己的動作；顏色和字型的變數在 lab.css。
+   設定頁也會載入這個檔（和程式其他的樣式在同一頁），所以類別都用 kv- 開頭；兩圈工具、工具列、框選畫面在 sprite.css，面板在 spritepanel.css。 */
 .kelvin { display: block; width: 100%; height: 100%; overflow: visible; } .kelvin * { transform-box: view-box; }
 .kv-body { transform-origin: 101px 204px; will-change: transform; } .kelvin .kv-h1, .kelvin .kv-h2 { transition: stop-color .7s; }
-.kv-eye .kv-pu { transition: transform .16s ease-out; } .kv-eye .kv-lu, .kv-eye .kv-ld { fill: #e9d9ff; stroke: var(--kv-lid, #1e1638); stroke-width: 4.5; transition: transform .1s ease-out; } .kelvin[data-mood="think"] :is(.kv-lu, .kv-ld) { fill: #ffd9c2; } .kelvin[data-mood="oops"] :is(.kv-lu, .kv-ld) { fill: #dfe0c8; } .kelvin[data-mood="sleep"] :is(.kv-lu, .kv-ld) { fill: #d5dcff; }
+.kv-eye .kv-pu { transition: transform .16s ease-out; } .kv-eye .kv-lu, .kv-eye .kv-ld { fill: #e9d9ff; stroke: #1e1638; stroke-width: 3.6; transition: transform .1s ease-out; } .kelvin[data-mood="think"] :is(.kv-lu, .kv-ld) { fill: #ffd9c2; } .kelvin[data-mood="oops"] :is(.kv-lu, .kv-ld) { fill: #dfe0c8; } .kelvin[data-mood="sleep"] :is(.kv-lu, .kv-ld) { fill: #d5dcff; }
 .kv-eye .kv-zz { opacity: 0; transition: opacity .12s; } .kelvin[data-mood="sleep"] .kv-zz { opacity: 1; } .kelvin[data-mood="sleep"] .kv-lu { stroke: none; }
 .kv-brow { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); } .kv-brow.kv-b1 { transform-origin: 73px 90px; } .kv-brow.kv-b2 { transform-origin: 127px 99px; } .kv-mouth { transition: d .22s ease-out; } .kelvin[data-mood="talk"] .kv-mouth { transition: none; }
 .kv-hand { transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); } .kv-hand.kv-l { transform-origin: 34px 152px; } .kv-hand.kv-r { transform-origin: 168px 152px; }
@@ -20,5 +18,3 @@
 .kv-z { font: 800 30px var(--kui); fill: #fff; stroke: #1e1638; stroke-width: 6; paint-order: stroke; opacity: 0; transition: opacity .3s; } .kelvin[data-mood="sleep"] .kv-z { opacity: 1; }
 @keyframes kv-wave { 50% { transform: translate(4px, -40px) rotate(-52deg); } } @keyframes kv-write { to { transform: translate(-9px, 7px) rotate(-9deg); } } @keyframes kv-bub { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(-96px); } } @keyframes kv-fire { to { transform: scale(1.1, 1.16) skewX(4deg); } } @keyframes kv-puff { 0% { opacity: 0; transform: translateY(14px) scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1.15); } } @keyframes kv-cork { to { transform: translateY(-6px) rotate(5deg); } } @keyframes kv-pop { 0% { transform: none; } 30% { transform: translate(18px, -62px) rotate(160deg); } 62% { transform: translate(6px, -12px) rotate(345deg); } 76% { transform: translateY(5px) rotate(360deg); } 100% { transform: rotate(360deg); } } @keyframes kv-spark { 0% { opacity: 0; transform: scale(.1) rotate(-40deg); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(.7) rotate(30deg); } }
 
-/* ---------- 圖示 ---------- */
-.si { width: 24px; height: 24px; fill: none; stroke: var(--ki); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; overflow: visible; } .si .a { fill: #a784ff; } .si .b { fill: #ff7fb6; } .si .c { fill: var(--ky); } .si .d { fill: #4fdcbc; } .si .w { fill: #fff; } .si .n { fill: none; } .si .s { stroke-width: 1.5; } .si .t { stroke-width: 1.2; }

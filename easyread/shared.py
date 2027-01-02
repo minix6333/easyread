@@ -19,8 +19,8 @@ from .i18n import tr
 from .log import log
 from .store import read_json, write_json_atomic
 
-NOTES, SHEETS, WORDS, EXAMS, STATS = "_notes", "_sheets", "_words", "_exams", "_stats"
-FOLDERS = (NOTES, SHEETS, WORDS, EXAMS, STATS)
+NOTES, SHEETS, WORDS, EXAMS, STATS, SPRITE = "_notes", "_sheets", "_words", "_exams", "_stats", "_sprite"
+FOLDERS = (NOTES, SHEETS, WORDS, EXAMS, STATS, SPRITE)
 SKIP = (".tmp", ".lock")
 
 
@@ -182,7 +182,7 @@ def merge(src: Path, dst: Path) -> dict:
             elif len(rel.parts) > 2:  # 記事裡貼的圖：檔名是隨機的，兩邊都有就是同一張
                 changed = False
             else:
-                changed = {SHEETS: _sheet, WORDS: _word, EXAMS: _exam, STATS: _stat}[rel.parts[0]](a, b)
+                changed = {SHEETS: _sheet, WORDS: _word, EXAMS: _exam, STATS: _stat, SPRITE: lambda _a, _b: False}[rel.parts[0]](a, b)  # 桌面精靈的素材包：兩邊都有就用目標的
         except (OSError, ValueError):
             log.warning("合併 %s 失敗，略過這一份", rel, exc_info=True)  # i18n-ok 記錄
             continue

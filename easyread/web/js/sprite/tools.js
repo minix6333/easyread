@@ -33,6 +33,13 @@
     none: [["ask", "shot", "cards", "timer", "sheet", "history", "home"], ["gear", "hide", "quit"]],
     image: [["look", "see", "ocr", "tex", "table", "ask"], []],
   };
+  /* 每一種工具的顏色（玻璃球裡的光） */
+  const TONE = { translate: "#8f6bff", explain: "#ffb02e", word: "#3fd9c8", syntax: "#36c9d8", sum: "#ff8a5c", polish: "#ffc230", write: "#3fd9c8", reply: "#8fe02f", short: "#ff6f8e", formal: "#8a63ff", check: "#ffb02e", ask: "#36d6c6", shot: "#9b74ff", say: "#ff7a5c", find: "#5aa4ff", sheet: "#ffb52e", card: "#8f6bff", cards: "#8f6bff", timer: "#9be52f", history: "#ffb02e", home: "#8f6bff", gear: "#7fd6c0", hide: "#ff7a6a", quit: "#ff6a6a", paper: "#8fe02f", more: "#9be52f", paste: "#36c9d8", untimer: "#ff7a6a", resume: "#9be52f", look: "#36d6c6", see: "#8f6bff", ocr: "#5aa4ff", tex: "#ffb02e", table: "#3fd9c8", clip: "#9b74ff" };
+  PR.spTone = (k) => TONE[k] || (/^t:/.test(k) ? "#3f9a6a" : "#7be0c8");
+  /* 深一階（或亮一階）的同色：飽和度拉高、色相偏冷一點，暗下去也不髒 */
+  PR.spShade = (h, v, sat, turn) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn || 1e-6, H = (((mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360) + (turn == null ? 16 : turn), L = ((mx + mn) / 2) * v, a = Math.min(L, 1 - L) * (sat || 0.86), f = (n) => { const k = (n + H / 30) % 12, x = L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * Math.max(0, Math.min(1, x))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+  /* 液體的配色：匯入的角色用素材裡的顏色，沒有就是 Kelvin 的薄荷綠和紫 */
+  PR.spLook = (pack) => { const c = pack && pack.color; return c ? { a: c.portal || "#a7f52b", b: PR.spShade(c.portal || "#a7f52b", 0.63), deep: c.night || c.ink || "#0c2a1c" } : { a: "#7df2d2", b: "#7a4dff", deep: "#150a38" }; };
   PR.spTools = (kind) => { const s = SETS[kind] || SETS.en; return { main: s[0].slice(), more: s[1].slice() }; };
   PR.spFirst = (kind) => ({ word: "word", zh: "translate", code: "explain", error: "explain", tex: "explain", paper: "paper", url: "paper", image: "look", none: "ask" }[kind] || "translate");
   PR.spName = (k, tools) => { const mine = (tools || []).find((x) => "u:" + x.id === k); return mine ? mine.name : (PR.SP[k] || (() => k))(); };

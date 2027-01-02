@@ -10,9 +10,9 @@ const fs = require("fs");
 const path = require("path");
 const { SIZES, PET, clamp, inside, petBounds, stand, room, hit, glide, beside } = require("./sprite-body.cjs");
 
-const PANEL = { width: 440, height: 300 }, BAR = { width: 262, height: 62 };
+const PANEL = { width: 468, height: 320 }, BAR = { width: 292, height: 74 };
 const KEYS = { act: "Control+Alt+K", shot: "Control+Alt+S", say: "Control+Alt+R", ask: "Control+Alt+A" };
-const DEFAULT = { on: false, size: "m", auto: false, stay: true, away: true, first: "auto", keys: { ...KEYS }, char: "kelvin", model: "", to: "", tools: [], x: null, y: null };
+const DEFAULT = { on: false, size: "m", auto: false, stay: true, away: true, first: "auto", keys: { ...KEYS }, char: "", model: "", to: "", tools: [], x: null, y: null, v: 2 };
 const TEXTS = ["size", "first", "char", "model", "to"], FLAGS = ["on", "auto", "stay", "away"];
 // 終端機：選字後的工具列靠「模擬複製」讀字，在這裡面送 Ctrl+C 會把正在跑的程式停掉，所以一律不送
 const TERMINALS = ["WindowsTerminal.exe", "cmd.exe", "conhost.exe", "OpenConsole.exe", "powershell.exe", "pwsh.exe", "mintty.exe", "putty.exe", "kitty.exe", "wezterm-gui.exe", "alacritty.exe", "Hyper.exe", "Tabby.exe", "ConEmu.exe", "ConEmu64.exe", "MobaXterm.exe", "Xshell.exe", "SecureCRT.exe", "Warp.exe"];
@@ -23,7 +23,7 @@ function createSprite(o) {
   const { app, BrowserWindow, globalShortcut, screen, clipboard, systemPreferences, powerMonitor, shell, preload, getUrl, openMain, quit, hookOf, execFile, desktopCapturer, mainSelection, replaceText, mac = process.platform === "darwin", win32 = process.platform === "win32" } = o;
   const file = () => path.join(app.getPath("userData"), "sprite.json");
   let cfg = JSON.parse(JSON.stringify(DEFAULT)), pet = null, bar = null, hook = null, timer = 0, keysOk = {}, last = null, region = null, hits = [], over = false, menu = false, moving = 0, hidden = 0, seq = 0, asked = false, tries = 0, checked = 0;
-  try { const d = JSON.parse(fs.readFileSync(file(), "utf8")); cfg = { ...cfg, ...d, keys: { ...cfg.keys, ...(d.keys || {}) } }; } catch (_) { /* 第一次 */ }
+  try { const d = JSON.parse(fs.readFileSync(file(), "utf8")); cfg = { ...cfg, ...d, keys: { ...cfg.keys, ...(d.keys || {}) } }; if (!d.v) { cfg.v = 2; if (cfg.char === "kelvin") cfg.char = ""; } } catch (_) { /* 第一次 */ }
   const save = () => { try { fs.writeFileSync(file(), JSON.stringify(cfg)); } catch (_) { /* 記不住就用預設 */ } };
   const panels = new Map(), alive = (w) => !!w && !w.isDestroyed(), send = (w, m) => { if (alive(w)) w.webContents.send("easyread:sprite", m); }, trusted = () => !mac || systemPreferences.isTrustedAccessibilityClient(false);
   const areaAt = (p) => screen.getDisplayNearestPoint({ x: Math.round(p.x), y: Math.round(p.y) }).workArea, K = () => SIZES[cfg.size] || 1;
@@ -83,7 +83,7 @@ function createSprite(o) {
       if (idle > 240 !== asleep) { asleep = idle > 240; send(pet, { k: "sleep", on: asleep }); }
       if (idle > 30 || !pet.isVisible()) wait = 600;
       else {
-        const c = screen.getCursorScreenPoint(), b = pet.getBounds(), k = K(), dx = c.x - b.x - b.width / 2, dy = c.y - b.y - b.height + 62 * k, d = Math.hypot(dx, dy), in_ = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height;
+        const c = screen.getCursorScreenPoint(), b = pet.getBounds(), k = K(), dx = c.x - b.x - b.width / 2, dy = c.y - b.y - b.height + PET.eye * k, d = Math.hypot(dx, dy), in_ = c.x >= b.x && c.y >= b.y && c.x < b.x + b.width && c.y < b.y + b.height;
         if (in_) wait = 28; else if (d < 620) wait = 60;
         if (!grab) { const on = in_ && hit(hits, (c.x - b.x) / k, (c.y - b.y) / k); if (on !== over) { over = on; pet.setIgnoreMouseEvents(!on); send(pet, { k: "over", on }); } }
         if (!px || px.x !== c.x || px.y !== c.y) { px = c; if (d < 620) { near = true; send(pet, { k: "look", x: dx, y: dy }); } else if (near) { near = false; send(pet, { k: "look", x: 0, y: 0 }); } }
@@ -166,22 +166,22 @@ function createSprite(o) {
   const spare = (job) => (job.pin ? null : [...panels.values()].find((p) => !p.pin && alive(p.win)));
   function open(job) {
     if (!getUrl()) { waiting = job; wakeUp(); return false; }  // 後端不在（正在重開）：開了也是空的。好了再開（rebase）
-    const it = { ...job, seq: ++seq }, c = screen.getCursorScreenPoint(); let p = spare(job); if (alive(bar)) bar.hide();
+    const c = screen.getCursorScreenPoint(), it = { ...job, seq: ++seq, at: c }; let p = spare(job); if (alive(bar)) bar.hide();
     if (!p) {
       const [x, y] = beside(areaAt(c), c, PANEL.width, PANEL.height), win = make({ x, y, ...PANEL }, "/sprite/panel", true); p = { win, pin: !!job.pin, ready: false, wait: it, busy: 0 }; panels.set(win.webContents.id, p); const id = win.webContents.id;
       win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); });
       win.once("ready-to-show", () => up(p));
     } else {
-      p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } if (p.ready) { flush(p); up(p); }
+      it.stay = p.win.isVisible() && !p.leave; p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } if (p.ready) { flush(p); up(p); }
     }
     return true;
   }
   const wakeUp = () => { if (o.revive) o.revive(); };
-  const up = (p) => { if (alive(p.win)) { p.win.show(); p.win.focus(); p.shown = Date.now(); } }, flush = (p) => { if (p.wait) { send(p.win, { k: "job", job: p.wait }); p.wait = null; } };
+  const up = (p) => { if (alive(p.win)) { p.win.show(); p.win.focus(); p.shown = Date.now(); } }, flush = (p) => { if (!p.wait) return; const b = p.win.getBounds(), c = p.wait.at || screen.getCursorScreenPoint(); send(p.win, { k: "job", job: { ...p.wait, from: [c.x - b.x, c.y - b.y] } }); p.wait = null; };  // from：從哪裡打開的（視窗裡的座標），液體從那裡噴出來
   /* 收起來：先留著（馬上再用就不用等），三分鐘沒用才真的關掉，把記憶體還回去 */
   function away(p, now) {
     if (!alive(p.win) || p.leave) return; send(p.win, { k: "away", now: !!now }); clearTimeout(p.gone);
-    const gone = () => { p.leave = 0; p.shown = 0; if (!alive(p.win)) return; conceal(p.win); p.gone = setTimeout(() => { if (alive(p.win) && !p.win.isVisible()) p.win.close(); }, 180000); }; if (now) gone(); else p.leave = setTimeout(gone, 110);  // 先淡出，再收
+    const gone = () => { p.leave = 0; p.shown = 0; if (!alive(p.win)) return; conceal(p.win); p.gone = setTimeout(() => { if (alive(p.win) && !p.win.isVisible()) p.win.close(); }, 180000); }; if (now) gone(); else p.leave = setTimeout(gone, 225);  // 液體先吸回去，再收
   }
 
   /* ---------- 快捷鍵 ---------- */
@@ -194,8 +194,9 @@ function createSprite(o) {
   const run = (mode, p) => open({ mode, text: p.text, how: p.how, trusted: trusted(), clip: !!p.clip });
 
   /* ---------- 框選畫面 ---------- */
-  async function shoot(mode) {
-    if (alive(bar)) bar.hide();
+  async function shoot(mode) { const seen = alive(pet) && pet.isVisible(); if (seen) pet.hide(); try { return await grabScreen(mode); } finally { if (seen && alive(pet) && !hidden) pet.showInactive(); } }  // 精靈自己不入鏡
+  async function grabScreen(mode) {
+    if (alive(bar)) bar.hide(); if (!mac) await new Promise((r) => setTimeout(r, 60));  // 等畫面真的重畫過
     if (mac) {  // 系統自己的框選（按空白鍵可以選整個視窗）。第一次系統會問要不要允許「螢幕錄製」
       const f = path.join(app.getPath("temp"), "foli-sprite-" + Date.now() + ".png"); await new Promise((r) => execFile("/usr/sbin/screencapture", ["-i", "-x", f], () => r())); let b = null; try { b = fs.readFileSync(f); fs.unlinkSync(f); } catch (_) { return false; }  // 按 Esc 取消：沒有檔案
       return b.length > 100 ? open({ mode: mode || "look", image: "data:image/png;base64," + b.toString("base64"), blank: systemPreferences.getMediaAccessStatus && systemPreferences.getMediaAccessStatus("screen") !== "granted" }) : false;

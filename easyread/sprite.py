@@ -10,13 +10,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import threading
 import time
 from pathlib import Path
 from uuid import uuid4
 
-from . import chat, chat_models, claude_live, config, engines, langs, quick, tw, webtools, words
+from . import chat, chat_models, claude_live, config, engines, langs, quick, spritepack, tw, webtools, words
 from .i18n import tr
 from .log import log
 from .prompts import localize
@@ -371,6 +372,8 @@ def act(app, body: dict) -> dict:
         from . import sheets
         sid = uuid4().hex[:12]
         return sheets.save(lib.root, {"id": sid, "text": str(body.get("text") or "")})
+    if op == "unpack":  # 移除匯入的角色素材
+        return spritepack.remove(lib.root)
     if op == "unchar":
         for p in home().glob("char.*"):
             p.unlink(missing_ok=True)
@@ -383,5 +386,6 @@ def state(app) -> dict:
     c = char_path()
     cfg = config.load()
     tidy()
-    return {"token": app.token, "target": langs.valid(cfg.get("target")), "langs": [{"id": "en", "name": "English"}, *langs.listing()],
+    spritepack.sync(app.lib.root)
+    return {"token": app.token, "pack": spritepack.info(), "target": langs.valid(cfg.get("target")), "langs": [{"id": "en", "name": "English"}, *langs.listing()],
             "char": bool(c), "v": int(c.stat().st_mtime) if c else 0, "models": [{"id": m.get("id"), "name": chat_models.label(m)} for m in chat_models.models(cfg)], "web": webtools.enabled_default()}
