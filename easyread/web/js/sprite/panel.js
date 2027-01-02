@@ -205,5 +205,5 @@
     try { const r = await fetch("/api/sprite"), d = await r.json(); PR.token = d.token; S.info = d; S.web = false; } catch (_) { S.err = t("無法連線到 FOLI"); } S.cfg = (await call("config")) || {}; const pk = S.cfg.char !== "kelvin" && S.cfg.char !== "own" ? S.info.pack : null; fx = PR.Fx({ tank: $("#tank"), back: $("#back"), front: $("#front"), head: $("#head"), teeth: document.querySelectorAll(".th"), look: PR.spLook(pk), pic: pk && pk.portal }); PR.voice.refresh();
     if (D) D.on((m) => { if (m.k === "job") job(m.job); if (m.k === "away") { stop(); hush(); if (m.now) fx.cut(); else leave(); } if (m.k === "config") { S.cfg = m.cfg; tabs(); } }); call("ready");
   }
-  PR._panel = { S, job, go, run, follow, sheet, DO, leave, get fx() { return fx; } }; start();
+  PR._panel = { S, job, go, run, follow, paint, sheet, DO, leave, get fx() { return fx; } }; start();
 })(window.PR);
