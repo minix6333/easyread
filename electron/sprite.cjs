@@ -69,7 +69,7 @@ function createSprite(o) {
     for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(t); t = setTimeout(regroup, 260); });
   }
   function regroup() {
-    if (alive(pet) && !grab) { stopMove(); back = null; at = home(); if (menu) { const q = plan(areaAt(at), at, K()); at = { ...at, x: q.x, y: q.y }; } put(at); where(); }
+    if (alive(pet) && !grab) { stopMove(); back = aim = null; at = home(); put(at); where(); if (menu) send(pet, { k: "shut" }); }  // 選單開著的話收起來：原本放得下的地方可能已經放不下了
     if (alive(bar) && bar.isVisible()) bar.hide();
     for (const p of panels.values()) if (alive(p.win)) { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.min(b.width, a.width - 16), h = Math.min(b.height, a.height - 16), [x, y] = inside(a, b.x, b.y, w, h); if (x !== b.x || y !== b.y || w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); }
   }
@@ -92,19 +92,20 @@ function createSprite(o) {
     };
     look();
   }
-  let asleep = false, grab = null, step_ = null, rode = 0;
+  let asleep = false, grab = null, step_ = null, rode = 0, arrive = null;
   /* 視窗在畫面上移動（放開後站好、丟出去滑一段）：由頁面每畫一格來催一次（ride），每一格走的距離才會一樣，不會忽快忽慢。
      頁面沒有在畫的時候（被遮住）才用計時器補 */
-  function glideBy(fn) { stopMove(); step_ = fn; rode = Date.now(); send(pet, { k: "ride", on: true }); moving = setInterval(() => { if (Date.now() - rode > 70 && step_) step_(); }, 24); }
-  function stopMove() { clearInterval(moving); moving = 0; if (step_) { step_ = null; send(pet, { k: "ride", on: false }); } }
+  function glideBy(fn, end) { stopMove(); step_ = fn; arrive = end; rode = Date.now(); send(pet, { k: "ride", on: true }); moving = setInterval(() => { if (Date.now() - rode > 70 && step_) step_(); }, 24); }
+  function stopMove() { clearInterval(moving); moving = 0; arrive = null; if (step_) { step_ = null; send(pet, { k: "ride", on: false }); } }
   const ride = () => { rode = Date.now(); if (step_) step_(); return !!step_; };
   /* 從這裡跳到那裡（打開選單要地方、放下來靠邊）：弧線，邊跳邊晃 */
   function hop(to, ms, arc, then) {
     stopMove(); const from = { x: at.x, y: at.y }, d = Math.hypot(to.x - from.x, to.y - from.y), t0 = Date.now(); if (d < 2) { at = { ...at, ...to }; put(at); if (then) then(); return; }
     send(pet, { k: "hop", vx: (to.x - from.x) / 10 });
-    glideBy(() => { const q = Math.min(1, (Date.now() - t0) / ms), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(2 - 2 * q, 2) / 2; put({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(q * Math.PI) * arc }); if (q >= 1) { stopMove(); at = { ...at, ...to }; put(at); send(pet, { k: "land" }); if (then) then(); } });
+    glideBy(() => { const q = Math.min(1, (Date.now() - t0) / ms), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(2 - 2 * q, 2) / 2; put({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(q * Math.PI) * arc }); if (q >= 1) { stopMove(); at = { ...at, ...to }; put(at); send(pet, { k: "land" }); if (then) then(); } }, () => { at = { ...at, ...to }; put(at); if (then) then(); });
   }
-  function settle(p) { const s = stand(areaAt(p), p, K()); at = { ...at, edge: s.edge }; where(); hop({ x: s.x, y: s.y }, 200, 0, () => { cfg.x = Math.round(at.x); cfg.y = Math.round(at.y); save(); }); }
+  const mark = () => { cfg.x = Math.round(at.x); cfg.y = Math.round(at.y); save(); };
+  function settle(p) { const s = stand(areaAt(p), p, K()); at = { ...at, edge: s.edge }; where(); hop({ x: s.x, y: s.y }, 200, 0, mark); }
   function drag(step) {
     const c = screen.getCursorScreenPoint();
     if (step === "start") { stopMove(); back = aim = null; grab = { dx: c.x - at.x, dy: c.y - at.y, track: [[Date.now(), c.x, c.y]] }; at.edge = ""; where(); return true; }
@@ -114,7 +115,7 @@ function createSprite(o) {
       const [t0, x0, y0] = grab.track[0], dt = Math.max(8, now - t0), v = { vx: clamp((c.x - x0) / dt, -4, 4), vy: clamp((c.y - y0) / dt, -4, 4) }; grab = null;
       if (Math.hypot(v.vx, v.vy) < 0.55) return settle(at), true;
       let s = { x: at.x, y: at.y, ...v }, t = now; const a = areaAt(c);
-      glideBy(() => { const n = Date.now(); s = glide(s, a, K(), Math.min(24, n - t)); t = n; at.x = s.x; at.y = s.y; put(at); send(pet, { k: "slide", vx: s.vx * 8, vy: s.vy * 8, bump: s.bump }); if (s.done) { stopMove(); settle(at); } });
+      glideBy(() => { const n = Date.now(); s = glide(s, a, K(), Math.min(24, n - t)); t = n; at.x = s.x; at.y = s.y; put(at); send(pet, { k: "slide", vx: s.vx * 8, vy: s.vy * 8, bump: s.bump }); if (s.done) { stopMove(); settle(at); } }, () => { at = { ...at, ...stand(a, at, K()) }; put(at); mark(); });  // 還在滑就點了牠：直接站好，位置照樣記住
     }
     return true;
   }
@@ -123,7 +124,8 @@ function createSprite(o) {
   let back = null, aim = null;
   function setMenu(on) {
     if (on === menu || !alive(pet)) return { warp: false, lift: 0 }; menu = on; where(); if (!on) return { warp: !!back, lift: 0 };
-    stopMove(); aim = plan(areaAt(at), at, K()); back = aim.warp ? { x: at.x, y: at.y } : null; warm(); return { warp: aim.warp, lift: aim.lift };
+    const end = arrive; stopMove(); if (end) end(); aim = plan(areaAt(at), at, K()); if (aim.warp && !back) back = { x: at.x, y: at.y }; setTimeout(() => { if (menu) warm(); }, 60);  // 建一個視窗要二十幾毫秒：先回覆，動畫才不會晚兩格開始
+    return { warp: aim.warp, lift: aim.lift };
   }
   function warp(out) { if (!alive(pet)) return false; if (out) { if (!aim || !aim.warp) return false; at = { ...at, x: aim.x, y: aim.y }; } else { const b = back || home(); back = aim = null; at = { ...at, x: b.x, y: b.y }; } put(at); return true; }
 
@@ -182,7 +184,7 @@ function createSprite(o) {
   }
   function spawn(c) {
     const [x, y] = beside(areaAt(c), c, PANEL.width, 470), win = make({ x, y, ...PANEL }, "/sprite/panel", true), p = { win, pin: false, ready: false, wait: null, want: false, busy: 0 }, id = win.webContents.id; panels.set(id, p);
-    win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); }); win.once("ready-to-show", () => { if (p.want) up(p); }); return p;
+    win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); }); win.once("ready-to-show", () => { p.drawn = true; if (p.want) up(p); }); return p;
   }
   /* 選單一打開，面板就先在背景載好：點下去馬上出來。三分鐘沒用到就收掉 */
   function warm() { if (!getUrl() || [...panels.values()].some((p) => !p.pin && alive(p.win))) return false; const p = spawn(screen.getCursorScreenPoint()); p.gone = setTimeout(() => { if (alive(p.win) && !p.win.isVisible()) p.win.close(); }, 180000); return true; }
@@ -252,11 +254,11 @@ function createSprite(o) {
       case "copy": clipboard.writeText(String(arg || "")); return true; case "clip-text": return clipText(); case "mood": send(pet, { ...arg, k: "mood" }); return true;
       case "access": case "screen": return permit(action); default:
     }
-    if (isPet) { if (action === "hits") { hits = (Array.isArray(arg) ? arg : []).slice(0, 60); return true; } if (action === "drag") return drag(arg); if (action === "menu") return setMenu(!!arg); if (action === "warp") return warp(!!arg); if (action === "ride") return ride(); if (action === "pick") return { ...(await picked()), trusted: trusted() }; }
+    if (isPet) { if (action === "hits") { hits = (Array.isArray(arg) ? arg : []).slice(0, 60); return true; } if (action === "drag") return drag(arg); if (action === "menu") return setMenu(!!arg); if (action === "warp") return warp(!!arg); if (action === "ride") return ride(); if (action === "place") { where(); return true; } if (action === "pick") return { ...(await picked()), trusted: trusted() }; }
     if (isBar && action === "off") return offBar();
     if (p) {
-      if (action === "ready") { p.ready = true; flush(p); return true; } if (action === "close") { if (p.pin) p.win.close(); else away(p); return true; } if (action === "pin") { p.pin = !!arg; return p.pin; } if (action === "paste") return paste(p, arg); if (action === "hold") { p.hold = !!arg; return true; }
-      if (action === "size") { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.round(clamp(+arg.w || b.width, 340, Math.min(1100, a.width - 20))), room = a.y + a.height - b.y, h = Math.round(clamp(arg.min ? Math.max(+arg.min, Math.min(+arg.h, room)) : +arg.h || b.height, 150, a.height - 16)), [x, y] = inside(a, b.x, b.y, w, h); if (w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); return { w, h, max: a.height - 16 }; }
+      if (action === "ready") { p.ready = true; flush(p); if (p.want && p.drawn && !p.win.isVisible()) up(p); return true; } if (action === "close") { if (p.pin) p.win.close(); else away(p); return true; } if (action === "pin") { p.pin = !!arg; return p.pin; } if (action === "paste") return paste(p, arg); if (action === "hold") { p.hold = !!arg; return true; }
+      if (action === "size") { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.round(clamp(+arg.w || b.width, 340, Math.min(1100, a.width - 20))), room = a.y + a.height - b.y, h = Math.round(clamp(arg.min ? Math.max(+arg.min, Math.min(+arg.h, room)) : +arg.h || b.height, 150, a.height - 16)), [x, y] = inside(a, b.x, b.y, w, h); if (w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); return { w, h, max: a.height - 16, mx: x - b.x, my: y - b.y }; }
     }
     if (isRegion) { const r = region; if (action === "screen-image") return r.img.toDataURL(); if (action === "screen-show") { r.win.show(); r.win.focus(); return true; } if (action === "region") { const { x, y, w, h } = arg || {}; r.win.close(); if (!(w > 6 && h > 6)) return false; return open({ mode: r.mode, image: r.img.crop({ x: Math.round(x * r.k), y: Math.round(y * r.k), width: Math.round(w * r.k), height: Math.round(h * r.k) }).toDataURL() }); } }
     return null;

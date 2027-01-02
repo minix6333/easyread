@@ -45,6 +45,21 @@ test("拔掉螢幕：角色和面板都搬回看得到的地方", async () => {
   const b = bench(); b.state.area = { x: 1440, y: 0, width: 1920, height: 1080 }; b.sp.set({ on: true }); b.state.cur = { x: 2600, y: 500 }; b.sp.open({ mode: "ask" }); const [pet, panel] = b.wins; assert.ok(pet.b.x > 1440 && panel.b.x > 1440);
   b.state.area = area; b.screenOn["display-removed"](); await tick(320); assert.ok(pet.b.x < 1440, "角色 " + pet.b.x); assert.ok(panel.b.x + panel.b.width <= 1440, "面板 " + panel.b.x); b.sp.dispose();
 });
+/* 把角色拖到右邊站好 */
+const toRight = async (b) => { b.state.cur = { x: b.sp.at.x, y: b.sp.at.y - 40 }; b.sp.drag("start"); b.state.cur = { x: 1436, y: 500 }; b.sp.drag("move"); await tick(120); b.sp.drag("end"); await tick(460); assert.equal(b.sp.at.edge, "r"); return b.sp.at.x; };
+test("選單開在別的地方時螢幕改變：回到原本站的地方，叫頁面把選單收起來", async () => {
+  const b = bench(); b.sp.set({ on: true }); const x0 = await toRight(b); assert.ok(b.sp.setMenu(true).warp); b.sp.warp(true); assert.ok(b.sp.at.x < x0 - 100); b.screenOn["display-metrics-changed"](); await tick(320); assert.ok(Math.abs(b.sp.at.x - x0) < 2, String(b.sp.at.x)); assert.ok(b.wins[0].sent.some((m) => m.k === "shut")); assert.equal(b.sp.setMenu(false).warp, false); b.sp.dispose();
+});
+test("還沒回到原處又打開選單：還是記得原本站的地方", async () => { const b = bench(); b.sp.set({ on: true }); const x0 = await toRight(b); assert.ok(b.sp.setMenu(true).warp); b.sp.warp(true); assert.ok(b.sp.setMenu(false).warp); assert.equal(b.sp.setMenu(true).warp, false); assert.ok(b.sp.setMenu(false).warp, "還要回去"); b.sp.warp(false); assert.ok(Math.abs(b.sp.at.x - x0) < 2); b.sp.dispose(); });
+test("丟出去還在滑就點牠：直接站好，位置有記住", async () => {
+  const b = bench(); b.sp.set({ on: true }); b.state.cur = { x: 600, y: 400 }; b.sp.drag("start"); for (let i = 1; i < 7; i++) { b.state.cur = { x: 600 - i * 30, y: 400 - i * 6 }; b.sp.drag("move"); await tick(12); } b.sp.drag("end"); await tick(40); b.sp.setMenu(true); const c = JSON.parse(fs.readFileSync(path.join(b.dir, "sprite.json"), "utf8")); assert.ok(Math.abs(c.x - b.sp.at.x) < 2 && Math.abs(c.y - b.sp.at.y) < 2, JSON.stringify([c.x, c.y, b.sp.at])); b.sp.dispose();
+});
+test("先在背景載好的面板：畫好、準備好、點下去不管什麼順序都會出來，還沒點就不出來", async () => {
+  for (const order of [["paint", "open", "ready"], ["open", "ready", "paint"], ["ready", "open", "paint"], ["ready", "paint", "open"], ["paint", "ready", "open"], ["open", "paint", "ready"]]) {
+    const b = bench(); b.sp.set({ on: true }); b.sp.warm(); const p = b.wins[1]; let asked = false; for (const x of order) { if (x === "paint") p.emit("ready-to-show"); else if (x === "ready") await b.sp.handle(b.from(p), "ready"); else { asked = true; b.sp.open({ mode: "explain", text: "x" }); } if (!asked) assert.equal(p.vis, false, "還沒點"); }
+    assert.ok(p.vis, order.join(" → ")); assert.equal(p.sent.filter((m) => m.k === "job").length, 1); assert.equal(b.wins.length, 2); b.sp.dispose();
+  }
+});
 test("後端不在：不開空的面板，請它重新起來；載入失敗的視窗不留著", () => { const b = bench(); b.sp.set({ on: true }); b.state.url = undefined; assert.equal(b.sp.open({ mode: "ask" }), false); assert.ok(b.log.includes("revive")); b.state.url = "http://127.0.0.1:9"; b.sp.open({ mode: "ask" }); const p = b.wins.at(-1); p.webContents.emit("did-fail-load", {}, -102, "x", "u", true); assert.ok(p.gone); assert.equal(b.sp.panels.size, 0); b.state.url = undefined; b.sp.open({ mode: "explain", text: "等一下" }); b.state.url = "http://127.0.0.1:10"; b.sp.rebase(); assert.ok(b.wins[0].gone); const [pet, panel] = b.wins.slice(-2); assert.ok(!pet.gone && /:10\/sprite$/.test(pet.url), "換成新的角色視窗"); assert.ok(/:10\/sprite\/panel$/.test(panel.url), "剛才要做的事接著做"); b.sp.dispose(); });
 test("角色那一頁當掉：過一下自己回來；自己關掉的不會", async () => { const b = bench(); b.sp.set({ on: true }); b.wins[0].webContents.emit("render-process-gone", {}, {}); assert.ok(b.wins[0].gone); await tick(1600); assert.ok(b.sp.pet && b.wins.length === 2); b.sp.set({ on: false }); await tick(20); assert.equal(b.sp.pet, null); await tick(1700); assert.equal(b.wins.length, 2); b.sp.dispose(); });
 test("隱藏一小時的時候關掉主視窗再打開：角色照常出來", async () => { const b = bench(); b.sp.set({ on: true }); await b.sp.handle(b.from(b.wins[0]), "nap", 60); b.sp.dispose(); b.sp.start(); const w = b.wins.at(-1); w.emit("ready-to-show"); assert.ok(w.vis); b.sp.dispose(); });

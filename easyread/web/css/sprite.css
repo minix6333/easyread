@@ -5,8 +5,8 @@ html:has(> body > #pet), html:has(> body > #pet) body { margin: 0; height: 100%;
 #pet { --up: 0px; position: absolute; left: 0; top: 0; width: 440px; height: 390px; } #pet[hidden], #bar[hidden] { display: none; }
 #stage { position: absolute; left: 0; top: 0; width: 440px; height: 390px; pointer-events: none; }
 /* 角色的點擊範圍；Kelvin 和自己的圖就畫在這裡面 */
-#kelvin { position: absolute; left: 164px; top: 203px; width: 112px; height: 131px; cursor: grab; outline: none; transform-origin: 50% 60%; touch-action: none; } .held #kelvin { cursor: grabbing; } #kelvin > * { transition: transform .34s var(--lb-spr); transform-origin: 50% 90%; }
-.is-pack #kelvin { left: 170px; top: 224px; width: 100px; height: 132px; } .open #kelvin { translate: 0 calc(0px - var(--up)); transition: translate .34s cubic-bezier(.3, 1.3, .5, 1); }
+#kelvin { position: absolute; left: 164px; top: 203px; width: 112px; height: 131px; cursor: grab; outline: none; transform-origin: 50% 60%; touch-action: none; transition: translate .34s cubic-bezier(.3, 1.3, .5, 1); } .held #kelvin { cursor: grabbing; } #kelvin > * { transition: transform .34s var(--lb-spr); transform-origin: 50% 90%; }
+.is-pack #kelvin { left: 170px; top: 224px; width: 100px; height: 132px; } .open #kelvin { translate: 0 calc(0px - var(--up)); }
 #pet:not(.is-pack).open #kelvin > * { transform: translateY(12px) scale(.86); } #pet:not(.is-pack):not(.open).over:not(.held) #kelvin > * { transform: scale(1.06); } #pet:not(.is-pack).hungry #kelvin > * { transform: scale(1.18); }
 #pet:not(.is-pack)[data-edge="l"] #kelvin > * { transform: translateX(6px) rotate(24deg); } #pet:not(.is-pack)[data-edge="r"] #kelvin > * { transform: translateX(-6px) rotate(-24deg); } #pet:not(.is-pack)[data-edge="l"].over #kelvin > * { transform: translateX(44px) rotate(7deg); } #pet:not(.is-pack)[data-edge="r"].over #kelvin > * { transform: translateX(-44px) rotate(-7deg); }
 .is-own #kelvin .kelvin { display: none; } #own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }

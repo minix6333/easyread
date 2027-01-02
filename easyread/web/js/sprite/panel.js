@@ -4,7 +4,7 @@
 (function (PR) {
   "use strict";
   const $ = (s) => document.querySelector(s), t = PR.t, esc = PR.esc, D = window.foliSprite, call = (a, x) => (D ? D.call(a, x) : Promise.resolve(null)), ic = PR.spIcon, mood = (m, o) => call("mood", { m, ...o });
-  const S = { mode: "", text: "", image: "", how: "", to: "", a: "", turns: [], busy: false, ctl: null, job: 0, id: "", diff: true, pin: false, wide: false, sized: false, cfg: {}, info: {}, say: null, kind: "en", err: "", sources: [], web: false, model: "" };
+  const S = { mode: "", text: "", image: "", how: "", to: "", a: "", turns: [], busy: false, ctl: null, job: 0, id: "", diff: true, pin: false, wide: false, sized: false, cfg: {}, info: {}, say: null, kind: "en", err: "", sources: [], web: false, model: "", mx: 0, my: 0 };
   const AI = new Set("translate explain word syntax sum polish write reply short formal check ask look see ocr tex table".split(" ")), FIX = new Set(["polish", "write", "short", "formal"]), LANG = new Set(["translate", "see", "write"]), FREE = new Set(["ask", "history", "find", "paper", "say", "pick", "cards", "clip"]);
   const act = (op, more) => PR.api("/api/sprite/act", { method: "POST", body: { op, ...more } }), isEn = (s) => { const k = PR.spKind(s); return k === "en" || k === "word"; };
   const btn = (a, icon, tip, cls, more) => '<button type="button" data-a="' + a + '" class="' + ("hv " + (cls || "")) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"' + (more || "") + ">" + ic(icon) + "</button>";
@@ -44,7 +44,7 @@
   const langName = (c) => ((S.info.langs || []).find((x) => x.id === c) || { name: t("自動") }).name;
 
   /* ---------- 結果的樣子 ---------- */
-  let math = null; const needMath = (s) => { if (window.katex || math || !/\$|\\[([]/.test(s)) return; math = Promise.all(["css", "js"].map((x) => new Promise((ok) => { const e = x === "css" ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/web/vendor/katex/katex.min.css" }) : Object.assign(document.createElement("script"), { src: "/web/vendor/katex/katex.min.js" }); e.onload = e.onerror = ok; document.head.append(e); }))).then(() => { math = null; paint(); }); };
+  let math = null; const needMath = (s) => { if (window.katex || math || !/\$|\\[([]/.test(s)) return; math = Promise.all(["css", "js"].map((x) => new Promise((ok) => { const e = x === "css" ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/web/vendor/katex/katex.min.css" }) : Object.assign(document.createElement("script"), { src: "/web/vendor/katex/katex.min.js" }); e.onload = e.onerror = ok; document.head.append(e); }))).then(() => { math = null; const n = $("#ans > .now > .old"); if (n) n.parentNode.innerHTML = ""; paint(); }); };  // 公式的程式剛載好：前面已經寫完的段落也重畫一次
   const md = (s, live) => { needMath(s); return PR.mdBlocks(s, { cite: false, xref: false, live }); }, sayB = (w) => '<button type="button" class="sb" data-say="' + esc(w) + '" title="' + t("朗讀（再按一次放慢）") + '" aria-label="' + t("朗讀") + '">' + ic("say") + "</button>";
   const TONE = { 主詞: "a", 動詞: "b", 受詞: "d", 補語: "c", 修飾: "e", 連接: "f", 子句: "g", 主词: "a", 动词: "b", 宾语: "d", 受词: "d", 补语: "c", 修饰: "e", 连接: "f" };
   const VIEW = {
@@ -83,14 +83,20 @@
 
   /* ---------- 大小：跟著內容長高，自己拉過就不再動 ---------- */
   const rig = $("#rig"), EDGE = 72, TOP = () => (S.wide ? 520 : 600);  // EDGE：外殼上下留給眼柄、觸手、影子的地方
-  function tall() { const a = $("#ans"), need = a.scrollHeight > a.clientHeight ? a.scrollHeight + 1 : Math.ceil([...a.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight + (parseFloat(getComputedStyle(e).marginBottom) || 0)), 0) + (parseFloat(getComputedStyle(a).paddingBottom) || 0)) + 1, chrome = rig.offsetHeight + EDGE - a.clientHeight, s = $("#sheet"); return Math.max(Math.min(TOP(), Math.max(S.busy && !S.a ? 336 : 236, Math.ceil(chrome + need))), s.hidden ? 0 : Math.min(TOP(), s.scrollHeight + 154)); }
+  function tall() { const a = $("#ans"), need = a.scrollHeight > a.clientHeight ? a.scrollHeight + 1 : Math.ceil([...a.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight + (parseFloat(getComputedStyle(e).marginBottom) || 0)), 0) + (parseFloat(getComputedStyle(a).paddingBottom) || 0)) + 1, chrome = rig.offsetHeight + EDGE - a.clientHeight, s = $("#sheet"), c = s.firstElementChild, list = c ? c.offsetTop + c.offsetHeight + 18 : s.scrollHeight; return Math.max(Math.min(TOP(), Math.max(S.busy && !S.a ? 336 : 236, Math.ceil(chrome + need))), s.hidden ? 0 : Math.min(TOP(), list + 154)); }
   /* 外殼要多高：先確定視窗裝得下（還在寫的時候多要一點透明的空間，才不用一直改視窗），再讓外殼自己長；寫完把多的收掉 */
-  let goalH = 0, trimT = 0; async function grow(h, quick) { clearTimeout(trimT); goalH = h; rig.classList.toggle("grow", !quick); if (h > innerHeight) { const r = await call("size", { h: S.busy ? Math.min(TOP(), h + 150) : h, min: h }); if (S.sized) return; if (r && r.h < h) h = goalH = r.h; } rig.style.height = h - EDGE + "px"; if (!S.busy) trimT = setTimeout(() => { if (!S.sized && !S.busy && innerHeight > goalH + 3) call("size", { h: goalH }); }, quick ? 60 : 320); }
+  let goalH = 0, trimT = 0; async function grow(h, quick) { clearTimeout(trimT); goalH = h; rig.classList.toggle("grow", !quick); if (h > innerHeight) { const r = await call("size", { h: S.busy ? Math.min(TOP(), h + 150) : h, min: h }); if (r) { S.mx += r.mx || 0; S.my += r.my || 0; if (fx && fx.stay) fx.stay(r.mx || 0, r.my || 0); } if (S.sized) return; if (r && r.h < h) h = goalH = r.h; } rig.style.height = h - EDGE + "px"; if (!S.busy) trimT = setTimeout(() => { if (!S.sized && !S.busy && innerHeight > goalH + 3) call("size", { h: goalH }); }, quick ? 60 : 320); }
   /* 彈出來的動畫在跑的時候不改大小：先記著，做完再改 */
   let fitT = 0; function fit() { if (S.sized || fitT) return; fitT = setTimeout(() => { fitT = 0; if (S.sized) return; if (fx && fx.playing) return fit(); const h = tall(), now = rig.offsetHeight + EDGE; if ((Math.abs(h - now) < 4 && h <= now) || (S.busy && h < now)) { if (!S.busy && innerHeight > now + 3) grow(now, true); return; } grow(h); }, 50); }
   /* 打開：先把內容排好、視窗調到對的大小，再從蟲洞裡彈出來 */
-  async function pop() { if (!fx) return; fx.hint(S.from); const x = screenX, y = screenY; if (!S.sized) await grow(tall(), true); await new Promise((r) => setTimeout(r, 20)); const f = S.from && [S.from[0] + x - screenX, S.from[1] + y - screenY]; S.from = f || S.from; const done = fx.open(S.from), q = $("#q"); if (q && ["ask", "reply"].includes(S.mode) && !S.busy && !S.a) q.focus(); return done; }
-  $("#grip").addEventListener("pointerdown", (e) => { const g = e.currentTarget, x0 = e.screenX - innerWidth, y0 = e.screenY - innerHeight; g.setPointerCapture(e.pointerId); S.sized = true; rig.classList.remove("grow"); rig.style.height = ""; let wait = false; g.onpointermove = (m) => { if (wait) return; wait = true; call("size", { w: m.screenX - x0, h: m.screenY - y0 }).then(() => { wait = false; }); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; }; });
+  async function pop() { if (!fx) return; fx.hint(S.from); S.mx = S.my = 0; if (!S.sized) await grow(tall(), true); await new Promise((r) => setTimeout(r, 20)); if (S.from) S.from = [S.from[0] - S.mx, S.from[1] - S.my]; const done = fx.open(S.from), q = $("#q"); if (q && ["ask", "reply"].includes(S.mode) && !S.busy && !S.a) q.focus(); return done; }
+  /* 視窗被縮小（螢幕換了、解析度變了）：外殼跟著縮，最下面一排才不會跑到視窗外面 */
+  addEventListener("resize", () => { if (S.sized || rig.offsetHeight + EDGE <= innerHeight) return; goalH = innerHeight; rig.classList.remove("grow"); rig.style.height = innerHeight - EDGE + "px"; });
+  /* 自己拉大小：還在寫的時候視窗比外殼高一截，先收成一樣高再開始拉，角落才不會離開滑鼠 */
+  $("#grip").addEventListener("pointerdown", (e) => {
+    const g = e.currentTarget, h0 = rig.offsetHeight + EDGE, x0 = e.screenX - innerWidth, y0 = e.screenY - h0, low = S.mode === "clip" ? 170 : 236; let wait = true; g.setPointerCapture(e.pointerId); S.sized = true; clearTimeout(trimT); rig.classList.remove("grow");
+    const go_ = (w, h) => call("size", { w, h: Math.max(low, h) }).then(() => { wait = false; rig.style.height = ""; }); go_(innerWidth, h0); g.onpointermove = (m) => { if (wait) return; wait = true; go_(m.screenX - x0, m.screenY - y0); }; g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; };
+  });
 
   /* ---------- 做事 ---------- */
   function stop() { if (S.ctl) S.ctl.abort(); S.ctl = null; if (S.busy) { S.busy = false; pour(false); bead(false); mood("idle"); } }

@@ -26,7 +26,7 @@
   const pet = $("#pet"), host = $("#kelvin"), ring = $("#ring"), tag = $("#tape"); pet.hidden = false;
   let st = PR.Stage ? PR.Stage($("#stage"), { w: W, h: H, cx: CX, cy: CY, onlost: () => { if (performance.now() > 8000) location.reload(); else { st = null; pet.classList.add("flat"); dress(true); } } }) : null; if (!st) pet.classList.add("flat");
   const NO = new Proxy({}, { get: (_o, n) => (n === "state" ? "idle" : () => {}) });  // 角色還沒準備好：叫什麼都沒事
-  let k = NO, kind = "", custom = null; const S = { open: false, more: false, text: "", how: "none", kind: "none", edge: "", over: false, drag: null, mood: "idle", timer: null, asleep: false, keys: [], up: 0, far: false, busy: false };
+  let k = NO, kind = "", custom = null; const S = { open: false, more: false, text: "", how: "none", kind: "none", edge: "", over: false, drag: null, mood: "idle", timer: null, asleep: false, keys: [], up: 0, far: false, busy: false, in: false };
   const kk = (m, ...a) => { const f = k[m]; if (typeof f === "function") f.apply(k, a); }, pack = () => kind === "pack";
 
   /* ---------- 看得到的地方（選單往上提的時候跟著提） ---------- */
@@ -55,8 +55,10 @@
     if (st) st.orbs(all.map((o) => Object.assign(o, { icon: /^t:/.test(o.id) ? "timer" : ico(o.id), arc: /^t:/.test(o.id) ? Math.min(0.999, +o.id.slice(2) / 60) : 0, lit: o.id === S.first || (o.id === "more" && S.more), dim: S.more && !o.ring && o.id !== "more" }))); hits();
   }
   async function open(p) {
-    S.more = S.timing = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.clip = !!(p && p.clip); S.kind = PR.spKind(S.text); const first = !S.open; S.open = true; if (first && !S.busy && !S.up && !S.far && !(st && st.gate > 0.2)) await enter(); pet.classList.add("open"); kk("mood", "idle"); if (first) kk("open", true); if (st && !pack()) st.portal(true); draw(first); if (!pack()) kk("hold", S.text ? "lens" : "");
+    S.more = S.timing = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.clip = !!(p && p.clip); S.kind = PR.spKind(S.text); const first = !S.open; S.open = true; if (first && !S.in) { await enter(); if (!S.open) { if (st) st.portal(false); return; } } pet.classList.add("open");  // 等的時候又被關掉：不打開了
+    kk("mood", "idle"); if (first) kk("open", true); if (st && !pack()) st.portal(true); draw(first); if (!pack()) kk("hold", S.text ? "lens" : "");
     cite(S.text || (S.timer ? "" : p && p.trusted === false ? t("複製文字後再按一次") : t("未選取文字"))); say(rest(), 0, S.timer ? "clock" : ""); if (S.text) api("/api/sprite/act", { op: "warm" }).catch(() => 0);
+    if (first && !S.over) later(S.far ? 5000 : 2200);  // 打開的途中滑鼠就走了：一樣會自己收起來
   }
   function close(pop) {
     if (!S.open) return; S.open = S.more = S.timing = false; clearTimeout(S.leave); pet.classList.remove("open"); cite(""); say(rest(), 0, S.timer ? "clock" : ""); if (st) { st.clear(pop ? pop.dataset.k : ""); if (!pack()) st.portal(false); } kk("hold", ""); kk("open", false);
@@ -66,8 +68,8 @@
   const lift = (n) => { S.up = n; pet.style.setProperty("--up", n + "px"); if (st) st.lift(n); };
   const suck = (on) => { if (pack() && st) return st.suck(on); const a = host.animate([{ transform: "none" }, { transform: "scale(.02) rotate(230deg)" }], { duration: calm ? 1 : 150, easing: "cubic-bezier(.5,0,.9,.5)", direction: on ? "normal" : "reverse", fill: "forwards" }); return a.finished.then(() => { if (!on) host.getAnimations().forEach((x) => x.cancel()); }, () => 0); };
   const held = () => !!(S.drag && S.drag.on), shutGate = async () => { if (st) { st.portal(false, "fast"); await st.gone(); } };  // 門先在原地關上，視窗才搬：不會看到門跳過去
-  async function enter() { const m = (await call("menu", true)) || {}; if (m.warp && !held()) { S.far = true; if (st) st.portal(true); await suck(true); await shutGate(); if (!held()) await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(held() ? 0 : m.lift || 0); if (st) st.portal(true); } }
-  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; const far = (m.warp || S.far) && !held(); S.far = false; if (far) { S.busy = true; if (st) st.portal(true, "quiet"); await suck(true); await shutGate(); if (!held()) await call("warp", false); if (st) st.portal(true, "quiet"); await suck(false); if (st && !S.open) st.portal(false); S.busy = false; } lift(0); hits(); }
+  async function enter() { S.in = true; const m = (await call("menu", true)) || {}; if (m.warp && !held()) { S.far = true; if (st) st.portal(true); await suck(true); await shutGate(); if (!held()) await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(held() ? 0 : m.lift || 0); if (st) st.portal(true); } }
+  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; S.in = false; const far = (m.warp || S.far) && !held(); S.far = false; if (far) { S.busy = true; if (st) st.portal(true, "quiet"); await suck(true); await shutGate(); if (!held()) await call("warp", false); if (st) st.portal(true, "quiet"); await suck(false); if (st && !S.open) st.portal(false); S.busy = false; } lift(0); hits(); }
   async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); if (S.busy) return; S.busy = true; kk("hop"); const pick = call("pick"); await enter(); const p = await pick; S.busy = false; if (held()) return drop_(); open(p); }
   const drop_ = () => { if (st) st.portal(false); leave(); };  // 選單還沒出來就被抓著拖走：不打開了
 
@@ -139,9 +141,9 @@
     if (m.k === "picked") { if (!S.open && !S.timer) kk("mood", "wow", 480); return; }
     if (m.k === "ride") { if (!m.on) { cancelAnimationFrame(rideT); rideT = 0; return; } const go = () => { rideT = requestAnimationFrame(go); call("ride"); }; if (!rideT) rideT = requestAnimationFrame(go); return; }
     if (m.k === "mood") return mood(m); if (m.k === "sleep") { S.asleep = m.on; if (!S.open && !S.timer) kk("mood", m.on ? "sleep" : "idle"); return; } if (m.k === "config") return setup(m.cfg);
-    if (m.k === "pack") return fresh().then(() => dress(true));
+    if (m.k === "pack") return fresh().then(() => dress(true)); if (m.k === "shut") return close();
   }
-  const later = () => { clearTimeout(S.leave); S.leave = setTimeout(() => close(), 1500); };  // 滑鼠離開一會兒：選單自己收起來
+  const later = (ms) => { clearTimeout(S.leave); S.leave = setTimeout(() => close(), ms || 1500); };  // 滑鼠離開一會兒：選單自己收起來
 
   /* ---------- 穿哪一個：匯入的素材、自己的圖、Kelvin ---------- */
   /* worn：穿著哪一個、哪一版（同一種角色但檔案換過，也要重來）；turn：載入到一半又換了，舊的那次就作廢 */
@@ -156,6 +158,6 @@
   function setup(c) { const was = cfg.char; cfg = c || {}; if (kind && cfg.char !== was) fresh().then(() => dress()); hits(); }
   /* 搬到另一個解析度的螢幕、換大小：角色的貼圖照新的解析度重畫一次 */
   let dpr = devicePixelRatio, dprT = 0; addEventListener("resize", () => { if (devicePixelRatio === dpr) return; clearTimeout(dprT); dprT = setTimeout(() => { dpr = devicePixelRatio; if (pack() && st && !S.drag) dress(true); }, 400); });
-  async function start() { if (calm) pet.classList.add("calm"); cfg = (await call("config")) || {}; await fresh(); await dress(); if (D) D.on(on); hits(); kk("wave"); PR._pet.ready = true; }
+  async function start() { if (calm) pet.classList.add("calm"); cfg = (await call("config")) || {}; await fresh(); await dress(); if (D) D.on(on); hits(); call("place"); kk("wave"); PR._pet.ready = true; }
   PR._pet = { S, st, get k() { return k; }, get kind() { return kind; }, get info() { return info; }, open, close, go, startTimer, pauseTimer, on, hits, dress, toggle, ready: false }; start();
 })(window.PR = window.PR || {});
