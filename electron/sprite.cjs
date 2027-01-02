@@ -37,7 +37,7 @@ function createSprite(o) {
     win.setAlwaysOnTop(true, mac ? "floating" : "pop-up-menu");
     if (mac) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.webContents.setWindowOpenHandler(({ url: u }) => { link(u); return { action: "deny" }; });
-    win.webContents.on("will-navigate", (e) => e.preventDefault());
+    win.webContents.on("will-navigate", (e, u) => { if ((u || e.url) !== win.webContents.getURL()) e.preventDefault(); });  // 只准自己重新載入（顯示卡重置之後）
     win.webContents.on("did-fail-load", (_e, code, _d, _u, main) => { if (main !== false && code !== -3 && alive(win)) win.destroy(); }); win.webContents.on("render-process-gone", () => { if (alive(win)) win.destroy(); });  // 後端還沒好、已經關了：留著一個空視窗，之後每次都會用到它
     win.loadURL(getUrl() + url);
     return win;
@@ -172,7 +172,8 @@ function createSprite(o) {
       win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); });
       win.once("ready-to-show", () => up(p));
     } else {
-      it.stay = p.win.isVisible() && !p.leave; p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } if (p.ready) { flush(p); up(p); }
+      it.stay = p.ready && !!p.shown && p.win.isVisible() && !p.leave;  // 還在載入的那一個：照樣要把它打開
+       p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } if (p.ready) { flush(p); up(p); }
     }
     return true;
   }
@@ -194,7 +195,7 @@ function createSprite(o) {
   const run = (mode, p) => open({ mode, text: p.text, how: p.how, trusted: trusted(), clip: !!p.clip });
 
   /* ---------- 框選畫面 ---------- */
-  async function shoot(mode) { const seen = alive(pet) && pet.isVisible(); if (seen) pet.hide(); try { return await grabScreen(mode); } finally { if (seen && alive(pet) && !hidden) pet.showInactive(); } }  // 精靈自己不入鏡
+  async function shoot(mode) { const seen = alive(pet) && pet.isVisible(); if (seen) pet.hide(); try { return await grabScreen(mode); } finally { if (seen && alive(pet) && !hidden) { pet.showInactive(); if (!moving && !grab) put(at); } } }  // 精靈自己不入鏡
   async function grabScreen(mode) {
     if (alive(bar)) bar.hide(); if (!mac) await new Promise((r) => setTimeout(r, 60));  // 等畫面真的重畫過
     if (mac) {  // 系統自己的框選（按空白鍵可以選整個視窗）。第一次系統會問要不要允許「螢幕錄製」

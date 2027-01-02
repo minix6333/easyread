@@ -14,7 +14,7 @@
   /* ========== 選字後的工具列 ========== */
   function barPage() {
     const el = $("#bar"); el.hidden = false; document.body.classList.add("bar"); let text = "", shut = 0;
-    const show = (s) => { text = s; const k = PR.spKind(s), set = PR.spTools(k).main.filter((x) => x !== "find").slice(0, 5); el.innerHTML = set.concat("more").map((x, i) => '<button type="button" class="lb-orb hv" data-k="' + x + '" style="--i:' + i + ";--c:" + PR.spTone(x) + '" title="' + esc(x === "more" ? t("更多") : PR.spName(x)) + '">' + PR.spIco(x) + "</button>").join(""); el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); };
+    const show = (s) => { clearTimeout(shut); shut = setTimeout(() => call("off"), 7000); text = s; const k = PR.spKind(s), set = PR.spTools(k).main.filter((x) => x !== "find").slice(0, 5); el.innerHTML = set.concat("more").map((x, i) => '<button type="button" class="lb-orb hv" data-k="' + x + '" style="--i:' + i + ";--c:" + PR.spTone(x) + '" title="' + esc(x === "more" ? t("更多") : PR.spName(x)) + '">' + PR.spIco(x) + "</button>").join(""); el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); };
     el.addEventListener("pointerenter", () => clearTimeout(shut)); el.addEventListener("pointerleave", () => { shut = setTimeout(() => call("off"), 2600); });
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) call("open", { mode: b.dataset.k === "more" ? "pick" : b.dataset.k, text, how: "selection" }); });
     if (D) D.on((m) => { if (m.k === "bar") show(m.text); }); PR._bar = show;
@@ -31,7 +31,7 @@
 
   /* ---------- 看得到的地方 ---------- */
   function hits() {
-    const r = [], big = S.open && pack(); if (S.edge && !S.open) r.push({ x: CX - 40, y: CY - 50, w: 80, h: 100 }); else r.push(big ? { x: CX - 42, y: CY - 64, w: 84, h: 128 } : pack() ? { x: CX - 22, y: CY - 46, w: 44, h: 92 } : { x: CX - 42, y: CY - 78, w: 84, h: 122 });
+    const r = [], big = S.open && pack(); if (S.edge && !S.open) r.push({ x: S.edge === "l" ? CX - 12 : CX - 90, y: CY - 62, w: 102, h: 122 }); else r.push(big ? { x: CX - 42, y: CY - 64, w: 84, h: 128 } : pack() ? { x: CX - 22, y: CY - 46, w: 44, h: 92 } : { x: CX - 42, y: CY - 78, w: 84, h: 122 });
     if (S.open) { for (const b of ring.querySelectorAll("button")) r.push({ x: +b.dataset.x, y: +b.dataset.y, r: 29 }); r.push({ x: CX, y: CY - 8, r: (S.more ? OUT : IN) + 26 }); } call("hits", r);
   }
 
@@ -103,7 +103,7 @@
     e.preventDefault(); full(); const f = [...e.dataTransfer.files], text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim(), pdf = f.filter((x) => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)), zip = f.find((x) => /\.zip$/i.test(x.name)), img = f.find((x) => /^image\//.test(x.type)); if (st) st.burst(CX, CY, 18, "drop", 1); kk("land");
     try {
       if (pdf.length) { kk("mood", "think"); say(t("匯入中")); let id = ""; for (const x of pdf) { const d = await api("/api/import?translate=0&name=" + encodeURIComponent(x.name), x, "application/pdf"); id = d.id || id; } kk("mood", "done", 1800); note(pdf.length > 1 ? t("已匯入 {n} 份文件", { n: pdf.length }) : t("已加入文獻庫")); if (pdf.length === 1 && id) call("main", "/read/" + id); return; }
-      if (zip) { kk("mood", "think"); say(t("匯入中")); await api("/api/sprite/pack", zip, "application/zip"); await call("set", { char: "pack" }); await fresh(); await dress(true); kk("mood", "done", 1800); return note(t("已換成新的角色")); }
+      if (zip) { kk("mood", "think"); say(t("匯入中")); await api("/api/sprite/pack", zip, "application/zip"); await call("set", { char: "pack" }); await fresh(); await dress(); kk("mood", "done", 1800); return note(t("已換成新的角色")); }
       if (img) { const r = new FileReader(); r.onload = () => call("open", { mode: "look", image: r.result }); r.readAsDataURL(img.type === "image/png" || img.type === "image/jpeg" || img.type === "image/webp" ? img : await toPng(img)); return; }
       if (text) return call("open", { mode: "pick", text, how: "drop" }); if (f.length) { kk("mood", "oops", 1600); say(t("不支援這個檔案格式"), 2600, "bad"); }
     } catch (x) { fail(x); }
@@ -112,8 +112,8 @@
 
   /* ---------- 專注計時：點角色暫停、再點繼續；時間用結束的時刻算，電腦睡過也是準的 ---------- */
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
-  function startTimer(min) { const total = min * 60000; clearInterval(S.timer && S.timer.h); S.timer = { end: Date.now() + total, total, left: total, stop: false, h: setInterval(tickTimer, 500) }; pet.classList.add("timing"); kk("mood", "idle"); tickTimer(); hits(); }
-  function tickTimer() { const T = S.timer; if (!T) return; if (!T.stop) T.left = T.end - Date.now(); kk("level", Math.max(0.06, 0.84 * (T.left / T.total))); const s = mmss(T.left / 1000); if (!S.open && (tag.textContent !== s || !tag.classList.contains("clock")) && !/name|bad/.test(tag.className)) say(s, 0, "clock" + (T.stop ? " stop" : "")); tag.style.setProperty("--p", clamp(T.left / T.total, 0, 1).toFixed(4)); if (T.left <= 0) { stopTimer(); kk("mood", "done", 5200); kk("pop"); setTimeout(() => kk("pop"), 1300); say(t("時間到"), 6000); chime(); } }
+  let lastLv = -1; function startTimer(min) { const total = min * 60000; lastLv = -1; clearInterval(S.timer && S.timer.h); S.timer = { end: Date.now() + total, total, left: total, stop: false, h: setInterval(tickTimer, 500) }; pet.classList.add("timing"); kk("mood", "idle"); tickTimer(); hits(); }
+  function tickTimer() { const T = S.timer; if (!T) return; if (!T.stop) T.left = T.end - Date.now(); const lv = Math.round(60 * Math.max(0.06, 0.84 * (T.left / T.total))) / 60; if (lv !== lastLv) kk("level", (lastLv = lv)); const s = mmss(T.left / 1000); if (!S.open && (tag.textContent !== s || !tag.classList.contains("clock")) && !/name|bad/.test(tag.className)) { tag.style.setProperty("--p", clamp(T.left / T.total, 0, 1).toFixed(3)); say(s, 0, "clock" + (T.stop ? " stop" : "")); } if (T.left <= 0) { stopTimer(); kk("mood", "done", 5200); kk("pop"); setTimeout(() => kk("pop"), 1300); say(t("時間到"), 6000); chime(); } }
   function pauseTimer() { const T = S.timer; if (!T) return; T.stop = !T.stop; if (!T.stop) T.end = Date.now() + T.left; kk("mood", T.stop ? "sleep" : "idle"); if (!T.stop) kk("hop"); tag.className = ""; tickTimer(); }
   function stopTimer(ask) { const T = S.timer; if (!T) return; clearInterval(T.h); S.timer = null; pet.classList.remove("timing"); kk("level", null); kk("mood", "idle"); if (ask) say(t("已停止計時"), 1600); }
   function chime() { try { const a = new AudioContext(), g = a.createGain(); g.connect(a.destination); g.gain.value = 0.16; [659.3, 830.6, 987.8].forEach((f, i) => { const o = a.createOscillator(), e = a.createGain(); o.type = "triangle"; o.frequency.value = f; o.connect(e); e.connect(g); const n = a.currentTime + i * 0.17; e.gain.setValueAtTime(0.0001, n); e.gain.exponentialRampToValueAtTime(1, n + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, n + 0.9); o.start(n); o.stop(n + 1); }); setTimeout(() => a.close(), 2200); } catch (_) { /* 沒有聲音裝置 */ } }
@@ -136,15 +136,18 @@
   const later = () => { clearTimeout(S.leave); S.leave = setTimeout(() => close(), 1500); };  // 滑鼠離開一會兒：選單自己收起來
 
   /* ---------- 穿哪一個：匯入的素材、自己的圖、Kelvin ---------- */
-  async function dress(again) {
-    const want = cfg.char === "own" && info.char ? "own" : cfg.char !== "kelvin" && info.pack ? "pack" : "kelvin"; if (want === kind && !again) return; kind = want; kk("stop"); pet.className = pet.className.replace(/\bis-\w+/g, "").trim() + " is-" + want; host.innerHTML = ""; custom = null; k = NO;
+  /* worn：穿著哪一個、哪一版（同一種角色但檔案換過，也要重來）；turn：載入到一半又換了，舊的那次就作廢 */
+  let turn = 0, worn = ""; async function dress(again) {
+    const want = cfg.char === "own" && info.char ? "own" : cfg.char !== "kelvin" && info.pack ? "pack" : "kelvin"; const sig = want + ":" + (want === "pack" ? info.pack.v : want === "own" ? info.v : ""); if (sig === worn && !again) return; const me = ++turn; worn = sig; kind = want; kk("stop"); if (st) st.portal(S.open); pet.className = pet.className.replace(/\bis-\w+/g, "").trim() + " is-" + want; host.innerHTML = ""; custom = null; k = NO;
     if (want === "pack" && !st) k = PR.PuppetFlat(host, info.pack); else if (want === "pack") {
-      st.theme(PR.spLook(info.pack)); if (info.pack.portal) { const i = new Image(); i.onload = () => st.theme(null, i); i.src = info.pack.portal; }
-      const p = await PR.Puppet(st, info.pack).catch(() => null); if (kind !== "pack") return; if (p) { k = p; if (S.edge) edge(); } else { kind = ""; cfg.char = "kelvin"; return dress(); }
+      st.theme(PR.spLook(info.pack)); if (info.pack.portal) { const i = new Image(); i.onload = () => { if (me === turn) st.theme(null, i); }; i.src = info.pack.portal; }
+      const p = await PR.Puppet(st, info.pack, { live: () => me === turn }).catch(() => null); if (me !== turn) { if (p) p.stop(); return; } if (p) { k = p; if (S.edge) edge(); if (S.open) kk("open", true); } else { worn = ""; cfg.char = "kelvin"; return dress(); }
     } else { if (st) { st.cast(null); st.theme(PR.spLook(null), null); } k = PR.Kelvin(host); if (want === "own") { custom = document.createElement("img"); custom.id = "own"; custom.alt = ""; custom.draggable = false; host.append(custom); custom.src = "/sprite/char?v=" + (info.v || Date.now()); custom.onerror = () => { pet.classList.remove("is-own"); custom.remove(); custom = null; }; } }
     kk("look", S.lx || 0, S.ly || 0); hits();
   }
   function setup(c) { const was = cfg.char; cfg = c || {}; if (kind && cfg.char !== was) fresh().then(() => dress()); hits(); }
+  /* 搬到另一個解析度的螢幕、換大小：角色的貼圖照新的解析度重畫一次 */
+  let dpr = devicePixelRatio, dprT = 0; addEventListener("resize", () => { if (devicePixelRatio === dpr) return; clearTimeout(dprT); dprT = setTimeout(() => { dpr = devicePixelRatio; if (pack() && st && !S.drag) dress(true); }, 400); });
   async function start() { if (calm) pet.classList.add("calm"); cfg = (await call("config")) || {}; await fresh(); await dress(); if (D) D.on(on); hits(); kk("wave"); PR._pet.ready = true; }
   PR._pet = { S, st, get k() { return k; }, get kind() { return kind; }, get info() { return info; }, open, close, go, startTimer, pauseTimer, on, hits, dress, toggle, ready: false }; start();
 })(window.PR = window.PR || {});

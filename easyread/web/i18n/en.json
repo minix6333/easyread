@@ -3450,5 +3450,6 @@
  "素材包裡沒有角色（characters 資料夾的 SVG）": "The character pack has no characters (SVG files in the characters folder)",
  "繼續計時": "Resume timer",
  "角色圖片": "Character picture",
- "角色素材包": "Character pack"
+ "角色素材包": "Character pack",
+ "無法更換素材包，請稍後再試": "The character pack could not be replaced. Please try again shortly."
 }

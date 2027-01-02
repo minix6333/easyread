@@ -14,7 +14,7 @@ function stand(area, at, k) {
   return { x: edge === "l" ? area.x : edge === "r" ? area.x + area.width : x, y, edge };
 }
 /* 打開泡泡選單要多大的地方：跳到整圈都放得下的位置（最近的那一點） */
-function room(area, at, k) { const w = PET.w * k, h = PET.h * k; return { x: clamp(at.x, area.x + w / 2, area.x + area.width - w / 2), y: clamp(at.y, area.y + h - PET.foot * k, area.y + area.height) }; }
+function room(area, at, k) { const w = PET.w * k, h = PET.h * k; return { x: clamp(at.x, area.x + w / 2, area.x + area.width - w / 2), y: clamp(at.y, area.y + h - PET.foot * k, area.y + area.height - PET.foot * k) }; }
 /* 滑鼠在不在看得到的地方：hits 是頁面回報的圓和方塊（視窗裡的座標，m 的大小） */
 const hit = (hits, x, y) => (hits || []).some((h) => (h.r != null ? (x - h.x) * (x - h.x) + (y - h.y) * (y - h.y) <= h.r * h.r : x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h));
 /* 丟出去：滑一段、碰到邊彈回來、慢慢停。回傳下一格；bump 是碰到邊的力道 */

@@ -12,7 +12,7 @@
   /* ---------- 液體：打開、收起來、等待、跟著字走的那一滴 ---------- */
   const fx = PR.Fx($("#fx"), $("#tank")), drop = $("#dr"), calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function look(c) { fx.theme(c); const s = document.documentElement.style, hi = PR.spShade(c.a, 1.5, 1, 4), lo = PR.spShade(c.a, 0.6, 0.9, 14); s.setProperty("--lq", c.a); s.setProperty("--lq-hi", hi); s.setProperty("--lq-lo", lo); s.setProperty("--lq-tx", document.documentElement.dataset.theme === "dark" ? PR.spShade(c.a, 1.18, 0.9, 0) : PR.spShade(c.a, 0.38, 0.62, 18)); }
-  let tubeT = 0; const pour = (on) => { clearTimeout(tubeT); if (on) tubeT = setTimeout(() => fx.tube(true, () => $("#tube").getBoundingClientRect()), 190); else fx.tube(false); };  // 很快就有回答：管子不用出來
+  let tubeT = 0; const pour = (on) => { clearTimeout(tubeT); if (on) tubeT = setTimeout(() => { if (!fx.tube(true, () => $("#tube").getBoundingClientRect())) $("#tube").classList.add("on"); }, 190); else { fx.tube(false); $("#tube").classList.remove("on"); } };  // 很快就有回答：管子不用出來
   /* 那一滴：找到最後一個字的右邊，滑過去；寫完濺幾顆就消失 */
   let dropAt = null; function bead(on, party) {
     if (!on) { if (party && drop.classList.contains("in")) { const r = drop.getBoundingClientRect(); fx.splash(r.left + 4, r.top + 6, 9, "spark"); fx.splash(r.left + 4, r.top + 6, 4, "drop"); } drop.classList.remove("in"); dropAt = null; return; }

@@ -11,13 +11,21 @@
     dizzy: ["oops", "wow", "idle"], lens: ["idle_lens", "idle"], held: ["idle_drag", "idle"], fold: ["fold", "idle"], armor: ["armor", "idle"],
   };
   PR.puppetPose = (have, name) => (WANT[name] || ["idle"]).find((x) => have.includes(x)) || have[0];
-  const parse = (s) => new DOMParser().parseFromString(s, "image/svg+xml").documentElement;
+  /* 素材是別人給的檔案：只留畫圖用的元素，事件、外部連結、會改屬性的動畫標籤都拿掉（後端收的時候檢查過一次，這裡再一次） */
+  const TAG = new Set("svg g path rect circle ellipse line polyline polygon defs clippath mask lineargradient radialgradient stop use symbol image style title desc metadata text tspan filter pattern marker switch".split(" ")), OUT = /url\(\s*["']?\s*(?!#|data:image\/)/i;
+  function clean(root) {
+    for (const e of [root, ...root.querySelectorAll("*")]) { const n = e.localName.toLowerCase(); if (e !== root && !TAG.has(n) && !/^fe[a-z]+$/.test(n)) { e.remove(); continue; } if (n === "style" && (/@import|\\/.test(e.textContent) || OUT.test(e.textContent))) { e.remove(); continue; }
+      for (const a of [...e.attributes]) { const k = a.localName.toLowerCase(), v = a.value.trim(); if (/^on/.test(k) || ((k === "href" || k === "src") && !/^(#|data:image\/(png|jpe?g|webp|gif)[;,])/i.test(v)) || OUT.test(v)) e.removeAttributeNode(a); } }
+    return root;
+  }
+  PR.puppetClean = clean;
+  const parse = (s) => { const d = new DOMParser().parseFromString(s, "image/svg+xml").documentElement; return d && d.localName === "svg" ? clean(d) : null; };
   const draw = (svg, w, h) => new Promise((ok) => { svg.setAttribute("width", w); svg.setAttribute("height", h); const u = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" })), i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d", { willReadFrequently: true }).drawImage(i, 0, 0, w, h); URL.revokeObjectURL(u); i.src = ""; ok(c); }; i.onerror = () => { URL.revokeObjectURL(u); ok(null); }; i.src = u; });
-  const gone = (e) => { if (e) e.setAttribute("display", "none"); }, seen = (e) => { if (e) { e.removeAttribute("display"); e.setAttribute("opacity", "1"); } };
+  const gone = (e) => { if (e) e.style.setProperty("display", "none", "important"); }, seen = (e) => { if (e) { e.style.setProperty("display", "inline", "important"); e.style.setProperty("opacity", "1", "important"); } };
   /* 一個元素在整張圖裡的位置：放進畫面量一次 */
   function boxes(svg, list) {
-    const host = document.createElement("div"); host.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden"; document.body.append(host); const s = svg.cloneNode(true), vb = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number); s.setAttribute("width", vb[2]); s.setAttribute("height", vb[3]); host.append(document.importNode(s, true));
-    const root = host.firstElementChild, o = root.getBoundingClientRect(), out = list.map((path) => { let e = root; for (const i of path) e = e && e.children[i]; if (!e) return null; const r = e.getBoundingClientRect(); return [vb[0] + r.left - o.left, vb[1] + r.top - o.top, r.width, r.height]; }); host.remove(); return out;
+    const host = document.createElement("div"); host.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden"; document.body.append(host); const room = host.attachShadow({ mode: "closed" }), s = svg.cloneNode(true), vb = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number); s.setAttribute("width", vb[2]); s.setAttribute("height", vb[3]); room.append(document.importNode(s, true));
+    const root = room.firstElementChild, o = root.getBoundingClientRect(), out = list.map((path) => { let e = root; for (const i of path) e = e && e.children[i]; if (!e) return null; const r = e.getBoundingClientRect(); return [vb[0] + r.left - o.left, vb[1] + r.top - o.top, r.width, r.height]; }); host.remove(); return out;
   }
   const pathOf = (root, e) => { const p = []; for (; e && e !== root; e = e.parentNode) p.unshift(Array.prototype.indexOf.call(e.parentNode.children, e)); return p; };
   /* 瞳孔：#eyes 裡面，小小的、深色的那一組 */
@@ -26,10 +34,10 @@
   }
   const put = (st, c) => { const t = st.tex(c); c.width = c.height = 0; return t; };  // 傳到顯示卡之後，暫存的畫布馬上還回去
   async function pose(st, files, unit) {
-    const svg = parse(files.still); if (!svg || svg.tagName !== "svg") return null; const vb = (svg.getAttribute("viewBox") || "0 0 100 100").split(/[\s,]+/).map(Number), d = (devicePixelRatio || 1) * 1.25, sc = unit * d, tw = Math.max(2, Math.ceil(vb[2] * sc)), th = Math.max(2, Math.ceil(vb[3] * sc)), cy = vb[1] + vb[3] / 2;
-    const P = { rect: [vb[0] * unit, -(vb[3] / 2) * unit, vb[2] * unit, vb[3] * unit], tw, th, eyes: null, shut: null, talk: null, shade: Math.min(66, vb[2] * unit * 0.42 + 8) }, pu = pupils(svg);
-    const mo = files.motion ? parse(files.motion) : null, plain = (e) => { const c = (e || svg).cloneNode(true); c.querySelectorAll("style").forEach((x) => x.remove()); return c; };
-    if (pu.length) { const eyes = []; for (const { g, box } of pu) { const one = svg.cloneNode(false), m = g.cloneNode(true), pad = 2; one.setAttribute("viewBox", [box[0] - pad, box[1] - pad, box[2] + pad * 2, box[3] + pad * 2].join(" ")); let up = g.parentNode, tr = []; for (; up && up !== svg; up = up.parentNode) { const t = up.getAttribute && up.getAttribute("transform"); if (t) tr.unshift(t); } const w = document.createElementNS(NS, "g"); if (tr.length) w.setAttribute("transform", tr.join(" ")); w.append(m); one.append(w); const c = await draw(one, Math.ceil((box[2] + pad * 2) * sc * 2), Math.ceil((box[3] + pad * 2) * sc * 2)); if (c) eyes.push({ tex: put(st, c), x: (box[0] - pad) * unit, y: (box[1] - pad - cy) * unit, w: (box[2] + pad * 2) * unit, h: (box[3] + pad * 2) * unit, rx: 11 * unit, ry: 7.5 * unit }); }
+    const svg = parse(files.still); if (!svg) return null; const vb = (svg.getAttribute("viewBox") || "0 0 100 100").split(/[\s,]+/).map(Number), d = (devicePixelRatio || 1) * 1.25, sc = unit * d, tw = Math.max(2, Math.ceil(vb[2] * sc)), th = Math.max(2, Math.ceil(vb[3] * sc)), cy = vb[1] + vb[3] / 2, mid = vb[0] >= 0 ? vb[0] + vb[2] / 2 : 0;  // 中線：素材把 x=0 當中間就照它的，一般從 0 開始的圖就取正中間
+    const P = { rect: [(vb[0] - mid) * unit, -(vb[3] / 2) * unit, vb[2] * unit, vb[3] * unit], tw, th, eyes: null, shut: null, talk: null, shade: Math.min(66, vb[2] * unit * 0.42 + 8) }, pu = pupils(svg);
+    const mo = files.motion ? parse(files.motion) : null, plain = (e) => { const c = (e || svg).cloneNode(true), q = document.createElementNS(NS, "style"); q.textContent = "*{animation:none!important;transition:none!important}"; c.append(q); return c; };  // 素材自己的動畫停在原樣，顏色的樣式留著
+    if (pu.length) { const eyes = []; for (const { g, box } of pu) { const one = svg.cloneNode(false), m = g.cloneNode(true), pad = 2; one.setAttribute("viewBox", [box[0] - pad, box[1] - pad, box[2] + pad * 2, box[3] + pad * 2].join(" ")); let up = g.parentNode, tr = []; for (; up && up !== svg; up = up.parentNode) { const t = up.getAttribute && up.getAttribute("transform"); if (t) tr.unshift(t); } const w = document.createElementNS(NS, "g"); if (tr.length) w.setAttribute("transform", tr.join(" ")); w.append(m); one.append(w); const c = await draw(one, Math.ceil((box[2] + pad * 2) * sc * 2), Math.ceil((box[3] + pad * 2) * sc * 2)); if (c) eyes.push({ tex: put(st, c), x: (box[0] - pad - mid) * unit, y: (box[1] - pad - cy) * unit, w: (box[2] + pad * 2) * unit, h: (box[3] + pad * 2) * unit, rx: 11 * unit, ry: 7.5 * unit }); }
       if (eyes.length) { P.eyes = eyes; } }
     const base = plain(); if (P.eyes) pupils(base).forEach((x) => gone(x.g)); const c0 = await draw(base, tw, th); if (!c0) return null; P.open = put(st, c0);
     if (mo && mo.querySelector("#blink")) { const s = plain(mo); seen(s.querySelector("#blink")); gone(s.querySelector("#eyes")); gone(s.querySelector("#mid")); gone(s.querySelector("#closed")); const c = await draw(s, tw, th); if (c) P.shut = put(st, c); }
@@ -39,7 +47,7 @@
 
   PR.Puppet = async function (st, pack, o) {
     const have = pack.poses.map((p) => p.id), cast = {}, unit = pack.unit, get = (id) => { const p = pack.poses.find((x) => x.id === id); return Promise.all([p.still, p.motion].map((u) => (u ? fetch(u).then((r) => (r.ok ? r.text() : "")) : ""))).then(([still, motion]) => pose(st, { still, motion }, unit)); };
-    const first = PR.puppetPose(have, "idle"); cast[first] = await get(first); if (!cast[first]) return null; st.cast(cast); st.float(false);
+    const first = PR.puppetPose(have, "idle"); cast[first] = await get(first); if (!cast[first] || (o && o.live && !o.live())) return null; st.cast(cast); st.float(false);  // live：載入到一半又換了別的角色，就不要搶上台
     /* 其他姿勢用到才載入（每一張都要占記憶體）；打開選單要用的兩張先備好，不然會慢半拍 */
     const busy = {}, load = (id) => cast[id] ? Promise.resolve() : busy[id] || (busy[id] = get(id).then((p) => { if (p) cast[id] = p; else delete busy[id]; })), rest = (async () => { for (const n of ["fold", "armor"]) { await wait(60); await load(PR.puppetPose(have, n)); } })();
     const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, S = { mood: "idle", hold: "", open: false, held: false, fix: null }; let backT = 0, blinkT = 0, idleT = 0, seq = 0;

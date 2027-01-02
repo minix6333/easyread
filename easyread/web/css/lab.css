@@ -3,7 +3,7 @@
    液體的顏色（--lq、--lq-hi、--lq-lo）跟著角色換，由 PR.spLook 算好之後設在 html 上。 */
 :root { --lb-ink: #0b1b19; --lb-night: #14292c; --lb-bone: #fff6e2; --lb-steel: #93aaa5; --lb-lime: #a7f52b; --lb-mint: #66e6de; --lb-gold: #ffd34f; --lb-coral: #ff795d; --lb-violet: #a47bff;
   --lq: #a7f52b; --lq-hi: #ecffc0; --lq-lo: #4cab1d; --lq-tx: #2b6a1c;
-  --lb-p: #fbf5e7; --lb-p2: #f0ead9; --lb-p3: #e2dbc6; --lb-t: #14282a; --lb-t2: #56696a; --lb-e: rgb(24 58 52 / .16); --lb-bad: #b3263f;
+  --lb-p: #fbf5e7; --lb-p2: #f0ead9; --lb-p3: #e2dbc6; --lb-t: #14282a; --lb-t2: #4c6061; --lb-e: rgb(24 58 52 / .16); --lb-bad: #b3263f;
   --kui: var(--ui, "Geist", "IBM Plex Sans TC", system-ui, sans-serif); --kmono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --lb-spr: cubic-bezier(.3, 1.5, .5, 1); }
 :root[data-theme="dark"] { --lb-p: #10231f; --lb-p2: #19332e; --lb-p3: #25483f; --lb-t: #eef7ea; --lb-t2: #a3bbb0; --lb-e: rgb(160 240 205 / .17); --lq-tx: #b9f562; --lb-bad: #ff9aa6; }
 .si { display: inline-block; flex: none; width: 24px; height: 24px; background-image: url("/web/img/sprite-icons.webp"); background-repeat: no-repeat; }
