@@ -44,7 +44,7 @@ def new_parts(url: str) -> None:
             return response.read()
     with urllib.request.urlopen(url + "/api/sprite", timeout=10) as response:
         token = json.loads(response.read())["token"]
-    for page in ("/sprite", "/sprite/panel", "/sprite/region", "/web/js/sprite/kelvin.js", "/web/js/sprite/stage.js", "/web/js/sprite/fx.js", "/web/css/lab.css", "/web/css/kelvin.css", "/web/img/sprite-icons.webp", "/web/img/sprite-glow.webp"):
+    for page in ("/sprite", "/sprite/panel", "/sprite/region", "/web/js/sprite/kelvin.js", "/web/js/sprite/stage.js", "/web/js/sprite/fx.js", "/web/css/lab.css", "/web/css/kelvin.css", "/web/js/sprite/tent.js", "/web/img/sprite-icons.webp"):
         with urllib.request.urlopen(url + page, timeout=10) as response:
             assert response.status == 200 and len(response.read()) > 300, page
     assert json.loads(post("/api/sprite/act", {"op": "say", "text": "converge"}))["kk"] == "kənˋvɝdʒ", "pronunciation dictionary missing"

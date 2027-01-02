@@ -33,13 +33,14 @@
     none: [["ask", "shot", "cards", "timer", "sheet", "history", "home"], ["gear", "hide", "quit"]],
     image: [["look", "see", "ocr", "tex", "table", "ask"], []],
   };
-  /* 每一種工具的顏色（玻璃球裡的光） */
-  const TONE = { translate: "#8f6bff", explain: "#ffb02e", word: "#3fd9c8", syntax: "#36c9d8", sum: "#ff8a5c", polish: "#ffc230", write: "#3fd9c8", reply: "#8fe02f", short: "#ff6f8e", formal: "#8a63ff", check: "#ffb02e", ask: "#36d6c6", shot: "#9b74ff", say: "#ff7a5c", find: "#5aa4ff", sheet: "#ffb52e", card: "#8f6bff", cards: "#8f6bff", timer: "#9be52f", history: "#ffb02e", home: "#8f6bff", gear: "#7fd6c0", hide: "#ff7a6a", quit: "#ff6a6a", paper: "#8fe02f", more: "#9be52f", paste: "#36c9d8", untimer: "#ff7a6a", resume: "#9be52f", look: "#36d6c6", see: "#8f6bff", ocr: "#5aa4ff", tex: "#ffb02e", table: "#3fd9c8", clip: "#9b74ff" };
-  PR.spTone = (k) => TONE[k] || (/^t:/.test(k) ? "#3f9a6a" : "#7be0c8");
-  /* 深一階（或亮一階）的同色：飽和度拉高、色相偏冷一點，暗下去也不髒 */
+  /* 每一種工具是一顆星球：[底色, 陰影, 亮面]。相鄰的顏色不一樣，圖示的主色和星球也不一樣，才看得清楚 */
+  const HUE = { grape: ["#7350de", "#5233b4", "#a98cff"], teal: ["#20b3aa", "#128087", "#7ff0e0"], navy: ["#43319a", "#2f2074", "#7c68d8"], tang: ["#ff8f35", "#d9651a", "#ffc07e"], sky: ["#4db4fa", "#2a84d2", "#b0e1ff"], pink: ["#ff6ea4", "#d63f80", "#ffb5d0"], lemon: ["#ffd043", "#e29e1a", "#fff0a0"], lime: ["#9bd836", "#67a81f", "#dcff94"], red: ["#f2566a", "#bb2f4c", "#ffa3ad"] };
+  const PLANET = { translate: "grape", explain: "teal", word: "lemon", syntax: "navy", sum: "sky", polish: "pink", write: "lime", reply: "teal", short: "lemon", formal: "sky", check: "tang", ask: "lime", shot: "tang", say: "sky", find: "pink", sheet: "navy", card: "pink", cards: "pink", timer: "teal", history: "lemon", home: "navy", gear: "lime", hide: "lemon", quit: "navy", paper: "teal", more: "navy", paste: "lemon", untimer: "navy", resume: "grape", look: "pink", see: "grape", ocr: "navy", tex: "sky", table: "pink", clip: "teal", thing: "sky" };
+  PR.spDisc = (k) => HUE[PLANET[k] || (/^t:/.test(k) ? "navy" : ["pink", "sky", "tang", "grape", "teal"][[...String(k)].reduce((n, c) => n + c.charCodeAt(0), 0) % 5])]; PR.spTone = (k) => PR.spDisc(k)[0]; PR.spVars = (k) => { const d = PR.spDisc(k); return "--c:" + d[0] + ";--c1:" + d[1] + ";--c2:" + d[2]; };
+  /* 同色的深淺：飽和度拉高 */
   PR.spShade = (h, v, sat, turn) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn || 1e-6, H = (((mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360) + (turn == null ? 16 : turn), L = ((mx + mn) / 2) * v, a = Math.min(L, 1 - L) * (sat || 0.86), f = (n) => { const k = (n + H / 30) % 12, x = L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(255 * Math.max(0, Math.min(1, x))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
-  /* 液體的配色：匯入的角色用素材裡寫的顏色，沒寫就是 Kelvin 的薄荷綠和紫 */
-  PR.spLook = (pack) => { const c = pack && pack.color; return c && c.portal ? { a: c.portal, b: PR.spShade(c.portal, 0.63), deep: c.night || c.ink || "#0c2a1c" } : { a: "#7df2d2", b: "#7a4dff", deep: "#150a38" }; };
+  /* 傳送門：匯入的角色用素材裡寫的顏色（通常還會有自己的圖），沒寫就是紫、粉紅、橘、黃的螺旋 */
+  PR.spLook = (pack) => { const c = pack && pack.color; return c && c.portal ? { c: [PR.spShade(c.portal, 0.5), c.portal, "#ffd84a", "#fff4dc"], rim: PR.spShade(c.portal, 1.25, 1, 0), drop: c.portal } : { c: ["#6a48e0", "#ff74a8", "#ff9a3a", "#ffd84a"], rim: "#ae92ff", drop: "#ff74a8" }; };
   PR.spTools = (kind) => { const s = SETS[kind] || SETS.en; return { main: s[0].slice(), more: s[1].slice() }; };
   PR.spFirst = (kind) => ({ word: "word", zh: "translate", code: "explain", error: "explain", tex: "explain", paper: "paper", url: "paper", image: "look", none: "ask" }[kind] || "translate");
   PR.spName = (k, tools) => { const mine = (tools || []).find((x) => "u:" + x.id === k); return mine ? mine.name : (PR.SP[k] || (() => k))(); };

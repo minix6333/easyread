@@ -8,9 +8,9 @@
 // - 位置、開關、快捷鍵記在 userData/sprite.json（每台電腦各自的）
 const fs = require("fs");
 const path = require("path");
-const { SIZES, PET, clamp, inside, petBounds, stand, room, hit, glide, beside } = require("./sprite-body.cjs");
+const { SIZES, PET, clamp, inside, petBounds, stand, plan, hit, glide, beside } = require("./sprite-body.cjs");
 
-const PANEL = { width: 468, height: 320 }, BAR = { width: 292, height: 74 };
+const PANEL = { width: 492, height: 380 }, BAR = { width: 300, height: 84 };
 const KEYS = { act: "Control+Alt+K", shot: "Control+Alt+S", say: "Control+Alt+R", ask: "Control+Alt+A" };
 const DEFAULT = { on: false, size: "m", auto: false, stay: true, away: true, first: "auto", keys: { ...KEYS }, char: "", model: "", to: "", tools: [], x: null, y: null, v: 2 };
 const TEXTS = ["size", "first", "char", "model", "to"], FLAGS = ["on", "auto", "stay", "away"];
@@ -49,7 +49,7 @@ function createSprite(o) {
   /* ---------- 角色 ---------- */
   let at = null;  // 現在站的地方（x 中間、y 腳底、edge 靠哪一邊）
   function home() {
-    const p = Number.isFinite(cfg.x) ? { x: cfg.x, y: cfg.y } : null, a = p ? areaAt(p) : screen.getPrimaryDisplay().workArea; return stand(a, p || { x: a.x + a.width - 96, y: a.y + a.height }, K());
+    const p = Number.isFinite(cfg.x) ? { x: cfg.x, y: cfg.y } : null, a = p ? areaAt(p) : screen.getPrimaryDisplay().workArea; return stand(a, p || { x: a.x + a.width - 236, y: a.y + a.height }, K());  // 預設的位置左右都放得下一圈工具，不用換地方
   }
   const put = (p) => { if (alive(pet)) pet.setBounds(petBounds(p, K())); }, where = () => send(pet, { k: "place", edge: menu ? "" : at.edge });
   function show() {
@@ -57,7 +57,7 @@ function createSprite(o) {
     at = home(); menu = over = false; hits = [];
     const w = (pet = make(petBounds(at, K()), "/sprite", false)); pet.setIgnoreMouseEvents(true);
     pet.webContents.on("did-finish-load", () => { tries = 0; zoom(); }); pet.once("ready-to-show", () => { if (!alive(pet)) return; if (!hidden) pet.showInactive(); put(at); setTimeout(() => { if (!menu && !grab && !moving) put(at); }, 60); });  // 第一次顯示時系統會把視窗擠進螢幕裡（角落站不到）：顯示之後再放一次
-    w.on("closed", () => { if (pet !== w) return; pet = null; grab = null; back = null; clearTimeout(timer); timer = 0; clearInterval(moving); moving = 0; if (!w.bye && cfg.on && tries++ < 5) again = setTimeout(() => { if (cfg.on) show(); }, 1500 * tries); });  // bye：自己收掉的。不是的話（載入失敗、那一頁當掉）過一下再開一個
+    w.on("closed", () => { if (pet !== w) return; pet = null; grab = null; back = null; clearTimeout(timer); timer = 0; stopMove(); if (!w.bye && cfg.on && tries++ < 5) again = setTimeout(() => { if (cfg.on) show(); }, 1500 * tries); });  // bye：自己收掉的。不是的話（載入失敗、那一頁當掉）過一下再開一個
     watch(); if (cfg.auto) startHook(); screens();
   }
   let listening = false, again = 0, waiting = null; const drop = (w) => { if (!alive(w)) return; w.bye = true; w.destroy(); };
@@ -69,7 +69,7 @@ function createSprite(o) {
     for (const e of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(e, () => { clearTimeout(t); t = setTimeout(regroup, 260); });
   }
   function regroup() {
-    if (alive(pet) && !grab) { clearInterval(moving); moving = 0; back = null; at = home(); if (menu) at = { ...at, ...room(areaAt(at), at, K()) }; put(at); where(); }
+    if (alive(pet) && !grab) { stopMove(); back = null; at = home(); if (menu) { const q = plan(areaAt(at), at, K()); at = { ...at, x: q.x, y: q.y }; } put(at); where(); }
     if (alive(bar) && bar.isVisible()) bar.hide();
     for (const p of panels.values()) if (alive(p.win)) { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.min(b.width, a.width - 16), h = Math.min(b.height, a.height - 16), [x, y] = inside(a, b.x, b.y, w, h); if (x !== b.x || y !== b.y || w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); }
   }
@@ -92,33 +92,40 @@ function createSprite(o) {
     };
     look();
   }
-  let asleep = false, grab = null;
+  let asleep = false, grab = null, step_ = null, rode = 0;
+  /* 視窗在畫面上移動（放開後站好、丟出去滑一段）：由頁面每畫一格來催一次（ride），每一格走的距離才會一樣，不會忽快忽慢。
+     頁面沒有在畫的時候（被遮住）才用計時器補 */
+  function glideBy(fn) { stopMove(); step_ = fn; rode = Date.now(); send(pet, { k: "ride", on: true }); moving = setInterval(() => { if (Date.now() - rode > 70 && step_) step_(); }, 24); }
+  function stopMove() { clearInterval(moving); moving = 0; if (step_) { step_ = null; send(pet, { k: "ride", on: false }); } }
+  const ride = () => { rode = Date.now(); if (step_) step_(); return !!step_; };
   /* 從這裡跳到那裡（打開選單要地方、放下來靠邊）：弧線，邊跳邊晃 */
   function hop(to, ms, arc, then) {
-    clearInterval(moving); const from = { x: at.x, y: at.y }, d = Math.hypot(to.x - from.x, to.y - from.y), t0 = Date.now(); if (d < 2) { at = { ...at, ...to }; put(at); if (then) then(); return; }
+    stopMove(); const from = { x: at.x, y: at.y }, d = Math.hypot(to.x - from.x, to.y - from.y), t0 = Date.now(); if (d < 2) { at = { ...at, ...to }; put(at); if (then) then(); return; }
     send(pet, { k: "hop", vx: (to.x - from.x) / 10 });
-    moving = setInterval(() => { const q = Math.min(1, (Date.now() - t0) / ms), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(2 - 2 * q, 2) / 2; put({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(q * Math.PI) * arc }); if (q >= 1) { clearInterval(moving); moving = 0; at = { ...at, ...to }; put(at); send(pet, { k: "land" }); if (then) then(); } }, 8);
+    glideBy(() => { const q = Math.min(1, (Date.now() - t0) / ms), e = q < 0.5 ? 2 * q * q : 1 - Math.pow(2 - 2 * q, 2) / 2; put({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - Math.sin(q * Math.PI) * arc }); if (q >= 1) { stopMove(); at = { ...at, ...to }; put(at); send(pet, { k: "land" }); if (then) then(); } });
   }
   function settle(p) { const s = stand(areaAt(p), p, K()); at = { ...at, edge: s.edge }; where(); hop({ x: s.x, y: s.y }, 200, 0, () => { cfg.x = Math.round(at.x); cfg.y = Math.round(at.y); save(); }); }
   function drag(step) {
     const c = screen.getCursorScreenPoint();
-    if (step === "start") { clearInterval(moving); moving = 0; grab = { dx: c.x - at.x, dy: c.y - at.y, track: [[Date.now(), c.x, c.y]] }; at.edge = ""; where(); return true; }
+    if (step === "start") { stopMove(); back = aim = null; grab = { dx: c.x - at.x, dy: c.y - at.y, track: [[Date.now(), c.x, c.y]] }; at.edge = ""; where(); return true; }
     if (!grab) return false;
     at.x = c.x - grab.dx; at.y = c.y - grab.dy; put(at); const now = Date.now(); grab.track.push([now, c.x, c.y]); while (grab.track.length > 2 && now - grab.track[0][0] > 90) grab.track.shift();
     if (step === "end") {
       const [t0, x0, y0] = grab.track[0], dt = Math.max(8, now - t0), v = { vx: clamp((c.x - x0) / dt, -4, 4), vy: clamp((c.y - y0) / dt, -4, 4) }; grab = null;
       if (Math.hypot(v.vx, v.vy) < 0.55) return settle(at), true;
       let s = { x: at.x, y: at.y, ...v }, t = now; const a = areaAt(c);
-      moving = setInterval(() => { const n = Date.now(); s = glide(s, a, K(), Math.min(24, n - t)); t = n; at.x = s.x; at.y = s.y; put(at); send(pet, { k: "slide", vx: s.vx * 8, vy: s.vy * 8, bump: s.bump }); if (s.done) { clearInterval(moving); moving = 0; settle(at); } }, 8);
+      glideBy(() => { const n = Date.now(); s = glide(s, a, K(), Math.min(24, n - t)); t = n; at.x = s.x; at.y = s.y; put(at); send(pet, { k: "slide", vx: s.vx * 8, vy: s.vy * 8, bump: s.bump }); if (s.done) { stopMove(); settle(at); } });
     }
     return true;
   }
-  /* 泡泡選單開關：開的時候跳到放得下整圈的地方，關了跳回來 */
-  let back = null;
+  /* 工具選單：視窗不在畫面上移動（一格一格搬視窗會抖）。底下不夠放，頁面自己往上提；左右不夠放，角色先被門吸進去，
+     趁畫面空著的時候視窗一次搬過去，再從那邊的門出來；關掉時照樣回來。什麼時候搬由頁面決定（warp） */
+  let back = null, aim = null;
   function setMenu(on) {
-    if (on === menu || !alive(pet)) return; menu = on; where();
-    if (on) { const to = room(areaAt(at), at, K()); back = { x: at.x, y: at.y }; hop(to, 210, 26); } else { const b = back || home(); back = null; hop({ x: b.x, y: b.y }, 210, 18); }
+    if (on === menu || !alive(pet)) return { warp: false, lift: 0 }; menu = on; where(); if (!on) return { warp: !!back, lift: 0 };
+    stopMove(); aim = plan(areaAt(at), at, K()); back = aim.warp ? { x: at.x, y: at.y } : null; warm(); return { warp: aim.warp, lift: aim.lift };
   }
+  function warp(out) { if (!alive(pet)) return false; if (out) { if (!aim || !aim.warp) return false; at = { ...at, x: aim.x, y: aim.y }; } else { const b = back || home(); back = aim = null; at = { ...at, x: b.x, y: b.y }; } put(at); return true; }
 
   /* ---------- 選取的文字 ---------- */
   function startHook() {
@@ -167,16 +174,18 @@ function createSprite(o) {
   function open(job) {
     if (!getUrl()) { waiting = job; wakeUp(); return false; }  // 後端不在（正在重開）：開了也是空的。好了再開（rebase）
     const c = screen.getCursorScreenPoint(), it = { ...job, seq: ++seq, at: c }; let p = spare(job); if (alive(bar)) bar.hide();
-    if (!p) {
-      const [x, y] = beside(areaAt(c), c, PANEL.width, PANEL.height), win = make({ x, y, ...PANEL }, "/sprite/panel", true); p = { win, pin: !!job.pin, ready: false, wait: it, busy: 0 }; panels.set(win.webContents.id, p); const id = win.webContents.id;
-      win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); });
-      win.once("ready-to-show", () => up(p));
-    } else {
+    if (!p) { p = spawn(c); p.pin = !!job.pin; p.wait = it; p.want = true; } else {
       it.stay = p.ready && !!p.shown && p.win.isVisible() && !p.leave;  // 還在載入的那一個：照樣要把它打開
-       p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } if (p.ready) { flush(p); up(p); }
+       p.wait = it; clearTimeout(p.gone); clearTimeout(p.leave); p.leave = 0; if (!p.win.isVisible()) { if (p.win.isMinimized && p.win.isMinimized()) p.win.show(); const b = p.win.getBounds(), h = Math.min(b.height, 360), [x, y] = beside(areaAt(c), c, b.width, h); p.win.setBounds({ x, y, width: b.width, height: h }); } p.want = true; if (p.ready) { flush(p); up(p); }
     }
     return true;
   }
+  function spawn(c) {
+    const [x, y] = beside(areaAt(c), c, PANEL.width, 470), win = make({ x, y, ...PANEL }, "/sprite/panel", true), p = { win, pin: false, ready: false, wait: null, want: false, busy: 0 }, id = win.webContents.id; panels.set(id, p);
+    win.on("closed", () => { clearTimeout(p.gone); clearTimeout(p.leave); panels.delete(id); }); win.on("blur", () => { if (!p.pin && cfg.away && p.shown && !p.hold && Date.now() - p.shown > 350) away(p); }); win.once("ready-to-show", () => { if (p.want) up(p); }); return p;
+  }
+  /* 選單一打開，面板就先在背景載好：點下去馬上出來。三分鐘沒用到就收掉 */
+  function warm() { if (!getUrl() || [...panels.values()].some((p) => !p.pin && alive(p.win))) return false; const p = spawn(screen.getCursorScreenPoint()); p.gone = setTimeout(() => { if (alive(p.win) && !p.win.isVisible()) p.win.close(); }, 180000); return true; }
   const wakeUp = () => { if (o.revive) o.revive(); };
   const up = (p) => { if (alive(p.win)) { p.win.show(); p.win.focus(); p.shown = Date.now(); } }, flush = (p) => { if (!p.wait) return; const b = p.win.getBounds(), c = p.wait.at || screen.getCursorScreenPoint(); send(p.win, { k: "job", job: { ...p.wait, from: [c.x - b.x, c.y - b.y] } }); p.wait = null; };  // from：從哪裡打開的（視窗裡的座標），液體從那裡噴出來
   /* 收起來：先留著（馬上再用就不用等），三分鐘沒用才真的關掉，把記憶體還回去 */
@@ -243,22 +252,22 @@ function createSprite(o) {
       case "copy": clipboard.writeText(String(arg || "")); return true; case "clip-text": return clipText(); case "mood": send(pet, { ...arg, k: "mood" }); return true;
       case "access": case "screen": return permit(action); default:
     }
-    if (isPet) { if (action === "hits") { hits = (Array.isArray(arg) ? arg : []).slice(0, 60); return true; } if (action === "drag") return drag(arg); if (action === "menu") return setMenu(!!arg); if (action === "pick") return { ...(await picked()), trusted: trusted() }; }
+    if (isPet) { if (action === "hits") { hits = (Array.isArray(arg) ? arg : []).slice(0, 60); return true; } if (action === "drag") return drag(arg); if (action === "menu") return setMenu(!!arg); if (action === "warp") return warp(!!arg); if (action === "ride") return ride(); if (action === "pick") return { ...(await picked()), trusted: trusted() }; }
     if (isBar && action === "off") return offBar();
     if (p) {
       if (action === "ready") { p.ready = true; flush(p); return true; } if (action === "close") { if (p.pin) p.win.close(); else away(p); return true; } if (action === "pin") { p.pin = !!arg; return p.pin; } if (action === "paste") return paste(p, arg); if (action === "hold") { p.hold = !!arg; return true; }
-      if (action === "size") { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.round(clamp(+arg.w || b.width, 340, Math.min(1100, a.width - 20))), h = Math.round(clamp(+arg.h || b.height, 150, a.height - 16)), [x, y] = inside(a, b.x, b.y, w, h); if (w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); return { w, h, max: a.height - 16 }; }
+      if (action === "size") { const b = p.win.getBounds(), a = screen.getDisplayMatching(b).workArea, w = Math.round(clamp(+arg.w || b.width, 340, Math.min(1100, a.width - 20))), room = a.y + a.height - b.y, h = Math.round(clamp(arg.min ? Math.max(+arg.min, Math.min(+arg.h, room)) : +arg.h || b.height, 150, a.height - 16)), [x, y] = inside(a, b.x, b.y, w, h); if (w !== b.width || h !== b.height) p.win.setBounds({ x, y, width: w, height: h }); return { w, h, max: a.height - 16 }; }
     }
     if (isRegion) { const r = region; if (action === "screen-image") return r.img.toDataURL(); if (action === "screen-show") { r.win.show(); r.win.focus(); return true; } if (action === "region") { const { x, y, w, h } = arg || {}; r.win.close(); if (!(w > 6 && h > 6)) return false; return open({ mode: r.mode, image: r.img.crop({ x: Math.round(x * r.k), y: Math.round(y * r.k), width: Math.round(w * r.k), height: Math.round(h * r.k) }).toDataURL() }); } }
     return null;
   }
   return {
-    start() { if (cfg.on) { show(); bind(); } }, set, status, handle, open, shoot, wake, picked, stays: () => cfg.on && cfg.stay, get pet() { return pet; }, get bar() { return bar; }, get at() { return at; }, panels, onPick, setMenu, drag,
+    start() { if (cfg.on) { show(); bind(); } }, set, status, handle, open, shoot, wake, picked, stays: () => cfg.on && cfg.stay, get pet() { return pet; }, get bar() { return bar; }, get at() { return at; }, panels, onPick, setMenu, warp, warm, drag,
     mine: (wc) => (alive(pet) && wc === pet.webContents) || (alive(bar) && wc === bar.webContents) || panels.has(wc.id) || !!(region && alive(region.win) && wc === region.win.webContents),
     permit,
     /* 後端重開過（網址、權杖都換了）：角色重新載入，開著的面板收掉 */
     rebase() { for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } const job = waiting; waiting = null; if (!cfg.on) return; hide(); tries = 0; if (!hidden) show(); bind(); if (job) open(job); },
-    dispose() { waiting = null; clearTimeout(again); stopHook(); clearTimeout(timer); clearInterval(moving); clearTimeout(hidden); hidden = 0; for (const k of Object.keys(keysOk)) { globalShortcut.unregister(keysOk[k]); delete keysOk[k]; } for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } for (const w of [pet, bar, region && region.win]) drop(w); menu = over = false; },
+    dispose() { waiting = null; clearTimeout(again); stopHook(); clearTimeout(timer); stopMove(); clearTimeout(hidden); hidden = 0; for (const k of Object.keys(keysOk)) { globalShortcut.unregister(keysOk[k]); delete keysOk[k]; } for (const p of [...panels.values()]) { clearTimeout(p.gone); clearTimeout(p.leave); if (alive(p.win)) p.win.destroy(); } for (const w of [pet, bar, region && region.win]) drop(w); menu = over = false; },
   };
 }
 module.exports = { createSprite, DEFAULT, KEYS };

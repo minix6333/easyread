@@ -56,16 +56,16 @@
     const blink = () => { clearTimeout(blinkT); blinkT = setTimeout(() => { if (!document.hidden && S.mood !== "sleep") { st.blink(105); if (Math.random() < 0.2) setTimeout(() => st.blink(90), 230); } blink(); }, 2400 + Math.random() * 3800); };
     const K = {
       el: null, rest, get state() { return S.mood; },
-      mood(m, ms) { clearTimeout(backT); const was = S.mood; S.mood = WANT[m] ? m : "idle"; st.cold(m === "sleep" ? 0.35 : 0); st.dizzy(m === "dizzy"); if (was !== S.mood) { show(now(), { flash: ["done", "love"].includes(m) ? 0.55 : 0, kick: m === "sleep" ? 0.6 : 2.4 }); if (m === "wow") { st.squash(-3.2); st.kick(70); } if (m === "done") { st.kick(120); st.burst(st.C.x, st.C.y - 40, 16, "spark", 0.9); } if (m === "love") { st.kick(80); st.burst(st.C.x + 18, st.C.y - 40, 10, "spark", 0.6); } if (m === "oops") { st.tilt(0.3); st.burst(st.C.x + 26, st.C.y - 30, 7, "bubble"); } } if (ms) backT = setTimeout(() => K.mood("idle"), ms); rest_(); },
+      mood(m, ms) { clearTimeout(backT); const was = S.mood; S.mood = WANT[m] ? m : "idle"; st.cold(m === "sleep" ? 0.35 : 0); st.dizzy(m === "dizzy"); if (was !== S.mood) { show(now(), { flash: ["done", "love"].includes(m) ? 0.55 : 0, kick: m === "sleep" ? 0.6 : 2.4 }); if (m === "wow") { st.squash(-3.2); st.kick(70); } if (m === "done") { st.kick(120); st.boom(st.C.x, st.C.y - 30, 60); st.burst(st.C.x, st.C.y - 40, 9, "star", 1.1); } if (m === "love") { st.kick(80); st.burst(st.C.x + 18, st.C.y - 40, 7, "star", 0.8); } if (m === "oops") { st.tilt(0.3); st.burst(st.C.x + 26, st.C.y - 30, 7, "bubble"); } } if (ms) backT = setTimeout(() => K.mood("idle"), ms); rest_(); },
       hold(p) { if (S.hold === (p || "")) return; S.hold = p || ""; if (S.mood === "idle") show(now(), { kick: 1.6 }); },
-      look: (x, y) => st.look(x, y), shove: (vx, vy) => st.shove(vx, vy), land() { st.squash(4.4); rest_(); }, hop() { st.squash(-3.4); st.kick(60); rest_(); },
+      look: (x, y) => st.look(x, y), shove: (vx, vy) => st.shove(vx, vy), land() { st.squash(4.4); st.burst(st.C.x - 16, st.C.y + 42, 2, "puff", 0.7); st.burst(st.C.x + 16, st.C.y + 42, 2, "puff", 0.7); rest_(); }, hop() { st.squash(-3.4); st.kick(60); rest_(); },
       mouth: (v) => st.mouth(v), fizz(v) { st.dizzy(v > 0.3); if (v > 0) st.burst(st.C.x, st.C.y - 44, Math.ceil(v * 3), "bubble"); }, pop() { st.burst(st.C.x, st.C.y - 46, 14, "drop", 1.1); st.squash(-2.4); }, level(v) { S.fix = v; st.cold(v == null ? 0 : (1 - v) * 0.25); },
       wave() { K.mood("wow", 620); },
       grab(on) { S.held = on; st.hang(on); show(now(), { kick: 1.4 }); if (!on) rest_(); },
       /* 打開選單：門先亮、彎膝、站起來；關的時候反過來。中途改變主意就從現在的樣子接下去 */
       async open(on) {
         if (S.open === on) return; S.open = on; const me = ++seq; if (calm()) { st.portal(on); return show(now()); }
-        if (on) { st.squash(2.6); await wait(60); if (me !== seq) return; st.portal(true); await wait(80); if (me !== seq) return; show("fold", { hot: true, time: 0.1, kick: -1.6 }); st.burst(st.C.x, st.C.y, 12, "spark", 0.9); await wait(125); if (me !== seq) return; show("armor", { hot: true, time: 0.15, kick: 4.6 }); st.squash(-3); st.kick(46); }
+        if (on) { st.squash(2.6); await wait(60); if (me !== seq) return; st.portal(true); await wait(80); if (me !== seq) return; show("fold", { hot: true, time: 0.1, kick: -1.6 }); await wait(125); if (me !== seq) return; show("armor", { hot: true, time: 0.15, kick: 4.6 }); st.squash(-3); st.kick(46); }
         else { await wait(70); if (me !== seq) return; show("fold", { hot: true, time: 0.09, kick: -2 }); await wait(85); if (me !== seq) return; show(now(), { hot: true, time: 0.15, kick: 3 }); st.kick(54); st.portal(false); rest_(); }
       },
       stop() { clearTimeout(backT); clearTimeout(blinkT); clearTimeout(idleT); seq++; },

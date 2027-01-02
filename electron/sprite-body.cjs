@@ -1,6 +1,6 @@
 // 桌面精靈的純函式（tests/test_sprite.cjs）：不碰 Electron，只算位置。
 const SIZES = { s: 0.76, m: 1, l: 1.3 };
-const PET = { w: 440, h: 330, foot: 56, r: 30, tall: 96, eye: 125 };  // 視窗大小、腳底離視窗下緣、身體大約的半徑、站著多高、眼睛離視窗下緣（都是 m 的大小；和 web/js/sprite/pet.js 一致）
+const PET = { w: 440, h: 390, foot: 56, r: 30, tall: 96, eye: 125 };  // 視窗大小、腳底離視窗下緣、身體大約的半徑、站著多高、眼睛離視窗下緣（都是 m 的大小；和 web/js/sprite/pet.js 一致）
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
 /* 放進工作區裡（視窗比工作區大就靠左上） */
@@ -13,7 +13,13 @@ function stand(area, at, k) {
   const edge = x < area.x + r * 0.9 ? "l" : x > area.x + area.width - r * 0.9 ? "r" : "";
   return { x: edge === "l" ? area.x : edge === "r" ? area.x + area.width : x, y, edge };
 }
-/* 打開泡泡選單要多大的地方：跳到整圈都放得下的位置（最近的那一點） */
+/* 打開選單放不放得下整圈（m 的大小：左右各 212、腳底往上 252、往下 56）。底下不夠就往上提（lift，頁面自己畫，視窗不動）；
+   左右或上面不夠才要換地方（warp，最近的那一點） */
+function plan(area, at, k) {
+  const R = area.x + area.width, B = area.y + area.height, lift = clamp(at.y + 56 * k - B, 0, 56 * k), x = clamp(at.x, area.x + 212 * k, R - 212 * k), low = at.y - lift - 252 * k < area.y, warp = Math.abs(x - at.x) > 2 || low;
+  return warp ? { warp, x, y: clamp(at.y, area.y + 252 * k, B - 56 * k), lift: 0 } : { warp, x: at.x, y: at.y, lift: Math.round(lift / k) };
+}
+/* 整個視窗都放進工作區的位置 */
 function room(area, at, k) { const w = PET.w * k, h = PET.h * k; return { x: clamp(at.x, area.x + w / 2, area.x + area.width - w / 2), y: clamp(at.y, area.y + h - PET.foot * k, area.y + area.height - PET.foot * k) }; }
 /* 滑鼠在不在看得到的地方：hits 是頁面回報的圓和方塊（視窗裡的座標，m 的大小） */
 const hit = (hits, x, y) => (hits || []).some((h) => (h.r != null ? (x - h.x) * (x - h.x) + (y - h.y) * (y - h.y) <= h.r * h.r : x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h));
@@ -27,4 +33,4 @@ function glide(s, area, k, dt) {
 function beside(area, p, w, h, gap = 20) {
   const x = p.x + gap + w <= area.x + area.width ? p.x + gap : p.x - gap - w >= area.x ? p.x - gap - w : p.x - w / 2, y = p.y + 14 + h <= area.y + area.height ? p.y + 14 : p.y - 26 - h >= area.y ? p.y - 26 - h : p.y - h / 2; return inside(area, x, y, w, h);
 }
-module.exports = { SIZES, PET, clamp, inside, petBounds, stand, room, hit, glide, beside };
+module.exports = { SIZES, PET, clamp, inside, petBounds, stand, room, plan, hit, glide, beside };

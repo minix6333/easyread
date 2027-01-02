@@ -14,7 +14,7 @@
   /* ========== 選字後的工具列 ========== */
   function barPage() {
     const el = $("#bar"); el.hidden = false; document.body.classList.add("bar"); let text = "", shut = 0;
-    const show = (s) => { clearTimeout(shut); shut = setTimeout(() => call("off"), 7000); text = s; const k = PR.spKind(s), set = PR.spTools(k).main.filter((x) => x !== "find").slice(0, 5); el.innerHTML = set.concat("more").map((x, i) => '<button type="button" class="lb-orb hv" data-k="' + x + '" style="--i:' + i + ";--c:" + PR.spTone(x) + '" title="' + esc(x === "more" ? t("更多") : PR.spName(x)) + '">' + PR.spIco(x) + "</button>").join(""); el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); };
+    const show = (s) => { clearTimeout(shut); shut = setTimeout(() => call("off"), 7000); text = s; const k = PR.spKind(s), set = PR.spTools(k).main.filter((x) => x !== "find").slice(0, 5); el.innerHTML = set.concat("more").map((x, i) => '<button type="button" class="lb-orb hv" data-k="' + x + '" style="--i:' + i + ";" + PR.spVars(x) + '" title="' + esc(x === "more" ? t("更多") : PR.spName(x)) + '">' + PR.spIco(x) + "</button>").join(""); el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); };
     el.addEventListener("pointerenter", () => clearTimeout(shut)); el.addEventListener("pointerleave", () => { shut = setTimeout(() => call("off"), 2600); });
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) call("open", { mode: b.dataset.k === "more" ? "pick" : b.dataset.k, text, how: "selection" }); });
     if (D) D.on((m) => { if (m.k === "bar") show(m.text); }); PR._bar = show;
@@ -22,17 +22,17 @@
   if (/[?&]bar=1/.test(location.search)) { barPage(); return; }
 
   /* ========== 角色和舞台 ========== */
-  const W = 440, H = 330, CX = 220, CY = 230, IN = 116, OUT = 178, R1 = 24.5, R2 = 22.5;  // 和 electron/sprite-body.cjs 的 PET 一樣大；中心固定，打開選單時上下各多出二十像素
+  const W = 440, H = 390, CX = 220, CY = 290, IN = 116, OUT = 178, R1 = 25.5, R2 = 23.5;  // 和 electron/sprite-body.cjs 的 PET 一樣大；上面留的空間給選單往上提（底下不夠放的時候）
   const pet = $("#pet"), host = $("#kelvin"), ring = $("#ring"), tag = $("#tape"); pet.hidden = false;
   let st = PR.Stage ? PR.Stage($("#stage"), { w: W, h: H, cx: CX, cy: CY, onlost: () => { if (performance.now() > 8000) location.reload(); else { st = null; pet.classList.add("flat"); dress(true); } } }) : null; if (!st) pet.classList.add("flat");
   const NO = new Proxy({}, { get: (_o, n) => (n === "state" ? "idle" : () => {}) });  // 角色還沒準備好：叫什麼都沒事
-  let k = NO, kind = "", custom = null; const S = { open: false, more: false, text: "", how: "none", kind: "none", edge: "", over: false, drag: null, mood: "idle", timer: null, asleep: false, keys: [] };
+  let k = NO, kind = "", custom = null; const S = { open: false, more: false, text: "", how: "none", kind: "none", edge: "", over: false, drag: null, mood: "idle", timer: null, asleep: false, keys: [], up: 0, far: false, busy: false };
   const kk = (m, ...a) => { const f = k[m]; if (typeof f === "function") f.apply(k, a); }, pack = () => kind === "pack";
 
-  /* ---------- 看得到的地方 ---------- */
+  /* ---------- 看得到的地方（選單往上提的時候跟著提） ---------- */
   function hits() {
     const r = [], big = S.open && pack(); if (S.edge && !S.open) r.push({ x: S.edge === "l" ? CX - 12 : CX - 90, y: CY - 62, w: 102, h: 122 }); else r.push(big ? { x: CX - 42, y: CY - 64, w: 84, h: 128 } : pack() ? { x: CX - 22, y: CY - 46, w: 44, h: 92 } : { x: CX - 42, y: CY - 78, w: 84, h: 122 });
-    if (S.open) { for (const b of ring.querySelectorAll("button")) r.push({ x: +b.dataset.x, y: +b.dataset.y, r: 29 }); r.push({ x: CX, y: CY - 8, r: (S.more ? OUT : IN) + 26 }); } call("hits", r);
+    if (S.open) { for (const h of r) h.y -= S.up; for (const b of ring.querySelectorAll("button")) r.push({ x: +b.dataset.x, y: +b.dataset.y - S.up, r: 30 }); r.push({ x: CX, y: CY - 8 - S.up, r: (S.more ? OUT : IN) + 28 }); } call("hits", r);
   }
 
   /* ---------- 角色頭上那張標籤：工具的名字、選取的字、倒數 ---------- */
@@ -43,7 +43,7 @@
   const ids = (a) => a.map((x) => "u:" + x.id);
   /* 外圈最多十一顆：自訂指令多的時候，先讓選了字比較用不到的那幾個；精靈設定一定留著（其他的在面板的全部工具裡） */
   const fitIn = (mine, more) => { const cut = ["timer", "history", "home", "shot", "find", "check", "formal", "short", "reply", "sheet", "translate"]; more = more.slice(); while (mine.length + more.length > 11 && cut.length) { const i = more.indexOf(cut.shift()); if (i >= 0) more.splice(i, 1); } return mine.slice(0, 11 - more.length).concat(more); };
-  function place(keys, out, wait) { const R = out ? OUT : IN; return keys.map((key, i) => { const [dx, dy] = PR.stageMath.spot(i, keys.length, R, out ? 21 : S.timing ? 42 : 30); return { id: key, x: CX + dx, y: CY + dy, r: out ? R2 : R1, ring: out ? 1 : 0, tone: PR.spTone(key), delay: wait + i * (out ? 0.014 : 0.02) }; }); }
+  function place(keys, out, wait) { const R = out ? OUT : IN; return keys.map((key, i) => { const [dx, dy] = PR.stageMath.spot(i, keys.length, R, out ? 21 : S.timing ? 42 : 30); return { id: key, x: CX + dx, y: CY + dy, r: out ? R2 : R1, ring: out ? 1 : 0, disc: PR.spDisc(key), delay: wait + i * (out ? 0.014 : 0.02) }; }); }
   const ico = (key) => { const mine = (cfg.tools || []).find((x) => "u:" + x.id === key); return mine ? mine.icon : key === "untimer" ? "stop" : key === "resume" ? (S.timer && S.timer.stop ? "play" : "pause") : PR.spIcons2[key] || key; };
   function draw(first) {
     let inner, outer = [];
@@ -51,18 +51,23 @@
     else if (S.timer && !S.text && !S.more) inner = ["resume", "untimer", "ask", "shot", "cards", "more"];
     else { const set = PR.spTools(S.kind); if (S.clip && !S.text) set.main.unshift("paste"); const mine = S.text ? ids(cfg.tools || []) : []; inner = set.main.slice(0, 7).concat(set.more.length || mine.length ? ["more"] : []); outer = S.more ? fitIn(mine, set.main.slice(7).concat(set.more)) : []; }
     S.first = S.text && !S.timing ? PR.spFirst(S.kind) : ""; const a = place(inner, false, first ? (pack() ? 0.17 : 0.06) : 0), b = place(outer, true, 0.02), all = a.concat(b);
-    ring.innerHTML = all.map((o) => { const n = /^t:/.test(o.id) ? o.id.slice(2) : "", name = n ? t("{n} 分鐘", { n }) : o.id === "untimer" ? t("停止計時") : o.id === "resume" ? (S.timer.stop ? t("繼續計時") : t("暫停計時")) : PR.spName(o.id, cfg.tools); return '<button type="button" role="menuitem" data-k="' + esc(o.id) + '" data-x="' + o.x.toFixed(1) + '" data-y="' + o.y.toFixed(1) + '" aria-label="' + esc(name) + '" class="' + (o.ring ? "o" : "") + (o.id === S.first ? " first" : "") + (n ? " num" : "") + '" style="left:' + o.x.toFixed(1) + "px;top:" + o.y.toFixed(1) + "px;--d:" + Math.round(o.delay * 1000) + 'ms">' + (n ? "<b>" + n + "</b>" : st ? "" : PR.spIcon(ico(o.id))) + "</button>"; }).join("");
+    ring.innerHTML = all.map((o) => { const n = /^t:/.test(o.id) ? o.id.slice(2) : "", name = n ? t("{n} 分鐘", { n }) : o.id === "untimer" ? t("停止計時") : o.id === "resume" ? (S.timer.stop ? t("繼續計時") : t("暫停計時")) : PR.spName(o.id, cfg.tools); return '<button type="button" role="menuitem" data-k="' + esc(o.id) + '" data-x="' + o.x.toFixed(1) + '" data-y="' + o.y.toFixed(1) + '" aria-label="' + esc(name) + '" class="' + (o.ring ? "o" : "") + (o.id === S.first ? " first" : "") + (n ? " num" : "") + '" style="left:' + o.x.toFixed(1) + "px;top:" + o.y.toFixed(1) + "px;" + PR.spVars(o.id) + ";--d:" + Math.round(o.delay * 1000) + 'ms">' + (n ? "<b>" + n + "</b>" : st ? "" : PR.spIcon(ico(o.id))) + "</button>"; }).join("");
     if (st) st.orbs(all.map((o) => Object.assign(o, { icon: /^t:/.test(o.id) ? "timer" : ico(o.id), arc: /^t:/.test(o.id) ? Math.min(0.999, +o.id.slice(2) / 60) : 0, lit: o.id === S.first || (o.id === "more" && S.more), dim: S.more && !o.ring && o.id !== "more" }))); hits();
   }
   async function open(p) {
-    S.more = S.timing = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.clip = !!(p && p.clip); S.kind = PR.spKind(S.text); const first = !S.open; S.open = true; pet.classList.add("open"); kk("mood", "idle"); if (first) kk("open", true); if (st && !pack()) st.portal(true); draw(first); if (!pack()) kk("hold", S.text ? "lens" : "");
+    S.more = S.timing = false; S.text = (p && p.text) || ""; S.how = (p && p.how) || "none"; S.clip = !!(p && p.clip); S.kind = PR.spKind(S.text); const first = !S.open; S.open = true; if (first && !S.busy && !S.up && !S.far && !(st && st.gate > 0.2)) await enter(); pet.classList.add("open"); kk("mood", "idle"); if (first) kk("open", true); if (st && !pack()) st.portal(true); draw(first); if (!pack()) kk("hold", S.text ? "lens" : "");
     cite(S.text || (S.timer ? "" : p && p.trusted === false ? t("複製文字後再按一次") : t("未選取文字"))); say(rest(), 0, S.timer ? "clock" : ""); if (S.text) api("/api/sprite/act", { op: "warm" }).catch(() => 0);
   }
   function close(pop) {
     if (!S.open) return; S.open = S.more = S.timing = false; clearTimeout(S.leave); pet.classList.remove("open"); cite(""); say(rest(), 0, S.timer ? "clock" : ""); if (st) { st.clear(pop ? pop.dataset.k : ""); if (!pack()) st.portal(false); } kk("hold", ""); kk("open", false);
-    ring.querySelectorAll("button").forEach((b) => b.classList.add(pop === b ? "burst" : "gone")); setTimeout(() => { if (!S.open) ring.innerHTML = ""; }, 230); hits(); call("menu", false);
+    ring.querySelectorAll("button").forEach((b) => b.classList.add(pop === b ? "burst" : "gone")); setTimeout(() => { if (!S.open) ring.innerHTML = ""; }, 230); hits(); leave();
   }
-  async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); kk("hop"); call("menu", true); const p = await call("pick"); open(p); }
+  /* 打開：先看放不放得下（call menu）。底下不夠就整個往上提；左右不夠就先被門吸進去，視窗趁畫面空著搬過去，再從那邊的門出來 */
+  const lift = (n) => { S.up = n; pet.style.setProperty("--up", n + "px"); if (st) st.lift(n); };
+  const suck = (on) => { if (pack() && st) return st.suck(on); const a = host.animate([{ transform: "none" }, { transform: "scale(.02) rotate(230deg)" }], { duration: calm ? 1 : 150, easing: "cubic-bezier(.5,0,.9,.5)", direction: on ? "normal" : "reverse", fill: "forwards" }); return a.finished.then(() => { if (!on) host.getAnimations().forEach((x) => x.cancel()); }, () => 0); };
+  async function enter() { const m = (await call("menu", true)) || {}; if (m.warp) { S.far = true; if (st) st.portal(true); await suck(true); if (st) st.portal(false); await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(m.lift || 0); if (st) st.portal(true); } }
+  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; if (m.warp || S.far) { S.far = false; await suck(true); if (st) st.portal(false); await call("warp", false); await suck(false); } lift(0); hits(); }
+  async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); if (S.busy) return; S.busy = true; kk("hop"); const pick = call("pick"); await enter(); const p = await pick; S.busy = false; open(p); }
 
   const over = (e) => e.target.closest && e.target.closest("#ring button"); let tip = 0;
   ring.addEventListener("pointerover", (e) => { const b = over(e); if (!b) return; if (st) st.hover(b.dataset.k); clearTimeout(tip); const go_ = () => say(b.getAttribute("aria-label"), 0, "name"); if (tag.classList.contains("name")) go_(); else tip = setTimeout(go_, 90); });
@@ -92,7 +97,7 @@
   });
   const up = () => { const d = S.drag; S.drag = null; if (!d) return; if (!d.on) return toggle(); kk("fizz", 0); pet.classList.remove("held"); call("drag", "end"); kk("grab", false); if (S.dizzy && pack()) kk("mood", "dizzy", 2400); else if (k.state !== "dizzy") kk("mood", S.asleep ? "sleep" : "idle"); S.dizzy = false; kk("land"); };
   host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
-  host.addEventListener("contextmenu", (e) => { e.preventDefault(); if (S.open) return close(); kk("hop"); call("menu", true); open({ text: "" }); });
+  host.addEventListener("contextmenu", (e) => { e.preventDefault(); if (S.open) return close(); if (S.busy) return; S.busy = true; kk("hop"); enter().then(() => { S.busy = false; open({ text: "" }); }); });
   host.addEventListener("dblclick", () => { close(); call("main", ""); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
@@ -100,7 +105,7 @@
   addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; if (!S.hungry) { S.hungry = true; pet.classList.add("hungry"); if (st) { st.scale(1.14); if (!S.open) st.portal(true); } kk("mood", "wow"); } });
   const full = () => { if (S.hungry) { S.hungry = false; pet.classList.remove("hungry"); if (st) { st.scale(1); if (!S.open) st.portal(false); } kk("mood", "idle"); } }; addEventListener("dragleave", (e) => { if (!e.relatedTarget) full(); });
   addEventListener("drop", async (e) => {
-    e.preventDefault(); full(); const f = [...e.dataTransfer.files], text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim(), pdf = f.filter((x) => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)), zip = f.find((x) => /\.zip$/i.test(x.name)), img = f.find((x) => /^image\//.test(x.type)); if (st) st.burst(CX, CY, 18, "drop", 1); kk("land");
+    e.preventDefault(); full(); const f = [...e.dataTransfer.files], text = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").trim(), pdf = f.filter((x) => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)), zip = f.find((x) => /\.zip$/i.test(x.name)), img = f.find((x) => /^image\//.test(x.type)); if (st) { st.boom(CX, CY, 80); st.burst(CX, CY, 12, "drop", 1.2); } kk("land");
     try {
       if (pdf.length) { kk("mood", "think"); say(t("匯入中")); let id = ""; for (const x of pdf) { const d = await api("/api/import?translate=0&name=" + encodeURIComponent(x.name), x, "application/pdf"); id = d.id || id; } kk("mood", "done", 1800); note(pdf.length > 1 ? t("已匯入 {n} 份文件", { n: pdf.length }) : t("已加入文獻庫")); if (pdf.length === 1 && id) call("main", "/read/" + id); return; }
       if (zip) { kk("mood", "think"); say(t("匯入中")); await api("/api/sprite/pack", zip, "application/zip"); await call("set", { char: "pack" }); await fresh(); await dress(); kk("mood", "done", 1800); return note(t("已換成新的角色")); }
@@ -119,7 +124,7 @@
   function chime() { try { const a = new AudioContext(), g = a.createGain(); g.connect(a.destination); g.gain.value = 0.16; [659.3, 830.6, 987.8].forEach((f, i) => { const o = a.createOscillator(), e = a.createGain(); o.type = "triangle"; o.frequency.value = f; o.connect(e); e.connect(g); const n = a.currentTime + i * 0.17; e.gain.setValueAtTime(0.0001, n); e.gain.exponentialRampToValueAtTime(1, n + 0.02); e.gain.exponentialRampToValueAtTime(0.0001, n + 0.9); o.start(n); o.stop(n + 1); }); setTimeout(() => a.close(), 2200); } catch (_) { /* 沒有聲音裝置 */ } }
 
   /* ---------- 視窗那邊傳來的 ---------- */
-  let talkT = 0;
+  let talkT = 0, rideT = 0;
   function mood(m) {
     if (m.m === "word") { clearTimeout(talkT); const n = Math.max(2, m.n || 4); let i = 0; const go = () => { kk("mouth", i % 2 ? 0.12 : 0.4 + Math.random() * 0.6); if (++i < n) talkT = setTimeout(go, Math.max(45, Math.min(110, (m.d || 300) / n))); else kk("mouth", 0.08); }; return go(); }
     if (S.timer && !["done", "oops", "love"].includes(m.m)) { if (m.hold != null) kk("hold", m.hold); return; }  // 計時中：不因為面板在忙就換姿勢
@@ -130,6 +135,7 @@
     if (m.k === "look") return kk("look", m.x, m.y); if (m.k === "over") { S.over = m.on; pet.classList.toggle("over", m.on); edge(); if (st && pack() && !S.open && !S.drag) st.scale(m.on ? 1.05 : 1); if (m.on && !S.open && !S.drag && S.asleep && !S.timer) kk("mood", "idle"); if (!m.on && S.open) later(); else clearTimeout(S.leave); return; }
     if (m.k === "place") { S.edge = m.edge; pet.dataset.edge = m.edge || ""; edge(); setTimeout(hits, 320); return hits(); } if (m.k === "hop") { kk("hop"); return kk("shove", m.vx, -6); } if (m.k === "land") return kk("land"); if (m.k === "slide") { kk("shove", m.vx, m.vy); if (m.bump > 0.25) { kk("land"); if (st) st.burst(CX, CY, 9, "drop", 0.8); kk("mood", "oops", 700); } return; }
     if (m.k === "picked") { if (!S.open && !S.timer) kk("mood", "wow", 480); return; }
+    if (m.k === "ride") { if (!m.on) { cancelAnimationFrame(rideT); rideT = 0; return; } const go = () => { rideT = requestAnimationFrame(go); call("ride"); }; if (!rideT) rideT = requestAnimationFrame(go); return; }
     if (m.k === "mood") return mood(m); if (m.k === "sleep") { S.asleep = m.on; if (!S.open && !S.timer) kk("mood", m.on ? "sleep" : "idle"); return; } if (m.k === "config") return setup(m.cfg);
     if (m.k === "pack") return fresh().then(() => dress(true));
   }

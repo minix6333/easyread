@@ -10,18 +10,21 @@
 <script src="/web/js/common/prepaint.js"></script>
 </head>
 <body class="leave">
-<div id="shade" aria-hidden="true"></div>
-<div id="tank" class="lb-metal" style="visibility:hidden">
+<div id="rig">
+<div id="back" aria-hidden="true"></div><div id="head" aria-hidden="true"></div>
+<div id="tank" style="visibility:hidden">
   <header id="lid"><i id="mk" aria-hidden="true"></i><nav id="tabs"></nav><span id="wins"></span></header>
   <main id="main">
     <section id="src"></section>
-    <section id="out"><div id="tube" aria-hidden="true"></div><div id="ans" tabindex="-1"></div><i id="dr" aria-hidden="true"></i></section>
+    <section id="out"><div id="tube" aria-hidden="true"><i></i></div><div id="ans" tabindex="-1"></div><i id="dr" aria-hidden="true"></i></section>
+    <i class="th t" aria-hidden="true"></i><i class="th b" aria-hidden="true"></i>
   </main>
   <footer id="foot"></footer>
   <div id="sheet" hidden></div>
   <i id="grip" aria-hidden="true"></i>
 </div>
-<canvas id="fx" aria-hidden="true" hidden></canvas>
+<div id="front" aria-hidden="true"></div>
+</div>
 <div id="toast" role="status"></div>
 <script src="/web/js/common/i18n.js"></script>
 <script src="/web/js/common/util.js"></script>
@@ -31,7 +34,7 @@
 <script src="/web/js/sprite/icons.js"></script>
 <script src="/web/js/sprite/tools.js"></script>
 <script src="/web/js/sprite/read.js"></script>
-<script src="/web/js/sprite/stage.js"></script>
+<script src="/web/js/sprite/tent.js"></script>
 <script src="/web/js/sprite/fx.js"></script>
 <script src="/web/js/sprite/panel.js"></script>
 </body>
