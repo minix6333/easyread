@@ -67,8 +67,9 @@
   const suck = (on) => { if (pack() && st) return st.suck(on); const a = host.animate([{ transform: "none" }, { transform: "scale(.02) rotate(230deg)" }], { duration: calm ? 1 : 150, easing: "cubic-bezier(.5,0,.9,.5)", direction: on ? "normal" : "reverse", fill: "forwards" }); return a.finished.then(() => { if (!on) host.getAnimations().forEach((x) => x.cancel()); }, () => 0); };
   const held = () => !!(S.drag && S.drag.on), shutGate = async () => { if (st) { st.portal(false, "fast"); await st.gone(); } };  // 門先在原地關上，視窗才搬：不會看到門跳過去
   async function enter() { const m = (await call("menu", true)) || {}; if (m.warp && !held()) { S.far = true; if (st) st.portal(true); await suck(true); await shutGate(); if (!held()) await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(held() ? 0 : m.lift || 0); if (st) st.portal(true); } }
-  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; if (m.warp || S.far) { S.busy = true; S.far = false; if (st) st.portal(true, "quiet"); await suck(true); await shutGate(); if (!held()) await call("warp", false); if (st) st.portal(true, "quiet"); await suck(false); if (st && !S.open) st.portal(false); S.busy = false; } lift(0); hits(); }
-  async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); if (S.busy) return; S.busy = true; kk("hop"); const pick = call("pick"); await enter(); const p = await pick; S.busy = false; open(p); }
+  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; const far = (m.warp || S.far) && !held(); S.far = false; if (far) { S.busy = true; if (st) st.portal(true, "quiet"); await suck(true); await shutGate(); if (!held()) await call("warp", false); if (st) st.portal(true, "quiet"); await suck(false); if (st && !S.open) st.portal(false); S.busy = false; } lift(0); hits(); }
+  async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); if (S.busy) return; S.busy = true; kk("hop"); const pick = call("pick"); await enter(); const p = await pick; S.busy = false; if (held()) return drop_(); open(p); }
+  const drop_ = () => { if (st) st.portal(false); leave(); };  // 選單還沒出來就被抓著拖走：不打開了
 
   const over = (e) => e.target.closest && e.target.closest("#ring button"); let tip = 0;
   ring.addEventListener("pointerover", (e) => { const b = over(e); if (!b) return; if (st) st.hover(b.dataset.k); clearTimeout(tip); const go_ = () => say(b.getAttribute("aria-label"), 0, "name"); if (tag.classList.contains("name")) go_(); else tip = setTimeout(go_, 90); });
@@ -98,7 +99,7 @@
   });
   const up = () => { const d = S.drag; S.drag = null; if (!d) return; if (!d.on) return toggle(); kk("fizz", 0); pet.classList.remove("held"); call("drag", "end"); kk("grab", false); if (S.dizzy && pack()) kk("mood", "dizzy", 2400); else if (k.state !== "dizzy") kk("mood", S.asleep ? "sleep" : "idle"); S.dizzy = false; kk("land"); };
   host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
-  host.addEventListener("contextmenu", (e) => { e.preventDefault(); if (S.open) return close(); if (S.busy) return; S.busy = true; kk("hop"); enter().then(() => { S.busy = false; open({ text: "" }); }); });
+  host.addEventListener("contextmenu", (e) => { e.preventDefault(); if (S.open) return close(); if (S.busy) return; S.busy = true; kk("hop"); enter().then(() => { S.busy = false; if (held()) return drop_(); open({ text: "" }); }); });
   host.addEventListener("dblclick", () => { close(); call("main", ""); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
