@@ -56,8 +56,21 @@ def new_parts(url: str) -> None:
         print("PASS: speech synthesised in the packaged backend", len(wav) // 1024, "KB")
 
 
+def selection_module(root: Path) -> None:
+    """讀選取文字的元件（selection-hook）有沒有一起打包。它在 package.json 裡是可省略的：Linux 的打包機裝不起來就略過。
+    Windows 和 macOS 少了它不會有任何錯誤訊息，只是桌面精靈讀不到選取的字，所以在這裡擋下來。"""
+    if sys.platform not in ("win32", "darwin"):
+        return
+    apps = [*root.glob("dist/electron/win*-unpacked/resources"), *root.glob("dist/electron/mac*/FOLI.app/Contents/Resources")]
+    assert apps or not os.environ.get("GITHUB_ACTIONS"), "packaged app not found"
+    for app in apps:
+        assert list(app.glob(f"app.asar.unpacked/node_modules/selection-hook/prebuilds/{sys.platform}-*/*.node")), f"selection-hook missing in {app}"
+        print("PASS: text selection module packaged in", app.relative_to(root).parts[2])
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
+    selection_module(root)
     name = "easyread-backend.exe" if os.name == "nt" else "easyread-backend"
     built = root / "build" / "backend"
     exe = Path(sys.argv[1]) if len(sys.argv) > 1 else (built / "easyread-backend" / name if (built / "easyread-backend").is_dir() else built / name)  # 目錄版優先
