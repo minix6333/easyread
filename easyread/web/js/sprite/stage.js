@@ -1,7 +1,7 @@
 /* 桌面精靈的舞台：一張透明的 WebGL 畫布，由下往上是影子、傳送門、觸手、角色、星球（工具）、星星和黏液。美式卡通的平塗：一個底色、一塊陰影、同一種粗細的深紫色線，沒有雜訊。
      const st = PR.Stage(canvas, { w, h, cx, cy })      cx、cy 是角色的中心（CSS 像素）
      st.theme({ c: [四個顏色], rim, drop }, 圖)          傳送門的顏色；給圖就用那張圖轉（匯入的角色素材），沒有就自己畫一個螺旋
-     st.portal(開不開)   st.orbs([{ id, icon, x, y, r, disc, delay }])   st.clear(按下的那一顆)     每一顆由一隻觸手從門裡遞出來
+     st.portal(開不開, "quiet" 沒有星爆 | "fast" 馬上關上)   st.gone()  等門完全關上（換地方之前）   st.orbs([{ id, icon, x, y, r, disc, delay }])   st.clear(按下的那一顆)     每一顆由一隻觸手從門裡遞出來
      st.cast({ 姿勢: {...} })   st.pose(名字, { hot })    角色的貼圖和姿勢（puppet.js 準備好的）
      st.lift(y)  往上跳進門裡（底下不夠放一圈工具時）      st.suck(進去還是出來)  被門吸進去／吐出來（回傳 Promise）
      st.look  st.shove  st.squash  st.hang  st.hover  st.press  st.point  st.burst(x, y, 幾顆, "star"|"drop"|"bubble"|"puff")  st.boom(x, y, 大小)
@@ -52,8 +52,8 @@
         float core=.15+.02*sin(uT*6.);k=mix(uD,k,smoothstep(core+.07-w,core+.07+w,r));k=mix(CRM,k,smoothstep(core-w,core+w,r));float lip=.80+.035*abs(sin(a*6.5+uT*1.1));k=mix(k,INK,smoothstep(lip-.035-w,lip-.035+w,r));k=mix(k,uR,smoothstep(lip-w,lip+w,r));k=mix(k,mix(uR,vec3(1.),.5),smoothstep(w,-w,abs(r-.91)-.018)*step(-.2,-sin(a+.7)));
         k=mix(k,INK,smoothstep(.965-w,.965+w,r));float al=smoothstep(1.03+w,1.03-w,r);c=vec4(k*al,al);}
       o=c*smoothstep(0.,.1,uOpen);}`,
-    /* 觸手：膚色、背面一條陰影、內側淺色帶吸盤、外線 */
-    tent: HEAD + INKV + `in vec4 d;out vec4 o;uniform vec3 uS,uK,uB,uP;uniform float uF,uPx;void main(){float v=d.y*uF,w=d.z,e=(1.-abs(d.y))*w,aa=.75/uPx+.25;vec3 c=uS;c=mix(c,uK,step(v,-.54));if(v>.16){c=uB;float m=(fract(d.w)-.5)*max(4.5,w*1.12),r=length(vec2(m,(v-.58)*w));c=mix(c,uP,smoothstep(.25*w+aa,.25*w-aa,r));}c=mix(c,INK,smoothstep(2.3+aa,2.3-aa,e));float a=smoothstep(-aa,aa,e);o=vec4(c*a,a);}`,
+    /* 觸手：膚色、背面一條陰影、內側淺色帶吸盤、外線；根部從門的漩渦裡浮出來 */
+    tent: HEAD + INKV + `in vec4 d;out vec4 o;uniform vec3 uS,uK,uB,uP;uniform float uF,uPx;void main(){float v=d.y*uF,w=d.z,e=(1.-abs(d.y))*w,aa=.75/uPx+.25;vec3 c=uS;c=mix(c,uK,step(v,-.54));if(v>.16){c=uB;float m=(fract(d.w)-.5)*max(4.5,w*1.12),r=length(vec2(m,(v-.58)*w));c=mix(c,uP,smoothstep(.25*w+aa,.25*w-aa,r));}c=mix(c,INK,smoothstep(2.3+aa,2.3-aa,e));float a=smoothstep(-aa,aa,e)*smoothstep(1.,w*1.5+4.,d.x);o=vec4(c*a,a);}`,
     /* 星球（一顆工具）：底色、右下一彎陰影、左上一道亮面、深紫外線。滑過去外面多一圈黃。uWob 是剛停下來時像果凍一樣的晃 */
     orb: HEAD + INKV + `in vec2 v;out vec4 o;uniform float uT,uS,uH,uOn,uDim,uWob,uG,uArc;uniform vec3 uCol,uDark,uLite;uniform sampler2D uIco;uniform vec4 uCell;uniform mat2 uM;uniform vec2 uOff;
     void main(){vec2 q=(v*2.-1.)*1.4;float a=atan(q.y,q.x),j=1.+uWob*(.10*sin(a*2.+uT*17.)+.05*sin(a*3.-uT*21.));float r=length(q)/j,w=fwidth(r)*1.1;vec4 c=vec4(0);
@@ -108,7 +108,7 @@
 
     /* ---------- 現在的樣子 ---------- */
     const S = { t: 0, gate: 0, gv: 0, gt: 0, bits: [], orbs: [], lean: 0, lv: 0, lt: 0, bend: 0, bv: 0, sq: 0, sv: 0, x: 0, xv: 0, xt: 0, y: 0, yv: 0, yt: 0, sc: 1, scv: 0, sct: 1, lx: 0, ly: 0, ex: 0, ey: 0, hang: 0, ht: 0, talk: 0, wave: 0, wt: 0, cold: 0, ct: 0, float: 0, flT: 0, flash: 0, blink: 0, sl: 0, mx: -999, my: -999, up: 0, uv: 0, ut: 0, suck: 0, st: 0, hov: null };
-    let cast = null, now = "", prev = "", swap = 1, raf = 0, last = 0, quiet = 0, slow = false, sucked = null;
+    let cast = null, now = "", prev = "", swap = 1, raf = 0, last = 0, quiet = 0, slow = false, sucked = null, closed = null;
     const px = () => { const d = devicePixelRatio || 1; if (canvas.width !== Math.round(W * d) || canvas.height !== Math.round(H * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); } D = d; };
     const q = (pr, x, y, w, h) => { gl.uniform4f(pr.u.uRect, x, y, w, h); gl.uniform2f(pr.u.uView, W, H); gl.bindVertexArray(qV); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, v3 = (u, c) => gl.uniform3fv(u, c);
     const cy = () => C.y - S.up;  // 門和兩圈工具的中心：底下不夠放時整個往上提
@@ -125,7 +125,7 @@
     let dripT = 0;
     function step(dt) {
       if (!still()) S.t += dt; else { S.gate = S.gt; S.gv = 0; S.up = S.ut; S.suck = S.st; } const sp = (k, v, to, a, c) => { [S[k], S[v]] = M.spring(S[k], S[v], to, a, c, dt); };
-      sp("gate", "gv", S.gt, S.gt > 0.5 ? 340 : 520, S.gt > 0.5 ? 19 : 44); if (S.gate < 0) { S.gate = 0; S.gv = 0; } sp("up", "uv", S.ut, 260, 21); const d1 = S.st - S.suck; if (d1) S.suck += Math.sign(d1) * Math.min(Math.abs(d1), dt / 0.15); else if (sucked) { const f = sucked; sucked = null; f(); }
+      sp("gate", "gv", S.gt, S.gt > 0.5 ? 340 : S.fast ? 2400 : 520, S.gt > 0.5 ? 19 : S.fast ? 98 : 44); if (S.gate < 0) { S.gate = 0; S.gv = 0; } if (closed && S.gate < 0.06) { const f = closed; closed = null; f(); } sp("up", "uv", S.ut, 260, 21); const d1 = S.st - S.suck; if (d1) S.suck += Math.sign(d1) * Math.min(Math.abs(d1), dt / 0.15); else if (sucked) { const f = sucked; sucked = null; f(); }
       sp("lean", "lv", S.lt + S.sl, 120, 9.5); sp("bend", "bv", -S.lv * 0.05 - S.lean * 0.35, 90, 6.4); sp("sq", "sv", 0, 250, 12.5); sp("x", "xv", S.xt, 210, 17); sp("y", "yv", S.yt, 240, 15); sp("sc", "scv", S.sct, 260, 17);
       const near = (k, to, r) => { S[k] = lerp(S[k], to, 1 - Math.exp(-dt * r)); }; near("ex", S.lx, 16); near("ey", S.ly, 16); near("hang", S.ht, 14); near("wave", S.wt, 8); near("cold", S.ct, 5); near("flash", 0, 9); S.lt *= Math.exp(-dt * 7); S.talk *= Math.exp(-dt * 11); near("float", S.flT, 2.5); if (swap < 1) swap = Math.min(1, swap + dt / (S.swT || 0.13)); if (S.blink > 0) S.blink = Math.max(0, S.blink - dt);
       const open = S.gate > 0.01, calmGate = open && Math.abs(S.gate - S.gt) < 0.003 && Math.abs(S.gv) < 0.02; let live = Math.abs(S.gate - S.gt) > 0.003 || Math.abs(S.gv) > 0.02 || Math.abs(S.up - S.ut) > 0.2 || Math.abs(S.uv) > 2 || S.suck !== S.st || swap < 1 || S.flash > 0.01 || S.blink > 0 || S.wave > 0.01 || S.talk > 0.01 || S.float > 0.02 || S.flT > 0;
@@ -150,7 +150,7 @@
     }
     function draw() {
       px(); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); let p; const pose = cast && cast[now], cY = cy(), far = S.bits.filter((b) => b.kind > 2);
-      if (pose && S.suck < 0.98) { const [, y, , h] = pose.rect, fy = C.y + y + h, lift = clamp(1 + (S.y - S.yt - S.up) / 60 - S.hang * 0.6, 0, 1.1) * (1 - S.suck), w = (pose.shade || 46) * 0.8; if (lift > 0.05) { p = prog("shade"); gl.useProgram(p.p); gl.uniform1f(p.u.uA, 0.26 * lift); q(p, C.x + S.x - w * lift, fy + S.yt - 6, w * 2 * lift, 10); } }
+      if (pose && S.suck < 0.98) { const [, y, , h] = pose.rect, fy = C.y + y + h, lift = clamp(1 + (S.y - S.yt - S.up) / 60 - S.hang * 0.6, 0, 1.1) * (1 - S.suck), w = (pose.shade || 46) * 0.8; if (lift > 0.16) { p = prog("shade"); gl.useProgram(p.p); gl.uniform1f(p.u.uA, 0.26 * lift); q(p, C.x + S.x - w * lift, fy + S.yt - 6, w * 2 * lift, 10); } }
       if (far.length) dots(far); if (S.gate > 0.004) { p = prog("gate"); gl.useProgram(p.p); gl.uniform1f(p.u.uT, S.t); gl.uniform1f(p.u.uOpen, S.gate); gl.uniform1f(p.u.uOn, gateT ? 1 : 0); v3(p.u.uA, T.c[0]); v3(p.u.uB, T.c[1]); v3(p.u.uC, T.c[2]); v3(p.u.uD, T.c[3]); v3(p.u.uR, T.rim); bind(gateT || atlas, 0, p.u.uTex); q(p, C.x - RX * 1.3, cY - RY * 1.3, RX * 2.6, RY * 2.6); }
       arms(); if (pose && S.suck < 0.995) figure(pose);
       if (atlas) { p = prog("orb"); gl.useProgram(p.p); gl.uniform1f(p.u.uT, S.t); gl.uniform2f(p.u.uView, W, H); bind(atlas, 0, p.u.uIco); gl.bindVertexArray(qV); const [cw, ch] = PR.spGrid; for (const b of S.orbs) if (b.wait <= 0 && b.s > 0.02) {
@@ -178,8 +178,9 @@
 
     return {
       S, C, ready, tex, wake, burst, boom, get busy() { return !!raf; }, get pose_() { return now; }, get gate() { return S.gate; },
-      theme(c, img) { if (c) { if (c.c) T.c = c.c.map(rgb); if (c.rim) T.rim = rgb(c.rim); if (c.drop) T.drop = rgb(c.drop); } gateT = img ? tex(img) : null; wake(); },
-      portal(on) { if (!!S.gt === !!on) return; S.gt = on ? 1 : 0; if (on && !still()) { boom(C.x, C.y - S.ut, 92); burst(C.x, C.y - S.ut, 9, "star", 1.3); burst(C.x, C.y - S.ut, 6, "drop", 1.2); } else if (!on && !still()) burst(C.x, cy(), 5, "puff", 0.7); wake(); },
+      theme(c, img) { if (c) { if (c.c) T.c = c.c.map(rgb); if (c.rim) T.rim = rgb(c.rim); if (c.drop) T.drop = rgb(c.drop); } if (gateT) gl.deleteTexture(gateT); gateT = img ? tex(img) : null; wake(); },
+      portal(on, how) { if (!!S.gt === !!on) return; S.gt = on ? 1 : 0; S.fast = how === "fast"; if (S.fast) for (const b of S.bits) b.life = Math.min(b.life, 0.08); if (how) return wake(); if (on && !still()) { boom(C.x, C.y - S.ut, 92); burst(C.x, C.y - S.ut, 9, "star", 1.3); burst(C.x, C.y - S.ut, 6, "drop", 1.2); } else if (!on && !still()) burst(C.x, cy(), 5, "puff", 0.7); wake(); },
+      gone() { if (still() || S.gate < 0.06) return Promise.resolve(); wake(); return new Promise((r) => { const f = closed; closed = r; if (f) f(); setTimeout(r, 260); }); },
       lift(y) { S.ut = y || 0; if (still()) S.up = S.ut; wake(); },
       suck(on) { S.st = on ? 1 : 0; if (still() || S.suck === S.st) { S.suck = S.st; wake(); return Promise.resolve(); } wake(); return new Promise((r) => { const f = sucked; sucked = r; if (f) f(); setTimeout(r, 400); }); },
       /* 一批星球：已經在的留著（只更新），不在清單裡的收回去 */

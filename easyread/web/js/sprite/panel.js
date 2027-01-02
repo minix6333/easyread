@@ -101,12 +101,12 @@
   }
   async function run(more) {
     stop(); hush(); const job = ++S.job, mine = (S.cfg.tools || []).find((x) => "u:" + x.id === S.mode), ask = (more && more.ask) || ""; S.busy = true; S.err = ""; S.sources = []; S.carded = false; S.a = ""; S.req = ask; if (!more || !more.turn) { S.turns = []; S.asked = S.mode === "ask" ? ask : ""; }
-    S.both = S.mode === "translate" && /\n/.test(S.text); tabs(); source(); foot(); paint(); pour(true); mood("think", { hold: S.mode === "word" || S.image ? "lens" : FIX.has(S.mode) ? "pen" : "" }); if (S.mode === "word") act("say", { text: S.text }).then((d) => { if (job === S.job && d.kk) { S.ph = d; soon(); } }, () => 0); const ctl = (S.ctl = new AbortController()); let first = true;
+    S.both = S.mode === "translate" && /\n/.test(S.text); tabs(); source(); foot(); paint(); pour(true); if (ask && fx) fx.bite(1); mood("think", { hold: S.mode === "word" || S.image ? "lens" : FIX.has(S.mode) ? "pen" : "" }); if (S.mode === "word") act("say", { text: S.text }).then((d) => { if (job === S.job && d.kk) { S.ph = d; soon(); } }, () => 0); const ctl = (S.ctl = new AbortController()); let first = true;
     const body = { mode: mine ? "custom" : S.mode, text: S.text, to: S.to || S.cfg.to || "", ask, model: S.cfg.model || "", web: S.web, again: !!(more && more.again) }; if (S.image) body.image = S.image; if (mine) Object.assign(body, { want: mine.want, name: mine.name, icon: mine.icon }); if (more && more.turn) body.turns = S.turns.map(({ q, a }) => ({ q, a }));
     try {
       const res = await post(body, ctl.signal); if (!res.ok) throw new Error(((await res.json().catch(() => ({}))).error) || "HTTP " + res.status);
       await PR.readLines(res, (m) => { if (job !== S.job) return; if (m.to) S.auto = m.to; if (m.model) S.by = m.model; if (m.source) { if (!S.sources.some((x) => x.url === m.source.url)) S.sources.push(m.source); } if (m.t) { if (first) { first = false; pour(false); foot(); } S.a += m.t; soon(); } if (m.error) S.err = m.error; if (m.done) S.id = m.id || ""; }); if (job !== S.job) return;
-      if (!S.a && !S.err) S.err = t("沒有收到回答，請再試一次"); S.busy = false; pour(false); if (S.err) mood("oops", { ms: 2200 }); else mood("done", { ms: 1500, hold: "" }); S.a = S.a.trim(); bead(false, !S.err); paint(); foot(); tabs();
+      if (!S.a && !S.err) S.err = t("沒有收到回答，請再試一次"); S.busy = false; pour(false); if (S.err) mood("oops", { ms: 2200 }); else mood("done", { ms: 1500, hold: "" }); S.a = S.a.trim(); if (!S.err && fx) fx.bite(0.55); bead(false, !S.err); paint(); foot(); tabs();
     } catch (e) { if (e.name === "AbortError" || job !== S.job) return; S.busy = false; S.err = e.message; pour(false); bead(false); mood("oops", { ms: 2200, hold: "" }); paint(); foot(); }
   }
   /* 送出去了才回 true：還在回答的時候按 Enter，打好的字留在輸入框裡 */
@@ -202,7 +202,7 @@
 
   /* ---------- 開始 ---------- */
   async function start() {
-    try { const r = await fetch("/api/sprite"), d = await r.json(); PR.token = d.token; S.info = d; S.web = false; } catch (_) { S.err = t("無法連線到 FOLI"); } S.cfg = (await call("config")) || {}; const pk = S.cfg.char !== "kelvin" && S.cfg.char !== "own" ? S.info.pack : null; fx = PR.Fx({ tank: $("#tank"), back: $("#back"), front: $("#front"), head: $("#head"), look: PR.spLook(pk), pic: pk && pk.portal }); PR.voice.refresh();
+    try { const r = await fetch("/api/sprite"), d = await r.json(); PR.token = d.token; S.info = d; S.web = false; } catch (_) { S.err = t("無法連線到 FOLI"); } S.cfg = (await call("config")) || {}; const pk = S.cfg.char !== "kelvin" && S.cfg.char !== "own" ? S.info.pack : null; fx = PR.Fx({ tank: $("#tank"), back: $("#back"), front: $("#front"), head: $("#head"), teeth: document.querySelectorAll(".th"), look: PR.spLook(pk), pic: pk && pk.portal }); PR.voice.refresh();
     if (D) D.on((m) => { if (m.k === "job") job(m.job); if (m.k === "away") { stop(); hush(); if (m.now) fx.cut(); else leave(); } if (m.k === "config") { S.cfg = m.cfg; tabs(); } }); call("ready");
   }
   PR._panel = { S, job, go, run, follow, sheet, DO, leave, get fx() { return fx; } }; start();

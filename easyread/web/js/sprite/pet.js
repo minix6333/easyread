@@ -65,8 +65,9 @@
   /* 打開：先看放不放得下（call menu）。底下不夠就整個往上提；左右不夠就先被門吸進去，視窗趁畫面空著搬過去，再從那邊的門出來 */
   const lift = (n) => { S.up = n; pet.style.setProperty("--up", n + "px"); if (st) st.lift(n); };
   const suck = (on) => { if (pack() && st) return st.suck(on); const a = host.animate([{ transform: "none" }, { transform: "scale(.02) rotate(230deg)" }], { duration: calm ? 1 : 150, easing: "cubic-bezier(.5,0,.9,.5)", direction: on ? "normal" : "reverse", fill: "forwards" }); return a.finished.then(() => { if (!on) host.getAnimations().forEach((x) => x.cancel()); }, () => 0); };
-  async function enter() { const m = (await call("menu", true)) || {}; if (m.warp) { S.far = true; if (st) st.portal(true); await suck(true); if (st) st.portal(false); await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(m.lift || 0); if (st) st.portal(true); } }
-  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; if (m.warp || S.far) { S.far = false; await suck(true); if (st) st.portal(false); await call("warp", false); await suck(false); } lift(0); hits(); }
+  const held = () => !!(S.drag && S.drag.on), shutGate = async () => { if (st) { st.portal(false, "fast"); await st.gone(); } };  // 門先在原地關上，視窗才搬：不會看到門跳過去
+  async function enter() { const m = (await call("menu", true)) || {}; if (m.warp && !held()) { S.far = true; if (st) st.portal(true); await suck(true); await shutGate(); if (!held()) await call("warp", true); if (st) st.portal(true); suck(false); } else { lift(held() ? 0 : m.lift || 0); if (st) st.portal(true); } }
+  async function leave() { const m = (await call("menu", false)) || {}; if (S.open || S.busy) return; if (m.warp || S.far) { S.busy = true; S.far = false; if (st) st.portal(true, "quiet"); await suck(true); await shutGate(); if (!held()) await call("warp", false); if (st) st.portal(true, "quiet"); await suck(false); if (st && !S.open) st.portal(false); S.busy = false; } lift(0); hits(); }
   async function toggle() { if (S.open) return close(); if (S.timer && !S.hungry) return pauseTimer(); if (S.busy) return; S.busy = true; kk("hop"); const pick = call("pick"); await enter(); const p = await pick; S.busy = false; open(p); }
 
   const over = (e) => e.target.closest && e.target.closest("#ring button"); let tip = 0;
