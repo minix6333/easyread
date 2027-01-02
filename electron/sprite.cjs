@@ -187,7 +187,7 @@ function createSprite(o) {
   /* 選單一打開，面板就先在背景載好：點下去馬上出來。三分鐘沒用到就收掉 */
   function warm() { if (!getUrl() || [...panels.values()].some((p) => !p.pin && alive(p.win))) return false; const p = spawn(screen.getCursorScreenPoint()); p.gone = setTimeout(() => { if (alive(p.win) && !p.win.isVisible()) p.win.close(); }, 180000); return true; }
   const wakeUp = () => { if (o.revive) o.revive(); };
-  const up = (p) => { if (alive(p.win)) { p.win.show(); p.win.focus(); p.shown = Date.now(); } }, flush = (p) => { if (!p.wait) return; const b = p.win.getBounds(), c = p.wait.at || screen.getCursorScreenPoint(); send(p.win, { k: "job", job: { ...p.wait, from: [c.x - b.x, c.y - b.y] } }); p.wait = null; };  // from：從哪裡打開的（視窗裡的座標），液體從那裡噴出來
+  const up = (p) => { if (alive(p.win)) { p.win.show(); p.win.focus(); p.shown = Date.now(); } }, flush = (p) => { if (!p.wait) return; const b = p.win.getBounds(), c = p.wait.at || screen.getCursorScreenPoint(); send(p.win, { k: "job", job: { ...p.wait, from: [c.x - b.x, c.y - b.y] } }); p.wait = null; };  // from：從哪裡打開的（視窗裡的座標），面板從那裡彈出來
   /* 收起來：先留著（馬上再用就不用等），三分鐘沒用才真的關掉，把記憶體還回去 */
   function away(p, now) {
     if (!alive(p.win) || p.leave) return; send(p.win, { k: "away", now: !!now }); clearTimeout(p.gone);

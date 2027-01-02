@@ -1,7 +1,7 @@
 /* 桌面上的精靈：角色、圍成兩圈的工具、放檔案進來、專注計時。另外一種樣子是選字後的工具列（?bar=1）。
    視窗的事（在哪裡、穿不穿透、跳到哪裡）在 electron/sprite.cjs；這裡只回報「看得到的地方在哪」（hits），滑鼠到了那裡才收得到點擊。
-   畫面在 stage.js（傳送門、玻璃球、液體、火花，WebGL），角色是匯入的素材（puppet.js）或原本的 Kelvin（kelvin.js），介面一樣。
-   這裡的按鈕是透明的：位置和舞台上的玻璃球對齊，負責點、鍵盤和朗讀軟體。沒有 WebGL 就自己顯示成一般的圓鈕（.flat）。 */
+   畫面在 stage.js（傳送門、觸手、星球、星星，WebGL），角色是匯入的素材（puppet.js）或原本的 Kelvin（kelvin.js），介面一樣。
+   這裡的按鈕是透明的：位置和舞台上的星球對齊，負責點、鍵盤和朗讀軟體。沒有 WebGL 就自己顯示成一般的圓鈕（.flat）。 */
 (function (PR) {
   "use strict";
   const $ = (s) => document.querySelector(s), t = PR.t, D = window.foliSprite, esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,7 +39,7 @@
   let tagT = 0; const say = (s, ms, cls) => { clearTimeout(tagT); if (s) tag.textContent = s; tag.className = (s ? "on " : "") + (cls || ""); if (s && ms) tagT = setTimeout(() => say(rest(), 0, S.timer ? "clock" : ""), ms); };
   const rest = () => (S.timer ? mmss(S.timer.left / 1000) : ""), quote = $("#quote"), cite = (s) => { s = String(s || "").replace(/\s+/g, " ").trim(); if (s) quote.textContent = s; quote.classList.toggle("on", !!s); };  // 選取的那段字放在門的下面，不擋工具
 
-  /* ---------- 工具圍成兩圈：門心甩出來的液體變成玻璃球；「更多」再甩一圈 ---------- */
+  /* ---------- 工具圍成兩圈：觸手從門裡一顆一顆遞出來；「更多」再遞一圈 ---------- */
   const ids = (a) => a.map((x) => "u:" + x.id);
   /* 外圈最多十一顆：自訂指令多的時候，先讓選了字比較用不到的那幾個；精靈設定一定留著（其他的在面板的全部工具裡） */
   const fitIn = (mine, more) => { const cut = ["timer", "history", "home", "shot", "find", "check", "formal", "short", "reply", "sheet", "translate"]; more = more.slice(); while (mine.length + more.length > 11 && cut.length) { const i = more.indexOf(cut.shift()); if (i >= 0) more.splice(i, 1); } return mine.slice(0, 11 - more.length).concat(more); };
@@ -80,7 +80,7 @@
   async function go(key, b) {
     if (key === "more") { S.more = !S.more; kk("hop"); return draw(); }
     if (key === "paste") { const s = await call("clip-text"); return s ? (kk("hop"), open({ text: s, how: "clipboard" })) : say(t("剪貼簿沒有文字"), 2200, "bad"); }
-    if (key === "timer") { S.more = false; S.timing = true; cite(""); draw(); return say(t("專注計時"), 1800, "name"); }
+    if (key === "timer") { S.more = false; S.timing = true; cite(t("專注計時")); clearTimeout(tip); say(""); return draw(); }  // 標題放在門的下面：放在頭上會蓋到正上方那一顆
     if (/^t:/.test(key)) { close(b); return startTimer(+key.slice(2)); } if (key === "resume") { close(b); return pauseTimer(); } if (key === "untimer") { close(b); return stopTimer(true); }
     close(b);
     if (key === "shot") { kk("hold", "lens"); setTimeout(() => kk("hold", ""), 1500); return call("shot"); } if (key === "home") return call("main", ""); if (key === "gear") return call("main", "sprite"); if (key === "hide") return call("nap", 60); if (key === "quit") return call("quit");

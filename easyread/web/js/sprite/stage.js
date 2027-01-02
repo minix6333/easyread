@@ -14,7 +14,7 @@
   const M = PR.stageMath = {
     /* 一圈裡第 i 個放哪裡：以正上方為中心往兩邊排，最多展開 210 度 */
     spot(i, n, r, step) { const st = Math.min(step || 30, n > 1 ? 210 / (n - 1) : 0), a = ((270 - (st * (n - 1)) / 2 + st * i) * Math.PI) / 180; return [Math.cos(a) * r, Math.sin(a) * r]; },
-    /* 玻璃球出來的路：從門心一邊轉一邊甩出去；s 從 0 到 1（彈簧會稍微超過 1） */
+    /* 星球出來的路：從門心一邊轉一邊往外；s 從 0 到 1（彈簧會稍微超過 1） */
     fly(tx, ty, s) { const r = Math.hypot(tx, ty), a = Math.atan2(ty, tx) - (1 - s) * (1 - s) * 1.5 * (tx < 0 ? 1 : -1); return [Math.cos(a) * r * s, Math.sin(a) * r * s]; },
     /* 彈簧一步：k 硬度、c 阻尼 */
     spring(x, v, to, k, c, dt) { for (let n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; n--;) { v += ((to - x) * k - v * c) * h; x += v * h; } return [x, v]; },
